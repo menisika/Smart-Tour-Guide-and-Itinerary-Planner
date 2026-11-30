@@ -34,7 +34,7 @@ const problems = [];
 const tokens = readTokens();
 
 // ── Generated files ─────────────────────────────────────────────────────────
-for (const path of stale()) {
+for (const path of await stale()) {
   problems.push(`${path} is out of date: run \`pnpm design:build\``);
 }
 

@@ -13,6 +13,7 @@
  * is written for the tile schema of ADR-0008 — the Protomaps basemap, version
  * 4 — and uses only what both MapLibre GL JS and MapLibre Native draw.
  */
+import { codeFiles } from './build-code.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -511,8 +512,8 @@ export function mapStyle(tokens, theme) {
 
 // ── Writing, or checking that what is written is current ────────────────────
 
-/** @param {any} tokens @returns {Record<string, string>} path → content */
-export function generated(tokens) {
+/** @param {any} tokens @returns {Promise<Record<string, string>>} path → content */
+export async function generated(tokens) {
   /** @type {Record<string, string>} */
   const files = { [here('../system/tokens.css')]: tokensCss(tokens) };
   for (const theme of THEMES) {
@@ -534,12 +535,14 @@ export function generated(tokens) {
     `${lockup(outline, { line: light.accent, paper: light.ink, ink: light.ink })}\n`;
   files[here('../system/mark/lockup-on-dark.svg')] =
     `${lockup(outline, { line: dark.accent, paper: dark.ink, ink: dark.ink })}\n`;
+  // The same tokens and icons, in the form the applications import (`F-12`).
+  Object.assign(files, await codeFiles(tokens, tokensCss));
   return files;
 }
 
-/** @returns {string[]} the generated files that are out of date */
-export function stale() {
-  const files = generated(readTokens());
+/** @returns {Promise<string[]>} the generated files that are out of date */
+export async function stale() {
+  const files = await generated(readTokens());
   return Object.entries(files)
     .filter(([path, content]) => {
       try {
@@ -553,7 +556,7 @@ export function stale() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--check')) {
-    const old = stale();
+    const old = await stale();
     if (old.length > 0) {
       console.error(
         `Out of date, run \`pnpm design:build\`:\n${old.map((p) => `  ${p}`).join('\n')}`,
@@ -562,7 +565,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     console.log('Design system: generated files are current.');
   } else {
-    const files = generated(readTokens());
+    const files = await generated(readTokens());
     for (const [path, content] of Object.entries(files)) {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, content);

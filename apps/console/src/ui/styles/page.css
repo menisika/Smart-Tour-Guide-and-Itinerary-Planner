@@ -1,0 +1,116 @@
+/*
+ * The components page of the console: its own frame around the specimens.
+ * Everything a component looks like is in console.css, not here.
+ */
+
+.cp {
+  min-height: 100vh;
+  padding: var(--space-24);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--type-label);
+}
+
+/* The page's own headings and paragraphs; what stands on a stage keeps its own margins. */
+.cp :where(h1, h2, h3, p):not(.cp-stage *) {
+  margin: 0;
+}
+
+.cp-head {
+  display: grid;
+  gap: var(--space-12);
+  max-width: 760px;
+  margin-bottom: var(--space-40);
+}
+
+.cp-head h1 {
+  font: var(--type-title-l);
+}
+
+.cp-head p {
+  color: var(--ink-2);
+}
+
+.cp-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-20);
+}
+
+.cp-switch {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cp-switch legend {
+  padding: 0;
+  color: var(--ink-2);
+}
+
+.cp-switch div {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.cp-switch button {
+  min-height: var(--cs-control);
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: var(--type-label-strong);
+  cursor: pointer;
+}
+
+.cp-switch button[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.cp-switch button:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cp-specimen {
+  display: grid;
+  gap: var(--space-12);
+  margin-bottom: var(--space-40);
+}
+
+.cp-specimen h2 {
+  font: var(--type-title);
+}
+
+.cp-specimen > p {
+  max-width: 760px;
+  color: var(--ink-2);
+}
+
+.cp-missing {
+  color: var(--stop);
+}
+
+.cp-theme {
+  color: var(--ink-2);
+  font: var(--type-caption);
+}
+
+/* A specimen is drawn at the width of a desk; a narrower window scrolls it. */
+.cp-stage {
+  position: relative;
+  overflow: auto;
+  max-width: 100%;
+  border-radius: var(--radius-m);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.cp-stage > div {
+  position: relative;
+  background: var(--surface);
+  color: var(--ink);
+}
