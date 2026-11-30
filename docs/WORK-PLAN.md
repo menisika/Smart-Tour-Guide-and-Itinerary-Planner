@@ -72,7 +72,7 @@ Generated from the packages; change a status in its package, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-182 work packages: 169 todo · 0 in progress · 0 blocked · 13 done · 0 dropped.
+182 work packages: 168 todo · 1 in progress · 0 blocked · 13 done · 0 dropped.
 
 | Package | Title | Status | Depends on |
 |---|---|---|---|
@@ -87,7 +87,7 @@ Generated from the packages; change a status in its package, never here.
 | D-08 | Screens of bicycle and car, and of other cities | todo | D-05 |
 | F-01 | Repository skeleton | **done** | — |
 | F-02 | Repository on GitHub with hooks and a green pipeline | **done** | F-01 |
-| F-03 | Error envelope, validation and client version | todo | — |
+| F-03 | Error envelope, validation and client version | **in progress** | — |
 | F-04 | Module schemas, transactions and domain events | **done** | — |
 | F-05 | Job launcher port | todo | F-04 |
 | F-06 | Planner in a pool of worker threads | todo | F-03 |
@@ -540,7 +540,7 @@ flowchart LR
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   F_01["<b>F-01</b><br/>Repository skeleton"]:::done
   F_02["<b>F-02</b><br/>Repository on GitHub with hooks and a green pipeline"]:::done
-  F_03["<b>F-03</b><br/>Error envelope, validation and client version"]:::todo
+  F_03["<b>F-03</b><br/>Error envelope, validation and client version"]:::progress
   F_04["<b>F-04</b><br/>Module schemas, transactions and domain events"]:::done
   F_05["<b>F-05</b><br/>Job launcher port"]:::todo
   F_06["<b>F-06</b><br/>Planner in a pool of worker threads"]:::todo
@@ -618,7 +618,7 @@ flowchart LR
 
 ### F-03 · Error envelope, validation and client version
 
-- **Status:** todo
+- **Status:** in progress
 - **Depends on:** —
 - **Requirements:** `NFR-29`, `NFR-38`
 - **Decisions:** ADR-0025 (points 1, 2, 4, 5)
