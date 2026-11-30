@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import type { AppConfig } from './platform/config/app-config.ts';
-import { API_PREFIX, mountPublicWeb } from './platform/public-web/mount-public-web.ts';
+import { mountPublicWeb } from './platform/public-web/mount-public-web.ts';
 
 /**
  * Everything that shapes the HTTP surface, in one place, so that tests start
@@ -14,8 +14,8 @@ export function configureApi(app: NestExpressApplication, config: AppConfig): vo
   // Do not advertise the framework in every response.
   app.disable('x-powered-by');
 
-  // Every endpoint lives under /api, except the health checks. Whatever is
-  // left belongs to the public web.
-  app.setGlobalPrefix(API_PREFIX, { exclude: ['health', 'health/live'] });
+  // Every endpoint takes its full path from its definition in `contracts`:
+  // under /api, except the health checks. Whatever is left belongs to the
+  // public web.
   mountPublicWeb(app, config.publicWebDir);
 }

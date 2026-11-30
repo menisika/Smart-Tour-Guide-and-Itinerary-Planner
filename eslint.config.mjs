@@ -14,6 +14,9 @@ const INTEGER_ONLY_SOURCES = [
   'packages/planner/src/**/*.ts',
   'packages/verifier/src/**/*.ts',
   'packages/routing/src/**/*.ts',
+  // The description of a planning problem that the three are written against,
+  // with the rules they share. Its test-only generator lies in `src/testing`.
+  'packages/contracts/src/planning*.ts',
 ];
 
 export default defineConfig(
@@ -93,6 +96,18 @@ export default defineConfig(
     linterOptions: { noInlineConfig: true },
     rules: {
       'promenade/no-floating-point': 'error',
+    },
+  },
+
+  // F-12 — screens take colour, type and spacing from the tokens of the
+  // design system only. The generated tokens themselves and the tests are
+  // exempt; everything else in the two client applications is held to it.
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}', 'apps/console/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.generated.ts', '**/*.test.{ts,tsx}'],
+    plugins: { promenade },
+    rules: {
+      'promenade/tokens-only': 'error',
     },
   },
 

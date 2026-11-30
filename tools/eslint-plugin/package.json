@@ -11,6 +11,7 @@
     "eslint": ">=10"
   },
   "devDependencies": {
-    "eslint": "catalog:"
+    "eslint": "catalog:",
+    "typescript-eslint": "catalog:"
   }
 }

@@ -36,6 +36,18 @@ module.exports = {
       },
     },
 
+    {
+      name: 'testing-entry-only-from-tests',
+      comment:
+        'The generators of `@promenade/contracts/testing` are for tests and tools: they need fast-check and are not built into `dist`, so shipped code cannot load them (ADR-0006, point 7).',
+      severity: 'error',
+      from: {
+        path: '^(apps|packages)/',
+        pathNot: ['\\.test\\.tsx?$', '^packages/contracts/src/testing/'],
+      },
+      to: { path: ['^packages/contracts/src/testing/', '^@promenade/contracts/testing($|/)'] },
+    },
+
     // ── ADR-0003, point 5 ────────────────────────────────────────────────
     {
       name: 'api-module-internals',
@@ -63,6 +75,58 @@ module.exports = {
       severity: 'error',
       from: { path: '^apps/api/src/(platform|ports)/' },
       to: { path: API_MODULES },
+    },
+
+    {
+      name: 'api-modules-database-through-index',
+      comment:
+        'A module reaches the database through `platform/database/index.ts` only — the `sql` tag, `Database` and `UnitOfWork` — and never holds the pool, so that every statement it sends can be read and checked against its own schema (ADR-0003, point 5).',
+      severity: 'error',
+      from: { path: API_MODULES },
+      to: {
+        path: '^apps/api/src/platform/database/',
+        pathNot: '^apps/api/src/platform/database/index\\.ts$',
+      },
+    },
+    {
+      name: 'api-modules-not-to-pg',
+      comment:
+        'A module does not talk to the database driver itself: a statement sent past `platform/database` escapes the check of schema ownership (ADR-0003, point 5).',
+      severity: 'error',
+      from: { path: API_MODULES },
+      to: { path: ['(^|/)node_modules/pg/', '^pg($|/)'] },
+    },
+
+    // ── ADR-0010, points 3 and 5 ─────────────────────────────────────────
+    {
+      name: 'api-s3-client-only-in-object-store',
+      comment:
+        'Every file the system writes or serves goes through the `ObjectStore` port; only its adapter in `ports/object-store` talks to the S3 client (ADR-0010, point 3).',
+      severity: 'error',
+      from: { path: '^apps/api/', pathNot: '^apps/api/src/ports/object-store/' },
+      to: { path: ['(^|/)node_modules/@aws-sdk/', '^@aws-sdk/'] },
+    },
+    {
+      name: 'api-object-store-through-index',
+      comment:
+        'The object store is used through `ports/object-store/index.ts` — the port and its module — never through the adapter. Tests may also take the doubles of `ports/object-store/testing` (ADR-0010, point 3).',
+      severity: 'error',
+      from: {
+        path: '^apps/api/src/',
+        pathNot: ['^apps/api/src/ports/object-store/', '\\.test\\.ts$'],
+      },
+      to: {
+        path: '^apps/api/src/ports/object-store/',
+        pathNot: '^apps/api/src/ports/object-store/index\\.ts$',
+      },
+    },
+    {
+      name: 'api-modules-not-to-filesystem',
+      comment:
+        'A module or a batch job keeps no file on the disk of the container, which is gone with the instance: what it writes goes through the `ObjectStore` port (ADR-0010, points 3 and 5).',
+      severity: 'error',
+      from: { path: '^apps/api/src/(modules|jobs)/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'], path: '^(node:)?fs(/promises)?$' },
     },
 
     // ── ADR-0005, point 2 ────────────────────────────────────────────────

@@ -45,13 +45,13 @@ flowchart LR
   end
   subgraph ONE["Stage S1 — a solo Outing on foot"]
     direction TB
-    F["<b>F</b> · Foundation<br/>2 of 12 done"]:::progress
+    F["<b>F</b> · Foundation<br/>7 of 12 done"]:::progress
     C["<b>C</b> · Checks before building<br/>0 of 7 done"]:::todo
     S1_PLC["<b>S1-PLC</b> · The base of Places and the data of a city<br/>0 of 19 done"]:::todo
     S1_KNW["<b>S1-KNW</b> · Knowledge: Preparation, Dossier, Story, Narration<br/>0 of 22 done"]:::todo
     S1_CUR["<b>S1-CUR</b> · The internal console for stage S1<br/>0 of 14 done"]:::todo
-    S1_RTE["<b>S1-RTE</b> · From a request to a Route a person can keep<br/>0 of 17 done"]:::todo
-    S1_OUT["<b>S1-OUT</b> · The Outing on the device<br/>0 of 22 done"]:::todo
+    S1_RTE["<b>S1-RTE</b> · From a request to a Route a person can keep<br/>1 of 17 done"]:::progress
+    S1_OUT["<b>S1-OUT</b> · The Outing on the device<br/>2 of 22 done"]:::progress
     S1_ACC["<b>S1-ACC</b> · Accounts and access in S1<br/>0 of 11 done"]:::todo
     S1_FBK["<b>S1-FBK</b> · Feedback, notifications and measurement in S1<br/>0 of 7 done"]:::todo
     S1_OPS["<b>S1-OPS</b> · Operating S1<br/>0 of 12 done"]:::todo
@@ -72,7 +72,7 @@ Generated from the packages; change a status in its package, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-182 work packages: 174 todo · 0 in progress · 0 blocked · 8 done · 0 dropped.
+182 work packages: 166 todo · 0 in progress · 0 blocked · 16 done · 0 dropped.
 
 | Package | Title | Status | Depends on |
 |---|---|---|---|
@@ -87,16 +87,16 @@ Generated from the packages; change a status in its package, never here.
 | D-08 | Screens of bicycle and car, and of other cities | todo | D-05 |
 | F-01 | Repository skeleton | **done** | — |
 | F-02 | Repository on GitHub with hooks and a green pipeline | **done** | F-01 |
-| F-03 | Error envelope, validation and client version | todo | — |
-| F-04 | Module schemas, transactions and domain events | todo | — |
+| F-03 | Error envelope, validation and client version | **done** | — |
+| F-04 | Module schemas, transactions and domain events | **done** | — |
 | F-05 | Job launcher port | todo | F-04 |
 | F-06 | Planner in a pool of worker threads | todo | F-03 |
-| F-07 | Planner on the phone's engine in the pipeline | todo | — |
-| F-08 | Object-store port, S3 adapter and signed links | todo | — |
+| F-07 | Planner on the phone's engine in the pipeline | **done** | — |
+| F-08 | Object-store port, S3 adapter and signed links | **done** | — |
 | F-09 | Observability baseline | todo | F-03, F-05 |
 | F-10 | Fault-injecting doubles for every external adapter | todo | F-08, F-05 |
 | F-11 | Rate limits and abuse protection | todo | F-03, F-04, S1-ACC-01 |
-| F-12 | Design system in code | todo | D-05 |
+| F-12 | Design system in code | **done** | D-05 |
 | C-01 | Device check on an iPhone and an Android phone | todo | S1-OUT-07 |
 | C-02 | Comparison of language models on ten Places | todo | S1-KNW-18 |
 | C-03 | Listening comparison of voices | todo | S1-KNW-19 |
@@ -159,7 +159,7 @@ Generated from the packages; change a status in its package, never here.
 | S1-CUR-12 | Dashboards | todo | S1-CUR-01, S1-PLC-17, S1-KNW-02, D-05, F-12 |
 | S1-CUR-13 | Administration | todo | S1-CUR-01, S1-KNW-02, D-05, F-11, S1-ACC-03, S1-ACC-08, F-12 |
 | S1-CUR-14 | SC-5 and SC-6 through the console | todo | S1-CUR-02, S1-CUR-03, S1-CUR-04, S1-CUR-05, S1-CUR-06, S1-CUR-08, S1-CUR-09, S1-CUR-10, S1-CUR-11, S1-CUR-12, S1-CUR-13, S1-PLC-18 |
-| S1-RTE-01 | Shared description of a planning problem | todo | — |
+| S1-RTE-01 | Shared description of a planning problem | **done** | — |
 | S1-RTE-02 | Pedestrian travel times in `routing` | todo | S1-RTE-01 |
 | S1-RTE-03 | Independent verifier of every hard constraint | todo | S1-RTE-01 |
 | S1-RTE-04 | Candidate preselection and scoring | todo | S1-RTE-01 |
@@ -176,9 +176,9 @@ Generated from the packages; change a status in its package, never here.
 | S1-RTE-15 | Editing screens | todo | S1-RTE-11, S1-RTE-12, S1-RTE-14, D-05, F-12 |
 | S1-RTE-16 | The Route Page on the web | todo | S1-RTE-11, S1-OUT-02, D-05, S1-KNW-15, F-12 |
 | S1-RTE-17 | Yardsticks of route quality and walking times | todo | S1-RTE-08, S1-RTE-09, S1-PLC-19 |
-| S1-OUT-01 | Application shell and languages | todo | — |
+| S1-OUT-01 | Application shell and languages | **done** | — |
 | S1-OUT-02 | Map from a local file | todo | S1-OUT-01 |
-| S1-OUT-03 | Arrival trigger rules | todo | — |
+| S1-OUT-03 | Arrival trigger rules | **done** | — |
 | S1-OUT-04 | Queueing, passing, straying and the Visit rule | todo | S1-OUT-03 |
 | S1-OUT-05 | Location session | todo | S1-OUT-01, S1-OUT-03 |
 | S1-OUT-06 | Audio session and playback | todo | S1-OUT-01 |
@@ -540,16 +540,16 @@ flowchart LR
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   F_01["<b>F-01</b><br/>Repository skeleton"]:::done
   F_02["<b>F-02</b><br/>Repository on GitHub with hooks and a green pipeline"]:::done
-  F_03["<b>F-03</b><br/>Error envelope, validation and client version"]:::todo
-  F_04["<b>F-04</b><br/>Module schemas, transactions and domain events"]:::todo
+  F_03["<b>F-03</b><br/>Error envelope, validation and client version"]:::done
+  F_04["<b>F-04</b><br/>Module schemas, transactions and domain events"]:::done
   F_05["<b>F-05</b><br/>Job launcher port"]:::todo
   F_06["<b>F-06</b><br/>Planner in a pool of worker threads"]:::todo
-  F_07["<b>F-07</b><br/>Planner on the phone's engine in the pipeline"]:::todo
-  F_08["<b>F-08</b><br/>Object-store port, S3 adapter and signed links"]:::todo
+  F_07["<b>F-07</b><br/>Planner on the phone's engine in the pipeline"]:::done
+  F_08["<b>F-08</b><br/>Object-store port, S3 adapter and signed links"]:::done
   F_09["<b>F-09</b><br/>Observability baseline"]:::todo
   F_10["<b>F-10</b><br/>Fault-injecting doubles for every external adapter"]:::todo
   F_11["<b>F-11</b><br/>Rate limits and abuse protection"]:::todo
-  F_12["<b>F-12</b><br/>Design system in code"]:::todo
+  F_12["<b>F-12</b><br/>Design system in code"]:::done
   D_05(["D-05"]):::outside
   S1_ACC_01(["S1-ACC-01"]):::outside
   F_01 --> F_02
@@ -618,7 +618,7 @@ flowchart LR
 
 ### F-03 · Error envelope, validation and client version
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `NFR-29`, `NFR-38`
 - **Decisions:** ADR-0025 (points 1, 2, 4, 5)
@@ -627,12 +627,12 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add a global exception filter in `apps/api/src/platform/` that maps every error — validation, not found, refused, unexpected — to `errorEnvelopeSchema`, with a stable `code` and no stack trace or internal detail in the body.
-- [ ] Introduce the registry of error codes in `contracts` (a closed list grown per package) and a test that every code the API emits is in it.
-- [ ] Add a validation pipe that validates request bodies, parameters and queries against the `contracts` schema of the route, and validates responses in tests (not in production) against their schemas.
-- [ ] Define the client-version header in `contracts`; enforce a configurable minimum per client kind (mobile, web, console) and answer below it with the single "update required" code; requests of the three clients to the JSON endpoints without the header are refused with their own code. Pages rendered on the server, link previews, the health checks and the hourly trigger are exempt, and the list of exempt routes is written down.
-- [ ] Teach each client (mobile, public web, console) to send its version and to show a plain "update required" message from the code, in both languages of `packages/i18n`; the designed screen arrives with each client's own screens.
-- [ ] Generate an OpenAPI document from `contracts` as a build artefact; fail the pipeline when the generated document is out of date with the schemas.
+- [x] Add a global exception filter in `apps/api/src/platform/` that maps every error — validation, not found, refused, unexpected — to `errorEnvelopeSchema`, with a stable `code` and no stack trace or internal detail in the body.
+- [x] Introduce the registry of error codes in `contracts` (a closed list grown per package) and a test that every code the API emits is in it.
+- [x] Validate request bodies, parameters and queries against the `contracts` schema of the route, and responses in tests (not in production) against their schemas — an interceptor rather than a pipe, since a pipe does not know which endpoint its route serves.
+- [x] Define the client-version header in `contracts`; enforce a configurable minimum per client kind (mobile, web, console) and answer below it with the single "update required" code; requests of the three clients to the JSON endpoints without the header are refused with their own code. Pages rendered on the server, link previews, the health checks and the hourly trigger are exempt, and the list of exempt routes is written down.
+- [x] Teach each client (mobile, public web, console) to send its version and to show a plain "update required" message from the code, in both languages of `packages/i18n`; the designed screen arrives with each client's own screens.
+- [x] Generate an OpenAPI document from `contracts` as a build artefact; fail the pipeline when the generated document is out of date with the schemas.
 
 **Done when**
 
@@ -644,7 +644,7 @@ flowchart LR
 
 ### F-04 · Module schemas, transactions and domain events
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `NFR-38`, `NFR-29`
 - **Decisions:** ADR-0003 (points 1, 5), ADR-0026 (points 1, 2, 5, 7)
@@ -653,12 +653,12 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Give each existing module (`places`, `planning`) a Postgres schema named after it in a migration, and document the convention in `apps/api/migrations/README.md` and `apps/api/src/modules/README.md`.
-- [ ] Add an automated check (in `tools/architecture-tests`) that a migration named `<module>_…` creates and alters objects only in schema `<module>`, and that module code queries only its own schema — the rule "a module reads and writes only its own tables" stops being review-only.
-- [ ] Write the transaction helper in `platform/database`: a unit of work that a request opens and passes to the interfaces of several modules, committed once; nested use joins the outer transaction.
-- [ ] Write the in-process domain-event bus: a module publishes a typed event (schema in `contracts` or in the module's interface) inside a transaction; handlers registered by other modules run inside the same transaction or, when marked so, right after commit within the same request — never after the response (ADR-0024, rule 2).
-- [ ] Add tests: a rolled-back transaction publishes nothing after commit; a handler's failure inside the transaction rolls the whole unit back; no handler runs after the response is sent.
-- [ ] Add a test that each migration applied twice in the local environment is a no-op and that migrations only add in the release they appear in (expand), with removals allowed only for objects marked deprecated in an earlier release (contract).
+- [x] Give each existing module (`places`, `planning`) a Postgres schema named after it in a migration, and document the convention in `apps/api/migrations/README.md` and `apps/api/src/modules/README.md`.
+- [x] Add an automated check (in `tools/architecture-tests`) that a migration named `<module>_…` creates and alters objects only in schema `<module>`, and that module code queries only its own schema — the rule "a module reads and writes only its own tables" stops being review-only.
+- [x] Write the transaction helper in `platform/database`: a unit of work that a request opens and passes to the interfaces of several modules, committed once; nested use joins the outer transaction.
+- [x] Write the in-process domain-event bus: a module publishes a typed event (schema in `contracts` or in the module's interface) inside a transaction; handlers registered by other modules run inside the same transaction or, when marked so, right after commit within the same request — never after the response (ADR-0024, rule 2).
+- [x] Add tests: a rolled-back transaction publishes nothing after commit; a handler's failure inside the transaction rolls the whole unit back; no handler runs after the response is sent.
+- [x] Add a test that each migration applied twice in the local environment is a no-op and that migrations only add in the release they appear in (expand), with removals allowed only for objects marked deprecated in an earlier release (contract).
 
 **Done when**
 
@@ -666,7 +666,7 @@ flowchart LR
 - The transaction and event tests above pass in `pnpm test` and against the compose database in the integration run.
 - `docker compose up` applies every migration on a fresh volume and the smoke test passes.
 
-**Room to improve.** A Postgres role per module with grants on its own schema only, so that the rule is enforced by the database as well.
+**Room to improve.** A Postgres role per module with grants on its own schema only, so that the rule is enforced by the database as well. "Marked deprecated in an earlier release" is checked as "in an earlier migration file" until deployment (`S1-OPS-04`) records which migration each release ended with.
 
 ### F-05 · Job launcher port
 
@@ -717,7 +717,7 @@ flowchart LR
 
 ### F-07 · Planner on the phone's engine in the pipeline
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Needs:** The planner, verifier and routing packages and the generator of planning requests used by the property suite (the stubs are enough to set the job up).
 - **Requirements:** `NFR-2`, `NFR-38`
@@ -727,23 +727,23 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Bundle `planner`, `verifier` and `routing` with a small command-line driver into one script for each engine, from the same sources.
-- [ ] Keep the fixed set of planning requests as a corpus in the repository, with the hash of each expected answer; `S1-RTE-08` extends it.
-- [ ] Obtain the phone's engine as a command-line binary in the pipeline at the version the pinned React Native ships, pinned and checksummed, without a device or emulator.
-- [ ] Commit a fixed corpus of planning requests (generated once from a seed, including Party-shaped and edge-case requests as they appear) and run it on both engines, writing canonical JSON.
-- [ ] Compare the outputs byte for byte; on mismatch print the first differing request and the two results.
-- [ ] Add the job to `.github/workflows/ci.yml` as a required check.
+- [x] Bundle `planner`, `verifier` and `routing` with a small command-line driver into one script for each engine, from the same sources.
+- [x] Keep the fixed set of planning requests as a corpus in the repository, with the hash of each expected answer; `S1-RTE-08` extends it.
+- [x] Obtain the phone's engine as a command-line binary in the pipeline at the version the pinned React Native ships, pinned and checksummed, without a device or emulator. No such binary is published for this version of Hermes, so the pipeline builds it from the pinned commit, whose hash and tree hash are checked, and keeps it in its cache.
+- [x] Commit a fixed corpus of planning requests (generated once from a seed, including Party-shaped and edge-case requests as they appear) and run it on both engines, writing canonical JSON.
+- [x] Compare the outputs byte for byte; on mismatch print the first differing request and the two results.
+- [x] Add the job to `.github/workflows/ci.yml` as a required check.
 
 **Done when**
 
 - The new pipeline job passes on `main` and is listed among the required checks.
 - A deliberately introduced engine-dependent expression (for example an iteration order that differs between engines) makes the job fail, shown by a test in `tools/architecture-tests`.
 
-**Owner only.** Adding the new job to the required checks in the repository settings on GitHub.
+**Required check.** The session that closes the package adds the job's name to the required checks of the ruleset of `main`, once the job has passed on `main` — by the owner's standing permission of 26 November 2026.
 
 ### F-08 · Object-store port, S3 adapter and signed links
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `NFR-23`, `NFR-31`, `NFR-33`
 - **Decisions:** ADR-0010 (points 3, 5), ADR-0002 (point 3)
@@ -752,16 +752,18 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Define the `ObjectStore` port: put by content hash (idempotent: an existing key is not rewritten), head, get with byte ranges, delete (for account deletion and dump retention), list by prefix, and `signedLink(key, lifetime)` for the private bucket.
-- [ ] Write the S3 adapter with the standard S3 client; endpoint, buckets and credentials are configuration; works with the local emulator and with R2.
-- [ ] Return public links for the public bucket and signed links (about a day) for the private bucket; issue fresh links on request so that a resumed download can continue.
-- [ ] Write a fault-injecting double for the port (fails, times out, answers slowly) for other packages' tests.
-- [ ] Add integration tests against the compose object storage: anonymous read of public, refusal of private, signed link works, altered or expired link is refused, range request returns the range, putting the same content twice writes once.
+- [x] Define the `ObjectStore` port: put by content hash (idempotent: an existing key is not rewritten), head, get with byte ranges, delete (for account deletion and dump retention), list by prefix, and `signedLink(key, lifetime)` for the private bucket.
+- [x] Write the S3 adapter with the standard S3 client; endpoint, buckets and credentials are configuration; works with the local emulator and with R2.
+- [x] Return public links for the public bucket and signed links (about a day) for the private bucket; issue fresh links on request so that a resumed download can continue.
+- [x] Write a fault-injecting double for the port (fails, times out, answers slowly) for other packages' tests.
+- [x] Add integration tests against the compose object storage: anonymous read of public, refusal of private, signed link works, altered or expired link is refused, range request returns the range, putting the same content twice writes once.
 
 **Done when**
 
 - The integration tests above pass in the compose environment in the pipeline.
 - No module writes files except through the port (import rule in `.dependency-cruiser.cjs`, proven by an architecture test).
+
+**Room to improve.** `put` and `get` hold a whole object in memory; the first file too large for that (a database dump, `S1-OPS-06`) adds a streaming operation to the port. A conditional write (`If-None-Match`) instead of looking the object up first, once both the local emulator and R2 are known to honour it.
 
 ### F-09 · Observability baseline
 
@@ -838,7 +840,7 @@ flowchart LR
 
 ### F-12 · Design system in code
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** D-05
 - **Requirements:** `NFR-24`, `NFR-27`
 - **Decisions:** ADR-0005 (point 2), ADR-0007 (points 1, 4, 6)
@@ -847,11 +849,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Turn the token file of `D-02` into the source that the three clients import; changing a token changes every screen.
-- [ ] Build the base components for the app and the public web: buttons, inputs, sheets, lists, and the states for loading, empty, no network and error — with minimum target sizes, contrast that holds in sunlight, text that scales, and accessibility labels and roles.
-- [ ] Build the console's variant of the components on the same tokens.
-- [ ] Add a page that shows every component in every state, in both languages, to be set beside `design/system/`.
-- [ ] Add a rule that screens take colour, type and spacing from the tokens only, and prove that it fails on a hard-coded value.
+- [x] Turn the token file of `D-02` into the source that the three clients import; changing a token changes every screen.
+- [x] Build the base components for the app and the public web: buttons, inputs, sheets, lists, and the states for loading, empty, no network and error — with minimum target sizes, contrast that holds in sunlight, text that scales, and accessibility labels and roles.
+- [x] Build the console's variant of the components on the same tokens.
+- [x] Add a page that shows every component in every state, in both languages, to be set beside `design/system/`.
+- [x] Add a rule that screens take colour, type and spacing from the tokens only, and prove that it fails on a hard-coded value.
 
 **Done when**
 
@@ -2682,7 +2684,7 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_RTE_01["<b>S1-RTE-01</b><br/>Shared description of a planning problem"]:::todo
+  S1_RTE_01["<b>S1-RTE-01</b><br/>Shared description of a planning problem"]:::done
   S1_RTE_02["<b>S1-RTE-02</b><br/>Pedestrian travel times in `routing`"]:::todo
   S1_RTE_03["<b>S1-RTE-03</b><br/>Independent verifier of every hard constraint"]:::todo
   S1_RTE_04["<b>S1-RTE-04</b><br/>Candidate preselection and scoring"]:::todo
@@ -2770,7 +2772,7 @@ flowchart LR
 
 ### S1-RTE-01 · Shared description of a planning problem
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `RTE-1`, `RTE-4`, `NFR-37`, `PTY-1`
 - **Decisions:** ADR-0006 (points 2, 3, 4, 7, 11, 12), ADR-0009 (point 1), ADR-0015 (points 1–3, 7), ADR-0025 (points 2, 3, 5), ADR-0029 (points 3, 5)
@@ -2779,14 +2781,14 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Replace the PLACEHOLDER types in `packages/contracts/src/planning.ts`. Define a problem as: a Travel Mode (`foot`, `bicycle`, `car`); a Party whose members each bring theme weights, Dealbreakers and pace (one member in S1); start and finish nodes; the start time and time budget in seconds; the buffer; whether going inside is allowed; the familiar ↔ unusual setting; whether Places with unknown hours are excluded; pinned Places; a Break request; the option number; and references to the city version, the score versions and the planner configuration.
-- [ ] Define a candidate as: Place identifier, kind, seen-from-outside or visited-inside, status, visit seconds before pace, opening intervals already intersected with every Territory above it, hours confidence (known or unknown), the flags each Dealbreaker needs (alcohol, inside, stairs, paid entry, religious, cemetery or memorial), fixed-point theme scores, the popularity value and the manual flag. A Break option is a candidate of its own kind.
-- [ ] Define the travel-time part of the problem: integer seconds between every pair of the problem's nodes (start, finish, candidates), with "no path" stated explicitly. The verifier may depend on `contracts` only, so it must find every travel time inside the problem.
-- [ ] Define the answer: stops with arrival, start of visit and departure in seconds; legs with their travel seconds; Breaks; per-stop warnings (unknown hours, temporarily closed); per-stop "why" features (the leading themes and their contributions); and the option's character. Separately, define the infeasible answer: which constraint to relax and by how much.
-- [ ] Define the closed list of violation codes that the verifier reports and an edited Route lists (`EDT-1`), and the stable error codes of the planning API in the envelope of ADR-0025.
-- [ ] Write zod schemas for the wire form of the request and the answer. The wire request is a shape of its own, apart from the integer planning problem: a start or a finish arrives as a tagged value — a coarse cell, or a point the person picked on the map — and only the wire shape may hold a coordinate. Accept `bicycle` and `car` in the type but refuse them on the wire with a stable "travel mode not offered yet" code until S4.
-- [ ] Add a test-only entry point that generates planning problems (fast-check arbitraries), so the planner's and the verifier's suites share one generator without the verifier importing the planner.
-- [ ] Move the planner and verifier stubs and their tests onto the new types, keeping them passing.
+- [x] Replace the PLACEHOLDER types in `packages/contracts/src/planning.ts`. Define a problem as: a Travel Mode (`foot`, `bicycle`, `car`); a Party whose members each bring theme weights, Dealbreakers and pace (one member in S1); start and finish nodes; the start time and time budget in seconds; the buffer; whether going inside is allowed; the familiar ↔ unusual setting; whether Places with unknown hours are excluded; pinned Places; a Break request; the option number; and references to the city version, the score versions and the planner configuration.
+- [x] Define a candidate as: Place identifier, kind, seen-from-outside or visited-inside, status, visit seconds before pace, opening intervals already intersected with every Territory above it, hours confidence (known or unknown), the flags each Dealbreaker needs (alcohol, inside, stairs, paid entry, religious, cemetery or memorial), fixed-point theme scores, the popularity value and the manual flag. A Break option is a candidate of its own kind.
+- [x] Define the travel-time part of the problem: integer seconds between every pair of the problem's nodes (start, finish, candidates), with "no path" stated explicitly. The verifier may depend on `contracts` only, so it must find every travel time inside the problem.
+- [x] Define the answer: stops with arrival, start of visit and departure in seconds; legs with their travel seconds; Breaks; per-stop warnings (unknown hours, temporarily closed); per-stop "why" features (the leading themes and their contributions); and the option's character. Separately, define the infeasible answer: which constraint to relax and by how much.
+- [x] Define the closed list of violation codes that the verifier reports and an edited Route lists (`EDT-1`), and the stable error codes of the planning API in the envelope of ADR-0025.
+- [x] Write zod schemas for the wire form of the request and the answer. The wire request is a shape of its own, apart from the integer planning problem: a start or a finish arrives as a tagged value — a coarse cell, or a point the person picked on the map — and only the wire shape may hold a coordinate. Accept `bicycle` and `car` in the type but refuse them on the wire with a stable "travel mode not offered yet" code until S4.
+- [x] Add a test-only entry point that generates planning problems (fast-check arbitraries), so the planner's and the verifier's suites share one generator without the verifier importing the planner.
+- [x] Move the planner and verifier stubs and their tests onto the new types, keeping them passing.
 
 **Done when**
 
@@ -3258,9 +3260,9 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_OUT_01["<b>S1-OUT-01</b><br/>Application shell and languages"]:::todo
+  S1_OUT_01["<b>S1-OUT-01</b><br/>Application shell and languages"]:::done
   S1_OUT_02["<b>S1-OUT-02</b><br/>Map from a local file"]:::todo
-  S1_OUT_03["<b>S1-OUT-03</b><br/>Arrival trigger rules"]:::todo
+  S1_OUT_03["<b>S1-OUT-03</b><br/>Arrival trigger rules"]:::done
   S1_OUT_04["<b>S1-OUT-04</b><br/>Queueing, passing, straying and the Visit rule"]:::todo
   S1_OUT_05["<b>S1-OUT-05</b><br/>Location session"]:::todo
   S1_OUT_06["<b>S1-OUT-06</b><br/>Audio session and playback"]:::todo
@@ -3387,7 +3389,7 @@ flowchart LR
 
 ### S1-OUT-01 · Application shell and languages
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `I18N-1`, `I18N-3`, `PRF-7`
 - **Decisions:** ADR-0005 (points 1, 2, 4), ADR-0007 (point 1)
@@ -3396,11 +3398,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Set up the navigation of the app and the web with Expo Router: Routes, Outing, Profile and settings, as unstyled placeholder screens. Replace the PLACEHOLDER home screen.
-- [ ] Keep locale codes as open strings in data schemas, so that adding a language changes no data structure (`I18N-3`). Extend `packages/i18n` with the shell's texts in Russian and English; choosing the language is wired by `S1-ACC-10`.
-- [ ] Add `expo-sqlite` with forward-only migrations on the device, and a small data-access layer the screens read from.
-- [ ] Give every placeholder control an accessibility label and role, so that the designed components inherit the habit.
-- [ ] Add a development-build configuration (`expo-dev-client`), with the Expo SDK pinned exactly. Document the Android build on Linux and the iOS build on the owner's Mac.
+- [x] Set up the navigation of the app and the web with Expo Router: Routes, Outing, Profile and settings, as unstyled placeholder screens. Replace the PLACEHOLDER home screen.
+- [x] Keep locale codes as open strings in data schemas, so that adding a language changes no data structure (`I18N-3`). Extend `packages/i18n` with the shell's texts in Russian and English; choosing the language is wired by `S1-ACC-10`.
+- [x] Add `expo-sqlite` with forward-only migrations on the device, and a small data-access layer the screens read from.
+- [x] Give every placeholder control an accessibility label and role, so that the designed components inherit the habit.
+- [x] Add a development-build configuration (`expo-dev-client`), with the Expo SDK pinned exactly. Document the Android build on Linux and the iOS build on the owner's Mac.
 
 **Done when**
 
@@ -3437,7 +3439,7 @@ flowchart LR
 
 ### S1-OUT-03 · Arrival trigger rules
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `OUT-3`, `OUT-4`, `NFR-37`
 - **Decisions:** ADR-0005 (point 3), ADR-0027 (point 3)
@@ -3446,12 +3448,12 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Define the trigger configuration as data: radius bounds (25–60 m), the confirmation rule, the leave factor (1.5), the uncertainty limit (50 m) and a per-Place radius override. Key it by Travel Mode.
-- [ ] T2: adapt the radius to the reported accuracy within the bounds, with the per-Place override winning.
-- [ ] T3: confirm arrival by two consecutive fixes inside the radius or a dwell of a few seconds. Above the uncertainty limit, emit "ask: are you at …?" instead of an arrival (`OUT-4`).
-- [ ] T4: register leaving only beyond 1.5 × the radius. Emit an automatic start at most once per Place per Outing.
-- [ ] T7: group Places closer than two radii into a scene with one arrival and an ordered list. T10: never emit an automatic start for a manual Place; emit a prompt.
-- [ ] Define the format of a recorded track (fixes with time, position, accuracy) and a generator of synthetic tracks with noise, jumps and gaps. Replace the PLACEHOLDER `advance`.
+- [x] Define the trigger configuration as data: radius bounds (25–60 m), the confirmation rule, the leave factor (1.5), the uncertainty limit (50 m) and a per-Place radius override. Key it by Travel Mode.
+- [x] T2: adapt the radius to the reported accuracy within the bounds, with the per-Place override winning.
+- [x] T3: confirm arrival by two consecutive fixes inside the radius or a dwell of a few seconds. Above the uncertainty limit, emit "ask: are you at …?" instead of an arrival (`OUT-4`).
+- [x] T4: register leaving only beyond 1.5 × the radius. Emit an automatic start at most once per Place per Outing.
+- [x] T7: group Places closer than two radii into a scene with one arrival and an ordered list. T10: never emit an automatic start for a manual Place; emit a prompt.
+- [x] Define the format of a recorded track (fixes with time, position, accuracy) and a generator of synthetic tracks with noise, jumps and gaps. Replace the PLACEHOLDER `advance`.
 
 **Done when**
 
@@ -5794,7 +5796,6 @@ Collected from the packages; each line is the "Owner only" of its package.
 - **D-07** — The walk-through and the approval.
 - **D-08** — The walk-through and the approval.
 - **F-02** — Switching on the protection of `main` in the repository's settings, and logging the repository's account into the `gh` command so that sessions can open pull requests themselves.
-- **F-07** — Adding the new job to the required checks in the repository settings on GitHub.
 - **F-09** — Choosing the crash reporter's provider, which needs an account; until then the no-op adapter stays.
 - **F-12** — Accepting a seventh shared package, if the tokens and components need one: ADR-0005 lists six.
 - **C-01** — Installing the check build — on the iPhone through the owner's Mac — and walking for an hour with each phone, screen locked.
@@ -5881,42 +5882,73 @@ A stage is closed by the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a
 
 What was made better than a package asked for. One line each; the pull request holds the detail.
 
-| Package | Improvement                                                                                                                                                                                                                                                                        | Pull request |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| D-01    | The map of the mockups is real: OpenStreetMap geometry and the walked line of the reference Outing, built by `design/tools/build-map.mjs`, so that a map treatment is judged on true streets                                                                                       | #2           |
-| D-01    | Every drawing opens alone at its real size and fits a phone held in the hand (`one.html`, `pnpm design --lan`); `check.html` looks through all of them for a control or a text that leaves its screen                                                                              | #2           |
-| D-01    | The sheet of each direction computes the contrast of its colour pairs from its own style sheet and plays the text following the voice                                                                                                                                              | #2           |
-| D-01    | The brief lists the screens of scenarios SC-8 and SC-9 beside SC-1…SC-7, and the letters a typeface must carry                                                                                                                                                                     | #2           |
-| D-01    | A second round at the owner's request: Liquid Glass on iOS and the web, a map seen at an angle on the way, a photograph of every Place with its author and licence, icons of the kinds of Place                                                                                    | #2           |
-| D-01    | A third round at the owner's request joins the two remaining directions into one: Timetable as the base, the guide's page from Guidebook                                                                                                                                           | #2           |
-| D-02    | The style of the map is proven where it will run: MapLibre draws the generated style from a tile archive of the Outing's area, from above and at the walking angle with buildings standing, on the system's page                                                                   | #3           |
-| D-02    | The two screens of `D-01` are assembled from the system's components, and a check page measures every control of 30 components in 848 drawings: target size, a name for screen readers, cut text, reach of a thumb                                                                 | #3           |
-| D-02    | A third theme for bright sunlight with text held to 7 : 1, and a saver mode of the map; text on glass is measured over every area the map can put under a pane                                                                                                                     | #3           |
-| D-02    | The two sounds of the plan's "room to improve" are designed with the motion and described in the tokens as tones; each motion study can be slowed and shows what remains with "reduce motion"                                                                                      | #3           |
-| D-02    | The Route recalculated is measured, not drawn: the way round a skipped Place comes from the same pedestrian graph, and the map builder's output is now the same on every run                                                                                                       | #3           |
-| D-02    | The style sheet of the tokens, the map styles and the files of the mark are generated from one file, and `pnpm lint` fails when one is stale or a colour pair falls under level AA                                                                                                 | #3           |
-| D-03    | One registry holds every screen with its requirements, its states and the reason for each state it cannot be in; the index, the page of one screen and the check are all drawn from it                                                                                             | #4           |
-| D-03    | The scenarios SC-1, SC-4 and SC-6 run through the screens as walks that can be followed step by step, at real size, on a phone                                                                                                                                                     | #4           |
-| D-03    | The check of the screens also finds a control cut by its pane or covered by another, and an action whose words take two lines: 1 008 drawings of 35 screens                                                                                                                        | #4           |
-| D-03    | What the reference Outing lacks is real where it could be: the Route without one Place is measured, the street off the Route is a real one, the Venues of a Break are from OpenStreetMap; the rest is in one file of marked samples                                                | #4           |
-| D-03    | Each place where a screen had to decide how to read the specification is written down for the owner (`design/screens/README.md`)                                                                                                                                                   | #4           |
-| D-04    | The console's content is real where the research holds it: the queue, the phrases of the pronunciation editor, a Territory with its boundary and Entrances, the Proposed Changes, the doubtful matches and the Venues are copied from the city-data research, each with its source | #5           |
-| D-04    | The console has measures of its own among the tokens, held by `pnpm lint:design`, and its components stand on the system's page and under its check at the width of a desk                                                                                                         | #5           |
-| D-04    | Every page of the public web is one function drawn at two widths, and the picture a link carries into a messenger is composed as the real one is, at half of 1200 × 630                                                                                                            | #5           |
-| D-04    | Two walks of the public web beside the scenarios: a Route opened from a messenger, and an Invitation answered in a minute                                                                                                                                                          | #5           |
-| D-09    | A screen that the web has too is one function: a sheet over the map on a phone, a page in a browser — options, voting, the Chat, the Catalog and a published Route are drawn for both phones and at both widths of the web                                                         | #6           |
-| D-09    | The shared Outing with Visits ticking off is drawn too, so that SC-2 runs to its last step, through the Invitation pages of `D-04`                                                                                                                                                 | #6           |
-| D-09    | The Party's Routes are those of the reference Outing, so the line on what is in a Route for whom is written from what is really there — and says who gets least                                                                                                                    | #6           |
-| D-05    | A walk with hints off keeps, on the device, every tap that led nowhere with the name of what was tapped: the stumbles of a first-time walker are a list, not a memory                                                                                                              | #7           |
-| D-05    | The check of the walks finds a dead end by itself — a way on that is missing, outside the screen or under another pane — for both phones and both languages                                                                                                                        | #7           |
-| D-05    | Every package of stage S1 was read against the mockups: some thirty states and eleven screens that a package builds and no mockup showed are drawn, and five places where a mockup and a package disagreed are settled                                                             | #7           |
-| D-05    | The independent review's twenty-two findings are each corrected or kept with the reason written down (`design/walkthrough/README.md`)                                                                                                                                              | #7           |
-| D-05    | The approved screens are exported by a tool, with a headless Chrome, so that the reference can be made again after a change                                                                                                                                                        | #7           |
+| Package   | Improvement                                                                                                                                                                                                                                                                                    | Pull request |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| D-01      | The map of the mockups is real: OpenStreetMap geometry and the walked line of the reference Outing, built by `design/tools/build-map.mjs`, so that a map treatment is judged on true streets                                                                                                   | #2           |
+| D-01      | Every drawing opens alone at its real size and fits a phone held in the hand (`one.html`, `pnpm design --lan`); `check.html` looks through all of them for a control or a text that leaves its screen                                                                                          | #2           |
+| D-01      | The sheet of each direction computes the contrast of its colour pairs from its own style sheet and plays the text following the voice                                                                                                                                                          | #2           |
+| D-01      | The brief lists the screens of scenarios SC-8 and SC-9 beside SC-1…SC-7, and the letters a typeface must carry                                                                                                                                                                                 | #2           |
+| D-01      | A second round at the owner's request: Liquid Glass on iOS and the web, a map seen at an angle on the way, a photograph of every Place with its author and licence, icons of the kinds of Place                                                                                                | #2           |
+| D-01      | A third round at the owner's request joins the two remaining directions into one: Timetable as the base, the guide's page from Guidebook                                                                                                                                                       | #2           |
+| D-02      | The style of the map is proven where it will run: MapLibre draws the generated style from a tile archive of the Outing's area, from above and at the walking angle with buildings standing, on the system's page                                                                               | #3           |
+| D-02      | The two screens of `D-01` are assembled from the system's components, and a check page measures every control of 30 components in 848 drawings: target size, a name for screen readers, cut text, reach of a thumb                                                                             | #3           |
+| D-02      | A third theme for bright sunlight with text held to 7 : 1, and a saver mode of the map; text on glass is measured over every area the map can put under a pane                                                                                                                                 | #3           |
+| D-02      | The two sounds of the plan's "room to improve" are designed with the motion and described in the tokens as tones; each motion study can be slowed and shows what remains with "reduce motion"                                                                                                  | #3           |
+| D-02      | The Route recalculated is measured, not drawn: the way round a skipped Place comes from the same pedestrian graph, and the map builder's output is now the same on every run                                                                                                                   | #3           |
+| D-02      | The style sheet of the tokens, the map styles and the files of the mark are generated from one file, and `pnpm lint` fails when one is stale or a colour pair falls under level AA                                                                                                             | #3           |
+| D-03      | One registry holds every screen with its requirements, its states and the reason for each state it cannot be in; the index, the page of one screen and the check are all drawn from it                                                                                                         | #4           |
+| D-03      | The scenarios SC-1, SC-4 and SC-6 run through the screens as walks that can be followed step by step, at real size, on a phone                                                                                                                                                                 | #4           |
+| D-03      | The check of the screens also finds a control cut by its pane or covered by another, and an action whose words take two lines: 1 008 drawings of 35 screens                                                                                                                                    | #4           |
+| D-03      | What the reference Outing lacks is real where it could be: the Route without one Place is measured, the street off the Route is a real one, the Venues of a Break are from OpenStreetMap; the rest is in one file of marked samples                                                            | #4           |
+| D-03      | Each place where a screen had to decide how to read the specification is written down for the owner (`design/screens/README.md`)                                                                                                                                                               | #4           |
+| D-04      | The console's content is real where the research holds it: the queue, the phrases of the pronunciation editor, a Territory with its boundary and Entrances, the Proposed Changes, the doubtful matches and the Venues are copied from the city-data research, each with its source             | #5           |
+| D-04      | The console has measures of its own among the tokens, held by `pnpm lint:design`, and its components stand on the system's page and under its check at the width of a desk                                                                                                                     | #5           |
+| D-04      | Every page of the public web is one function drawn at two widths, and the picture a link carries into a messenger is composed as the real one is, at half of 1200 × 630                                                                                                                        | #5           |
+| D-04      | Two walks of the public web beside the scenarios: a Route opened from a messenger, and an Invitation answered in a minute                                                                                                                                                                      | #5           |
+| D-09      | A screen that the web has too is one function: a sheet over the map on a phone, a page in a browser — options, voting, the Chat, the Catalog and a published Route are drawn for both phones and at both widths of the web                                                                     | #6           |
+| D-09      | The shared Outing with Visits ticking off is drawn too, so that SC-2 runs to its last step, through the Invitation pages of `D-04`                                                                                                                                                             | #6           |
+| D-09      | The Party's Routes are those of the reference Outing, so the line on what is in a Route for whom is written from what is really there — and says who gets least                                                                                                                                | #6           |
+| D-05      | A walk with hints off keeps, on the device, every tap that led nowhere with the name of what was tapped: the stumbles of a first-time walker are a list, not a memory                                                                                                                          | #7           |
+| D-05      | The check of the walks finds a dead end by itself — a way on that is missing, outside the screen or under another pane — for both phones and both languages                                                                                                                                    | #7           |
+| D-05      | Every package of stage S1 was read against the mockups: some thirty states and eleven screens that a package builds and no mockup showed are drawn, and five places where a mockup and a package disagreed are settled                                                                         | #7           |
+| D-05      | The independent review's twenty-two findings are each corrected or kept with the reason written down (`design/walkthrough/README.md`)                                                                                                                                                          | #7           |
+| D-05      | The approved screens are exported by a tool, with a headless Chrome, so that the reference can be made again after a change                                                                                                                                                                    | #7           |
+| S1-RTE-01 | The planning files of `contracts` are under `promenade/no-floating-point` themselves, and the rules both sides must compute alike — pace rounding, node numbering, the fixed-point scale — live in one file that imports nothing, so the planner and the verifier run without a schema library | #11          |
+| S1-RTE-01 | The test-only generators cannot reach shipped code: an import boundary with its proof in `tools/architecture-tests`, and an entry point that has no build in `dist`                                                                                                                            | #11          |
+| S1-RTE-01 | A test per schema lists every integer field it tried a fraction in, so a field added later without the integer constraint fails by name; the stub planner is checked for order-independence with the matrix permuted                                                                           | #11          |
+| F-04      | SQL is read with PostgreSQL's own parser, not with patterns over text, and the check fails closed: a statement it does not know is refused until the check is taught about it                                                                                                                  | #12          |
+| F-04      | A module cannot send SQL the check does not see: the database layer accepts only `sql` templates, and two import rules keep the pool and the driver out of the modules                                                                                                                         | #12          |
+| F-04      | Integration tests run in the pipeline against the compose Postgres, each file in a database of its own (`pnpm test:integration`), so later packages have a place for theirs                                                                                                                    | #12          |
+| F-04      | A transaction kept past its unit of work refuses to be used, and a single statement inside a unit of work joins its transaction, so a read sees what the unit has written                                                                                                                      | #12          |
+| S1-OUT-03 | The state of the rules is plain data that survives JSON, so an Outing resumes after a restart with the same events (`OUT-13`), and a "yes" to "are you at …?" is a second pure function, `confirmArrival`                                                                                      | #13          |
+| S1-OUT-03 | Where the radii of two scenes overlap at poor accuracy, a fix speaks for the nearer scene only, and leaving is registered only on a fix that can be trusted: one position never arrives at two scenes, and a thrown fix never ends a presence                                                  | #13          |
+| S1-OUT-03 | The tests were run against nine deliberately broken variants of the rules, and a fixture was added for the one that survived                                                                                                                                                                   | #13          |
+| S1-OUT-01 | The Android development build is made in the pipeline by the documented command — on a change of the native configuration, or by hand — and kept as an artifact, so a phone can be given a build without a toolchain on the desk                                                               | #9           |
+| S1-OUT-01 | The migrations of the device are tested on a real SQLite file, closed and reopened between the two runs; a step is proven to apply wholly or not at all, and an application older than its data refuses to open it                                                                             | #9           |
+| S1-OUT-01 | The smoke test asks the public web, inside the API's container, for every section of the shell and its heading                                                                                                                                                                                 | #9           |
+| S1-OUT-01 | A text held once per language is a shared schema keyed by an open language code, and a device's preferred languages are matched to those the interface has                                                                                                                                     | #9           |
+| F-08      | The promises of the port are one suite run against every implementation: the in-memory double in `pnpm test`, the S3 adapter with the compose storage in the pipeline                                                                                                                          | #14          |
+| F-08      | An in-memory store beside the fault-injecting double, so that other packages test their file handling with nothing running                                                                                                                                                                     | #14          |
+| F-08      | A module or a batch job cannot write to the disk of the container either: a third import rule, beside the two that keep the S3 client behind the port                                                                                                                                          | #14          |
+| F-08      | Signed links are made for the address a device reaches, set apart from the address the API uses, so that they work from the host in the compose environment                                                                                                                                    | #14          |
+| F-12      | The accessibility check runs in a real Chrome inside `pnpm test` — axe-core, WCAG 2.2 AA — for both clients, per system, in the sun theme and with text at 200 %, so contrast and target sizes are measured on what a browser draws                                                            | #17          |
+| F-12      | The list of components each page must show, the icons and the sample content are generated from `design/system` with the tokens; a test fails when a component of the design has no counterpart in code, and `pnpm lint:design` when a generated file is stale                                 | #17          |
+| F-12      | The rule on tokens holds type and spacing as well as colour, follows a value through a condition or a fallback, and has a twin for the console's style sheets (stylelint), where an exception must give its reason                                                                             | #17          |
+| F-12      | The components pages carry the titles and notes of the design system's own page and show all three systems and the sun theme in one browser; a tool draws the mockups' map as the picture the specimens of glass stand on                                                                      | #17          |
+| F-07      | A test fails when React Native is upgraded and the pin of the phone's engine is not: the pin is compared with the Hermes tag that the application's React Native names                                                                                                                         | #15          |
+| F-07      | The hashes of the expected answers are checked in `pnpm test` too, on Node.js alone, so a change of the planner's answers shows on a developer's machine before the pipeline; the corpus holds named edge cases beside the generated requests                                                  | #15          |
+| F-07      | The canonical JSON refuses a fraction or a missing value instead of writing it, and the bundled planner holds no schema library                                                                                                                                                                | #15          |
+| F-03      | Endpoints are defined once in `contracts` and a handler takes its method, path and status from the definition; a test checks that the routes are exactly the endpoints, so neither can drift                                                                                                   | #16          |
+| F-03      | Every code of the registry has its HTTP status in a record complete by type: a new code does not compile without one                                                                                                                                                                           | #16          |
+| F-03      | The version is checked before validation, so an old client that sends an old shape hears "update required", not "invalid"                                                                                                                                                                      | #16          |
+| F-03      | `GET /api/compatibility` tells each client the minimum versions, and the smoke test asks it with and without the header                                                                                                                                                                        | #16          |
+| F-03      | The console got tests of its own, rendered in a DOM, beside those of the application                                                                                                                                                                                                           | #16          |
 
 ## Plan change log
 
 Packages added, split, reordered or dropped, and why.
 
-| Change               | Why                                                      | Pull request  |
-| -------------------- | -------------------------------------------------------- | ------------- |
-| The plan was written | Stage zero (design) was put first at the owner's request | first version |
+| Change                                  | Why                                                                                                                              | Pull request  |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| The plan was written                    | Stage zero (design) was put first at the owner's request                                                                         | first version |
+| `F-07` no longer has an owner-only step | The owner's standing permission of 26 November 2026 lets a session add the job to the required checks once it is green on `main` | #15           |

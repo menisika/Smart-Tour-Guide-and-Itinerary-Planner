@@ -166,6 +166,79 @@ describe('import boundaries fail on a deliberate violation', () => {
     });
   });
 
+  describe('the test-only generators stay out of shipped code (ADR-0006)', () => {
+    it('catches a source file that imports them', () => {
+      expect(
+        reported(
+          'testing-entry-only-from-tests',
+          'packages/planner/src/ships-the-generator.ts',
+          'packages/contracts/src/testing/index.ts',
+        ),
+      ).toBe(true);
+    });
+
+    it('accepts a test that imports them', () => {
+      expect(reportedFrom('packages/planner/src/uses-the-generator.test.ts')).toEqual([]);
+    });
+  });
+
+  describe('a module reaches the database through the platform only (ADR-0003)', () => {
+    it('catches a module that takes the pool', () => {
+      expect(
+        reported(
+          'api-modules-database-through-index',
+          'apps/api/src/modules/planning/internal/takes-the-pool.ts',
+          'apps/api/src/platform/database/pool.ts',
+        ),
+      ).toBe(true);
+    });
+
+    it('catches a module that imports the database driver', () => {
+      expect(
+        reportedFrom('apps/api/src/modules/planning/internal/imports-the-driver.ts'),
+      ).toContain('api-modules-not-to-pg');
+    });
+
+    it("accepts the use of the database layer's index", () => {
+      expect(
+        reportedFrom('apps/api/src/modules/planning/internal/uses-the-database-index.ts'),
+      ).toEqual([]);
+    });
+  });
+
+  describe('files go through the ObjectStore port only (ADR-0010)', () => {
+    const knowledge = 'apps/api/src/modules/knowledge/internal';
+
+    it('catches a module that talks to the S3 client', () => {
+      expect(reportedFrom(`${knowledge}/uses-the-s3-client.ts`)).toContain(
+        'api-s3-client-only-in-object-store',
+      );
+    });
+
+    it('catches a module that takes the adapter instead of the port', () => {
+      expect(
+        reported(
+          'api-object-store-through-index',
+          `${knowledge}/takes-the-adapter.ts`,
+          'apps/api/src/ports/object-store/s3-object-store.adapter.ts',
+        ),
+      ).toBe(true);
+    });
+
+    it('catches a module that writes a file to the disk', () => {
+      expect(reportedFrom(`${knowledge}/writes-a-file.ts`)).toContain(
+        'api-modules-not-to-filesystem',
+      );
+    });
+
+    it('accepts the port, and the S3 client inside the adapter', () => {
+      expect(reportedFrom(`${knowledge}/uses-the-port.ts`)).toEqual([]);
+      expect(
+        reportedFrom('apps/api/src/ports/object-store/s3-object-store.adapter.ts'),
+      ).not.toContain('api-s3-client-only-in-object-store');
+    });
+  });
+
   it('catches a shared package that imports an application (ADR-0005)', () => {
     expect(
       reported(

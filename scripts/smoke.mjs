@@ -45,6 +45,24 @@ const checks = [
     },
   },
   {
+    name: 'API: a client states its version, and an answer without it is the error envelope',
+    async run() {
+      const withVersion = await fetch(`${api}/api/compatibility`, {
+        headers: { 'x-promenade-client': 'console/0.0.0' },
+      });
+      const report = await withVersion.json();
+      expect(withVersion.status === 200, `status ${withVersion.status}: ${JSON.stringify(report)}`);
+
+      const without = await fetch(`${api}/api/compatibility`);
+      const envelope = await without.json();
+      expect(
+        without.status === 400 && envelope?.error?.code === 'client.version-missing',
+        `without the header: status ${without.status}, ${JSON.stringify(envelope)}`,
+      );
+      return `minimum versions ${JSON.stringify(report.minimumClientVersion)}; without the header: ${envelope.error.code}`;
+    },
+  },
+  {
     name: 'Public web: GET / is rendered on the server inside the API',
     async run() {
       const response = await fetch(`${api}/`);
@@ -57,6 +75,28 @@ const checks = [
       expect(html.includes('Promenade'), 'the page does not contain the name of the product');
       const title = /<title[^>]*>([^<]*)<\/title>/.exec(html)?.[1];
       return `${html.length} bytes of HTML, title "${title ?? '(none)'}"`;
+    },
+  },
+  {
+    name: 'Public web: every section of the shell is rendered on the server',
+    async run() {
+      // The address of a section and the words of its first-level heading.
+      const sections = [
+        ['/', 'Маршруты'],
+        ['/outing', 'Прогулка'],
+        ['/profile', 'Профиль'],
+        ['/settings', 'Настройки'],
+      ];
+      for (const [path, heading] of sections) {
+        const response = await fetch(`${api}${path}`);
+        const html = await response.text();
+        expect(response.status === 200, `${path}: status ${response.status}`);
+        expect(
+          new RegExp(`<h1[^>]*>${heading}</h1>`).test(html),
+          `${path}: no first-level heading "${heading}" in the HTML`,
+        );
+      }
+      return `${sections.length} pages, each with its heading`;
     },
   },
   {

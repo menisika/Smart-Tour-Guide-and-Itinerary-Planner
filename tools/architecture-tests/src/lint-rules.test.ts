@@ -60,6 +60,18 @@ describe('floating-point code fails in planner, verifier and routing (ADR-0006)'
     expect(ruleIds).toEqual([FLOAT_RULE]);
   });
 
+  it.each(['planning.ts', 'planning-rules.ts', 'planning-wire.ts'])(
+    'catches a float in the description of a planning problem, contracts/src/%s',
+    async (file) => {
+      const ruleIds = await ruleIdsFor(
+        `packages/contracts/src/${file}`,
+        'export const scale = 0.001;\n',
+      );
+
+      expect(ruleIds).toEqual([FLOAT_RULE]);
+    },
+  );
+
   it('cannot be switched off with a comment inside the file', async () => {
     const ruleIds = await ruleIdsFor(
       'packages/planner/src/violation.ts',
@@ -73,6 +85,15 @@ describe('floating-point code fails in planner, verifier and routing (ADR-0006)'
     const ruleIds = await ruleIdsFor(
       'packages/planner/src/violation.ts',
       'export const half = (seconds: number): number => Math.trunc(seconds / 2);\n',
+    );
+
+    expect(ruleIds).toEqual([]);
+  });
+
+  it('does not apply to the rest of the contracts', async () => {
+    const ruleIds = await ruleIdsFor(
+      'packages/contracts/src/violation.ts',
+      'export const share = 0.5;\n',
     );
 
     expect(ruleIds).toEqual([]);
@@ -120,6 +141,82 @@ describe('the verifier may not import the planner (ADR-0006)', () => {
     const ruleIds = await ruleIdsFor(
       'packages/planner/src/violation.test.ts',
       "import { verifyRoute } from '@promenade/verifier';\n\nexport const check = verifyRoute;\n",
+    );
+
+    expect(ruleIds).toEqual([]);
+  });
+});
+
+const TOKENS_RULE = 'promenade/tokens-only';
+
+describe('screens take colour, type and spacing from the tokens only (F-12)', () => {
+  const screens = [
+    'apps/mobile/src/screens/violation.tsx',
+    'apps/mobile/src/ui/controls/violation.tsx',
+    'apps/console/src/violation.tsx',
+  ];
+
+  it.each(screens)('catches a hard-coded colour in %s', async (path) => {
+    const ruleIds = await ruleIdsFor(
+      path,
+      "export const style = { backgroundColor: '#19d36b' };\n",
+    );
+
+    expect(ruleIds).toEqual([TOKENS_RULE]);
+  });
+
+  it.each(screens)('catches a colour by its name in %s', async (path) => {
+    const ruleIds = await ruleIdsFor(path, "export const style = { color: 'white' };\n");
+
+    expect(ruleIds).toEqual([TOKENS_RULE]);
+  });
+
+  it.each(screens)('catches a hard-coded size of text in %s', async (path) => {
+    const ruleIds = await ruleIdsFor(path, 'export const style = { fontSize: 17 };\n');
+
+    expect(ruleIds).toEqual([TOKENS_RULE]);
+  });
+
+  it.each(screens)('catches a hard-coded distance in %s', async (path) => {
+    const ruleIds = await ruleIdsFor(path, 'export const style = { padding: 16, gap: 8 };\n');
+
+    expect(ruleIds).toEqual([TOKENS_RULE, TOKENS_RULE]);
+  });
+
+  it('accepts a style written from the tokens', async () => {
+    const ruleIds = await ruleIdsFor(
+      'apps/mobile/src/screens/violation.tsx',
+      [
+        "import { useTheme } from '../ui/theme/theme';",
+        '',
+        'export function useStyle() {',
+        '  const theme = useTheme();',
+        '  return {',
+        '    backgroundColor: theme.color.surface,',
+        '    padding: theme.space[16],',
+        "    ...theme.text('body'),",
+        '  };',
+        '}',
+        '',
+      ].join('\n'),
+    );
+
+    expect(ruleIds).toEqual([]);
+  });
+
+  it('does not apply to the tokens as generated, which are where the values are written', async () => {
+    const ruleIds = await ruleIdsFor(
+      'apps/mobile/src/ui/violation.generated.ts',
+      "export const color = { light: { accent: '#19d36b' } } as const;\n",
+    );
+
+    expect(ruleIds).toEqual([]);
+  });
+
+  it('does not apply outside the two client applications', async () => {
+    const ruleIds = await ruleIdsFor(
+      'packages/triggers/src/violation.ts',
+      "export const debugColour = '#19d36b';\n",
     );
 
     expect(ruleIds).toEqual([]);
