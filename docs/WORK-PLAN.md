@@ -45,7 +45,7 @@ flowchart LR
   end
   subgraph ONE["Stage S1 — a solo Outing on foot"]
     direction TB
-    F["<b>F</b> · Foundation<br/>6 of 12 done"]:::progress
+    F["<b>F</b> · Foundation<br/>7 of 12 done"]:::progress
     C["<b>C</b> · Checks before building<br/>0 of 7 done"]:::todo
     S1_PLC["<b>S1-PLC</b> · The base of Places and the data of a city<br/>0 of 19 done"]:::todo
     S1_KNW["<b>S1-KNW</b> · Knowledge: Preparation, Dossier, Story, Narration<br/>0 of 22 done"]:::todo
@@ -72,7 +72,7 @@ Generated from the packages; change a status in its package, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-182 work packages: 167 todo · 0 in progress · 0 blocked · 15 done · 0 dropped.
+182 work packages: 166 todo · 0 in progress · 0 blocked · 16 done · 0 dropped.
 
 | Package | Title | Status | Depends on |
 |---|---|---|---|
@@ -87,7 +87,7 @@ Generated from the packages; change a status in its package, never here.
 | D-08 | Screens of bicycle and car, and of other cities | todo | D-05 |
 | F-01 | Repository skeleton | **done** | — |
 | F-02 | Repository on GitHub with hooks and a green pipeline | **done** | F-01 |
-| F-03 | Error envelope, validation and client version | todo | — |
+| F-03 | Error envelope, validation and client version | **done** | — |
 | F-04 | Module schemas, transactions and domain events | **done** | — |
 | F-05 | Job launcher port | todo | F-04 |
 | F-06 | Planner in a pool of worker threads | todo | F-03 |
@@ -540,7 +540,7 @@ flowchart LR
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   F_01["<b>F-01</b><br/>Repository skeleton"]:::done
   F_02["<b>F-02</b><br/>Repository on GitHub with hooks and a green pipeline"]:::done
-  F_03["<b>F-03</b><br/>Error envelope, validation and client version"]:::todo
+  F_03["<b>F-03</b><br/>Error envelope, validation and client version"]:::done
   F_04["<b>F-04</b><br/>Module schemas, transactions and domain events"]:::done
   F_05["<b>F-05</b><br/>Job launcher port"]:::todo
   F_06["<b>F-06</b><br/>Planner in a pool of worker threads"]:::todo
@@ -618,7 +618,7 @@ flowchart LR
 
 ### F-03 · Error envelope, validation and client version
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `NFR-29`, `NFR-38`
 - **Decisions:** ADR-0025 (points 1, 2, 4, 5)
@@ -627,12 +627,12 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add a global exception filter in `apps/api/src/platform/` that maps every error — validation, not found, refused, unexpected — to `errorEnvelopeSchema`, with a stable `code` and no stack trace or internal detail in the body.
-- [ ] Introduce the registry of error codes in `contracts` (a closed list grown per package) and a test that every code the API emits is in it.
-- [ ] Add a validation pipe that validates request bodies, parameters and queries against the `contracts` schema of the route, and validates responses in tests (not in production) against their schemas.
-- [ ] Define the client-version header in `contracts`; enforce a configurable minimum per client kind (mobile, web, console) and answer below it with the single "update required" code; requests of the three clients to the JSON endpoints without the header are refused with their own code. Pages rendered on the server, link previews, the health checks and the hourly trigger are exempt, and the list of exempt routes is written down.
-- [ ] Teach each client (mobile, public web, console) to send its version and to show a plain "update required" message from the code, in both languages of `packages/i18n`; the designed screen arrives with each client's own screens.
-- [ ] Generate an OpenAPI document from `contracts` as a build artefact; fail the pipeline when the generated document is out of date with the schemas.
+- [x] Add a global exception filter in `apps/api/src/platform/` that maps every error — validation, not found, refused, unexpected — to `errorEnvelopeSchema`, with a stable `code` and no stack trace or internal detail in the body.
+- [x] Introduce the registry of error codes in `contracts` (a closed list grown per package) and a test that every code the API emits is in it.
+- [x] Validate request bodies, parameters and queries against the `contracts` schema of the route, and responses in tests (not in production) against their schemas — an interceptor rather than a pipe, since a pipe does not know which endpoint its route serves.
+- [x] Define the client-version header in `contracts`; enforce a configurable minimum per client kind (mobile, web, console) and answer below it with the single "update required" code; requests of the three clients to the JSON endpoints without the header are refused with their own code. Pages rendered on the server, link previews, the health checks and the hourly trigger are exempt, and the list of exempt routes is written down.
+- [x] Teach each client (mobile, public web, console) to send its version and to show a plain "update required" message from the code, in both languages of `packages/i18n`; the designed screen arrives with each client's own screens.
+- [x] Generate an OpenAPI document from `contracts` as a build artefact; fail the pipeline when the generated document is out of date with the schemas.
 
 **Done when**
 
@@ -5938,6 +5938,11 @@ What was made better than a package asked for. One line each; the pull request h
 | F-07      | A test fails when React Native is upgraded and the pin of the phone's engine is not: the pin is compared with the Hermes tag that the application's React Native names                                                                                                                         | #15          |
 | F-07      | The hashes of the expected answers are checked in `pnpm test` too, on Node.js alone, so a change of the planner's answers shows on a developer's machine before the pipeline; the corpus holds named edge cases beside the generated requests                                                  | #15          |
 | F-07      | The canonical JSON refuses a fraction or a missing value instead of writing it, and the bundled planner holds no schema library                                                                                                                                                                | #15          |
+| F-03      | Endpoints are defined once in `contracts` and a handler takes its method, path and status from the definition; a test checks that the routes are exactly the endpoints, so neither can drift                                                                                                   | #16          |
+| F-03      | Every code of the registry has its HTTP status in a record complete by type: a new code does not compile without one                                                                                                                                                                           | #16          |
+| F-03      | The version is checked before validation, so an old client that sends an old shape hears "update required", not "invalid"                                                                                                                                                                      | #16          |
+| F-03      | `GET /api/compatibility` tells each client the minimum versions, and the smoke test asks it with and without the header                                                                                                                                                                        | #16          |
+| F-03      | The console got tests of its own, rendered in a DOM, beside those of the application                                                                                                                                                                                                           | #16          |
 
 ## Plan change log
 

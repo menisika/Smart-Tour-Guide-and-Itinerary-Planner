@@ -11,6 +11,7 @@ How the repository is put together and how to work in it. The decisions behind i
 - [The trigger rules](#the-trigger-rules)
 - [The planner on both engines](#the-planner-on-both-engines)
 - [Modules of the API](#modules-of-the-api)
+- [The boundary of the API](#the-boundary-of-the-api)
 - [Files: the object store](#files-the-object-store)
 - [Schema migrations](#schema-migrations)
 - [Integration tests](#integration-tests)
@@ -222,6 +223,39 @@ Around the modules:
 **A module owns a Postgres schema** named after it, and both its migrations and its code touch that schema only. How a module queries, shares a transaction with other modules and publishes domain events is in the same README; the rules for migrations are in [`apps/api/migrations/README.md`](../apps/api/migrations/README.md).
 
 **Runtime rules of ADR-0024 that code must keep**, by review: no timer and no polling loop in the service; no work after the response is sent; the database is not queried periodically. The unit of work and the event bus help with the second: a transaction refuses to be used after its unit of work has ended, and every event handler is awaited before the request returns. `GET /health` queries the database and therefore must not be used as a periodic probe in the cloud; `GET /health/live` exists for that.
+
+## The boundary of the API
+
+What every request and every answer of the API goes through (ADR-0025). The code is in [`apps/api/src/platform/http`](../apps/api/src/platform/http).
+
+**Endpoints are defined once, in `contracts`.** [`packages/contracts/src/endpoints.ts`](../packages/contracts/src/endpoints.ts) holds each endpoint: method, full path, the schemas of its path parameters, query, body and answer, and its error codes. A handler is bound to its definition and takes the method, the path and the status from it:
+
+```ts
+@Controller()
+export class CompatibilityController {
+  @Contract(compatibilityEndpoint)
+  report(@Input() input: InputOf<typeof compatibilityEndpoint>): CompatibilityReport { … }
+}
+```
+
+- **Validation.** Before the handler runs, the path parameters, the query and the body are parsed with the endpoint's schemas; `@Input()` gives the parsed values. The query is strict: a parameter the endpoint does not know is an error. Outside production (`NODE_ENV` is not `production`) every answer is also checked against its schema, so a handler that drifts from its contract fails its tests.
+- **Errors.** Every error answer is `{ "error": { "code", "message" } }` (`errorEnvelopeSchema`). A module raises `new ApiError(code, message)`; the code must be in the registry, `errorCodes` in [`packages/contracts/src/errors.ts`](../packages/contracts/src/errors.ts), and its HTTP status is in [`error-status.ts`](../apps/api/src/platform/http/error-status.ts) — a code without a status does not compile. What the framework raises itself (no such route, a body that is not JSON or is too large) gets a code by its status; anything else is `server.unexpected`, with the detail in the log and never in the answer. The message is for developers; people see a text the client chooses by code.
+- **Adding codes.** An area keeps its codes beside its schemas — the planning codes are `planningErrorCodes` in `planning.ts` — and adds the list to `errorCodes`. Then give each code its status.
+- **The client's version.** Every request of a client carries `x-promenade-client: <kind>/<major.minor.patch>`, kind `mobile`, `web` or `console`. Below the minimum for its kind the answer is `client.update-required` (426), from every endpoint, before validation; without the header it is `client.version-missing`, unreadable `client.version-invalid`. The minimums are `MINIMUM_CLIENT_VERSION_MOBILE`, `MINIMUM_CLIENT_VERSION_WEB` and `MINIMUM_CLIENT_VERSION_CONSOLE` (default `0.0.0`); `GET /api/compatibility` tells them. Each client asks it once when it starts and shows a plain "update required" message for that code, in the language of the interface.
+
+**Exempt from the version header**, and the complete list:
+
+| What                                            | Why                                                                                                                         |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health`, `GET /health/live`               | called by the platform and by people, not by a client; marked `clientVersion: 'exempt'` in `contracts`                      |
+| Pages of the public web and their link previews | rendered on the server for a browser or a messenger's robot, which send no header; they are served outside the API's routes |
+| The hourly trigger (`S1-OPS-01`)                | called by the scheduler; it is added to this list when it is built                                                          |
+
+`GET /health` answers 503 with its own report when the database is not ready: a report, not an error, so it is not in the envelope.
+
+**Proofs.** `apps/api/src/platform/http/boundary.test.ts` starts the whole API, checks that the routes are exactly the endpoints of `contracts`, and on every endpoint provokes a validation error, an "update required" answer and a missing header; each answer must parse as the envelope with a code of the registry.
+
+**The OpenAPI document** is generated from the endpoints: `pnpm openapi` writes [`docs/api/openapi.json`](api/openapi.json), and `pnpm lint` fails when the committed file differs from what the schemas give. Commit it with the schema change.
 
 ## Files: the object store
 

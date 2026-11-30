@@ -45,6 +45,24 @@ const checks = [
     },
   },
   {
+    name: 'API: a client states its version, and an answer without it is the error envelope',
+    async run() {
+      const withVersion = await fetch(`${api}/api/compatibility`, {
+        headers: { 'x-promenade-client': 'console/0.0.0' },
+      });
+      const report = await withVersion.json();
+      expect(withVersion.status === 200, `status ${withVersion.status}: ${JSON.stringify(report)}`);
+
+      const without = await fetch(`${api}/api/compatibility`);
+      const envelope = await without.json();
+      expect(
+        without.status === 400 && envelope?.error?.code === 'client.version-missing',
+        `without the header: status ${without.status}, ${JSON.stringify(envelope)}`,
+      );
+      return `minimum versions ${JSON.stringify(report.minimumClientVersion)}; without the header: ${envelope.error.code}`;
+    },
+  },
+  {
     name: 'Public web: GET / is rendered on the server inside the API',
     async run() {
       const response = await fetch(`${api}/`);

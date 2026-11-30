@@ -1,11 +1,18 @@
 import { z } from 'zod';
 
+import { planningErrorCodes } from './planning.ts';
+
 /**
  * The one envelope every error answer of the API uses (ADR-0025, point 5).
  *
  * `code` is stable and is what clients switch on; the text shown to a person
- * is chosen on the client by code and language. `message` is for developers.
- * The list of codes grows with the API; it is deliberately not an enum yet.
+ * is chosen on the client by code and language. `message` is for developers
+ * and never carries a stack trace or an internal detail.
+ *
+ * `code` is an open string here on purpose: a client keeps parsing the
+ * envelope when a newer server answers with a code it does not know yet, and
+ * shows its general message. The closed list of codes the server may emit is
+ * {@link errorCodes}.
  */
 export const errorEnvelopeSchema = z.object({
   error: z.object({
@@ -15,3 +22,48 @@ export const errorEnvelopeSchema = z.object({
 });
 
 export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>;
+
+// ── The registry of error codes ─────────────────────────────────────────────
+
+/**
+ * Codes that belong to no single area: the request as a whole, the client's
+ * version, access, and the server itself. Each area of the API keeps its own
+ * codes beside what they describe — the planning codes live in
+ * `planning.ts` — and adds its list to {@link errorCodes} below.
+ */
+export const platformErrorCodes = [
+  /** The request does not match the schema of its route, or is not JSON. */
+  'request.invalid',
+  /** No route answers this method and path. */
+  'request.not-found',
+  /** The body is larger than the API accepts. */
+  'request.too-large',
+  /** A client's request to a JSON endpoint carries no version header. */
+  'client.version-missing',
+  /** The version header is there but cannot be read. */
+  'client.version-invalid',
+  /** The client is older than the oldest the API still serves: the one "update required" answer. */
+  'client.update-required',
+  /** Who is asking is not known. */
+  'access.unauthenticated',
+  /** Who is asking is known and may not do this. */
+  'access.refused',
+  /** Anything the server did not foresee. The detail is in its log, never in the answer. */
+  'server.unexpected',
+] as const;
+
+/**
+ * Every code the API may answer with: a closed list, grown by each package
+ * that adds an endpoint (`F-03`). A test of the API checks that every code it
+ * emits is here, and the API maps each one to an HTTP status
+ * (`apps/api/src/platform/http/error-status.ts`), so a new code does not
+ * compile until it has one.
+ */
+export const errorCodes = [...platformErrorCodes, ...planningErrorCodes] as const;
+
+export const errorCodeSchema = z.enum(errorCodes);
+export type ErrorCode = z.infer<typeof errorCodeSchema>;
+
+export function isErrorCode(code: string): code is ErrorCode {
+  return (errorCodes as readonly string[]).includes(code);
+}

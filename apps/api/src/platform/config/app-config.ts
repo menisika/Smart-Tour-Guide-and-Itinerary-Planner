@@ -15,7 +15,13 @@ export type AdapterName = z.infer<typeof adapterSchema>;
  * The adapter settings have no default on purpose: a deployment that forgot to
  * choose must fail at start-up rather than quietly replay recordings.
  */
+const versionSchema = z
+  .string()
+  .regex(/^\d+\.\d+\.\d+$/, 'a version is major.minor.patch')
+  .default('0.0.0');
+
 const environmentSchema = z.object({
+  NODE_ENV: z.string().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   DATABASE_URL: z.string().min(1),
   DATABASE_URL_DIRECT: z.string().min(1).optional(),
@@ -30,6 +36,9 @@ const environmentSchema = z.object({
   OBJECT_STORE_PUBLIC_BUCKET: z.string().min(1),
   OBJECT_STORE_PRIVATE_BUCKET: z.string().min(1),
   OBJECT_STORE_PUBLIC_BASE_URL: z.url(),
+  MINIMUM_CLIENT_VERSION_MOBILE: versionSchema,
+  MINIMUM_CLIENT_VERSION_WEB: versionSchema,
+  MINIMUM_CLIENT_VERSION_CONSOLE: versionSchema,
   RECORDINGS_DIR: z.string().min(1).optional(),
   PUBLIC_WEB_DIR: z.string().min(1).optional(),
 });
@@ -59,6 +68,17 @@ export interface AppConfig {
     /** The address under which the public bucket is served, without a trailing slash. */
     readonly publicBaseUrl: string;
   };
+  /**
+   * The oldest version of each client the API serves; older ones get
+   * `client.update-required` (ADR-0025, point 4). `0.0.0` serves every version.
+   */
+  readonly minimumClientVersion: {
+    readonly mobile: string;
+    readonly web: string;
+    readonly console: string;
+  };
+  /** Whether every answer is checked against its schema: everywhere but production. */
+  readonly validateResponses: boolean;
   /** Where the replay adapters find recorded responses. */
   readonly recordingsDir: string;
   /** The exported public web (`client/` and `server/`), or `null` when it is not mounted. */
@@ -105,6 +125,12 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       privateBucket: values.OBJECT_STORE_PRIVATE_BUCKET,
       publicBaseUrl: values.OBJECT_STORE_PUBLIC_BASE_URL.replace(/\/+$/, ''),
     },
+    minimumClientVersion: {
+      mobile: values.MINIMUM_CLIENT_VERSION_MOBILE,
+      web: values.MINIMUM_CLIENT_VERSION_WEB,
+      console: values.MINIMUM_CLIENT_VERSION_CONSOLE,
+    },
+    validateResponses: values.NODE_ENV !== 'production',
     recordingsDir: values.RECORDINGS_DIR ?? defaultRecordingsDir,
     publicWebDir: values.PUBLIC_WEB_DIR ?? null,
   };

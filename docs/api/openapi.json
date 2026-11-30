@@ -1,0 +1,236 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Promenade API",
+    "version": "0",
+    "description": "Generated from packages/contracts by `pnpm openapi`; do not edit. Every error answer uses the ErrorEnvelope, whose code is one of ErrorCode."
+  },
+  "paths": {
+    "/api/compatibility": {
+      "get": {
+        "operationId": "compatibility",
+        "summary": "The oldest version of each client the API still serves. A client asks once when it starts; a client that is too old gets client.update-required.",
+        "parameters": [
+          {
+            "name": "x-promenade-client",
+            "in": "header",
+            "required": true,
+            "description": "Which client this is and its version: <kind>/<major.minor.patch>, kind one of mobile, web, console.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(mobile|web|console)/\\d+\\.\\d+\\.\\d+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "minimumClientVersion": {
+                      "type": "object",
+                      "properties": {
+                        "mobile": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9]\\d{0,5})\\.(0|[1-9]\\d{0,5})\\.(0|[1-9]\\d{0,5})$"
+                        },
+                        "web": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9]\\d{0,5})\\.(0|[1-9]\\d{0,5})\\.(0|[1-9]\\d{0,5})$"
+                        },
+                        "console": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9]\\d{0,5})\\.(0|[1-9]\\d{0,5})\\.(0|[1-9]\\d{0,5})$"
+                        }
+                      },
+                      "required": [
+                        "mobile",
+                        "web",
+                        "console"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "minimumClientVersion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the one envelope. Codes of this endpoint: none besides the general ones.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "The state of the database and of PostGIS. Answers 503 with the same report when they are not ready. Queries the database, so it is never called on a timer.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "unavailable"
+                      ]
+                    },
+                    "database": {
+                      "type": "object",
+                      "properties": {
+                        "reachable": {
+                          "type": "boolean"
+                        },
+                        "postgresVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "postgisVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "reachable",
+                        "postgresVersion",
+                        "postgisVersion"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "database"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the one envelope. Codes of this endpoint: none besides the general ones.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "liveness",
+        "summary": "The process is up. Touches nothing: this is what probes call.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "ok"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the one envelope. Codes of this endpoint: none besides the general ones.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "request.invalid",
+          "request.not-found",
+          "request.too-large",
+          "client.version-missing",
+          "client.version-invalid",
+          "client.update-required",
+          "access.unauthenticated",
+          "access.refused",
+          "server.unexpected",
+          "planning.invalid-request",
+          "planning.travel-mode-not-offered",
+          "planning.city-not-published",
+          "planning.outside-any-city",
+          "planning.unknown-place"
+        ]
+      }
+    }
+  }
+}
