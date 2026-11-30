@@ -1,0 +1,1407 @@
+{
+  "route": {
+    "wish": {
+      "ru": "архитектура начала XX века, без музеев",
+      "en": "early 20th-century architecture, no museums"
+    },
+    "startName": {
+      "ru": "Железнодорожный вокзал",
+      "en": "Railway station"
+    },
+    "startShort": {
+      "about": "The same name as a label on the map, where there is room for one word.",
+      "ru": "Вокзал",
+      "en": "Station"
+    },
+    "start": "14:00",
+    "finish": "16:45",
+    "deadline": "17:00",
+    "budgetMinutes": 180,
+    "reserveMinutes": 15,
+    "totalMinutes": 165,
+    "walkingMetres": 5740,
+    "walkingMinutes": 77,
+    "visitMinutes": 8,
+    "backMetres": 323,
+    "backMinutes": 5,
+    "stopCount": 11,
+    "checkedAt": "13:51",
+    "nowBeforeStart": "13:52",
+    "packMegabytes": 18
+  },
+  "stops": [
+    {
+      "order": 1,
+      "name": {
+        "ru": "Дом Поляков",
+        "en": "Poliakaŭ House"
+      },
+      "arriveMin": 13,
+      "leaveMin": 21,
+      "arrive": "14:13",
+      "leave": "14:21",
+      "legMetres": 974,
+      "legMinutes": 13,
+      "built": {
+        "ru": "1917",
+        "en": "1917"
+      },
+      "why": {
+        "ru": "1917 год — эпоха из вашего пожелания · охраняется как наследие",
+        "en": "1917 — the period you asked for · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.0837789661319073,
+        "author": "Валацуга",
+        "licence": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%9C%D1%96%D0%BD%D1%81%D0%BA._%D0%9F%D0%BB%D0%BE%D1%88%D1%87%D0%B0_%D0%9C%D1%8F%D1%81%D0%BD%D1%96%D0%BA%D0%BE%D0%B2%D0%B0._%D0%94%D0%BE%D0%BC_%D0%9B%D1%8F%D1%85%D0%BE%D0%B2%D1%96%D1%87%D0%B0.jpg"
+      }
+    },
+    {
+      "order": 2,
+      "name": {
+        "ru": "Костёл Святого Симеона и Святой Елены",
+        "en": "Church of Saints Simon and Helena"
+      },
+      "arriveMin": 28,
+      "leaveMin": 36,
+      "arrive": "14:28",
+      "leave": "14:36",
+      "legMetres": 537,
+      "legMinutes": 7,
+      "built": {
+        "ru": "1910",
+        "en": "1910"
+      },
+      "why": {
+        "ru": "1910 год — эпоха из вашего пожелания · охраняется как наследие",
+        "en": "1910 — the period you asked for · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "church",
+      "photo": {
+        "ratio": 1.4307004470938898,
+        "author": "KpokeJlJla",
+        "licence": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Church_of_Saints_Simon_and_Helena_(Aug_2019).jpg"
+      }
+    },
+    {
+      "order": 3,
+      "name": {
+        "ru": "Дом Абрампольского",
+        "en": "Abrampoĺski House"
+      },
+      "arriveMin": 38,
+      "leaveMin": 46,
+      "arrive": "14:38",
+      "leave": "14:46",
+      "legMetres": 122,
+      "legMinutes": 2,
+      "built": {
+        "ru": "1912",
+        "en": "1912"
+      },
+      "why": {
+        "ru": "1912 год — эпоха из вашего пожелания · охраняется как наследие",
+        "en": "1912 — the period you asked for · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.5,
+        "author": "Eugene Zelenko",
+        "licence": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Belarus-Minsk-Abrampolski_Building-17.jpg"
+      }
+    },
+    {
+      "order": 4,
+      "name": {
+        "ru": "Дом Униховского",
+        "en": "Unichoŭski House"
+      },
+      "arriveMin": 48,
+      "leaveMin": 56,
+      "arrive": "14:48",
+      "leave": "14:56",
+      "legMetres": 155,
+      "legMinutes": 2,
+      "built": {
+        "ru": "начало XX века",
+        "en": "early 20th century"
+      },
+      "why": {
+        "ru": "Начало XX века — как в пожелании · охраняется как наследие",
+        "en": "Early 20th century — as you asked · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.3636363636363635,
+        "author": "Renessaince",
+        "licence": "CC BY 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Savieckaja,_19_building.jpg"
+      }
+    },
+    {
+      "order": 5,
+      "name": {
+        "ru": "Театр имени М.Горького",
+        "en": "National Academic Drama Theatre Maxim Gorky"
+      },
+      "arriveMin": 60,
+      "leaveMin": 68,
+      "arrive": "15:00",
+      "leave": "15:08",
+      "legMetres": 325,
+      "legMinutes": 4,
+      "built": {
+        "ru": "начало XX века",
+        "en": "early 20th century"
+      },
+      "why": {
+        "ru": "Начало XX века — как в пожелании",
+        "en": "Early 20th century — as you asked"
+      },
+      "heritage": false,
+      "kind": "theatre",
+      "photo": {
+        "ratio": 1.7777777777777777,
+        "author": "Чаховіч Уладзіслаў",
+        "licence": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%9C%D1%96%D0%BD%D1%81%D0%BA._%D0%A0%D1%83%D1%81%D0%BA%D1%96_%D1%82%D1%8D%D0%B0%D1%82%D1%80_03.jpg"
+      }
+    },
+    {
+      "order": 6,
+      "name": {
+        "ru": "Дом Малина",
+        "en": "Malin House"
+      },
+      "arriveMin": 70,
+      "leaveMin": 78,
+      "arrive": "15:10",
+      "leave": "15:18",
+      "legMetres": 169,
+      "legMinutes": 2,
+      "built": {
+        "ru": "рубеж XIX–XX веков",
+        "en": "turn of the 20th century"
+      },
+      "why": {
+        "ru": "Рубеж XIX–XX веков — близко к пожеланию · охраняется как наследие",
+        "en": "Turn of the 20th century — close to what you asked · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.5,
+        "author": "Anna Chervonets",
+        "licence": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%92%D0%B0%D0%BB%D0%B0%D0%B4%D0%B0%D1%80%D1%81%D0%BA%D0%B0%D0%B3%D0%B0,_9.JPG"
+      }
+    },
+    {
+      "order": 7,
+      "name": {
+        "ru": "Юбилейный Дом",
+        "en": "Niezaliežnasci Avenue, 26"
+      },
+      "arriveMin": 94,
+      "leaveMin": 102,
+      "arrive": "15:34",
+      "leave": "15:42",
+      "legMetres": 1144,
+      "legMinutes": 16,
+      "built": {
+        "ru": "1913",
+        "en": "1913"
+      },
+      "why": {
+        "ru": "1913 год — эпоха из вашего пожелания · охраняется как наследие",
+        "en": "1913 — the period you asked for · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.5023474178403755,
+        "author": "Horakvlado",
+        "licence": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Former_Ecclesiastical_Archaeological_Museum,_26,_Independence_Avenue,_Minsk_-_the_capital_of_Republic_of_Belarus.JPG"
+      }
+    },
+    {
+      "order": 8,
+      "name": {
+        "ru": "Национальный академический театр имени Янки Купалы",
+        "en": "Yanka Kupala National Academic Theatre"
+      },
+      "arriveMin": 107,
+      "leaveMin": 115,
+      "arrive": "15:47",
+      "leave": "15:55",
+      "legMetres": 401,
+      "legMinutes": 5,
+      "built": {
+        "ru": "1890",
+        "en": "1890"
+      },
+      "why": {
+        "ru": "1890 год — чуть раньше вашей эпохи, по пути",
+        "en": "1890 — a little before your period, on the way"
+      },
+      "heritage": false,
+      "kind": "theatre",
+      "photo": {
+        "ratio": 1.3333333333333333,
+        "author": "Liashko",
+        "licence": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Nacyjanalny_akademi%C4%8Dny_teatar_imia_Janki_Kupa%C5%82y.JPG"
+      }
+    },
+    {
+      "order": 9,
+      "name": {
+        "ru": "Красный дом",
+        "en": "Karla Marksa Street 5, Minsk"
+      },
+      "arriveMin": 127,
+      "leaveMin": 135,
+      "arrive": "16:07",
+      "leave": "16:15",
+      "legMetres": 900,
+      "legMinutes": 12,
+      "built": {
+        "ru": "начало XX века",
+        "en": "early 20th century"
+      },
+      "why": {
+        "ru": "Начало XX века — как в пожелании · охраняется как наследие",
+        "en": "Early 20th century — as you asked · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.5,
+        "author": "Anna Chervonets",
+        "licence": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%9A._%D0%9C%D0%B0%D1%80%D0%BA%D1%81%D0%B0_5_-3.JPG"
+      }
+    },
+    {
+      "order": 10,
+      "name": {
+        "ru": "Дом Костровицкой",
+        "en": "Kastravickaja House"
+      },
+      "arriveMin": 137,
+      "leaveMin": 145,
+      "arrive": "16:17",
+      "leave": "16:25",
+      "legMetres": 181,
+      "legMinutes": 2,
+      "built": {
+        "ru": "1911",
+        "en": "1911"
+      },
+      "why": {
+        "ru": "1911 год — эпоха из вашего пожелания · охраняется как наследие",
+        "en": "1911 — the period you asked for · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.5,
+        "author": "Anna Chervonets",
+        "licence": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%9A%D1%96%D1%80%D0%B0%D0%B2%D0%B0,_11_-_1.JPG"
+      }
+    },
+    {
+      "order": 11,
+      "name": {
+        "ru": "Ворота Минска",
+        "en": "The Minsk Gate"
+      },
+      "arriveMin": 152,
+      "leaveMin": 160,
+      "arrive": "16:32",
+      "leave": "16:40",
+      "legMetres": 510,
+      "legMinutes": 7,
+      "built": {
+        "ru": "",
+        "en": ""
+      },
+      "why": {
+        "ru": "По пути к вокзалу; не из вашей эпохи",
+        "en": "On the way back to the station; not from your period"
+      },
+      "heritage": false,
+      "kind": "ensemble",
+      "photo": {
+        "ratio": 1.3333333333333333,
+        "author": "Viktar Palstsiuk",
+        "licence": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Babrujskaja,_Minsk.jpg"
+      }
+    }
+  ],
+  "outingNow": {
+    "stop": {
+      "order": 2,
+      "name": {
+        "ru": "Костёл Святого Симеона и Святой Елены",
+        "en": "Church of Saints Simon and Helena"
+      },
+      "arriveMin": 28,
+      "leaveMin": 36,
+      "arrive": "14:28",
+      "leave": "14:36",
+      "legMetres": 537,
+      "legMinutes": 7,
+      "built": {
+        "ru": "1910",
+        "en": "1910"
+      },
+      "why": {
+        "ru": "1910 год — эпоха из вашего пожелания · охраняется как наследие",
+        "en": "1910 — the period you asked for · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "church",
+      "photo": {
+        "ratio": 1.4307004470938898,
+        "author": "KpokeJlJla",
+        "licence": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Church_of_Saints_Simon_and_Helena_(Aug_2019).jpg"
+      }
+    },
+    "next": {
+      "order": 3,
+      "name": {
+        "ru": "Дом Абрампольского",
+        "en": "Abrampoĺski House"
+      },
+      "arriveMin": 38,
+      "leaveMin": 46,
+      "arrive": "14:38",
+      "leave": "14:46",
+      "legMetres": 122,
+      "legMinutes": 2,
+      "built": {
+        "ru": "1912",
+        "en": "1912"
+      },
+      "why": {
+        "ru": "1912 год — эпоха из вашего пожелания · охраняется как наследие",
+        "en": "1912 — the period you asked for · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.5,
+        "author": "Eugene Zelenko",
+        "licence": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Belarus-Minsk-Abrampolski_Building-17.jpg"
+      }
+    },
+    "clock": "14:29",
+    "story": {
+      "ru": {
+        "sentences": [
+          {
+            "text": "Строительство храма началось в 1905 году.",
+            "startsAt": 0
+          },
+          {
+            "text": "Строительством руководил минский дворянин Эдвард Войнилович, он же пожертвовал крупную сумму на строительство храма.",
+            "startsAt": 2.7333333333333334
+          },
+          {
+            "text": "Автором проекта стал польский архитектор Томаш Пайздерский.",
+            "startsAt": 10.466666666666667
+          },
+          {
+            "text": "Костёл получил имена святых Симеона и Елены в память двух рано умерших детей Войниловича.",
+            "startsAt": 14.4
+          },
+          {
+            "text": "Осенью 1908 года были завершены основные строительные работы, в 1909 году на башню подняты колокола, а 20 сентября 1910 года архиепископ Ключинский освятил храм.",
+            "startsAt": 20.333333333333336
+          },
+          {
+            "text": "Храм был целиком построен из красного кирпича, что принесло ему народное прозвище «Красный костёл».",
+            "startsAt": 31.06666666666667
+          }
+        ],
+        "current": 3,
+        "total": 37.66666666666667,
+        "elapsed": 18.316000000000003,
+        "source": {
+          "work": "Википедия",
+          "article": "Костёл Святого Симеона и Святой Елены (Минск)",
+          "url": "https://ru.wikipedia.org/w/index.php?oldid=156199395",
+          "revision": 156199395,
+          "revision_date": "2026-11-14",
+          "licence": "CC BY-SA 4.0",
+          "retrieved": "2026-11-25"
+        }
+      },
+      "en": {
+        "sentences": [
+          {
+            "text": "This neo-Romanesque church was designed by Polish architects Tomasz Pajzderski and Władysław Marconi.",
+            "startsAt": 0
+          },
+          {
+            "text": "The cornerstone was laid in 1905 and the church was completed in 1910.",
+            "startsAt": 6.3125
+          },
+          {
+            "text": "The bricks for its walls were sourced from Częstochowa, while the roof tiles came from Włocławek.",
+            "startsAt": 10.6875
+          },
+          {
+            "text": "Its construction was financed by Edward Woyniłłowicz (1847–1928), a prominent Belarusian-Polish landowner, businessman and civic activist.",
+            "startsAt": 16.75
+          },
+          {
+            "text": "The church was named and consecrated in memory of Woyniłłowicz's two deceased children, Szymon and Helena.",
+            "startsAt": 25.375
+          }
+        ],
+        "current": 2,
+        "total": 32,
+        "elapsed": 14.688749999999999,
+        "source": {
+          "work": "Wikipedia",
+          "article": "Church of Saints Simon and Helena",
+          "url": "https://en.wikipedia.org/w/index.php?oldid=1382070047",
+          "revision": 1382070047,
+          "revision_date": "2026-10-26",
+          "licence": "CC BY-SA 4.0",
+          "retrieved": "2026-11-25"
+        }
+      }
+    }
+  },
+  "recalculated": {
+    "skipped": {
+      "order": 7,
+      "name": {
+        "ru": "Юбилейный Дом",
+        "en": "Niezaliežnasci Avenue, 26"
+      },
+      "arriveMin": 94,
+      "leaveMin": 102,
+      "arrive": "15:34",
+      "leave": "15:42",
+      "legMetres": 1144,
+      "legMinutes": 16,
+      "built": {
+        "ru": "1913",
+        "en": "1913"
+      },
+      "why": {
+        "ru": "1913 год — эпоха из вашего пожелания · охраняется как наследие",
+        "en": "1913 — the period you asked for · heritage-listed"
+      },
+      "heritage": true,
+      "kind": "building",
+      "photo": {
+        "ratio": 1.5023474178403755,
+        "author": "Horakvlado",
+        "licence": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Former_Ecclesiastical_Archaeological_Museum,_26,_Independence_Avenue,_Minsk_-_the_capital_of_Republic_of_Belarus.JPG"
+      }
+    },
+    "savedMinutes": 16,
+    "stops": [
+      {
+        "order": 1,
+        "name": {
+          "ru": "Дом Поляков",
+          "en": "Poliakaŭ House"
+        },
+        "arriveMin": 13,
+        "leaveMin": 21,
+        "arrive": "14:13",
+        "leave": "14:21",
+        "legMetres": 974,
+        "legMinutes": 13,
+        "built": {
+          "ru": "1917",
+          "en": "1917"
+        },
+        "why": {
+          "ru": "1917 год — эпоха из вашего пожелания · охраняется как наследие",
+          "en": "1917 — the period you asked for · heritage-listed"
+        },
+        "heritage": true,
+        "kind": "building",
+        "photo": {
+          "ratio": 1.0837789661319073,
+          "author": "Валацуга",
+          "licence": "CC BY-SA 3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9C%D1%96%D0%BD%D1%81%D0%BA._%D0%9F%D0%BB%D0%BE%D1%88%D1%87%D0%B0_%D0%9C%D1%8F%D1%81%D0%BD%D1%96%D0%BA%D0%BE%D0%B2%D0%B0._%D0%94%D0%BE%D0%BC_%D0%9B%D1%8F%D1%85%D0%BE%D0%B2%D1%96%D1%87%D0%B0.jpg"
+        }
+      },
+      {
+        "order": 2,
+        "name": {
+          "ru": "Костёл Святого Симеона и Святой Елены",
+          "en": "Church of Saints Simon and Helena"
+        },
+        "arriveMin": 28,
+        "leaveMin": 36,
+        "arrive": "14:28",
+        "leave": "14:36",
+        "legMetres": 537,
+        "legMinutes": 7,
+        "built": {
+          "ru": "1910",
+          "en": "1910"
+        },
+        "why": {
+          "ru": "1910 год — эпоха из вашего пожелания · охраняется как наследие",
+          "en": "1910 — the period you asked for · heritage-listed"
+        },
+        "heritage": true,
+        "kind": "church",
+        "photo": {
+          "ratio": 1.4307004470938898,
+          "author": "KpokeJlJla",
+          "licence": "CC BY-SA 4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Church_of_Saints_Simon_and_Helena_(Aug_2019).jpg"
+        }
+      },
+      {
+        "order": 3,
+        "name": {
+          "ru": "Дом Абрампольского",
+          "en": "Abrampoĺski House"
+        },
+        "arriveMin": 38,
+        "leaveMin": 46,
+        "arrive": "14:38",
+        "leave": "14:46",
+        "legMetres": 122,
+        "legMinutes": 2,
+        "built": {
+          "ru": "1912",
+          "en": "1912"
+        },
+        "why": {
+          "ru": "1912 год — эпоха из вашего пожелания · охраняется как наследие",
+          "en": "1912 — the period you asked for · heritage-listed"
+        },
+        "heritage": true,
+        "kind": "building",
+        "photo": {
+          "ratio": 1.5,
+          "author": "Eugene Zelenko",
+          "licence": "CC BY-SA 4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Belarus-Minsk-Abrampolski_Building-17.jpg"
+        }
+      },
+      {
+        "order": 4,
+        "name": {
+          "ru": "Дом Униховского",
+          "en": "Unichoŭski House"
+        },
+        "arriveMin": 48,
+        "leaveMin": 56,
+        "arrive": "14:48",
+        "leave": "14:56",
+        "legMetres": 155,
+        "legMinutes": 2,
+        "built": {
+          "ru": "начало XX века",
+          "en": "early 20th century"
+        },
+        "why": {
+          "ru": "Начало XX века — как в пожелании · охраняется как наследие",
+          "en": "Early 20th century — as you asked · heritage-listed"
+        },
+        "heritage": true,
+        "kind": "building",
+        "photo": {
+          "ratio": 1.3636363636363635,
+          "author": "Renessaince",
+          "licence": "CC BY 3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Savieckaja,_19_building.jpg"
+        }
+      },
+      {
+        "order": 5,
+        "name": {
+          "ru": "Театр имени М.Горького",
+          "en": "National Academic Drama Theatre Maxim Gorky"
+        },
+        "arriveMin": 60,
+        "leaveMin": 68,
+        "arrive": "15:00",
+        "leave": "15:08",
+        "legMetres": 325,
+        "legMinutes": 4,
+        "built": {
+          "ru": "начало XX века",
+          "en": "early 20th century"
+        },
+        "why": {
+          "ru": "Начало XX века — как в пожелании",
+          "en": "Early 20th century — as you asked"
+        },
+        "heritage": false,
+        "kind": "theatre",
+        "photo": {
+          "ratio": 1.7777777777777777,
+          "author": "Чаховіч Уладзіслаў",
+          "licence": "CC BY-SA 4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%9C%D1%96%D0%BD%D1%81%D0%BA._%D0%A0%D1%83%D1%81%D0%BA%D1%96_%D1%82%D1%8D%D0%B0%D1%82%D1%80_03.jpg"
+        }
+      },
+      {
+        "order": 6,
+        "name": {
+          "ru": "Дом Малина",
+          "en": "Malin House"
+        },
+        "arriveMin": 70,
+        "leaveMin": 78,
+        "arrive": "15:10",
+        "leave": "15:18",
+        "legMetres": 169,
+        "legMinutes": 2,
+        "built": {
+          "ru": "рубеж XIX–XX веков",
+          "en": "turn of the 20th century"
+        },
+        "why": {
+          "ru": "Рубеж XIX–XX веков — близко к пожеланию · охраняется как наследие",
+          "en": "Turn of the 20th century — close to what you asked · heritage-listed"
+        },
+        "heritage": true,
+        "kind": "building",
+        "photo": {
+          "ratio": 1.5,
+          "author": "Anna Chervonets",
+          "licence": "CC BY-SA 3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%92%D0%B0%D0%BB%D0%B0%D0%B4%D0%B0%D1%80%D1%81%D0%BA%D0%B0%D0%B3%D0%B0,_9.JPG"
+        }
+      },
+      {
+        "order": 8,
+        "name": {
+          "ru": "Национальный академический театр имени Янки Купалы",
+          "en": "Yanka Kupala National Academic Theatre"
+        },
+        "arriveMin": 91,
+        "leaveMin": 99,
+        "arrive": "15:31",
+        "leave": "15:39",
+        "legMetres": 1009,
+        "legMinutes": 13,
+        "built": {
+          "ru": "1890",
+          "en": "1890"
+        },
+        "why": {
+          "ru": "1890 год — чуть раньше вашей эпохи, по пути",
+          "en": "1890 — a little before your period, on the way"
+        },
+        "heritage": false,
+        "kind": "theatre",
+        "photo": {
+          "ratio": 1.3333333333333333,
+          "author": "Liashko",
+          "licence": "CC BY-SA 3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Nacyjanalny_akademi%C4%8Dny_teatar_imia_Janki_Kupa%C5%82y.JPG"
+        }
+      },
+      {
+        "order": 9,
+        "name": {
+          "ru": "Красный дом",
+          "en": "Karla Marksa Street 5, Minsk"
+        },
+        "arriveMin": 111,
+        "leaveMin": 119,
+        "arrive": "15:51",
+        "leave": "15:59",
+        "legMetres": 900,
+        "legMinutes": 12,
+        "built": {
+          "ru": "начало XX века",
+          "en": "early 20th century"
+        },
+        "why": {
+          "ru": "Начало XX века — как в пожелании · охраняется как наследие",
+          "en": "Early 20th century — as you asked · heritage-listed"
+        },
+        "heritage": true,
+        "kind": "building",
+        "photo": {
+          "ratio": 1.5,
+          "author": "Anna Chervonets",
+          "licence": "CC BY-SA 3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%9A._%D0%9C%D0%B0%D1%80%D0%BA%D1%81%D0%B0_5_-3.JPG"
+        }
+      },
+      {
+        "order": 10,
+        "name": {
+          "ru": "Дом Костровицкой",
+          "en": "Kastravickaja House"
+        },
+        "arriveMin": 121,
+        "leaveMin": 129,
+        "arrive": "16:01",
+        "leave": "16:09",
+        "legMetres": 181,
+        "legMinutes": 2,
+        "built": {
+          "ru": "1911",
+          "en": "1911"
+        },
+        "why": {
+          "ru": "1911 год — эпоха из вашего пожелания · охраняется как наследие",
+          "en": "1911 — the period you asked for · heritage-listed"
+        },
+        "heritage": true,
+        "kind": "building",
+        "photo": {
+          "ratio": 1.5,
+          "author": "Anna Chervonets",
+          "licence": "CC BY-SA 3.0",
+          "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%9A%D1%96%D1%80%D0%B0%D0%B2%D0%B0,_11_-_1.JPG"
+        }
+      },
+      {
+        "order": 11,
+        "name": {
+          "ru": "Ворота Минска",
+          "en": "The Minsk Gate"
+        },
+        "arriveMin": 136,
+        "leaveMin": 144,
+        "arrive": "16:16",
+        "leave": "16:24",
+        "legMetres": 510,
+        "legMinutes": 7,
+        "built": {
+          "ru": "",
+          "en": ""
+        },
+        "why": {
+          "ru": "По пути к вокзалу; не из вашей эпохи",
+          "en": "On the way back to the station; not from your period"
+        },
+        "heritage": false,
+        "kind": "ensemble",
+        "photo": {
+          "ratio": 1.3333333333333333,
+          "author": "Viktar Palstsiuk",
+          "licence": "CC BY-SA 4.0",
+          "source": "https://commons.wikimedia.org/wiki/File:Babrujskaja,_Minsk.jpg"
+        }
+      }
+    ],
+    "route": {
+      "wish": {
+        "ru": "архитектура начала XX века, без музеев",
+        "en": "early 20th-century architecture, no museums"
+      },
+      "startName": {
+        "ru": "Железнодорожный вокзал",
+        "en": "Railway station"
+      },
+      "startShort": {
+        "about": "The same name as a label on the map, where there is room for one word.",
+        "ru": "Вокзал",
+        "en": "Station"
+      },
+      "start": "14:00",
+      "finish": "16:29",
+      "deadline": "17:00",
+      "budgetMinutes": 180,
+      "reserveMinutes": 31,
+      "totalMinutes": 149,
+      "walkingMetres": 5204,
+      "walkingMinutes": 77,
+      "visitMinutes": 8,
+      "backMetres": 323,
+      "backMinutes": 5,
+      "stopCount": 10,
+      "checkedAt": "13:51",
+      "nowBeforeStart": "13:52",
+      "packMegabytes": 18
+    }
+  },
+  "story": {
+    "about": "The text shown while a Story plays. It is not a Story of the product: it is a passage copied word for word from an open source and cited, standing in for one, so that no history is invented for a mockup. A real Story is generated from the Dossier and runs to about 90 seconds; these passages are shorter.",
+    "stop_order": 2,
+    "passages": {
+      "ru": {
+        "sentences": [
+          "Строительство храма началось в 1905 году.",
+          "Строительством руководил минский дворянин Эдвард Войнилович, он же пожертвовал крупную сумму на строительство храма.",
+          "Автором проекта стал польский архитектор Томаш Пайздерский.",
+          "Костёл получил имена святых Симеона и Елены в память двух рано умерших детей Войниловича.",
+          "Осенью 1908 года были завершены основные строительные работы, в 1909 году на башню подняты колокола, а 20 сентября 1910 года архиепископ Ключинский освятил храм.",
+          "Храм был целиком построен из красного кирпича, что принесло ему народное прозвище «Красный костёл»."
+        ],
+        "source": {
+          "work": "Википедия",
+          "article": "Костёл Святого Симеона и Святой Елены (Минск)",
+          "url": "https://ru.wikipedia.org/w/index.php?oldid=156199395",
+          "revision": 156199395,
+          "revision_date": "2026-11-14",
+          "licence": "CC BY-SA 4.0",
+          "retrieved": "2026-11-25"
+        }
+      },
+      "en": {
+        "sentences": [
+          "This neo-Romanesque church was designed by Polish architects Tomasz Pajzderski and Władysław Marconi.",
+          "The cornerstone was laid in 1905 and the church was completed in 1910.",
+          "The bricks for its walls were sourced from Częstochowa, while the roof tiles came from Włocławek.",
+          "Its construction was financed by Edward Woyniłłowicz (1847–1928), a prominent Belarusian-Polish landowner, businessman and civic activist.",
+          "The church was named and consecrated in memory of Woyniłłowicz's two deceased children, Szymon and Helena."
+        ],
+        "source": {
+          "work": "Wikipedia",
+          "article": "Church of Saints Simon and Helena",
+          "url": "https://en.wikipedia.org/w/index.php?oldid=1382070047",
+          "revision": 1382070047,
+          "revision_date": "2026-10-26",
+          "licence": "CC BY-SA 4.0",
+          "retrieved": "2026-11-25"
+        }
+      }
+    },
+    "playing": {
+      "about": "Where the mockup stops the playback: the sentence being spoken, counted from zero.",
+      "sentence": {
+        "ru": 3,
+        "en": 2
+      }
+    },
+    "speech_rate_chars_per_second": {
+      "about": "Used only to give the mock player a believable length; no Narration of these passages exists.",
+      "ru": 15,
+      "en": 16
+    }
+  },
+  "samples": {
+    "about": "Sample data for states and screens that the reference Outing does not hold. Nothing here is measured, and no screen shows it as if it were: each screen that uses it says so in its note. Names of Places, times and distances of the reference Outing are never taken from this file.",
+    "today": "2026-11-25",
+    "options": {
+      "about": "The first two Routes offered are real: the reference Outing, and the same Route without the Place named in outing.json → study.skip_order, whose way round was found on the pedestrian graph. The third is a sample: a subset of the same Places with times that were not measured.",
+      "third": {
+        "stop_orders": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          11
+        ],
+        "total_min": 120,
+        "walking_m": 4100
+      }
+    },
+    "nothing_fits": {
+      "about": "A request that cannot be met: half an hour from the same start. The nearest Place is the first of the reference Outing; the walk to it is measured, the walk back is taken as the same leg.",
+      "budget_min": 30,
+      "add_min": 10
+    },
+    "custom_place": {
+      "about": "A Custom Place added while editing, to show a broken constraint: its visit makes the Route longer than the budget.",
+      "after_order": 6,
+      "visit_min": 20
+    },
+    "late": {
+      "about": "A sample of the state 'behind'.",
+      "minutes": 6
+    },
+    "battery": {
+      "about": "A sample of the state in which the charge will not last the Outing.",
+      "percent": 18
+    },
+    "shorten": {
+      "about": "The request of SC-1: forty minutes left. What the planner would keep is not computed here.",
+      "left_min": 40,
+      "extend_min": 60,
+      "break_min": 20
+    },
+    "pack": {
+      "about": "A sample of a download under way.",
+      "done_mb": 7
+    },
+    "account": {
+      "about": "A sample person on a reserved example domain.",
+      "email": "anna@promenade.example",
+      "routes_in_account": 3
+    },
+    "corrections": {
+      "about": "Samples of the three outcomes of a Correction. The sentence each is attached to is a sentence of the cited passage in story.json, by its index.",
+      "items": [
+        {
+          "sentence": {
+            "ru": 4,
+            "en": 1
+          },
+          "sent": "2026-11-25",
+          "outcome": "accepted"
+        },
+        {
+          "sentence": {
+            "ru": 2,
+            "en": 0
+          },
+          "sent": "2026-11-25",
+          "outcome": "pending"
+        },
+        {
+          "sentence": {
+            "ru": 5,
+            "en": 2
+          },
+          "sent": "2026-11-24",
+          "outcome": "declined"
+        }
+      ]
+    },
+    "code": {
+      "about": "Digits typed into a one-time code: some so far, and six that do not match.",
+      "digits": "482",
+      "wrong": "482913"
+    },
+    "party": {
+      "about": "The Party of scenario SC-2: five people on a Saturday at 14:00 for about three hours. The first names are those of the specification's scenarios; who has answered, what each likes and rules out, the votes and the messages are samples. The Places, times and distances shown with this Party are those of the reference Outing.",
+      "date": "2026-11-28",
+      "weekday": {
+        "ru": "суббота",
+        "en": "Saturday"
+      },
+      "start": "14:00",
+      "hours": 3,
+      "invited_at": "2026-11-25",
+      "members": [
+        {
+          "id": "dima",
+          "name": {
+            "ru": "Дима",
+            "en": "Dima"
+          },
+          "organizer": true,
+          "answered": true,
+          "likes": {
+            "ru": "кофе",
+            "en": "coffee"
+          },
+          "status": "here"
+        },
+        {
+          "id": "anya",
+          "name": {
+            "ru": "Аня",
+            "en": "Anya"
+          },
+          "answered": true,
+          "likes": {
+            "ru": "архитектура",
+            "en": "architecture"
+          },
+          "status": "on_the_way"
+        },
+        {
+          "id": "olya",
+          "name": {
+            "ru": "Оля",
+            "en": "Olya"
+          },
+          "answered": true,
+          "likes": {
+            "ru": "парки",
+            "en": "parks"
+          },
+          "dealbreaker": {
+            "ru": "без баров",
+            "en": "no bars"
+          },
+          "status": "on_the_way"
+        },
+        {
+          "id": "pavel",
+          "name": {
+            "ru": "Павел",
+            "en": "Pavel"
+          },
+          "answered": false,
+          "status": "unknown"
+        },
+        {
+          "id": "emma",
+          "name": {
+            "ru": "Эмма",
+            "en": "Emma"
+          },
+          "answered": false,
+          "status": "unknown"
+        }
+      ],
+      "options": {
+        "about": "What each Route offered to the Party gives to whom (PTY-8). The Routes are the three of `options`; the lines are samples written from what those Routes really hold: early twentieth-century buildings, seen from outside, and a Break. None of them has a park, and the line says so: it never promises that a Route suits everyone.",
+        "lines": [
+          {
+            "ru": "Вся архитектура для Ани, кофе в середине для Димы; парка нет — Оле меньше всех",
+            "en": "All the architecture for Anya, coffee halfway for Dima; no park — least for Olya"
+          },
+          {
+            "ru": "То же без одного места: спокойнее для всех, Ане чуть меньше",
+            "en": "The same without one place: calmer for everyone, a little less for Anya"
+          },
+          {
+            "ru": "На час короче: кофе для Димы, половина архитектуры для Ани",
+            "en": "An hour shorter: coffee for Dima, half of the architecture for Anya"
+          }
+        ],
+        "got": [
+          {
+            "anya": {
+              "ru": "вся её эпоха",
+              "en": "her whole period"
+            },
+            "dima": {
+              "ru": "пауза на кофе",
+              "en": "a coffee break"
+            },
+            "olya": {
+              "ru": "без баров; парка нет",
+              "en": "no bars; no park"
+            }
+          },
+          {
+            "anya": {
+              "ru": "10 мест из 11",
+              "en": "10 places of 11"
+            },
+            "dima": {
+              "ru": "пауза на кофе",
+              "en": "a coffee break"
+            },
+            "olya": {
+              "ru": "без баров; больше запаса",
+              "en": "no bars; more to spare"
+            }
+          },
+          {
+            "anya": {
+              "ru": "7 мест из 11",
+              "en": "7 places of 11"
+            },
+            "dima": {
+              "ru": "пауза на кофе",
+              "en": "a coffee break"
+            },
+            "olya": {
+              "ru": "без баров; короче",
+              "en": "no bars; shorter"
+            }
+          }
+        ],
+        "votes": [
+          {
+            "for": 3,
+            "against": 0
+          },
+          {
+            "for": 1,
+            "against": 1
+          },
+          {
+            "for": 0,
+            "against": 2
+          }
+        ],
+        "chosen": 0
+      },
+      "chat": {
+        "about": "Sample messages of the Chat of the Party. The system events are those the specification names.",
+        "lines": [
+          {
+            "event": {
+              "ru": "Оля ответила на приглашение",
+              "en": "Olya answered the invitation"
+            }
+          },
+          {
+            "from": "anya",
+            "at": "13:58",
+            "text": {
+              "ru": "Я за первый вариант",
+              "en": "I am for the first option"
+            }
+          },
+          {
+            "from": "olya",
+            "at": "14:02",
+            "text": {
+              "ru": "Мне второй — он спокойнее",
+              "en": "The second for me — it is calmer"
+            },
+            "reaction": "2"
+          },
+          {
+            "event": {
+              "ru": "Дима выбрал вариант 1",
+              "en": "Dima chose option 1"
+            }
+          },
+          {
+            "from": "dima",
+            "mine": true,
+            "at": "14:10",
+            "text": {
+              "ru": "Встречаемся у вокзала за десять минут до начала",
+              "en": "We meet at the station ten minutes before the start"
+            }
+          }
+        ]
+      }
+    },
+    "catalog": {
+      "about": "Samples for the Catalog of stage S3. The Routes are the three of `options`: two measured and one sample; their titles, Authors, ratings, numbers of Outings and Reviews are samples. A Review says nothing about history.",
+      "entries": [
+        {
+          "option": 0,
+          "author": {
+            "ru": "Кураторы Promenade",
+            "en": "Promenade curators"
+          },
+          "curator": true,
+          "rating": 4.6,
+          "outings": 128
+        },
+        {
+          "option": 1,
+          "title": {
+            "ru": "Без спешки: архитектура начала XX века",
+            "en": "Unhurried: early 20th-century architecture"
+          },
+          "author_member": "olya",
+          "rating": 4.8,
+          "outings": 12
+        },
+        {
+          "option": 2,
+          "title": {
+            "ru": "Час до поезда",
+            "en": "An hour before the train"
+          },
+          "author_member": "anya",
+          "rating": 4.3,
+          "outings": 31
+        }
+      ],
+      "reviews": [
+        {
+          "member": "pavel",
+          "date": "2026-11-21",
+          "rating": 4,
+          "text": {
+            "ru": "Прошли за три часа, как и обещано. Рассказы короткие и по делу.",
+            "en": "It took three hours, as promised. The stories are short and to the point."
+          }
+        },
+        {
+          "member": "emma",
+          "date": "2026-11-14",
+          "rating": 5,
+          "text": {
+            "ru": "Слушала на английском, пока Павел слушал на русском. Удобно.",
+            "en": "I listened in English while Pavel listened in Russian. It just worked."
+          }
+        }
+      ],
+      "visits": {
+        "cities": 1,
+        "outings": 1
+      }
+    }
+  },
+  "photos": {
+    "about": "The photographs of the Places of the reference Outing: the image each Place has in Wikidata (property P18), fetched from Wikimedia Commons on 25 November 2026, scaled to at most 960 pixels wide and saved again without metadata. Each stays under its own licence; author and licence are shown wherever a photograph is.",
+    "photos": [
+      {
+        "order": 1,
+        "file": "assets/photos/01.jpg",
+        "title": "Мінск. Плошча Мяснікова. Дом Ляховіча.jpg",
+        "author": "Валацуга (https://fgb.by/viewtopic.php?p=60985#60985)",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%9C%D1%96%D0%BD%D1%81%D0%BA._%D0%9F%D0%BB%D0%BE%D1%88%D1%87%D0%B0_%D0%9C%D1%8F%D1%81%D0%BD%D1%96%D0%BA%D0%BE%D0%B2%D0%B0._%D0%94%D0%BE%D0%BC_%D0%9B%D1%8F%D1%85%D0%BE%D0%B2%D1%96%D1%87%D0%B0.jpg",
+        "width": 608,
+        "height": 561
+      },
+      {
+        "order": 2,
+        "file": "assets/photos/02.jpg",
+        "title": "Church of Saints Simon and Helena (Aug 2019).jpg",
+        "author": "KpokeJlJla",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Church_of_Saints_Simon_and_Helena_(Aug_2019).jpg",
+        "width": 960,
+        "height": 671
+      },
+      {
+        "order": 3,
+        "file": "assets/photos/03.jpg",
+        "title": "Belarus-Minsk-Abrampolski Building-17.jpg",
+        "author": "Eugene Zelenko",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Belarus-Minsk-Abrampolski_Building-17.jpg",
+        "width": 960,
+        "height": 640
+      },
+      {
+        "order": 4,
+        "file": "assets/photos/04.jpg",
+        "title": "Savieckaja, 19 building.jpg",
+        "author": "Renessaince",
+        "licence": "CC BY 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Savieckaja,_19_building.jpg",
+        "width": 960,
+        "height": 704
+      },
+      {
+        "order": 5,
+        "file": "assets/photos/05.jpg",
+        "title": "Мінск. Рускі тэатр 03.jpg",
+        "author": "Чаховіч Уладзіслаў",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%9C%D1%96%D0%BD%D1%81%D0%BA._%D0%A0%D1%83%D1%81%D0%BA%D1%96_%D1%82%D1%8D%D0%B0%D1%82%D1%80_03.jpg",
+        "width": 960,
+        "height": 540
+      },
+      {
+        "order": 6,
+        "file": "assets/photos/06.jpg",
+        "title": "Вул. Валадарскага, 9.JPG",
+        "author": "Anna Chervonets",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%92%D0%B0%D0%BB%D0%B0%D0%B4%D0%B0%D1%80%D1%81%D0%BA%D0%B0%D0%B3%D0%B0,_9.JPG",
+        "width": 960,
+        "height": 640
+      },
+      {
+        "order": 7,
+        "file": "assets/photos/07.jpg",
+        "title": "Former Ecclesiastical Archaeological Museum, 26, Independence Avenue, Minsk - the capital of Republic of Belarus.JPG",
+        "author": "Horakvlado",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Former_Ecclesiastical_Archaeological_Museum,_26,_Independence_Avenue,_Minsk_-_the_capital_of_Republic_of_Belarus.JPG",
+        "width": 960,
+        "height": 639
+      },
+      {
+        "order": 8,
+        "file": "assets/photos/08.jpg",
+        "title": "Nacyjanalny akademičny teatar imia Janki Kupały.JPG",
+        "author": "Liashko",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Nacyjanalny_akademi%C4%8Dny_teatar_imia_Janki_Kupa%C5%82y.JPG",
+        "width": 960,
+        "height": 720
+      },
+      {
+        "order": 9,
+        "file": "assets/photos/09.jpg",
+        "title": "Вул. К. Маркса 5 -3.JPG",
+        "author": "Anna Chervonets",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%9A._%D0%9C%D0%B0%D1%80%D0%BA%D1%81%D0%B0_5_-3.JPG",
+        "width": 960,
+        "height": 640
+      },
+      {
+        "order": 10,
+        "file": "assets/photos/10.jpg",
+        "title": "Вул. Кірава, 11 - 1.JPG",
+        "author": "Anna Chervonets",
+        "licence": "CC BY-SA 3.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D1%83%D0%BB._%D0%9A%D1%96%D1%80%D0%B0%D0%B2%D0%B0,_11_-_1.JPG",
+        "width": 960,
+        "height": 640
+      },
+      {
+        "order": 11,
+        "file": "assets/photos/11.jpg",
+        "title": "Babrujskaja, Minsk.jpg",
+        "author": "Viktar Palstsiuk",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Babrujskaja,_Minsk.jpg",
+        "width": 960,
+        "height": 720
+      }
+    ]
+  },
+  "venues": {
+    "about": "Venues near the sixth Place of the reference Outing, for the screen of a Break (OUT-11). Names, opening hours and positions are copied from OpenStreetMap; the distance is the straight line from that Place, not a walked one. Which Venues the product offers is a Curator's selection (PLC-6): these three stand in for it.",
+    "source": {
+      "openstreetmap_extract": "2026-11-22",
+      "licence": "© OpenStreetMap contributors, ODbL 1.0",
+      "near_stop_order": 6
+    },
+    "venues": [
+      {
+        "osm": "node/9035735317",
+        "name": {
+          "ru": "Маркс",
+          "en": "Marks"
+        },
+        "opening_hours": "Mo-Su 10:00-22:00",
+        "closes_today": "22:00",
+        "straight_m": 140
+      },
+      {
+        "osm": "node/305682813",
+        "name": {
+          "ru": "Старый Менск",
+          "en": "Stary Miensk"
+        },
+        "opening_hours": "Su-Th 10:00-00:00; Fr-Sa 10:00-02:00",
+        "closes_today": "00:00",
+        "straight_m": 167
+      },
+      {
+        "osm": "node/8860471117",
+        "name": {
+          "ru": "Параграф",
+          "en": "Paragraph"
+        },
+        "opening_hours": "Mo-Fr 08:30-23:00; Sa,Su 10:00-23:00",
+        "closes_today": "23:00",
+        "straight_m": 209
+      }
+    ]
+  }
+}

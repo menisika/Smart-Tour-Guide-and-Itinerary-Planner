@@ -1,17 +1,20 @@
-import react from '@vitejs/plugin-react';
 import { defaultClientConditions } from 'vite';
 import { defineProject } from 'vitest/config';
 
-/** The console's tests render it in a DOM, as a browser would. */
+/**
+ * The console's components, rendered into a DOM. A style sheet is not read
+ * here: what a component looks like is checked in a real browser
+ * (`vitest.browser.config.ts`).
+ */
 export default defineProject({
-  plugins: [react()],
   resolve: {
     conditions: ['@promenade/source', ...defaultClientConditions],
   },
   test: {
     name: 'console',
     root: import.meta.dirname,
-    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    exclude: ['src/**/*.browser.test.tsx'],
   },
 });

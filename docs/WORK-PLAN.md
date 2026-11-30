@@ -45,7 +45,7 @@ flowchart LR
   end
   subgraph ONE["Stage S1 — a solo Outing on foot"]
     direction TB
-    F["<b>F</b> · Foundation<br/>5 of 12 done"]:::progress
+    F["<b>F</b> · Foundation<br/>6 of 12 done"]:::progress
     C["<b>C</b> · Checks before building<br/>0 of 7 done"]:::todo
     S1_PLC["<b>S1-PLC</b> · The base of Places and the data of a city<br/>0 of 19 done"]:::todo
     S1_KNW["<b>S1-KNW</b> · Knowledge: Preparation, Dossier, Story, Narration<br/>0 of 22 done"]:::todo
@@ -72,7 +72,7 @@ Generated from the packages; change a status in its package, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-182 work packages: 168 todo · 0 in progress · 0 blocked · 14 done · 0 dropped.
+182 work packages: 167 todo · 0 in progress · 0 blocked · 15 done · 0 dropped.
 
 | Package | Title | Status | Depends on |
 |---|---|---|---|
@@ -96,7 +96,7 @@ Generated from the packages; change a status in its package, never here.
 | F-09 | Observability baseline | todo | F-03, F-05 |
 | F-10 | Fault-injecting doubles for every external adapter | todo | F-08, F-05 |
 | F-11 | Rate limits and abuse protection | todo | F-03, F-04, S1-ACC-01 |
-| F-12 | Design system in code | todo | D-05 |
+| F-12 | Design system in code | **done** | D-05 |
 | C-01 | Device check on an iPhone and an Android phone | todo | S1-OUT-07 |
 | C-02 | Comparison of language models on ten Places | todo | S1-KNW-18 |
 | C-03 | Listening comparison of voices | todo | S1-KNW-19 |
@@ -549,7 +549,7 @@ flowchart LR
   F_09["<b>F-09</b><br/>Observability baseline"]:::todo
   F_10["<b>F-10</b><br/>Fault-injecting doubles for every external adapter"]:::todo
   F_11["<b>F-11</b><br/>Rate limits and abuse protection"]:::todo
-  F_12["<b>F-12</b><br/>Design system in code"]:::todo
+  F_12["<b>F-12</b><br/>Design system in code"]:::done
   D_05(["D-05"]):::outside
   S1_ACC_01(["S1-ACC-01"]):::outside
   F_01 --> F_02
@@ -840,7 +840,7 @@ flowchart LR
 
 ### F-12 · Design system in code
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** D-05
 - **Requirements:** `NFR-24`, `NFR-27`
 - **Decisions:** ADR-0005 (point 2), ADR-0007 (points 1, 4, 6)
@@ -849,11 +849,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Turn the token file of `D-02` into the source that the three clients import; changing a token changes every screen.
-- [ ] Build the base components for the app and the public web: buttons, inputs, sheets, lists, and the states for loading, empty, no network and error — with minimum target sizes, contrast that holds in sunlight, text that scales, and accessibility labels and roles.
-- [ ] Build the console's variant of the components on the same tokens.
-- [ ] Add a page that shows every component in every state, in both languages, to be set beside `design/system/`.
-- [ ] Add a rule that screens take colour, type and spacing from the tokens only, and prove that it fails on a hard-coded value.
+- [x] Turn the token file of `D-02` into the source that the three clients import; changing a token changes every screen.
+- [x] Build the base components for the app and the public web: buttons, inputs, sheets, lists, and the states for loading, empty, no network and error — with minimum target sizes, contrast that holds in sunlight, text that scales, and accessibility labels and roles.
+- [x] Build the console's variant of the components on the same tokens.
+- [x] Add a page that shows every component in every state, in both languages, to be set beside `design/system/`.
+- [x] Add a rule that screens take colour, type and spacing from the tokens only, and prove that it fails on a hard-coded value.
 
 **Done when**
 
@@ -5932,6 +5932,10 @@ What was made better than a package asked for. One line each; the pull request h
 | F-08      | An in-memory store beside the fault-injecting double, so that other packages test their file handling with nothing running                                                                                                                                                                     | #14          |
 | F-08      | A module or a batch job cannot write to the disk of the container either: a third import rule, beside the two that keep the S3 client behind the port                                                                                                                                          | #14          |
 | F-08      | Signed links are made for the address a device reaches, set apart from the address the API uses, so that they work from the host in the compose environment                                                                                                                                    | #14          |
+| F-12      | The accessibility check runs in a real Chrome inside `pnpm test` — axe-core, WCAG 2.2 AA — for both clients, per system, in the sun theme and with text at 200 %, so contrast and target sizes are measured on what a browser draws                                                            | #17          |
+| F-12      | The list of components each page must show, the icons and the sample content are generated from `design/system` with the tokens; a test fails when a component of the design has no counterpart in code, and `pnpm lint:design` when a generated file is stale                                 | #17          |
+| F-12      | The rule on tokens holds type and spacing as well as colour, follows a value through a condition or a fallback, and has a twin for the console's style sheets (stylelint), where an exception must give its reason                                                                             | #17          |
+| F-12      | The components pages carry the titles and notes of the design system's own page and show all three systems and the sun theme in one browser; a tool draws the mockups' map as the picture the specimens of glass stand on                                                                      | #17          |
 | F-03      | Endpoints are defined once in `contracts` and a handler takes its method, path and status from the definition; a test checks that the routes are exactly the endpoints, so neither can drift                                                                                                   | #16          |
 | F-03      | Every code of the registry has its HTTP status in a record complete by type: a new code does not compile without one                                                                                                                                                                           | #16          |
 | F-03      | The version is checked before validation, so an old client that sends an old shape hears "update required", not "invalid"                                                                                                                                                                      | #16          |

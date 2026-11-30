@@ -12,6 +12,7 @@
     "apps/api/vitest.integration.config.ts",
     "apps/mobile/vitest.config.mts",
     "apps/console/vitest.config.ts",
+    "apps/mobile/vitest.browser.config.mts",
     "scripts/**/*.mjs"
   ],
   "exclude": ["**/node_modules", "**/dist"]

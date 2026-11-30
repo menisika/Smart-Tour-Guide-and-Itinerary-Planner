@@ -6,8 +6,29 @@ import { App } from './App.tsx';
 const container = document.getElementById('root');
 if (!container) throw new Error('index.html has no element with the id "root".');
 
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+/**
+ * `#components` opens the components page of the design system in code
+ * (`F-12`) in place of the console. It is loaded only when asked for.
+ */
+async function render(root: ReturnType<typeof createRoot>) {
+  if (window.location.hash === '#components') {
+    const { ComponentsPage } = await import('./ui/ComponentsPage.tsx');
+    root.render(
+      <StrictMode>
+        <ComponentsPage />
+      </StrictMode>,
+    );
+    return;
+  }
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+const root = createRoot(container);
+void render(root);
+window.addEventListener('hashchange', () => {
+  void render(root);
+});
