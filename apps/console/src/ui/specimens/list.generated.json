@@ -1,0 +1,137 @@
+[
+  {
+    "id": "console-shell",
+    "group": "Console",
+    "title": "The shell of the console",
+    "note": "The navigation stays at the side under the product’s lockup and the word “console”; the bar says where one is, in which role, and who one is. Where one is in the navigation is told by a bar at the edge, a ground and a heavier word. Nothing is glass. The person is a role, not a name: a specimen has no people.",
+    "height": 420,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-controls",
+    "group": "Console",
+    "title": "Controls of the console",
+    "note": "At the console’s density: 32 px high, and never under 24 px in either direction. One action of a page is prominent, in the accent; the others are outlined or quiet; one that removes or hides is outlined in red and says what it does. A choice that is on carries a tick; a switch says “on” by the place of its knob and a tick, not by its colour alone.",
+    "height": 236,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-marks",
+    "group": "Console",
+    "title": "Marks: a state in a word",
+    "note": "A state is always a word with a sign of its own — a tick, a triangle, a circle with a stroke — and only then a colour. The number in a disc is the order of a thing, as a stop of a Route has one. A kind of Place is its icon on a tile.",
+    "height": 132,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-table",
+    "group": "Console",
+    "title": "A table with its filters",
+    "note": "A real table: a head that sorts is a control and says which way; the first cell names its row and opens it. A chosen row has a bar at its edge and a ground; a row that is off is struck through and says why. Numbers stand at the right in one width. A last row sums the others under a full line. The rows are the Places of the reference Outing; “1 correction” is a sample of a state.",
+    "height": 452,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-panes",
+    "group": "Console",
+    "title": "Panes: a list and what is chosen in it",
+    "note": "Panes stand side by side, divided by a hairline and not lifted as cards. A pane has a head that stays, a body, and a foot for what is done with what it shows. The list at the left is chosen from; the pane on the second ground is about what is chosen. Rows not yet there are drawn as their shapes.",
+    "height": 380,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-facts",
+    "group": "Console",
+    "title": "A fact with its sources",
+    "note": "One statement in the guide’s face, numbered; under it where it comes from — the work, the article, its revision with a date, the licence — with the way to open it; beside it its themes and what can be done to it. A fact with an open Correction stands on a tinted ground with a bar at its edge and says so in words; a removed one is struck through and can be put back. The facts are sentences of the cited passage: no fact is written for a specimen.",
+    "height": 356,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-story",
+    "group": "Console",
+    "title": "A Story as it will be heard, and a fact being edited",
+    "note": "The Story is set in the guide’s face; each factual sentence carries the numbers of the facts it rests on. The sentence a listener pointed at is tinted and underlined; one that lost its fact is struck through. A fact is edited in a field of the same face. The text is the cited passage.",
+    "height": 300,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-form",
+    "group": "Console",
+    "title": "Rows of a form, with where a value came from",
+    "note": "What is set, the control, and at the right the source of the value and the date it was last checked: every attribute of a Place can be traced. A value that no source holds says so instead of standing empty. The date is that of the map’s extract.",
+    "height": 252,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-figures",
+    "group": "Console",
+    "title": "Key figures and small charts",
+    "note": "A number that matters is set in the face of numbers, with what it counts above it and what follows from it under it; a state beside a number is said in words. Bars read across, columns read up, a meter shows a share used or done. A bar is ink; green is kept for “within” and “done”, red for what failed. The times and distances are those of the reference Outing.",
+    "height": 300,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-audio",
+    "group": "Console",
+    "title": "A recording with playback, and a word with its stress",
+    "note": "A recording is a key, a name, the voice as bars with the played part in the colour of the line, and its length; what a check found stands under its name. A word is set on a board of letters: each vowel is a key of 38 px, the stressed one is filled and carries the stroke. In a line of text the stress is a stroke over the vowel and a line under it. No Narration exists: the lengths follow from the length of the passage.",
+    "height": 204,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-run",
+    "group": "Console",
+    "title": "A run through its steps",
+    "note": "Each step says how many have passed it; the one under way turns, a finished one is ticked, a failed one is a circle with a stroke, in red, with the reason under it. What is to be checked before something is done is a list of lines, each so or not, with its way out beside it. The counts are samples of a state.",
+    "height": 252,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-changes",
+    "group": "Console",
+    "title": "A change: old and new, and what happened by time",
+    "note": "An old value is struck through on the second ground; the new one stands in a full outline, heavier: the two are told apart without colour. A timeline reads down from the latest, each entry with who or what made it; the entry that can be undone carries its control. Two records that may be one stand side by side with what lies between them. The values are the two names of a Place of the reference Outing.",
+    "height": 268,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-map",
+    "group": "Console",
+    "title": "The map of the work on a Place",
+    "note": "The same map as the product’s, flat and north up, with what the work is about on it: a boundary with the points that shape it, Entrances as dark squares with a door, nested Places as numbered discs, the circle in which a Story starts as a dashed line. The tools are a column of keys on a solid ground; the one in use is filled. The attribution of the map stays in sight. The boundary is the footprint box of a Place of the reference Outing, a sample of a boundary; the Places and the map are real.",
+    "height": 460,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-gate",
+    "group": "Console",
+    "title": "In place of the console: sign-in, a refusal, “update required”",
+    "note": "When a person is not let in, or the tab cannot go on, nothing of the console is shown: the lockup with the word “console”, one thing said plainly, what can be done, and under the card what is recorded. A refusal has a red outline, a lock and its own words — never the colour alone. The marks of Apple and Google are not reproduced.",
+    "height": 520,
+    "wide": 1440,
+    "variants": []
+  },
+  {
+    "id": "console-hours",
+    "group": "Console",
+    "title": "Opening hours as they resolve, and a statement with its source",
+    "note": "Two weeks, a day to a line of twenty-four hours: the open part is filled and its times stand under it; today is underlined; a closed day is empty and says “closed”, a day nobody knows is hatched and says so. Beside it a statement of the guide under the accent bar, with its source as pairs of a name and a value. The hours are a sample of the form: the Places of the reference Outing are seen from outside and have none. The statement is the cited passage.",
+    "height": 236,
+    "wide": 1440,
+    "variants": []
+  }
+]
