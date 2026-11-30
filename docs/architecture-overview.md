@@ -5,7 +5,7 @@ One picture of the components and the data that moves between them, as decided i
 ```mermaid
 flowchart TB
   subgraph CLIENTS["Clients"]
-    PHONE["<b>Mobile app</b> — Expo, iOS and Android [5]<br/>Outing engine: location session, trigger rules, audio<br/>planner, verifier, routing — shared packages [6][9]<br/>SQLite: journal [17], Outing state, Route Packs<br/>MapLibre Native with local PMTiles [8]"]
+    PHONE["<b>Mobile app</b> — Expo, iOS and Android [5]<br/>Outing engine: location session, trigger rules, audio<br/>planner, verifier, routing — shared packages [6][9]<br/>SQLite: journal [17], Outing state, Route Packs<br/>MapLibre Native; PMTiles from the public bucket, a local file from S4 [8]"]
     WEB["<b>Public web</b> — the same screens<br/>in a browser [7]"]
     CONSOLE["<b>Internal console</b> —<br/>React app, static hosting [7]"]
   end

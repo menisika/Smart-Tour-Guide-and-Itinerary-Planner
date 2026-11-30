@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that.
+These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and three amendments answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)).
 
 - One file per decision: context, options considered, decision, consequences, the requirements it serves, and what was not verified.
 - Requirement identifiers (`RTE-4`, `NFR-33`…) are those of the [product specification](../PRODUCT-SPEC.md); capitalised terms are those of the [glossary](../../GLOSSARY.md).
@@ -42,6 +42,7 @@ These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-
 | [0029](0029-time-zones-and-opening-hours-as-city-data.md) | Time zones and opening hours as city data | — | Accepted, amended |
 | [0030](0030-base-of-places-gathered-ahead-of-time-and-matched.md) | The base of Places: gathered ahead of time, matched by us, the Curator's decisions on top | 12, 13 | Accepted, amended |
 | [0031](0031-keeping-the-base-of-places-current.md) | Keeping the base of Places current: Freshness Checks, Proposed Changes, history | — | Accepted |
+| [0032](0032-handing-a-route-to-other-map-applications.md) | Handing a Route to other map applications: links and files, built from the stops alone | — | Accepted |
 
 ## The 22 forks
 
@@ -50,7 +51,7 @@ These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-
 | 1 | Mobile client for the Outing | Closed | 0005 |
 | 2 | Web client and console | Closed | 0007 |
 | 3 | Planner and verifier | Closed | 0006 |
-| 4 | Travel times and routing | Closed for S1–S3. How Valhalla is served at request time for bicycle and car is left to S4, when `RTE-18` is built | 0009 |
+| 4 | Travel times and routing | Closed for S1–S3. The street network on the device, and how Valhalla is served at request time for bicycle and car, are left to S4, when `OUT-23` and `RTE-18` are built | 0009 |
 | 5 | Maps | Closed | 0008 |
 | 6 | Synchronisation | Closed | 0017 |
 | 7 | Real time | Closed for one instance. The broker for several instances is planned work behind an existing port | 0018 |
@@ -140,6 +141,22 @@ Two research passes and one measurement were made for it: which sources and chan
 
 **The owner's four decisions.** Lodging and entertainment take the roles above, with cinemas, theatres and clubs to become stops once their sessions can be checked. Outside Minsk a Curator reviews Corrections and protected Places only. The map is re-read weekly. And the owner changed one recommendation: the website Freshness Check was proposed with a small language model, for up to USD 2; the owner chose to start without a model — free, reproducible, no requirement failing — and to add it when entering hours by hand becomes tiresome. The spending envelope of 0024 is therefore unchanged.
 
+## Changes after the focus moved to building the Route
+
+On 30 November 2026 the owner moved the focus of the first stage. What the product must do well first is build a walk — choose the Places, order them so that the Route is feasible — and show it on a map. Directions between Places are left to the map application a person already uses, and a Route is handed over to it. Promenade still follows the position during an Outing, because that is what starts the Stories. Finding the way inside the app, the map without a network, bicycle and car become beta features of stage S4, after the Party and the Catalog. The owner answered four questions that fix the boundary; the answers are the first column below.
+
+| What the owner decided | What follows in the decisions | Records |
+|---|---|---|
+| A Route is shown as its Places in order with the walking line between them; the way back for a person who strayed is beta | The server computes the line of every leg with the paths port and stores it with the Route (`RTE-19`). The device computes no path until S4 | 0009 |
+| Replanning during an Outing stays on the device, as specified (`OUT-9…11`) | The Route Pack keeps the spare Places and the travel times. A leg from the person's position is estimated from them without a graph, marked as an estimate and replaced by the server when the network returns | 0009, 0006 |
+| The Route Pack holds what the guide and replanning need; the map and the street network join it in S4 | The phone reads the city's map from the public bucket, as the web does; the style, glyphs and sprites ship with the application. The offline extract of the map waits for S4 | 0008 |
+| A Route can be opened in the map application a person already uses | Links for Yandex Maps, Google Maps and Apple Maps and files in GPX and KML, built from the stops by shared code; a point taken from the person's position is never handed over | 0032 |
+| Beta comes after the Party and the Catalog | Stage S4 becomes "beta: the way in the app, without a network, bicycle and car" and keeps what it had | specification §7 |
+
+**What stays as it was.** The planner, the verifier and the routing code still run unchanged on the server and on the device (0006), the journal still carries what was done without a network (0017), bridges are still assembled on the device from the fragments of the Route Pack (0016), and Travel Mode is still a parameter of every interface (`NFR-37`). The paths port and the format of the Route Pack are those S4 needs, so S4 adds content and restructures nothing.
+
+**What the change costs.** Until S4 an Outing needs the network for map tiles that were not yet shown, a leg from the person's position is an estimate, and a replanned leg is drawn straight until its line arrives. These are recorded as limitations below.
+
 ## Changes to the specification
 
 Two clarifications were made in [PRODUCT-SPEC.md](../PRODUCT-SPEC.md) on 23 November 2026, at the owner's instruction, and are recorded in its decision log.
@@ -198,6 +215,9 @@ Each follows from a decision of the owner and applies until the stated condition
 | Opening hours of most Places are as old as their last confirmation; nothing automatic renews them | People send Corrections, or a Curator confirms in person | 0031 |
 | The website Freshness Check uses no language model: where a page has no markup, the Curator reads a fragment and enters the hours | Entering hours by hand becomes the bottleneck | 0031 |
 | Cinemas, theatres and clubs are shown near a Route and are not stops | A source of their sessions is found | 0031 |
+| During an Outing the map needs the network for tiles not yet shown; the guide, Visits and replanning do not | Stage S4 puts the map into the Route Pack | 0008 |
+| A leg from the person's position is an estimate, and a leg replanned without a network is drawn straight until its line arrives | Stage S4 puts the street network on the device | 0009 |
+| A Route handed to another map application is limited to the stops one link of that application holds; longer Routes go in parts or as a file | The provider changes its limit | 0032 |
 
 ## Minsk and Belarus first
 
@@ -227,10 +247,29 @@ These are small and decide whether a fallback written into a record is needed.
 | **Comparison of models** on ten Places of Minsk, read by the owner | The model for Preparation | 0004 |
 | **Listening comparison** of 20–30 phrases with Minsk names, including whether pronunciation hints take effect in Russian and how often stress is wrong in ordinary words | The voice family; whether an automatic stress step, and with it a Python job, is needed | 0014, 0003 |
 | **Reachability from Belarus:** a person in Belarus opens a test page that calls each service a phone or browser talks to directly | Whether any of them must be replaced behind its port before anything is built on it | 0001, 0010, 0019, 0020 |
+| **Links on both phones:** a Route of twenty stops opened in Yandex Maps, Google Maps and Apple Maps by its link, and a GPX and a KML file passed to them, on the owner's iPhone and Android phone | How many stops one link holds for each application; whether the application or the browser opens; which applications take a file | 0032 |
 | **A labelled sample** of sentence–fact pairs in Russian and English | Thresholds of the statement check; the first reading of `NFR-18` | 0013 |
 | **Measurements:** database compute hours per idle day and per test day; cold-path latency end to end; instance hours held by connections during a test Party; size of a map extract of central Minsk; size of the pedestrian graph and matrix in memory; database size after a first Preparation run | Whether the free allowances hold; the cold-start threshold of `NFR-4`; the Route Pack budget (`NFR-8`); instance memory | 0024, 0010, 0008, 0009 |
 
 **Measured since** (research reports 06 and 07, on the developer's machine): the map of central Minsk is 3.2 MB and of the whole city 18.9 MB; the pedestrian graph of Minsk is 11.4 MB; a search from one point over the whole city takes 74–86 ms. The other measurements of the last row are still to be made.
+
+**Scope, 30 November 2026.** Made at the owner's instruction with record 0032, and noted in the specification's decision log.
+
+| Where | Before | After |
+|---|---|---|
+| §0, §7 stage S4 | "Bicycle and car" | "Beta: the way in the app, without a network, bicycle and car"; scenario SC-4 moves to it |
+| §1.1, §1.3 | "navigation … and everything working without a network"; "in airplane mode" | the Route on a map, handed to the map application a person already uses; the guide no longer depends on the network once the Route Pack is downloaded; airplane mode in S4 |
+| §2.3 | — | SC-10, the Route in the map you already use; a scenario of S1 |
+| §4.5 | — | `RTE-19`: every Route carries the walking line of its legs, computed on the server |
+| §4.6 | — | `EDT-9`: a Route is handed to another map application as a link and as a file; only its stops leave the product |
+| §4.7 `OUT-12`, rule T5 | S1 | S4 |
+| §4.7 `OUT-14` | the Route Pack holds the map and the local network of streets | it holds Narrations, texts, sources, photos, spare Places and travel times; the map and the street network are `OUT-23`, in S4 |
+| §4.7 `OUT-15` | the whole Outing in airplane mode | the guide, Visits and replanning survive a lost network in S1; the whole Outing in airplane mode in S4 |
+| §4.7 rules | — | until S4 a replanned leg is drawn straight until the server supplies its line |
+| `NFR-8` | ≤ 150 MB; completed in airplane mode | ≤ 150 MB with the map (S4); without it the size is measured in S1 |
+| Glossary | Route Pack: "everything an Outing needs to work without a network"; Quiet Mode: "only the Route and navigation" | Route Pack: what the guide and replanning need, and from S4 the map and the street network; Quiet Mode: "only the Route on the map and the person's position" |
+
+Examined and left unchanged: `OUT-2` (the remaining distance is read from the line of the leg), `OUT-9…11`, `OUT-16`, `KNW-7`, `ENT-2`.
 
 ## Decisions left for later stages
 
@@ -238,6 +277,7 @@ These are small and decide whether a fallback written into a record is needed.
 - **S3 — "ask the guide"** (`KNW-22`): where a spoken question is recognised, and how the pre-generated answers for use without a network are produced and packed.
 - **S3 — payments:** which providers get adapters behind the payment port (0022).
 - **S4 — Valhalla:** whether bicycle and car need it as a service at request time (0009).
+- **S4 — the way inside the app:** how the way back to the Route is shown and spoken, and where triggers on the approach are placed (0009, `OUT-12`, rule T5).
 - **Scale — the broker adapter** for real time on several instances, with the clarification of "never stored" (0018).
 - **Launch — distribution, a domain, and the register of §9.3** (0023).
 - **When needed — a language model in the website Freshness Check:** its place in the workflow is kept (0031).

@@ -4,6 +4,7 @@
 |---|---|
 | **Status** | Accepted — confirmed by the product owner on 22 November 2026. Conditional on the device check described below. |
 | **Amended** | 23 November 2026, confirmed by the owner — no Python application; the Beta status of the location interface and the audio rule are part of the device check. See [what changed](README.md#changes-after-the-independent-review) |
+| **Amended** | 30 November 2026, at the owner's instruction — the map leaves the Route Pack until S4, so the device check asks whether the phone reads the map from the public bucket; the map from a local file is checked in S4. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
 | **Fork** | #1 "Mobile client for the Outing" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
 | **Requirements** | `OUT-1…19`, `NFR-5`, `NFR-7`, `NFR-10`, `NFR-24`, `NFR-25`, `NFR-27`, `OUT-9…11`, constraint 5 of §10.1 |
 
@@ -47,7 +48,7 @@
    - a Story starts by itself from the background and the lock-screen controls work, on iOS and on Android 17;
    - other audio is lowered, not stopped, while a Story plays — or, if lock-screen controls force exclusive audio, that is recorded as a proposed change to the rule of §4.7;
    - the planner returns within the two seconds of `NFR-4`;
-   - the map renders from a local file with no network.
+   - the map renders from the archive in the public bucket, read by range requests ([ADR-0008](0008-maps-openstreetmap-pmtiles-and-maplibre.md), point 3). This part is checked where the phone can reach the bucket, not on the walk. That the map renders from a local file with no network is checked in S4, when the Route Pack gains the map (`OUT-23`).
 7. **Fallback if the check fails:** the location session, the trigger engine and the audio session move into a native Expo module (Swift and Kotlin). Nothing else changes.
 
 ## Consequences
