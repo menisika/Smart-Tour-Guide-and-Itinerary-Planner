@@ -45,13 +45,13 @@ flowchart LR
   end
   subgraph ONE["Stage S1 — a solo Outing on foot"]
     direction TB
-    F["<b>F</b> · Foundation<br/>4 of 12 done"]:::progress
+    F["<b>F</b> · Foundation<br/>5 of 12 done"]:::progress
     C["<b>C</b> · Checks before building<br/>0 of 7 done"]:::todo
     S1_PLC["<b>S1-PLC</b> · The base of Places and the data of a city<br/>0 of 19 done"]:::todo
     S1_KNW["<b>S1-KNW</b> · Knowledge: Preparation, Dossier, Story, Narration<br/>0 of 22 done"]:::todo
     S1_CUR["<b>S1-CUR</b> · The internal console for stage S1<br/>0 of 14 done"]:::todo
     S1_RTE["<b>S1-RTE</b> · From a request to a Route a person can keep<br/>1 of 17 done"]:::progress
-    S1_OUT["<b>S1-OUT</b> · The Outing on the device<br/>1 of 22 done"]:::progress
+    S1_OUT["<b>S1-OUT</b> · The Outing on the device<br/>2 of 22 done"]:::progress
     S1_ACC["<b>S1-ACC</b> · Accounts and access in S1<br/>0 of 11 done"]:::todo
     S1_FBK["<b>S1-FBK</b> · Feedback, notifications and measurement in S1<br/>0 of 7 done"]:::todo
     S1_OPS["<b>S1-OPS</b> · Operating S1<br/>0 of 12 done"]:::todo
@@ -72,7 +72,7 @@ Generated from the packages; change a status in its package, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-182 work packages: 170 todo · 0 in progress · 0 blocked · 12 done · 0 dropped.
+182 work packages: 168 todo · 0 in progress · 0 blocked · 14 done · 0 dropped.
 
 | Package | Title | Status | Depends on |
 |---|---|---|---|
@@ -92,7 +92,7 @@ Generated from the packages; change a status in its package, never here.
 | F-05 | Job launcher port | todo | F-04 |
 | F-06 | Planner in a pool of worker threads | todo | F-03 |
 | F-07 | Planner on the phone's engine in the pipeline | **done** | — |
-| F-08 | Object-store port, S3 adapter and signed links | todo | — |
+| F-08 | Object-store port, S3 adapter and signed links | **done** | — |
 | F-09 | Observability baseline | todo | F-03, F-05 |
 | F-10 | Fault-injecting doubles for every external adapter | todo | F-08, F-05 |
 | F-11 | Rate limits and abuse protection | todo | F-03, F-04, S1-ACC-01 |
@@ -176,7 +176,7 @@ Generated from the packages; change a status in its package, never here.
 | S1-RTE-15 | Editing screens | todo | S1-RTE-11, S1-RTE-12, S1-RTE-14, D-05, F-12 |
 | S1-RTE-16 | The Route Page on the web | todo | S1-RTE-11, S1-OUT-02, D-05, S1-KNW-15, F-12 |
 | S1-RTE-17 | Yardsticks of route quality and walking times | todo | S1-RTE-08, S1-RTE-09, S1-PLC-19 |
-| S1-OUT-01 | Application shell and languages | todo | — |
+| S1-OUT-01 | Application shell and languages | **done** | — |
 | S1-OUT-02 | Map from a local file | todo | S1-OUT-01 |
 | S1-OUT-03 | Arrival trigger rules | **done** | — |
 | S1-OUT-04 | Queueing, passing, straying and the Visit rule | todo | S1-OUT-03 |
@@ -545,7 +545,7 @@ flowchart LR
   F_05["<b>F-05</b><br/>Job launcher port"]:::todo
   F_06["<b>F-06</b><br/>Planner in a pool of worker threads"]:::todo
   F_07["<b>F-07</b><br/>Planner on the phone's engine in the pipeline"]:::done
-  F_08["<b>F-08</b><br/>Object-store port, S3 adapter and signed links"]:::todo
+  F_08["<b>F-08</b><br/>Object-store port, S3 adapter and signed links"]:::done
   F_09["<b>F-09</b><br/>Observability baseline"]:::todo
   F_10["<b>F-10</b><br/>Fault-injecting doubles for every external adapter"]:::todo
   F_11["<b>F-11</b><br/>Rate limits and abuse protection"]:::todo
@@ -743,7 +743,7 @@ flowchart LR
 
 ### F-08 · Object-store port, S3 adapter and signed links
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `NFR-23`, `NFR-31`, `NFR-33`
 - **Decisions:** ADR-0010 (points 3, 5), ADR-0002 (point 3)
@@ -752,16 +752,18 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Define the `ObjectStore` port: put by content hash (idempotent: an existing key is not rewritten), head, get with byte ranges, delete (for account deletion and dump retention), list by prefix, and `signedLink(key, lifetime)` for the private bucket.
-- [ ] Write the S3 adapter with the standard S3 client; endpoint, buckets and credentials are configuration; works with the local emulator and with R2.
-- [ ] Return public links for the public bucket and signed links (about a day) for the private bucket; issue fresh links on request so that a resumed download can continue.
-- [ ] Write a fault-injecting double for the port (fails, times out, answers slowly) for other packages' tests.
-- [ ] Add integration tests against the compose object storage: anonymous read of public, refusal of private, signed link works, altered or expired link is refused, range request returns the range, putting the same content twice writes once.
+- [x] Define the `ObjectStore` port: put by content hash (idempotent: an existing key is not rewritten), head, get with byte ranges, delete (for account deletion and dump retention), list by prefix, and `signedLink(key, lifetime)` for the private bucket.
+- [x] Write the S3 adapter with the standard S3 client; endpoint, buckets and credentials are configuration; works with the local emulator and with R2.
+- [x] Return public links for the public bucket and signed links (about a day) for the private bucket; issue fresh links on request so that a resumed download can continue.
+- [x] Write a fault-injecting double for the port (fails, times out, answers slowly) for other packages' tests.
+- [x] Add integration tests against the compose object storage: anonymous read of public, refusal of private, signed link works, altered or expired link is refused, range request returns the range, putting the same content twice writes once.
 
 **Done when**
 
 - The integration tests above pass in the compose environment in the pipeline.
 - No module writes files except through the port (import rule in `.dependency-cruiser.cjs`, proven by an architecture test).
+
+**Room to improve.** `put` and `get` hold a whole object in memory; the first file too large for that (a database dump, `S1-OPS-06`) adds a streaming operation to the port. A conditional write (`If-None-Match`) instead of looking the object up first, once both the local emulator and R2 are known to honour it.
 
 ### F-09 · Observability baseline
 
@@ -3258,7 +3260,7 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_OUT_01["<b>S1-OUT-01</b><br/>Application shell and languages"]:::todo
+  S1_OUT_01["<b>S1-OUT-01</b><br/>Application shell and languages"]:::done
   S1_OUT_02["<b>S1-OUT-02</b><br/>Map from a local file"]:::todo
   S1_OUT_03["<b>S1-OUT-03</b><br/>Arrival trigger rules"]:::done
   S1_OUT_04["<b>S1-OUT-04</b><br/>Queueing, passing, straying and the Visit rule"]:::todo
@@ -3387,7 +3389,7 @@ flowchart LR
 
 ### S1-OUT-01 · Application shell and languages
 
-- **Status:** todo
+- **Status:** done
 - **Depends on:** —
 - **Requirements:** `I18N-1`, `I18N-3`, `PRF-7`
 - **Decisions:** ADR-0005 (points 1, 2, 4), ADR-0007 (point 1)
@@ -3396,11 +3398,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Set up the navigation of the app and the web with Expo Router: Routes, Outing, Profile and settings, as unstyled placeholder screens. Replace the PLACEHOLDER home screen.
-- [ ] Keep locale codes as open strings in data schemas, so that adding a language changes no data structure (`I18N-3`). Extend `packages/i18n` with the shell's texts in Russian and English; choosing the language is wired by `S1-ACC-10`.
-- [ ] Add `expo-sqlite` with forward-only migrations on the device, and a small data-access layer the screens read from.
-- [ ] Give every placeholder control an accessibility label and role, so that the designed components inherit the habit.
-- [ ] Add a development-build configuration (`expo-dev-client`), with the Expo SDK pinned exactly. Document the Android build on Linux and the iOS build on the owner's Mac.
+- [x] Set up the navigation of the app and the web with Expo Router: Routes, Outing, Profile and settings, as unstyled placeholder screens. Replace the PLACEHOLDER home screen.
+- [x] Keep locale codes as open strings in data schemas, so that adding a language changes no data structure (`I18N-3`). Extend `packages/i18n` with the shell's texts in Russian and English; choosing the language is wired by `S1-ACC-10`.
+- [x] Add `expo-sqlite` with forward-only migrations on the device, and a small data-access layer the screens read from.
+- [x] Give every placeholder control an accessibility label and role, so that the designed components inherit the habit.
+- [x] Add a development-build configuration (`expo-dev-client`), with the Expo SDK pinned exactly. Document the Android build on Linux and the iOS build on the owner's Mac.
 
 **Done when**
 
@@ -5921,6 +5923,14 @@ What was made better than a package asked for. One line each; the pull request h
 | S1-OUT-03 | The state of the rules is plain data that survives JSON, so an Outing resumes after a restart with the same events (`OUT-13`), and a "yes" to "are you at …?" is a second pure function, `confirmArrival`                                                                                      | #13          |
 | S1-OUT-03 | Where the radii of two scenes overlap at poor accuracy, a fix speaks for the nearer scene only, and leaving is registered only on a fix that can be trusted: one position never arrives at two scenes, and a thrown fix never ends a presence                                                  | #13          |
 | S1-OUT-03 | The tests were run against nine deliberately broken variants of the rules, and a fixture was added for the one that survived                                                                                                                                                                   | #13          |
+| S1-OUT-01 | The Android development build is made in the pipeline by the documented command — on a change of the native configuration, or by hand — and kept as an artifact, so a phone can be given a build without a toolchain on the desk                                                               | #9           |
+| S1-OUT-01 | The migrations of the device are tested on a real SQLite file, closed and reopened between the two runs; a step is proven to apply wholly or not at all, and an application older than its data refuses to open it                                                                             | #9           |
+| S1-OUT-01 | The smoke test asks the public web, inside the API's container, for every section of the shell and its heading                                                                                                                                                                                 | #9           |
+| S1-OUT-01 | A text held once per language is a shared schema keyed by an open language code, and a device's preferred languages are matched to those the interface has                                                                                                                                     | #9           |
+| F-08      | The promises of the port are one suite run against every implementation: the in-memory double in `pnpm test`, the S3 adapter with the compose storage in the pipeline                                                                                                                          | #14          |
+| F-08      | An in-memory store beside the fault-injecting double, so that other packages test their file handling with nothing running                                                                                                                                                                     | #14          |
+| F-08      | A module or a batch job cannot write to the disk of the container either: a third import rule, beside the two that keep the S3 client behind the port                                                                                                                                          | #14          |
+| F-08      | Signed links are made for the address a device reaches, set apart from the address the API uses, so that they work from the host in the compose environment                                                                                                                                    | #14          |
 | F-07      | A test fails when React Native is upgraded and the pin of the phone's engine is not: the pin is compared with the Hermes tag that the application's React Native names                                                                                                                         | #15          |
 | F-07      | The hashes of the expected answers are checked in `pnpm test` too, on Node.js alone, so a change of the planner's answers shows on a developer's machine before the pipeline; the corpus holds named edge cases beside the generated requests                                                  | #15          |
 | F-07      | The canonical JSON refuses a fraction or a missing value instead of writing it, and the bundled planner holds no schema library                                                                                                                                                                | #15          |
