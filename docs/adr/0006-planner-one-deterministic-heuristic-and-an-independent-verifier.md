@@ -5,7 +5,7 @@
 | **Status** | Accepted — confirmed by the product owner on 22 November 2026 |
 | **Amended** | 23 November 2026, confirmed by the owner — reproducibility is enforced by rules, not asserted; the planner runs in worker threads; a start from the person's position arrives as a coarse cell. See [what changed](README.md#changes-after-the-independent-review) |
 | **Amended** | 24 November 2026, confirmed by the owner — after the measurements of Minsk: the rule that preselects candidates is written down. See [what changed](README.md#changes-after-the-measurements-of-minsk) |
-| **Amended** | 30 November 2026, at the owner's instruction — until S4 the device holds no street network: the first and last leg from the person's position are estimated. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
+| **Amended** | 30 November 2026, after the owner's decision that the street network leaves the Route Pack until S4: the first and last leg from the person's position are estimated. The decision is the owner's; the rule that follows from it is the author's and waits for the owner's reading. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
 | **Fork** | #3 "Planner and verifier" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
 | **Requirements** | `RTE-3…10`, `RTE-13…16`, `PTY-7`, `PTY-9`, `EDT-1`, `EDT-3`, `EDT-4`, `OUT-9…11`, `NFR-1`, `NFR-2`, `NFR-4`, `NFR-38` |
 

@@ -6,7 +6,7 @@ Three properties, by the owner's decision:
 
 - **No dates.** The plan holds no deadline, duration or estimate. Order comes from dependencies alone.
 - **A floor.** A step states the least that must exist. Where something can and should be better, make it better, and write it down in the [improvement log](#improvement-log).
-- **Reviewed as it goes.** Every step is reviewed before it is closed, and every increment ends with a critic who uses what was built. `pnpm lint` refuses a plan in which either was skipped.
+- **Reviewed as it goes.** Every step is reviewed before it is closed, and every increment ends with a critic who uses what was built. `pnpm lint` holds a closed step to the traces of that — every task ticked, the pull request of its review, what the owner was asked — and a closed gate to the critic's report with its findings; it lets no increment start before the gate of the one before it is done. Whether a review was a good one no tool can tell: that is what the critic at the gate is for.
 
 ## The shape of the plan
 
@@ -27,12 +27,12 @@ The whole procedure, with the briefs for the agents, is the skill [`run-step`](.
 
 1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and the gates of all earlier increments are closed. The [status board](#status-board) shows it.
 2. **Read what it names** — each requirement in the specification, with the rules, edge cases and acceptance criteria of its area; each decision record; the terms in the [glossary](../GLOSSARY.md).
-3. **Ask and propose before building.** Whatever the step leaves unclear, and whatever would make the product better, is put to the owner now, not discovered at the end. What needs no decision is simply done (see [improving on the plan](#improving-on-the-plan)).
+3. **Ask and propose before building.** Whatever the step leaves unclear, and whatever would make the product better, is put to the owner now, not discovered at the end. What needs no decision is simply done (see [improving on the plan](#improving-on-the-plan)). What was asked and what was answered — or that nothing needed asking, and why — goes into the step's "Asked" field.
 4. **Claim it** — in the first commit of the branch set its status to `in progress` and run `pnpm plan:update`.
 5. **Contract first.** Commit what the lanes share — the types and schemas in `packages/contracts`, the shape of an endpoint, a fixture — so that no lane waits for another. The paths under a lane's "Owns" were named when the plan was written, some of them before the code they name existed: correct them here, in the plan, when the code says otherwise.
 6. **Run the lanes at the same time**, one agent each (the `lane-worker` agent). A lane changes only the files under its "Owns" and does not commit; the session commits its work when it returns.
 7. **Integrate** — wire the lanes together and make every line of the step's "Done when" hold.
-8. **Review** — the `step-reviewer` agent reads the difference against the step, the requirements and the decisions, with no knowledge of how it was built. Check each finding yourself, correct the confirmed ones, and write the outcome into the step's "Review" field and the pull request.
+8. **Review** — the `step-reviewer` agent reads the difference against the step, the requirements and the decisions, with no knowledge of how it was built. Check each finding yourself, correct the confirmed ones, and write the outcome into the pull request and one line of it, with the pull request's number, into the step's "Review" field.
 9. **Close it** — set the status to `done`, run `pnpm plan:update`, open the pull request, merge it when the checks pass. A line of "Done when" that cannot be made to hold is a reason to stop: set the status to `blocked`, say why in the pull request, and tell the owner.
 
 A step with one lane, or with none, is built by the session itself; the review is the same.
@@ -53,7 +53,7 @@ A session is expected to think about the product, not only to execute the step.
 - **Ask first** for everything else: a requirement that looks wrong, a better way that changes a decision, a new dependency, anything that costs money or creates an account. Ask before the step is built, or the moment it comes up.
 - **Write down what can wait** in [proposals for the owner](#proposals-for-the-owner): an idea that is not urgent and not the step's business.
 
-**Changing the plan is part of the work.** Split a step that proved too large, add one that was missing, reorder when a dependency was wrong, cut a step into lanes, set to `dropped` one that a check or the owner made unnecessary, and record it in the [change log](#plan-change-log). `pnpm lint` then checks that every requirement of the specification still has a step in its stage, that dependencies exist, point backwards and do not loop, that every increment ends with its gate, that the lanes of a step share no files, and that the maps and the board match the steps (`scripts/check-work-plan.mjs`, proven rule by rule in `tools/architecture-tests/src/work-plan.test.ts`).
+**Changing the plan is part of the work.** Split a step that proved too large, add one that was missing, reorder when a dependency was wrong, cut a step into lanes, set to `dropped` one that a check or the owner made unnecessary — with a "Dropped" field saying why; a gate is never dropped — and record it in the [change log](#plan-change-log). `pnpm lint` then checks that every requirement of the specification still has a step in its stage, that dependencies exist, point backwards and do not loop, that every increment ends with its gate, that the lanes of a step share no files, and that the maps and the board match the steps (`scripts/check-work-plan.mjs`, proven rule by rule in `tools/architecture-tests/src/work-plan.test.ts`).
 
 ## The map
 
@@ -75,15 +75,15 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>10 of 11 done"]:::progress
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>0 of 10 done"]:::todo
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 6 done"]:::todo
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>0 of 11 done"]:::todo
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 12 done"]:::todo
-    S1_4["<b>S1.4</b> · In the cloud, with the real city<br/>0 of 8 done"]:::todo
+    S1_4["<b>S1.4</b> · In the cloud, with the real city<br/>0 of 7 done"]:::todo
     S1_5["<b>S1.5</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_6["<b>S1.6</b> · Voice<br/>0 of 8 done"]:::todo
     S1_7["<b>S1.7</b> · The guided Outing<br/>0 of 8 done"]:::todo
     S1_8["<b>S1.8</b> · Accounts and feedback<br/>0 of 7 done"]:::todo
-    S1_9["<b>S1.9</b> · Operating and closing S1<br/>0 of 4 done"]:::todo
+    S1_9["<b>S1.9</b> · Operating and closing S1<br/>0 of 5 done"]:::todo
   end
   subgraph S2["Stage S2 — the Party"]
     direction TB
@@ -101,7 +101,7 @@ flowchart LR
     S4_1["<b>S4.1</b> · Beta: the way in the app, and the Outing without a network<br/>0 of 4 done"]:::todo
     S4_2["<b>S4.2</b> · Beta: bicycle and car<br/>0 of 5 done"]:::todo
   end
-  subgraph S5["Stage S5 — other cities of Belarus"]
+  subgraph S5["Stage S5 — other cities"]
     direction TB
     S5_1["<b>S5.1</b> · Other cities of Belarus<br/>0 of 4 done"]:::todo
   end
@@ -116,7 +116,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-135 steps in 19 increments: 119 todo · 0 in progress · 0 blocked · 16 done · 0 dropped.
+137 steps in 19 increments: 121 todo · 0 in progress · 0 blocked · 16 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -146,13 +146,15 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-07 | Identity, limits and the planning API | build | todo | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | todo | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
 | S1.1-09 | The map, the Profile and the request screens | build | todo | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
-| S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09 |
+| S1.1-10 | The first city on the developer's machine | build | todo | data | S1.1-06, S1.1-07, S1.1-09 |
+| S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Route versions, the collection and editing operations | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09 |
 | S1.2-03 | Editing screens, and the Profile on every device | build | todo | client ‖ api ‖ client | S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
-| S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | client ‖ core ‖ client | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
-| S1.2-05 | check: handed-over Routes on both phones | check | todo | — | S1.2-04 |
-| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | — | S1.2-01, S1.2-02, S1.2-03, S1.2-04 |
+| S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | client ‖ core ‖ client | S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99 |
+| S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | todo | tools | S1.1-10, S1.1-05, S1.1-07 |
+| S1.2-06 | check: handed-over Routes on both phones | check | todo | — | S1.2-04 |
+| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | — | S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | api ‖ api ‖ api | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | api ‖ tools | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
 | S1.3-03 | Sources: the map, Wikidata, page views, the heritage bank | build | todo | data ‖ data | S1.3-02, S1.1-06, S1.0-06 |
@@ -171,8 +173,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.4-04 | check: reachability from Belarus | check | todo | — | S1.4-02 |
 | S1.4-05 | check: idle cost and latency | check | todo | — | S1.4-02, S1.4-03 |
 | S1.4-06 | The country gathered, the first city published | build | todo | data | S1.4-02, S1.4-05, S1.3-08, S1.3-09 |
-| S1.4-07 | Yardsticks of Route quality and walking times on the real city | build | todo | tools | S1.4-06, S1.1-05, S1.1-07 |
-| S1.4-99 | Gate: the critic's review of S1.4 | gate | todo | — | S1.4-01, S1.4-02, S1.4-03, S1.4-06, S1.4-07 |
+| S1.4-99 | Gate: the critic's review of S1.4 | gate | todo | — | S1.4-01, S1.4-02, S1.4-03, S1.4-06 |
 | S1.5-01 | The cost ledger, and Plans with open access | build | todo | api ‖ api | S1.4-99, S1.3-01, S1.3-06, S1.3-07 |
 | S1.5-02 | Model adapters, sources of facts and photos | build | todo | api ‖ api | S1.5-01, S1.3-03, S1.3-07, S1.0-06, S1.2-04 |
 | S1.5-03 | The Dossier of atomic facts, and the verification queue | build | todo | api ‖ console | S1.5-02, S1.3-04, S1.3-09, S0.1-99, S1.0-07 |
@@ -213,7 +214,8 @@ Generated from the steps; change a status in its step, never here.
 | S1.9-01 | Budgets and alerts; privacy tests | build | todo | api ‖ console ‖ infra ‖ tools | S1.8-99, S1.8-03, S1.8-06, S1.5-01, S1.5-09, S1.5-10, S1.4-01, S1.3-01, S1.3-06, S1.2-04, S1.0-07, S0.1-99 |
 | S1.9-02 | SC-5 and SC-6 through the console; accessibility of the web | build | todo | console ‖ tools | S1.8-99, S1.8-04, S1.8-06, S1.6-02, S1.6-04, S1.5-09, S1.5-10, S1.5-11, S1.4-02, S1.3-05, S1.3-06, S1.3-07, S1.3-09, S1.2-04, S1.1-06, S1.1-09 |
 | S1.9-03 | Sizing from the measurements | build | todo | infra | S1.9-01, S1.4-03, S1.4-05, S1.6-07 |
-| S1.9-99 | Closing stage S1 | gate | todo | — | S1.9-01, S1.9-02, S1.9-03 |
+| S1.9-04 | The scenarios of S1 automated, and the record of the stage | build | todo | — | S1.9-01, S1.9-02, S1.9-03 |
+| S1.9-99 | Closing stage S1 | gate | todo | — | S1.9-01, S1.9-02, S1.9-03, S1.9-04 |
 | S2.1-01 | Screens of the Party in full | build | todo | — | S1.9-99, S0.1-99 |
 | S2.1-02 | Outings with an Invitation | build | todo | — | S1.9-99, S1.1-07, S2.1-01 |
 | S2.1-03 | Answers of Participants | build | todo | — | S2.1-02, S2.1-01 |
@@ -300,6 +302,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0005, ADR-0007, ADR-0008
 - **Review:** closed before steps had reviews (pull request #2)
+- **Asked:** closed before the plan kept this record
 - **Was:** `D-01`
 
 **Outcome.** The owner has chosen one visual direction out of three that differ in kind.
@@ -328,6 +331,7 @@ flowchart LR
 - **Requirements:** `NFR-24`, `NFR-25`, `NFR-27`
 - **Decisions:** ADR-0005, ADR-0007 (point 6), ADR-0008
 - **Review:** closed before steps had reviews (pull request #3)
+- **Asked:** closed before the plan kept this record
 - **Was:** `D-02`
 
 **Outcome.** One system of tokens and components from which every screen is made, the same idea on each platform and native to each.
@@ -360,6 +364,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0005, ADR-0008, ADR-0016, ADR-0017
 - **Review:** closed before steps had reviews (pull request #4)
+- **Asked:** closed before the plan kept this record
 - **Was:** `D-03`
 
 **Outcome.** Every screen that stage S1 builds for the phone exists for both systems, with real content, in every state.
@@ -385,6 +390,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0007
 - **Review:** closed before steps had reviews (pull request #5)
+- **Asked:** closed before the plan kept this record
 - **Was:** `D-04`
 
 **Outcome.** Every key page of the public web and of the internal console exists, for a phone's browser and for a desktop.
@@ -410,6 +416,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0007, ADR-0018, ADR-0022
 - **Review:** closed before steps had reviews (pull request #6)
+- **Asked:** closed before the plan kept this record
 - **Was:** `D-09`
 
 **Outcome.** The owner sees where the product goes after the solo Outing: the main screens of stages S2 and S3, drawn in the same system, before anything is built.
@@ -434,6 +441,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0005, ADR-0007
 - **Review:** `docs/reviews/S0.1.md` — the owner's walk-through and an independent review of twenty-two findings (pull request #7)
+- **Asked:** closed before the plan kept this record
 - **Was:** `D-05`
 
 **Outcome.** The owner has walked through the product on the mockups and approved the design, and everything the walk showed about the product is written down.
@@ -512,7 +520,8 @@ flowchart LR
 - **Depends on:** —
 - **Requirements:** `NFR-33`
 - **Decisions:** ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0010, ADR-0014, ADR-0019, ADR-0024, ADR-0026, ADR-0027
-- **Review:** closed before steps had reviews (the first commits of the repository)
+- **Review:** closed before steps had reviews (the first commits of the repository, before pull request #1)
+- **Asked:** closed before the plan kept this record
 - **Was:** `F-01`
 
 **Outcome.** An empty but running repository that already enforces the rules of the architecture.
@@ -542,6 +551,7 @@ flowchart LR
 - **Requirements:** `NFR-38`
 - **Decisions:** ADR-0002 (point 2)
 - **Review:** closed before steps had reviews (pull request #8)
+- **Asked:** closed before the plan kept this record
 - **Was:** `F-02`
 
 **Outcome.** Every change reaches `main` through a pull request that passed the pipeline.
@@ -568,6 +578,7 @@ flowchart LR
 - **Requirements:** `NFR-29`, `NFR-38`
 - **Decisions:** ADR-0025 (points 1, 2, 4, 5)
 - **Review:** closed before steps had reviews (pull request #16)
+- **Asked:** closed before the plan kept this record
 - **Was:** `F-03`
 
 **Outcome.** Every answer of the API that is an error uses the one envelope of `contracts`, every request and response is validated against its schema at the boundary, every request states the client's version, and an OpenAPI document is generated from `contracts`.
@@ -597,6 +608,7 @@ flowchart LR
 - **Requirements:** `NFR-38`, `NFR-29`
 - **Decisions:** ADR-0003 (points 1, 5), ADR-0026 (points 1, 2, 5, 7)
 - **Review:** closed before steps had reviews (pull request #12)
+- **Asked:** closed before the plan kept this record
 - **Was:** `F-04`
 
 **Outcome.** Each module of the API owns a Postgres schema of its own, a migration can touch only its module's schema and this is checked automatically, modules share a transaction through one helper, and a module can publish in-process domain events that other modules handle through their interfaces.
@@ -627,6 +639,7 @@ flowchart LR
 - **Requirements:** `NFR-2`, `NFR-38`
 - **Decisions:** ADR-0006 (points 2, 9), ADR-0027 (point 2)
 - **Review:** closed before steps had reviews (pull request #15)
+- **Asked:** closed before the plan kept this record
 - **Was:** `F-07`
 
 **Outcome.** On every change the pipeline runs the same fixed set of planning requests on the server's JavaScript engine and on the phone's (the engine the Expo application ships), both from the command line, and fails unless the outputs are byte-identical.
@@ -655,6 +668,7 @@ flowchart LR
 - **Requirements:** `NFR-23`, `NFR-31`, `NFR-33`
 - **Decisions:** ADR-0010 (points 3, 5), ADR-0002 (point 3)
 - **Review:** closed before steps had reviews (pull request #14)
+- **Asked:** closed before the plan kept this record
 - **Was:** `F-08`
 
 **Outcome.** Every file the system writes or serves goes through an `ObjectStore` port with a public and a private bucket, content-addressed immutable keys, and signed links for the private bucket, working against the local SeaweedFS and against Cloudflare R2 by configuration.
@@ -682,6 +696,7 @@ flowchart LR
 - **Requirements:** `NFR-24`, `NFR-27`
 - **Decisions:** ADR-0005 (point 2), ADR-0007 (points 1, 4, 6)
 - **Review:** closed before steps had reviews (pull request #17)
+- **Asked:** closed before the plan kept this record
 - **Was:** `F-12`
 
 **Outcome.** The approved design exists as code that the app, the public web and the console import, so that every screen is built from the same tokens and components.
@@ -710,6 +725,7 @@ flowchart LR
 - **Requirements:** `RTE-1`, `RTE-4`, `NFR-37`, `PTY-1`
 - **Decisions:** ADR-0006 (points 2, 3, 4, 7, 11, 12), ADR-0009 (point 1), ADR-0015 (points 1–3, 7), ADR-0025 (points 2, 3, 5), ADR-0029 (points 3, 5)
 - **Review:** closed before steps had reviews (pull request #11)
+- **Asked:** closed before the plan kept this record
 - **Was:** `S1-RTE-01`
 
 **Outcome.** `packages/contracts` holds the full, integer-only description of a planning problem and of its answer, which both the planner and the verifier are written against.
@@ -742,6 +758,7 @@ flowchart LR
 - **Requirements:** `I18N-1`, `I18N-3`, `PRF-7`
 - **Decisions:** ADR-0005 (points 1, 2, 4), ADR-0007 (point 1)
 - **Review:** closed before steps had reviews (pull request #9)
+- **Asked:** closed before the plan kept this record
 - **Was:** `S1-OUT-01`
 
 **Outcome.** The Expo application has its navigation skeleton, its two interface languages, a local SQLite database with migrations, and a development build for Android made on Linux. Visual design waits for the approved mockups, so the device-check build does not.
@@ -770,6 +787,7 @@ flowchart LR
 - **Requirements:** `OUT-3`, `OUT-4`, `NFR-37`
 - **Decisions:** ADR-0005 (point 3), ADR-0027 (point 3)
 - **Review:** closed before steps had reviews (pull request #13)
+- **Asked:** closed before the plan kept this record
 - **Was:** `S1-OUT-03`
 
 **Outcome.** `packages/triggers` decides arrival at a Place from a stream of positions, by rules T1–T4, T7 and T10, as a pure function (state, fix) → (state, events), tested against tracks.
@@ -796,6 +814,7 @@ flowchart LR
 - **Depends on:** S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.0 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.0.md`.
 
@@ -819,7 +838,7 @@ flowchart LR
 
 This increment builds the shortest path from a request to a Route drawn on a map, on the small fixed town of the local environment. It begins with the two foundations the rest is written against: the Place model of the `places` module beside the walking times of `routing`, then the Territories, opening hours and the seed of the fixed town. The verifier and candidate scoring come next, because the planner is written against them; the planner follows in the pool of worker threads, then options, reasons and relaxations, locked in by the suites that gate every planner change. With the planner in place the fixed town's city version is built — graph, matrix, base map — and the planning API serves it to Guests behind rate limits, with the walking line of every leg computed on the server (`RTE-19`). The increment ends with the client: first the catalogue of interface texts in two languages with the rule that keeps written-out texts off the screens, so that it holds from the first screen on; then one map component reading the archive from the public bucket, the Profile, and the request screen.
 
-At its end a person, in the local environment, sets up a Profile or skips it, asks for a Route in the fixed town, and sees two or three verified options, each as its Places in order with the walking line between them, on the web and in the Android build. Nothing is kept yet: saving, editing and handing a Route over are S1.2.
+At its end a person, in the local environment, sets up a Profile or skips it, asks for a Route in the fixed town, and sees two or three verified options, each as its Places in order with the walking line between them, on the web and in the Android build. The increment closes with the first city itself built in the local environment from real map data, so that Routes are judged on real streets at its gate and not three increments later. Nothing is kept yet: saving, editing and handing a Route over are S1.2.
 
 **Outcome.** In the local environment, on the small fixed town, a person sets up a Profile, asks for a Route, gets two or three verified options and sees each as Places in order with the walking line, on the web and in the Android build.
 
@@ -841,6 +860,7 @@ flowchart LR
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::todo
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::todo
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::todo
+  S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::todo
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -881,6 +901,9 @@ flowchart LR
   S1_0_07 --> S1_1_09
   S1_0_09 --> S1_1_09
   S0_1_99 --> S1_1_09
+  S1_1_06 --> S1_1_10
+  S1_1_07 --> S1_1_10
+  S1_1_09 --> S1_1_10
   S1_1_01 --> S1_1_99
   S1_1_02 --> S1_1_99
   S1_1_03 --> S1_1_99
@@ -890,6 +913,7 @@ flowchart LR
   S1_1_07 --> S1_1_99
   S1_1_08 --> S1_1_99
   S1_1_09 --> S1_1_99
+  S1_1_10 --> S1_1_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
@@ -902,11 +926,12 @@ flowchart LR
 - **Requirements:** `PLC-1`, `PLC-4`, `PLC-5`, `PLC-8`, `PLC-9`, `NFR-21`, `NFR-26`, `NFR-37`, `RTE-4`, `PRF-4`, `NFR-2`
 - **Decisions:** ADR-0030 (points 1, 4, 14, 15, 20), ADR-0031 (point 22), ADR-0029 (points 1, 8), ADR-0010 (point 1), ADR-0003 (point 5), ADR-0026, ADR-0009 (points 1–5, 8, 10), ADR-0006 (point 2)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-01`, `S1-RTE-02`
 
 **Outcome.** The `places` module stores cities, areas and Places with every attribute of §3.2, and `packages/routing` computes walking times and paths in integers behind a travel-times port and a paths port — the two foundations that the city data and the planner are written against.
 
-**Contract first.** The session writes in `packages/contracts` the Place types that the api lane exports (kinds, statuses, Access Rules, Travel Mode as an enumeration of three values), and fixes the binary layout of the pedestrian graph and of the sparse matrix — a header with the format version and the Travel Mode, nodes by index, edges with integer seconds and the stairs attribute, no coordinate — in `docs/development.md`, so that the core lane's loader reads what S1.1-06 will write.
+**Contract first.** The session writes in `packages/contracts` the Place types that the api lane exports (kinds, statuses, Access Rules, Travel Mode as an enumeration of three values), and fixes the binary layout of the pedestrian graph and of the sparse matrix — a header with the format version and the Travel Mode, nodes by index, edges with integer seconds and the stairs attribute, no coordinate — in `docs/development.md`, so that the core lane's loader reads what S1.1-06 will write. It also puts a working list of themes and of Dealbreakers into `contracts` as data — the Place model, the candidate scoring of S1.1-03 and the fallback theme scores of S1.1-06 all need their identifiers; the owner fixes the final list with the Profile (S1.1-09).
 
 **Integration.** The session runs `pnpm lint` and `pnpm test` over both lanes and the migrations against the compose database.
 
@@ -975,6 +1000,7 @@ flowchart LR
 - **Requirements:** `PLC-2`, `PLC-3`, `PLC-4`, `PLC-8`, `NFR-21`
 - **Decisions:** ADR-0010 (point 1), ADR-0029 (points 1–3, 6, 8), ADR-0030 (point 13), ADR-0027 (points 5, 11), ADR-0002, specification §3.2 and the edge cases of §4.3
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-03`, `S1-PLC-12`, `S1-PLC-18`
 
 **Outcome.** The fixed town exists as a seed in the `places` module — Places, Territories, Entrances and hours — and for every Place of it the parent Territory is computed and the opening hours inherited down the tree resolve into absolute intervals in the town's time zone and calendar.
@@ -1051,6 +1077,7 @@ flowchart LR
 - **Requirements:** `RTE-6`, `RTE-4`, `RTE-5`, `RTE-13`, `NFR-1`, `RTE-14`, `PRF-2`, `RTE-3`
 - **Decisions:** ADR-0006 (points 2, 3, 7, 12), ADR-0029 (point 3), ADR-0027 (point 1), ADR-0015 (points 1–3, 7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-RTE-03`, `S1-RTE-04`
 
 **Outcome.** `packages/verifier` lists every hard constraint a Route breaks, and `packages/planner` reduces and scores candidates for a request — both written against the description of a planning problem alone, neither importing the other.
@@ -1115,6 +1142,7 @@ flowchart LR
 - **Requirements:** `RTE-3`, `RTE-4`, `RTE-5`, `RTE-11`, `RTE-15`, `NFR-2`, `NFR-4`, `NFR-13`
 - **Decisions:** ADR-0006 (points 1–3, 10, 12), ADR-0003 (point 4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-RTE-05`, `F-06`
 
 **Outcome.** `packages/planner` builds one feasible Route by a seeded iterated local search, and on the server every planning run executes in a pool of worker threads inside the API process.
@@ -1168,7 +1196,7 @@ flowchart LR
 
 - [ ] Add a thread-pool service in `platform/` that loads the planner and verifier bundles once per thread and runs one request per thread at a time; pool size and queue length are configuration.
 - [ ] Route every server-side call of the planner (and of the verifier after it) through the pool; forbid calling `planRoute` directly in the API by an import rule.
-- [ ] Transfer only serialisable integer data (the planning problem of `contracts`) between threads; city data is loaded per thread from the published city version when first needed.
+- [ ] Transfer only serialisable integer data (the planning problem of `contracts`) between threads; city data is loaded per thread from the published city version when first needed (a fixture version in this step's tests; S1.1-06 publishes the real one of the fixed town).
 - [ ] When the queue is full, answer with a stable "busy" code of the envelope instead of queueing without bound.
 - [ ] Add a test that the same request gives byte-identical output in the pool and in the main thread, and a test that a health request is answered while every thread runs a long plan.
 
@@ -1187,6 +1215,7 @@ flowchart LR
 - **Requirements:** `RTE-7`, `RTE-8`, `RTE-9`, `RTE-10`, `RTE-4`, `NFR-1`, `NFR-2`
 - **Decisions:** ADR-0006 (points 5, 6, 9), ADR-0015 (point 4), ADR-0025 (point 5), ADR-0027 (points 1, 2)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-RTE-06`, `S1-RTE-07`, `S1-RTE-08`
 
 **Outcome.** One request returns two or three verified options of distinct character with a reason for every stop, an infeasible request names what to relax, and the pipeline refuses any change that lets the planner produce a Route the verifier rejects, that makes results vary, or that blinds the verifier.
@@ -1259,6 +1288,7 @@ flowchart LR
 - **Requirements:** `NFR-37`, `NFR-23`, `NFR-19`, `PLC-8`, `PLC-5`, `NFR-21`, `RTE-19`
 - **Decisions:** ADR-0009 (points 1–4, 9, 10), ADR-0006 (points 2, 12), ADR-0008 (points 1, 3, 6, 7), ADR-0010 (points 4, 5), ADR-0015 (points 1, 2, 7), ADR-0029 (points 2, 4), ADR-0030 (point 13), ADR-0027 (points 5, 11), ADR-0002
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-13`, `S1-PLC-14`, `S1-PLC-15`, `S1-PLC-18`
 
 **Outcome.** `docker compose up` followed by one job publishes the fixed town's immutable city version — Places with resolved intervals and fallback theme scores, the pedestrian graph, the matrix and the base map — from the seed of S1.1-02, and `PlacesApi.publishedCityVersion` returns it. Until S1.3-09 the seed, not the Sources, supplies the Places and their names.
@@ -1286,7 +1316,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Read the streets from a fixture extract of the map around the fixed town's seeded Places, kept in the fixture folder; S1.3-03 feeds the build from the snapshot of the map Source instead.
+- [ ] Read the streets from a fixture extract of the map around the fixed town's seeded Places, kept in the fixture folder; S1.3-03 feeds the build from the snapshot of the map Source instead. The town is invented, so its streets are too: the extract is drawn by hand as data, in the format of a real one, with enough streets, a stairway and a wide road to cross for the walkability rules to have something to decide.
 - [ ] Port the walkability rules of the spike into the city-data build. Edges carry integer costs and the stairs attribute.
 - [ ] Cut the graph with the margin stored on the city, and check that every Place of the city reaches the rest.
 - [ ] Write the graph's binary format, versioned, with Travel Mode in its header (only "on foot" is built).
@@ -1317,6 +1347,7 @@ flowchart LR
 - [ ] Write the manifest listing blobs by hash, and give the version an identifier that changes whenever any input changes.
 - [ ] Register the job `city-build` for one city: resolve hours, build graph and matrix, cut the map, publish.
 - [ ] Replace the placeholder in `places.service.ts` with the real lookup of the latest published version of a city.
+- [ ] Serve what a client reads of a published city, as public endpoints of the `places` module defined in `contracts`: the cities with their areas, the address of a city's map archive in the public bucket, and the Places near a point with what a map and a list show of them. The request screen and the map of S1.1-09 and adding a Place from the map (S1.2-03) read them.
 
 **Lane done when**
 
@@ -1335,7 +1366,7 @@ flowchart LR
 **Tasks**
 
 - [ ] Add the `pmtiles` command-line tool to the image at a pinned version with a checked hash.
-- [ ] Cut the city's area plus its margin from the pinned daily build, and fall back to an error that names Planetiler when the build is unavailable.
+- [ ] Cut the city's area plus its margin from the pinned daily build, and fall back to an error that names Planetiler when the build is unavailable. For the fixed town the source is a small fixture archive made from its invented streets, so that the map behind its Routes is not blank; real streets come with S1.1-10.
 - [ ] Copy the extract content-addressed into the public bucket, with the OpenStreetMap attribution as metadata.
 - [ ] Keep the map source behind one configuration value, so replacing it touches nothing else.
 
@@ -1352,6 +1383,7 @@ flowchart LR
 - **Requirements:** `ACC-1`, `ACC-2`, `NFR-15`, `NFR-31`, `NFR-22`, `NFR-34`, `RTE-1`, `RTE-6`, `RTE-8`, `RTE-12`, `RTE-19`
 - **Decisions:** ADR-0019 (points 1, 2), ADR-0017 (point 6), ADR-0028 (points 1–3, 5–7), ADR-0006 (points 7, 10, 11), ADR-0009 (points 1, 4, 5, 8), ADR-0003 (point 4), ADR-0025 (points 1–5), ADR-0029 (point 5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-ACC-01`, `F-11`, `S1-RTE-09`
 
 **Outcome.** `POST /api/routes/requests` turns a request into verified Route options for the fixed town, each leg carrying its walking line, and every answer can be rebuilt from what is stored with it; tokens are verified behind a port, a person record appears only at the first remembered action, and requests are limited per identity or coarse network address.
@@ -1368,7 +1400,7 @@ flowchart LR
 
 **Done when**
 
-- Against the compose environment with the fixed town published, a Route request from the web build with no token gets two or three verified options whose legs carry their walking lines, and creates no person record (integration test against the emulator).
+- Against the compose environment with the fixed town published, a Route request sent with no token (by the integration test, as the web build will send it) gets two or three verified options whose legs carry their walking lines, and creates no person record (integration test against the emulator).
 - The request one over the configured limit of Route requests from one identity is refused with the "too many requests" code, and a request that was rolled back did not count (integration test).
 
 **Owner only.** Accept a seventh shared package, `packages/geo`, for code that computes with coordinates and that both the API and the app import (ADR-0005 lists six). If the owner declines, the same code goes into `packages/triggers`, which already computes with coordinates.
@@ -1419,7 +1451,7 @@ flowchart LR
 - [ ] Write the database counter for costly endpoints, incremented in the unit of work of S1.0-04 so that a rolled-back request does not count; the endpoints named in ADR-0028 point 3 register with it as they are built.
 - [ ] Derive the key: Guest or User identifier when a token is present; otherwise the network address truncated to a coarse prefix, never stored in full.
 - [ ] Answer over the limit with a stable code and a retry-after hint; record the refusal as a metric.
-- [ ] Expose the limits for the Administrator to change without a release (configuration table read by the guard; console screen in S1.3-01).
+- [ ] Expose the limits for the Administrator to change without a release (configuration table read by the guard; the console screen for them comes with Administration, S1.8-06).
 
 **Lane done when**
 
@@ -1472,6 +1504,7 @@ flowchart LR
 - **Requirements:** `I18N-1`, `I18N-3`, `PRF-7`
 - **Decisions:** ADR-0025 (point 5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-ACC-10`
 
 **Outcome.** The app, the web and the console take every text from one catalogue in Russian and English, follow the person's language without a restart, and accept a third language by texts alone.
@@ -1508,13 +1541,14 @@ flowchart LR
 - **Requirements:** `OUT-2`, `I18N-2`, `RTE-19`, `PRF-1`, `PRF-2`, `PRF-3`, `PRF-4`, `PRF-5`, `PRF-7`, `RTE-1`, `RTE-7`, `RTE-9`, `RTE-10`, `RTE-13`, `NFR-24`
 - **Decisions:** ADR-0008 (points 1–3, 5–7), ADR-0015 (points 1, 3), ADR-0017 (points 1, 5), ADR-0006 (point 11), ADR-0007 (point 1), ADR-0025 (point 5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-02`, `S1-RTE-13`, `S1-RTE-14`
 
 **Outcome.** On the web build and in the Android build a person sets up or skips a Profile, states a request in the fixed town, and sees two or three options, each drawn on one map component as its stops in order with the walking line, with reasons, warnings and "another option".
 
 **Contract first.** Before the lanes start the session fixes the map component's interface (a Route's walking line, its stops in order, the person's position; the city's archive address; the style), the device-side read of the Profile that the request lane maps into a Party member, and the client of `POST /api/routes/requests` in `packages/contracts` terms. It also does the Profile lane's contract task:
 
-- [ ] Define the theme list and the Dealbreaker list as data in `contracts` with their texts in `i18n`. A skipped set-up yields a neutral Profile: all themes neutral, no Dealbreakers, normal pace.
+- [ ] Take the theme list and the Dealbreaker list that S1.1-01 put into `contracts` as data, add their texts in `i18n`, and replace the working list with the one the owner fixes. A skipped set-up yields a neutral Profile: all themes neutral, no Dealbreakers, normal pace.
 
 **Integration.** The session adds the texts the lanes list to `packages/i18n`, places the map component in the options screen, wires the Profile into the request, and runs the end-to-end test of the step.
 
@@ -1603,13 +1637,53 @@ flowchart LR
 
 **Owner only.** Walk the screen on a real phone in sunlight with one hand (`NFR-24`).
 
+### S1.1-10 · The first city on the developer's machine
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.1-06, S1.1-07, S1.1-09
+- **Requirements:** `PLC-8`, `NFR-21`
+- **Decisions:** ADR-0009 (points 2, 9, 10), ADR-0029 (points 1, 2), ADR-0010 (point 4)
+- **Review:** —
+- **Asked:** —
+
+**Outcome.** In the local environment a person asks for a Route in the real first city and sees it on real streets: a city version built by the same `city-build` as the fixed town, from the map extract of the country, with Places loaded as a seed made from the measurements of the city-data spike. The critic at the gate of this increment, and the owner, can judge Routes as outings long before the base of Places is gathered through the Sources (S1.3) and published in the cloud (S1.4).
+
+**Done when**
+
+- With the extract fetched, one documented command builds and publishes the city version of the first city in the local environment, and the web build shows two or three verified Routes there, each with its walking line on the map of the city.
+- The extract, the seed made from it and the city version stay in a folder that git ignores. Code and tests name no city: the city arrives as a configuration file of data.
+- Ten Route requests with different starts, lengths and Profiles are kept with their answers in one file, for the critic of the gate and for the owner to read on the map.
+
+**Owner only.** Look at the ten Routes on the map and say what is wrong with them as outings. That judgement, not a number, is what this step is for.
+
+#### data · A real city as a local seed
+
+- **Owns:** `tools/local-city/**`, `apps/api/data/**`
+
+**Goal.** The first city exists in the local environment as a published city version, built from real data by the code that built the fixed town.
+
+**Tasks**
+
+- [ ] Write the configuration of the first city as data: its boundary, the margin of its graph, its time zone, its calendar of public holidays and its languages. S1.4-06 completes it with the country and its regions.
+- [ ] Write a command that turns the output of the city-data spike (`spikes/minsk-city-data`, research report 06) — the routable Places with kind, tags, names, opening hours and the Territories that contain them — into a seed in the format of the fixed town's seed (S1.1-02), and that hands the extract of the country to the graph build of S1.1-06 in place of its fixture.
+- [ ] Load the seed and run `city-build` for the city in the local environment, cutting its map from the published build with `pmtiles extract`.
+- [ ] Ask for ten different Routes in the city and store the requests with their answers.
+- [ ] Document the command in `docs/development.md`: what it downloads, how large it is and how long it runs.
+
+**Lane done when**
+
+- Building twice from the same extract gives the same version identifier.
+- The command sends no request but the downloads it documents, and none to a service that needs an account.
+
 ### S1.1-99 · Gate: the critic's review of S1.1
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09
+- **Depends on:** S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.1.md`.
 
@@ -1620,7 +1694,7 @@ flowchart LR
 - No finding that the critic marked blocking is open.
 - The plan of the next increment was re-read against what S1.1 really built, and corrected where it no longer fits.
 
-**The critic walks this.** Start the local environment with `docker compose up` and publish the fixed town with `docker compose run --rm job fixed-city`. On the web build and in the Android emulator, skip the Profile set-up once, then set up a Profile with a Dealbreaker and a dislike, and request Routes in the fixed town from a point picked on the map, for several durations and start times. Look at every option: two or three of distinct character, each drawn as its Places in order with the walking line between them, a true "why it is here" on each stop, warnings for unknown hours, "another option" giving the same Route for the same number. Ask for something impossible (too short a budget, every Place closed) and judge the message and its relaxations. Hold it to `RTE-1`, `RTE-4…10`, `RTE-19`, `PRF-1…5`, `OUT-2` and `NFR-14`.
+**The critic walks this.** Start the local environment with `docker compose up` and publish the fixed town with `docker compose run --rm job fixed-city`. On the web build and in the Android emulator, skip the Profile set-up once, then set up a Profile with a Dealbreaker and a dislike, and request Routes in the fixed town from a point picked on the map, for several durations and start times. Look at every option: two or three of distinct character, each drawn as its Places in order with the walking line between them, a true "why it is here" on each stop, warnings for unknown hours, "another option" giving the same Route for the same number. Ask for something impossible (too short a budget, every Place closed) and judge the message and its relaxations. Hold it to `RTE-1`, `RTE-4…10`, `RTE-19`, `PRF-1…5`, `OUT-2` and `NFR-14`. Then do the same in the first city built by S1.1-10, and read its ten stored Routes on the map as a person who knows the city would: the order of the Places, doubling back, how the options differ, the first and the last stop.
 
 **Tasks**
 
@@ -1631,7 +1705,7 @@ flowchart LR
 
 ## S1.2 — Keep, change and hand over a Route
 
-This increment makes a Route a person's own. It starts with the journal, because everything a device does — and a saved Route first of all — reaches the server through it exactly once. Route versions and the collection come next, beside the shared editing operations that re-time an edited Route and list its violations; the editing screens and the Profile kept the same on every device follow on top of them. Last comes the Route Page, which opens by a link without an account, together with handing a Route to another map application as a link or a file (`EDT-9`, ADR-0032); a check on both phones then sets how many stops each application's link really holds.
+This increment makes a Route a person's own. It starts with the journal, because everything a device does — and a saved Route first of all — reaches the server through it exactly once. Route versions and the collection come next, beside the shared editing operations that re-time an edited Route and list its violations; the editing screens and the Profile kept the same on every device follow on top of them. Last comes the Route Page, which opens by a link without an account, together with handing a Route to another map application as a link or a file (`EDT-9`, ADR-0032); a check on both phones then sets how many stops each application's link really holds. Beside them stand the two yardsticks of Route quality — the planner against an exact solver, our walking times against a reference engine — measured on the first city as soon as it exists in the local environment.
 
 At its end a person saves a Route, edits it and sees every violation, opens its Route Page by a link without an account, and opens the Route in Yandex Maps, Google Maps or Apple Maps or saves it as a GPX or KML file.
 
@@ -1650,7 +1724,8 @@ flowchart LR
   S1_2_02["<b>S1.2-02</b><br/>Route versions, the collection and editing operations<br/>3 lanes"]:::todo
   S1_2_03["<b>S1.2-03</b><br/>Editing screens, and the Profile on every device<br/>3 lanes"]:::todo
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications<br/>3 lanes"]:::todo
-  S1_2_05(["<b>S1.2-05</b><br/>check: handed-over Routes on both phones"]):::todo
+  S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::todo
+  S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -1660,8 +1735,10 @@ flowchart LR
   S1_1_01(["S1.1-01"]):::outside
   S1_1_03(["S1.1-03"]):::outside
   S1_1_04(["S1.1-04"]):::outside
+  S1_1_05(["S1.1-05"]):::outside
   S1_1_07(["S1.1-07"]):::outside
   S1_1_09(["S1.1-09"]):::outside
+  S1_1_10(["S1.1-10"]):::outside
   S1_1_99(["S1.1-99"]):::outside
   S1_1_99 --> S1_2_01
   S1_1_07 --> S1_2_01
@@ -1680,14 +1757,19 @@ flowchart LR
   S1_0_07 --> S1_2_03
   S0_1_99 --> S1_2_03
   S1_2_02 --> S1_2_04
+  S1_2_03 --> S1_2_04
   S1_1_09 --> S1_2_04
   S1_0_07 --> S1_2_04
   S0_1_99 --> S1_2_04
-  S1_2_04 --> S1_2_05
+  S1_1_10 --> S1_2_05
+  S1_1_05 --> S1_2_05
+  S1_1_07 --> S1_2_05
+  S1_2_04 --> S1_2_06
   S1_2_01 --> S1_2_99
   S1_2_02 --> S1_2_99
   S1_2_03 --> S1_2_99
   S1_2_04 --> S1_2_99
+  S1_2_05 --> S1_2_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
@@ -1700,6 +1782,7 @@ flowchart LR
 - **Requirements:** `OUT-13`, `OUT-16`, `OUT-19`, `NFR-10`, `PTY-1`, `NFR-37`, `OUT-8`, `NFR-9`
 - **Decisions:** ADR-0017 (points 1–3, 6–8), ADR-0025 (points 3, 4), ADR-0003 (point 5), ADR-0021 (point 6), ADR-0026, ADR-0027 (point 4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-08`, `S1-OUT-09`, `S1-OUT-10`
 
 **Outcome.** The device keeps Outing state and every action in its journal and sends it in order; the API accepts journal entries idempotently by a high-water mark per device and stream; and a suite that cuts the network, resends and kills both sides gates every change with zero lost and zero duplicated actions.
@@ -1754,7 +1837,7 @@ flowchart LR
 
 - [ ] Create the outings module: tables for Outing (Party, Travel Mode, Route version, mode, state), Party with members (one Organizer in S1) and Visit (Place, time rounded to five minutes, method, share heard).
 - [ ] Add `POST /api/journal`. For each device and stream, apply entries in order in one transaction with advancing the high-water mark, ignore anything at or below it, and acknowledge.
-- [ ] Dispatch entries to their owning module through its interface: Route versions to planning, ratings and Corrections to feedback, events to the staging table.
+- [ ] Dispatch entries to their owning module through its interface: Route versions to planning, ratings and Corrections to feedback, events to the staging table. A module registers its handler when it is built: Outings and Visits here, Route versions in S1.2-02, events and ratings in S1.8-03, Corrections in S1.8-04; an entry of a kind with no handler yet is refused with a stable code and stays in the device's journal.
 - [ ] Accept every entry version still on devices. Refuse an unknown version with a stable code.
 - [ ] Add a read endpoint for a person's Outings, used on focus and to resume on another device.
 
@@ -1776,7 +1859,7 @@ flowchart LR
 
 - [ ] Drive the device-side sender from Node against the API in the compose environment, through a proxy that can drop, delay and cut connections.
 - [ ] Kill and restart the API process mid-batch, and kill the sender between send and acknowledgement.
-- [ ] Generate scripts of actions (Visits, ratings, Corrections, skips, edits) and compare the server's state with the script.
+- [ ] Generate scripts of actions (Visits, ratings, Corrections, skips, edits) and compare the server's state with the script. The suite takes the kinds of entry from a registry: Visits and skips now, edits with S1.2-02, ratings with S1.8-03 and Corrections with S1.8-04, each added by the step that builds its handler.
 - [ ] Run it in the pipeline's integration step.
 
 **Lane done when**
@@ -1792,11 +1875,12 @@ flowchart LR
 - **Requirements:** `EDT-1`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`, `EDT-8`
 - **Decisions:** ADR-0017 (points 1, 4, 5, 6), ADR-0026, ADR-0006 (point 7), ADR-0015 (point 5), ADR-0009 (point 4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-RTE-11`, `S1-RTE-12`, `S1-RTE-14`
 
 **Outcome.** A person saves an option to a personal collection kept on the device and on the server, for a Guest as for a User; every edit is a new version with a pointer to its parent; and shared code performs every manual change to a Route, re-times it and lists the verifier's violations.
 
-**Contract first.** Before the lanes start the session fixes the read endpoints of the collection and of a version in `packages/contracts`, and the shape of a Route version (parent, request parameters, data versions, stops with their walking lines, "edited by hand" mark and its violations) that all three lanes use. It also does the api lane's contract task:
+**Contract first.** Before the lanes start the session fixes the read endpoints of the collection and of a version in `packages/contracts`, and the shape of a Route version (parent, request parameters, data versions, stops with their walking lines, "edited by hand" mark and its violations) that all three lanes use. Where a test of this increment needs a User — a registered person, or one person on two devices — it makes the account directly in the authentication emulator: the product's own registration and sign-in are S1.8-01. It also does the api lane's contract task:
 
 - [ ] Define journal entry types for "Route version created", "Route renamed" and "Route deleted", versioned in `contracts`.
 
@@ -1870,6 +1954,7 @@ flowchart LR
 - **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`, `ACC-5`, `PRF-5`, `PRF-7`
 - **Decisions:** ADR-0006 (point 7), ADR-0017 (points 4, 5), ADR-0025 (point 3)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-RTE-15`, `S1-ACC-02`
 
 **Outcome.** On the app and the web a person edits a saved Route — remove, add (also from the map), reorder, pin, replace, Custom Place — sees times recalculated and every violation listed, manages the collection; and every device of a User reads the same Profile.
@@ -1940,10 +2025,11 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.2-02, S1.1-09, S1.0-07, S0.1-99
+- **Depends on:** S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99
 - **Requirements:** `EDT-7`, `EDT-9`, `CAT-1`, `NFR-27`, `I18N-2`, `NFR-14`, `NFR-19`, `NFR-23`, `RTE-19`
 - **Decisions:** ADR-0007 (points 1–3, 6), ADR-0008 (points 3, 5, 6), ADR-0032 (points 1–7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-RTE-16`
 
 **Outcome.** Every Route has a public page that renders on the server with a link preview and shows the map with the walking line, Places, photos, timing and Travel Mode without an account; and from the Route screen of the app and the web and from the Route Page a person opens the Route in Yandex Maps, Google Maps or Apple Maps, or saves it as a GPX or KML file, with only the stops leaving the product.
@@ -1955,7 +2041,7 @@ flowchart LR
 **Done when**
 
 - On the web build, a saved Route's Route Page opened without cookies shows its stops in order with the walking line, and its "Open in…" links and "Save as a file" give the same stops in the same order as the Route screen of the app (end-to-end test against the compose environment).
-- A Route whose start came from the person's position is handed over from the app and from the Route Page with no point other than its stops and its line (end-to-end test).
+- A Route whose start came from the person's position is handed over from the app and from the Route Page with no point other than its stops and the legs of its line that join two stops (end-to-end test).
 
 #### client · The Route Page on the web
 
@@ -1997,11 +2083,11 @@ flowchart LR
 **Tasks**
 
 - [ ] Write one interface for a link target and three targets behind it, each a small pure function: Yandex Maps (`rtext` with `rtt=pd`), Google Maps (the directions link with `travelmode=walking`) and Apple Maps (the format of Apple's own documentation, read when the step starts, since ADR-0032 could not read it). The travel mode of the link follows the Travel Mode of the Route; adding or removing a target touches nothing else (`NFR-23`).
-- [ ] Give each target, as data, how many stops one link holds — nine waypoints for Google Maps and three in a mobile browser by its documentation; starting values for Yandex Maps and Apple Maps until S1.2-05 sets them — and split a Route with more stops into consecutive parts, each beginning at the stop where the previous one ended. A stop is never dropped.
+- [ ] Give each target, as data, how many stops one link holds — nine waypoints for Google Maps and three in a mobile browser by its documentation; starting values for Yandex Maps and Apple Maps until S1.2-06 sets them — and split a Route with more stops into consecutive parts, each beginning at the stop where the previous one ended. A stop is never dropped.
 - [ ] Hand over the stops of one Route version in order, each with its name in the person's language and the coordinates of the Place — of its Entrance where it is a Territory. A Break is handed over only when a Venue was chosen for it.
 - [ ] Never hand over a point taken from the person's position: when the start or the finish came from the position, the link begins at the first Place and ends at the last. A point the person picked on the map is Route data and is handed over.
 - [ ] Write the GPX 1.1 file — the stops as waypoints and as one route, the walking line as a track — and the KML file with the same content. Each carries the name of the Route, the address of its Route Page and the attribution to OpenStreetMap, and no Story text and nothing about the person.
-- [ ] Write property tests over generated Route versions: a file read back gives the stops in order; no output — link or file — holds a coordinate that is not a stop of the Route or a point of its line; the parts of a split Route together give every stop once, in order, joined at their ends.
+- [ ] Write property tests over generated Route versions: a file read back gives the stops in order; no output — link or file — holds a coordinate that is not a stop of the Route or a point of a leg between two stops, and a start or finish taken from the person's position is in none of them, nor is the leg that touches it; the parts of a split Route together give every stop once, in order, joined at their ends.
 
 **Lane done when**
 
@@ -2030,7 +2116,45 @@ flowchart LR
 - A Route with more stops than a target holds shows the message about parts before the first link opens (component test).
 - The automated WCAG 2.2 AA check passes on the actions in the web build.
 
-### S1.2-05 · check: handed-over Routes on both phones
+### S1.2-05 · Yardsticks of Route quality and walking times on the real city
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.1-10, S1.1-05, S1.1-07
+- **Requirements:** `NFR-3`, `NFR-1`
+- **Decisions:** ADR-0006 (point 8), ADR-0009 (point 7), ADR-0027 (point 13)
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-RTE-17`
+
+**Outcome.** Two scripts, run by hand, report how far the planner is from an exact solver and how far our walking times on the first city's graph are from a reference engine.
+
+**Done when**
+
+- Both scripts have been run once on the city version of the first city built in the local environment (S1.1-10), and their summaries are recorded with the date and the versions used. They are run again on the version published in the cloud (S1.4-06).
+
+#### tools · Yardsticks of route quality and walking times
+
+- **Owns:** `spikes/yardsticks/**`
+- **Was:** `S1-RTE-17`
+- **Needs:** A published city version of Minsk with its graph: the one of S1.1-10, built in the local environment.
+
+**Goal.** Two scripts, run by hand, measure how far the planner is from an exact solver and how far our walking times are from a reference engine.
+
+**Tasks**
+
+- [ ] Export generated planning problems to a neutral file format, and write a by-hand tool that solves them exactly with CP-SAT and prints the planner's gap per problem. Keep the tool outside the workspace and the pipeline.
+- [ ] Write a by-hand script that compares our walking times on a sample of pairs of the Minsk graph with Valhalla's pedestrian times, from a locally started Valhalla container. Store the sample and the result as a fixture and a report.
+- [ ] Record the results with the date and the versions used.
+
+**Lane done when**
+
+- Each script runs from one documented command and prints its summary (median and 90th-percentile gap, median and 90th-percentile time difference).
+- Neither script is called by `pnpm test` or the pipeline.
+
+**Owner only.** Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-07).
+
+### S1.2-06 · check: handed-over Routes on both phones
 
 - **Status:** todo
 - **Kind:** check
@@ -2038,6 +2162,7 @@ flowchart LR
 - **Requirements:** `EDT-9`
 - **Decisions:** ADR-0032 (points 3, 4, "Not verified")
 - **Review:** —
+- **Asked:** —
 - **Was:** —
 
 **Outcome.** It is known, on the iPhone and on the Android phone, how many stops one link holds in Yandex Maps, Google Maps and Apple Maps, whether the application or the browser opens the link, and which applications take a GPX or a KML file; the numbers are in the targets' data.
@@ -2060,9 +2185,10 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.2-01, S1.2-02, S1.2-03, S1.2-04
+- **Depends on:** S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.2 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.2.md`.
 
@@ -2196,6 +2322,7 @@ flowchart LR
 - **Requirements:** `NFR-33`, `NFR-34`, `ACC-7`, `ACC-8`, `ACC-9`, `NFR-31`
 - **Decisions:** ADR-0003 (points 2, 3), ADR-0012 (point 3), ADR-0024 (rules 1–3), ADR-0031 (point 15), ADR-0019 (points 6, 7), ADR-0007 (point 5), ADR-0028 (point 7), ADR-0022 (point 2)
 - **Review:** —
+- **Asked:** —
 - **Was:** `F-05`, `S1-OPS-01`, `S1-ACC-03`
 
 **Outcome.** The API starts the worker or a named batch job through one port and never waits for it; one hourly tick dispatches whatever is due; and every console endpoint requires an internal role and writes an append-only audit entry for every action.
@@ -2282,6 +2409,7 @@ flowchart LR
 - **Requirements:** `PLC-12`, `PLC-13`, `PLC-1`, `PLC-2`, `NFR-11`
 - **Decisions:** ADR-0031 (points 1–7), ADR-0030 (points 3, 4), ADR-0027 (points 6, 11, 12), ADR-0010 (point 1), ADR-0029 (point 2)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-02`, `S1-PLC-03` (part), `F-10`
 
 **Outcome.** Every change to a Place goes through append-only change records with history and undo, including a change of parent when a Territory's boundary moves; and every port to the outside has a double that times out, fails and answers slowly, with the degraded behaviour tested.
@@ -2347,6 +2475,7 @@ flowchart LR
 - **Requirements:** `PLC-1`, `PLC-5`, `PLC-7`, `NFR-19`, `NFR-37`
 - **Decisions:** ADR-0030 (points 5, 6, 10, 14, 16, 17), ADR-0011 (points 1, 2, 8, 9, 10, 11), ADR-0031 (points 15, 16), ADR-0027 (points 6, 11), ADR-0009 (points 1–4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-04`, `S1-PLC-05`, `S1-PLC-13` (part)
 
 **Outcome.** Every Source of S1 has a connector with a double, every run writes a ledger line and a snapshot, and the city build's pedestrian graph is read from the map Source's snapshot.
@@ -2416,6 +2545,7 @@ flowchart LR
 - **Requirements:** `PLC-11`, `PLC-8`, `PLC-1`, `NFR-26`, `I18N-2`, `CUR-9`
 - **Decisions:** ADR-0030 (points 1–4, 7, 8, 13, 15, 19), ADR-0031 (points 1, 11), ADR-0027 (point 11), ADR-0012 (point 12), ADR-0007 (console separate), ADR-0003 (point 1), ADR-0008 (point 2), ADR-0025
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-06`, `S1-PLC-07`, `S1-CUR-01`
 
 **Outcome.** One job gathers and matches every Source into Places that are named in each output language, and a Curator signs in to the console, which shows only what the role allows, on a map of the city version.
@@ -2490,6 +2620,7 @@ flowchart LR
 - **Requirements:** `PLC-6`, `PLC-11`, `PLC-12`, `PLC-9`, `PLC-1`, `CUR-5`, `CUR-12`
 - **Decisions:** ADR-0030 (points 2, 3, 4), ADR-0031 (points 2, 5, 10, 21, 22), ADR-0010 (point 1), ADR-0029 (point 8)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-09`, `S1-CUR-02`, `S1-CUR-03`
 
 **Outcome.** A Curator edits every attribute of a Place on the map, merges, splits, hides and undoes, sees the history and where each value came from, and each operation is a change record with an audit entry.
@@ -2556,6 +2687,7 @@ flowchart LR
 - **Requirements:** `NTF-1`, `NFR-11`, `NFR-17`, `NFR-23`, `PLC-13`, `PLC-7`, `CUR-12`
 - **Decisions:** ADR-0020 (points 1, 2, 4, 5), ADR-0024 (rules 2, 3), ADR-0031 (points 6, 8–14, 21), ADR-0030 (point 2), ADR-0027 (point 11)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-FBK-01`, `S1-PLC-08`, `S1-CUR-04`
 
 **Outcome.** Signals from the Sources become status proposals by a table kept as data, a run that would change too much is held and raises an alert through the notification outbox, and a Curator works through the queue of Proposed Changes in the console.
@@ -2653,6 +2785,7 @@ flowchart LR
 - **Requirements:** `KNW-2`, `KNW-3`, `NFR-12`, `NFR-6`, `PLC-7`, `PLC-13`
 - **Decisions:** ADR-0012 (points 1–4, 7, 8), ADR-0024 (rules 1–3), ADR-0003 (point 2), ADR-0027 (point 7), ADR-0031 (points 7, 15, 16), ADR-0011 (point 6), ADR-0030 (point 8)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-01`, `S1-PLC-10`
 
 **Outcome.** The worker drains durable workflows and exits, started by the API through the job launcher; and the map, Wikidata, page views and the heritage bank are re-read by Freshness Checks that the hourly tick dispatches, their findings becoming change records or confirmations.
@@ -2718,6 +2851,7 @@ flowchart LR
 - **Requirements:** `PLC-7`, `PLC-13`, `CUR-12`
 - **Decisions:** ADR-0031 (points 3, 15, 17, 18, 19, 21), ADR-0012, ADR-0027 (point 11), ADR-0030 (points 10, 11)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-11`, `S1-CUR-05`
 
 **Outcome.** In areas opened to a Curator, a durable workflow reads the website of a Place and turns it into a confirmation, a Proposed Change or evidence; and the console's Sources tab shows every Source, the doubtful matches, the Freshness Checks with their switches, the website fragments and the Places to check in person.
@@ -2780,6 +2914,7 @@ flowchart LR
 - **Requirements:** `PLC-8`, `PLC-5`, `NFR-21`, `PLC-7`, `PLC-10`, `PLC-14`
 - **Decisions:** ADR-0010 (points 4, 5), ADR-0015 (points 1, 2, 7), ADR-0006 (point 12), ADR-0029 (points 2, 4, 7), ADR-0009 (point 9), ADR-0031 (points 4, 9, 19, 21), ADR-0024 (rule 3), ADR-0030 (points 11, 13, 17, 20), ADR-0027 (points 5, 11), ADR-0002
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-15` (part), `S1-PLC-16`, `S1-PLC-18` (part), `S1-PLC-17`
 
 **Outcome.** The fixed town's city version is built by gathering, matching and city-build from its Source doubles — the same path a real city takes — with names by the fixed rank and the Curator's decisions in force; it is refreshed daily, and Key Places, Coverage and freshness by area are computed for the console.
@@ -2854,9 +2989,10 @@ flowchart LR
 - **Status:** todo
 - **Kind:** build
 - **Depends on:** S1.1-09, S1.1-04, S1.0-09, S1.0-10
-- **Requirements:** `OUT-8`, `OUT-3`, `OUT-1`, `OUT-5`, `OUT-7`, `NFR-25`
+- **Requirements:** `OUT-8`, `OUT-3`, `OUT-12`, `OUT-1`, `OUT-5`, `OUT-7`, `NFR-25`
 - **Decisions:** ADR-0005 (points 3, 4, 6, 7), ADR-0027 (point 3), ADR-0014 (point 5), ADR-0006 (Not verified), ADR-0008 (point 3, Not verified)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-04` (part), `S1-OUT-05`, `S1-OUT-06`, `S1-OUT-07`
 
 **Outcome.** The trigger rules queue and offer Stories, mark passed Places and decide Visits; location and audio sessions run with the screen locked behind interfaces a native module could replace; and one development build exercises them with the map from the public bucket and the planner's timing, ready for the owner's device check.
@@ -2894,6 +3030,7 @@ flowchart LR
 **Lane done when**
 
 - Each of T6, T8, T9 and each branch of the Visit rule has fixtures that make it fire and not fire.
+- A track that leaves the Route for any distance and comes back loses no Visit and no Story position and never resets the Outing: the S1 half of `OUT-12` (fixture). Showing the way back is S4.1-02.
 - Property test: a Visit event never carries a position.
 - The suite runs in `pnpm test`.
 
@@ -2950,6 +3087,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0005 (points 6–7), ADR-0006, ADR-0008 (point 3, Not verified)
 - **Review:** —
+- **Asked:** —
 - **Was:** `C-01`
 
 **Outcome.** A recorded verdict: the Outing engine stays in TypeScript, or the location session, the trigger engine and the audio session move into a native module; and it is known whether MapLibre Native on each phone reads the map from the public bucket by range requests.
@@ -2976,6 +3114,7 @@ flowchart LR
 - **Depends on:** S1.3-01, S1.3-02, S1.3-03, S1.3-04, S1.3-05, S1.3-06, S1.3-07, S1.3-08, S1.3-09, S1.3-10
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.3 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.3.md`.
 
@@ -2997,9 +3136,9 @@ flowchart LR
 
 ## S1.4 — In the cloud, with the real city
 
-This increment takes the product to the cloud and gives it its first real city. It starts with the cloud environment in Terraform, its secrets and the telemetry every later measurement reads; then deployment by the pipeline with rollback, and the reachability page; then the compatibility suites and the load harness that guard every later release. Two checks follow for the owner: reachability from Belarus — of every service a phone or a browser talks to directly, and of the three map applications a Route is handed to — and the idle cost and latency of the deployment. Only then is the base of Places of the whole country gathered in the cloud and the first city published, because that run spends the free allowances the measurements have just checked. The increment ends with the yardsticks of Route quality and walking times measured on the real city.
+This increment takes the product to the cloud and gives it its first real city. It starts with the cloud environment in Terraform, its secrets and the telemetry every later measurement reads; then deployment by the pipeline with rollback, and the reachability page; then the compatibility suites and the load harness that guard every later release. Two checks follow for the owner: reachability from Belarus — of every service a phone or a browser talks to directly, and of the three map applications a Route is handed to — and the idle cost and latency of the deployment. Only then is the base of Places of the whole country gathered in the cloud and the first city published, because that run spends the free allowances the measurements have just checked. The yardsticks of Route quality and walking times, first measured in the local environment (S1.2), are run again on the published version.
 
-At its end a person opens the deployed web or the Android build, asks for a Route in the real city, and can judge whether it is a walk worth taking.
+At its end a person opens the deployed web or the Android build, asks for a Route in the real city, and can judge whether it is an outing worth going on.
 
 **Outcome.** The product is deployed by the pipeline and reachable, its idle cost and latency are measured, the base of Places of the whole country is gathered in the cloud, and a person can ask for a Route in the first city and judge it.
 
@@ -3018,12 +3157,10 @@ flowchart LR
   S1_4_04(["<b>S1.4-04</b><br/>check: reachability from Belarus"]):::todo
   S1_4_05(["<b>S1.4-05</b><br/>check: idle cost and latency"]):::todo
   S1_4_06["<b>S1.4-06</b><br/>The country gathered, the first city published"]:::todo
-  S1_4_07["<b>S1.4-07</b><br/>Yardsticks of Route quality and walking times on the real city"]:::todo
   S1_4_99{{"<b>S1.4-99</b><br/>Gate: the critic's review of S1.4"}}:::todo
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
   S1_1_04(["S1.1-04"]):::outside
-  S1_1_05(["S1.1-05"]):::outside
   S1_1_07(["S1.1-07"]):::outside
   S1_2_01(["S1.2-01"]):::outside
   S1_2_04(["S1.2-04"]):::outside
@@ -3051,14 +3188,10 @@ flowchart LR
   S1_4_05 --> S1_4_06
   S1_3_08 --> S1_4_06
   S1_3_09 --> S1_4_06
-  S1_4_06 --> S1_4_07
-  S1_1_05 --> S1_4_07
-  S1_1_07 --> S1_4_07
   S1_4_01 --> S1_4_99
   S1_4_02 --> S1_4_99
   S1_4_03 --> S1_4_99
   S1_4_06 --> S1_4_99
-  S1_4_07 --> S1_4_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
@@ -3071,6 +3204,7 @@ flowchart LR
 - **Requirements:** `NFR-29`, `NFR-34`, `NFR-31`, `NFR-28`, `NFR-33`, `NFR-17`
 - **Decisions:** ADR-0001 (points 1–5), ADR-0002 (points 1, 2), ADR-0010 (points 1, 3, 8, 9), ADR-0018 (point 4), ADR-0007 (point 4), ADR-0024 (rules 3, 5), ADR-0022 (point 5), ADR-0021 (points 1, 2, 4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OPS-02`, `S1-OPS-03`, `F-09`
 
 **Outcome.** Every cloud resource of S1 is described in Terraform with its secrets bundled and validated at start, and the API, the worker and the jobs emit one trace from a client request through the job it launched, locally and, by configuration, to Google Cloud.
@@ -3162,6 +3296,7 @@ flowchart LR
 - **Requirements:** `NFR-29`, `NFR-38`, `NFR-33`, `NFR-23`, `EDT-9`
 - **Decisions:** ADR-0002 (point 2), ADR-0026 (points 3, 4), ADR-0023 (points 1, 2), ADR-0001, ADR-0010, ADR-0019, ADR-0020, ADR-0032 (Not verified), README "Checks that come before building on a decision"
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OPS-04`, `S1-OPS-05`
 
 **Outcome.** A merge to `main` deploys the image, the console and an Android APK to the cloud with migrations before traffic and rollback by digest; and a public page shows which of the services a phone or a browser talks to directly, and which of the three map applications, answer.
@@ -3226,6 +3361,7 @@ flowchart LR
 - **Requirements:** `NFR-29`, `NFR-38`, `NFR-4`, `NFR-32`
 - **Decisions:** ADR-0025 (points 3, 6), ADR-0026 (point 4), ADR-0027 (point 8), ADR-0003 (consequences), ADR-0024 (consequences)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OPS-10`, `S1-OPS-11`
 
 **Outcome.** Every change runs the previous release's contract and suite against the current server and schema, and a repeatable harness reports the latency of warm and cold Route requests under the design load, in the pipeline at a reduced rate and on demand in the cloud.
@@ -3288,6 +3424,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0001, ADR-0010, ADR-0019, ADR-0020, ADR-0032 (Not verified)
 - **Review:** —
+- **Asked:** —
 - **Was:** `C-06`
 
 **Outcome.** It is known, from a network in Belarus, whether each service a phone or a browser talks to directly answers, and whether the links of the three map applications open.
@@ -3315,6 +3452,7 @@ Identity (S1.1-07), push (S1.3-06) and the object store (S1.0-06) are built behi
 - **Requirements:** —
 - **Decisions:** ADR-0024, ADR-0010, ADR-0008, ADR-0009
 - **Review:** —
+- **Asked:** —
 - **Was:** `C-05`
 
 **Outcome.** It is measured, not assumed, that the deployment stays free while idle and answers within the thresholds after an idle period.
@@ -3342,6 +3480,7 @@ The sizes that exist only once a city is published and prepared are measured by 
 - **Requirements:** `PLC-7`, `PLC-8`
 - **Decisions:** ADR-0030 (points 14, 15), ADR-0031 (point 15), ADR-0010 (point 4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-PLC-19`
 
 **Outcome.** In the cloud deployment the map and Wikidata are gathered for the whole country, the first city is opened to a Curator and its first city version is published, and the Freshness Checks are switched on.
@@ -3363,6 +3502,8 @@ The sizes that exist only once a city is published and prepared are measured by 
 - [ ] Write the configuration data of the country, its regions and the first city (boundary, margin, time zone, calendar, languages), as data only.
 - [ ] Run `places-gather` for the country and `city-build` for the first city in the cloud.
 - [ ] Measure the database size, the run's compute time and the size of the city version, and record them beside the estimates of ADR-0030 and ADR-0010.
+- [ ] Measure on a cloud instance the memory taken by the pedestrian graph and the matrix of the published city, and the time of a search, so that an instance too small shows before Knowledge is built on it.
+- [ ] Run the two yardsticks of S1.2-05 again on the published version and record the difference from the local run.
 - [ ] Switch on the Freshness Checks and confirm the first dispatch by the trigger.
 
 **Lane done when**
@@ -3372,50 +3513,14 @@ The sizes that exist only once a city is published and prepared are measured by 
 
 **Owner only.** Open the first city's area to a Curator, and approve running the jobs in the cloud account.
 
-### S1.4-07 · Yardsticks of Route quality and walking times on the real city
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.4-06, S1.1-05, S1.1-07
-- **Requirements:** `NFR-3`, `NFR-1`
-- **Decisions:** ADR-0006 (point 8), ADR-0009 (point 7), ADR-0027 (point 13)
-- **Review:** —
-- **Was:** `S1-RTE-17`
-
-**Outcome.** Two scripts, run by hand, report how far the planner is from an exact solver and how far our walking times on the first city's graph are from a reference engine.
-
-**Done when**
-
-- Both scripts have been run once on the first city's published version, and their summaries are recorded with the date and the versions used.
-
-#### tools · Yardsticks of route quality and walking times
-
-- **Owns:** `spikes/yardsticks/**`
-- **Was:** `S1-RTE-17`
-- **Needs:** A published city version of Minsk with its graph.
-
-**Goal.** Two scripts, run by hand, measure how far the planner is from an exact solver and how far our walking times are from a reference engine.
-
-**Tasks**
-
-- [ ] Export generated planning problems to a neutral file format, and write a by-hand tool that solves them exactly with CP-SAT and prints the planner's gap per problem. Keep the tool outside the workspace and the pipeline.
-- [ ] Write a by-hand script that compares our walking times on a sample of pairs of the Minsk graph with Valhalla's pedestrian times, from a locally started Valhalla container. Store the sample and the result as a fixture and a report.
-- [ ] Record the results with the date and the versions used.
-
-**Lane done when**
-
-- Each script runs from one documented command and prints its summary (median and 90th-percentile gap, median and 90th-percentile time difference).
-- Neither script is called by `pnpm test` or the pipeline.
-
-**Owner only.** Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-07).
-
 ### S1.4-99 · Gate: the critic's review of S1.4
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-06, S1.4-07
+- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-06
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.4 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.4.md`.
 
@@ -3565,6 +3670,7 @@ flowchart LR
 - **Requirements:** `KNW-19`, `NFR-22`, `ENT-1`, `ENT-2`, `ENT-3`, `ENT-4`
 - **Decisions:** ADR-0012 (points 5, 6), ADR-0024 (rules 6, 7), ADR-0004 (point 7), ADR-0014 (points 7, 8), ADR-0022 (points 1–4, 7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-02`, `S1-ACC-08`
 
 **Outcome.** Every paid call through a model or speech port is metered and stops at its budget, and one function answers whether a person may use a gated capability, with open access on.
@@ -3630,17 +3736,18 @@ flowchart LR
 - **Requirements:** `NFR-23`, `KNW-4`, `KNW-17`, `KNW-20`, `NFR-19`
 - **Decisions:** ADR-0004 (points 1, 2, 5, 6, 9–12), ADR-0027 (points 6, 12), ADR-0011 (points 3, 4, 5, 9, 11), ADR-0012 (point 11), ADR-0030 (point 9), ADR-0010 (points 3, 5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-03`, `S1-KNW-05`, `S1-KNW-15`
 
-**Outcome.** The language-model port has cloud adapters and a recorder; the "collect" step of Preparation stores a Place's sources with revision and licence; the Places of the fixed town have photos with author and licence, shown on the Route Page and the Place card.
+**Outcome.** The language-model port has cloud adapters and a recorder; the "collect" step of Preparation stores a Place's sources with revision and licence; the Places of the fixed town have photos with author and licence, shown on the Route Page and every screen that shows a Place.
 
-**Contract first.** The `knowledge` module's skeleton and schema, if S1.3 did not leave one; its interface for collected sources and for photos with attribution in `knowledge.api.ts`; the shape of a photo with author, licence and source page in `packages/contracts`, as the Route Page of S1.2-04 and the Place card read it. The task-to-model configuration lives in the language-model lane's folder.
+**Contract first.** The `knowledge` module's skeleton and schema, if S1.3 did not leave one; its interface for collected sources and for photos with attribution in `knowledge.api.ts`; the shape of a photo with author, licence and source page in `packages/contracts`, as the Route Page of S1.2-04 and the screens that show a Place read it. The task-to-model configuration lives in the language-model lane's folder.
 
-**Integration.** Wire the sources and photos into the `knowledge` module; make the Route Page and the Place card read the photos of the fixed town through the read path of S1.2-04 instead of its fixture photo.
+**Integration.** Wire the sources and photos into the `knowledge` module; make the Route Page and every screen that shows a Place read the photos of the fixed town through the read path of S1.2-04 instead of its fixture photo.
 
 **Done when**
 
-- The Route Page (S1.2-04) and the Place card show the real photos of the fixed town with author and licence (end-to-end test on the web build against the compose environment).
+- The Route Page (S1.2-04) and every screen that shows a Place show the real photos of the fixed town with author and licence (end-to-end test on the web build against the compose environment).
 
 #### api · Language-model cloud adapters and recordings
 
@@ -3700,6 +3807,7 @@ flowchart LR
 - **Requirements:** `KNW-4`, `KNW-5`, `KNW-14`, `KNW-20`, `CUR-1`, `PLC-10`
 - **Decisions:** ADR-0012 (points 2, 9), ADR-0004 (points 4, 9), ADR-0015 (point 7), ADR-0030 (point 17), specification §3.3 and the edge cases of §4.4
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-06`, `S1-CUR-07`
 
 **Outcome.** Preparation extracts a draft Dossier of sourced atomic facts for a Place, a Curator sees the draft Dossiers of opened areas in the console's verification queue with Key Places first, and Coverage counts the Key Places whose Dossier is verified.
@@ -3760,6 +3868,7 @@ flowchart LR
 - **Requirements:** `KNW-6`, `KNW-7`, `KNW-8`, `KNW-9`, `KNW-10`, `KNW-16`, `KNW-20`, `NFR-18`, `NFR-23`
 - **Decisions:** ADR-0013 (points 1–7), ADR-0016 (point 1), ADR-0015 (point 6), ADR-0004 (points 5, 9), ADR-0027 (point 12)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-08`, `S1-KNW-09`
 
 **Outcome.** From a Dossier alone, Preparation generates per language a Place Story, "More" blocks and bridge fragments as labelled sentences, and every factual sentence is checked against its cited facts before the Story is available.
@@ -3827,6 +3936,7 @@ flowchart LR
 - **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-20`, `NFR-26`
 - **Decisions:** ADR-0015 (points 1, 2), ADR-0012 (points 1, 2, 7, 9, 11, 12), ADR-0030 (point 19), ADR-0027 (point 7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-07`, `S1-KNW-12`
 
 **Outcome.** One durable workflow per Place and Dossier version collects, extracts, scores, names, generates and checks; the next city version carries the model's theme scores, so the planner chooses Places by interest from them.
@@ -3886,6 +3996,7 @@ flowchart LR
 - **Requirements:** `KNW-9`, `KNW-20`, `NFR-18`
 - **Decisions:** ADR-0004 (points 4, 11), ADR-0013 (point 6), ADR-0027 (point 13)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-18`, `S1-KNW-20`
 
 **Outcome.** One command runs the comparison of two models on the ten Places and writes the report the owner reads; a second draws sentence–fact pairs from its output into a labelling sheet; a third sets the thresholds of the statement check from the labels.
@@ -3946,6 +4057,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0004 (points 2, 4, 5, 7, 11), ADR-0013
 - **Review:** —
+- **Asked:** —
 - **Was:** `C-02`
 
 **Outcome.** The model for Preparation is chosen by the owner from results on ten Places.
@@ -3971,6 +4083,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0013 (point 6)
 - **Review:** —
+- **Asked:** —
 - **Was:** `C-04`
 
 **Outcome.** The thresholds of the statement check are set on sentences a person has labelled, and `NFR-18` has its first reading.
@@ -3997,13 +4110,14 @@ flowchart LR
 - **Requirements:** `KNW-14`, `KNW-15`, `KNW-16`, `NFR-20`, `CUR-2`, `CUR-4`, `CUR-8`, `PLC-10`, `PLC-14`, `NFR-22`
 - **Decisions:** ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0012 (points 7, 9), ADR-0015 (point 1), ADR-0030 (points 11, 15), ADR-0031 (point 21), ADR-0024 (rule 7), specification §4.4 rules
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-16`, `S1-CUR-08`, `S1-CUR-11`, `S1-CUR-12`
 
 **Outcome.** A client reads a Place's Story as sentences with their sources one tap away, the automatic-origin and verification marks and photos, and nothing for a sensitive Place whose Dossier is not verified; in the console a Curator starts and follows Preparation, edits and verifies a Dossier, and reads Coverage, freshness and cost per Place.
 
 **Contract first.** The read contract in `packages/contracts`: sentences, the facts and sources behind each, labels and photos; Narration blob hashes and timings join it in S1.6-04. The console's endpoints of the three console lanes in `packages/contracts`; in `knowledge.api.ts`, editing facts, theme scores and proposed names, regenerating Stories, marking a Dossier verified, starting, following and resuming Preparation, and opening an area to a Curator.
 
-**Integration.** Wire the read side and the console's endpoints into the modules; walk the scenario below end to end; show the read side on the Place card of the app and the web where it already shows a Place.
+**Integration.** Wire the read side and the console's endpoints into the modules; walk the scenario below end to end; show the read side in the app and the web wherever they already show a Place.
 
 **Done when**
 
@@ -4091,6 +4205,7 @@ flowchart LR
 - **Requirements:** `RTE-2`, `PRF-6`, `NFR-36`, `NFR-11`
 - **Decisions:** ADR-0004 (points 3, 9–12), ADR-0015 (point 3), ADR-0028 (point 3), ADR-0027 (points 6, 12, 13), ADR-0006 (point 11), ADR-0025 (point 5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-RTE-10`, `S1-RTE-14`
 
 **Outcome.** A person writes a Wish with a Route request on the app or the web, sees "how I understood your request", corrects it, and gets Routes built from the corrected interpretation; with no model reachable, the Routes are built from the Profile alone.
@@ -4148,6 +4263,7 @@ flowchart LR
 - **Requirements:** `KNW-1`, `KNW-3`, `KNW-18`, `CUR-6`, `PLC-6`
 - **Decisions:** specification §3.3, specification §4.4 rules on freshness, ADR-0030 (point 3), ADR-0031 (point 22), ADR-0011 (point 6), ADR-0012 (point 9)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-14`, `S1-CUR-06`, `S1-KNW-13`
 
 **Outcome.** A Curator selects Venues in the console and each selected Venue gets a practical Dossier and a "why here" and appears in the next city version; a material change of a source article marks a Dossier stale, which is re-prepared, or proposed to the Curator when verified.
@@ -4219,6 +4335,7 @@ flowchart LR
 - **Requirements:** `KNW-9`, `NFR-18`
 - **Decisions:** ADR-0004 (points 4, 5), ADR-0013 (point 6)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-21`
 
 **Outcome.** Preparation runs with the model the owner chose in S1.5-07 and the thresholds set in S1.5-08, and the fixed town's recordings match them.
@@ -4252,6 +4369,7 @@ flowchart LR
 - **Requirements:** `KNW-1`, `KNW-19`, `NFR-22`
 - **Decisions:** ADR-0012, ADR-0024 (spending envelope), ADR-0004
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-22`
 - **Needs:** The cloud environment with the worker as a Cloud Run job.
 
@@ -4277,6 +4395,7 @@ flowchart LR
 - **Depends on:** S1.5-01, S1.5-02, S1.5-03, S1.5-04, S1.5-05, S1.5-06, S1.5-09, S1.5-10, S1.5-11, S1.5-12, S1.5-13
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.5 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.5.md`.
 
@@ -4382,6 +4501,7 @@ flowchart LR
 - **Requirements:** `NFR-23`, `KNW-11`, `KNW-12`
 - **Decisions:** ADR-0014 (points 1–7), ADR-0027 (points 6, 12)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-04`, `S1-KNW-10`
 
 **Outcome.** The synthesis and recognition ports have cloud adapters with recorders, and a Story's text, normalised and carrying the dictionary's pronunciation hints, becomes a synthesis request.
@@ -4448,6 +4568,7 @@ flowchart LR
 - **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-11`, `KNW-12`, `KNW-13`, `CUR-3`
 - **Decisions:** ADR-0014 (points 2–8), ADR-0010 (points 3, 5), ADR-0012 (points 1, 2, 7, 8, 9, 11), ADR-0027 (point 7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-11`, `S1-KNW-12`, `S1-CUR-09`, `S1-KNW-19`
 
 **Outcome.** Preparation synthesises every Story in Russian and English and transcribes it back; a Curator corrects a pronunciation in the console and the affected Narrations are regenerated; one command builds the blind listening set for the comparison of voices.
@@ -4530,6 +4651,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0014 (points 6 and 8), ADR-0003 (point 7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `C-03`
 
 **Outcome.** The voice family is chosen by ear, and it is known whether pronunciation hints work in Russian and whether an automatic stress step is needed.
@@ -4556,6 +4678,7 @@ flowchart LR
 - **Requirements:** `KNW-11`, `KNW-12`, `KNW-16`, `NFR-20`, `CUR-2`, `OUT-20`, `NFR-27`
 - **Decisions:** ADR-0014 (points 6, 8), ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0012 (point 9), ADR-0007 (point 1), ADR-0005 (point 2)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-21`, `S1-KNW-16`, `S1-CUR-08`, `S1-OUT-20`
 
 **Outcome.** Narrations are synthesised in the chosen voice; the read side of a Story returns its Narration references with timings; a Curator listens with the text in the Dossier editor; on the web a person plays each Story of a Route by hand with its text following the audio.
@@ -4626,6 +4749,7 @@ flowchart LR
 - **Requirements:** `KNW-7`, `KNW-11`
 - **Decisions:** ADR-0016 (points 1–5), ADR-0013, ADR-0014
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-17`
 
 **Outcome.** The connective phrases exist voiced in both languages, and for a chosen Route the worker prepares a checked and voiced introduction and finale, ready for the Route Pack.
@@ -4662,6 +4786,7 @@ flowchart LR
 - **Requirements:** `KNW-1`, `KNW-11`, `KNW-19`, `NFR-22`
 - **Decisions:** ADR-0012, ADR-0024 (spending envelope), ADR-0014 (point 8)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-KNW-22`
 - **Needs:** The cloud environment with the worker as a Cloud Run job.
 
@@ -4687,6 +4812,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0024, ADR-0010, ADR-0008, ADR-0009
 - **Review:** —
+- **Asked:** —
 - **Was:** `C-07`
 
 **Outcome.** The sizes that the decisions estimated are measured on the first real city, in the cloud.
@@ -4698,7 +4824,6 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Measure on a cloud instance the memory taken by the pedestrian graph and the matrix of the published city, and the time of a search.
 - [ ] Measure the size of the city's map file and of the database after the first Preparation.
 - [ ] Record every figure in `docs/checks/S1.6-07-sizes.md` next to the estimate of its decision record and the limit it must stay under: the free storage of the database and of the object store, the memory of an instance.
 
@@ -4709,6 +4834,7 @@ flowchart LR
 - **Depends on:** S1.6-01, S1.6-02, S1.6-04, S1.6-05, S1.6-06
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.6 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.6.md`.
 
@@ -4732,7 +4858,7 @@ flowchart LR
 
 This increment turns the engine that S1.3-10 built for the device check into the Outing a person takes with the phone in a pocket. It opens with a conditional step: if the device check of S1.3-11 failed, the location session, the trigger engine and the audio session move into a native module first; if it passed, that step is dropped. Then the Route Pack — its manifest on the server and its download on the device, with the entitlement snapshot that lets downloaded content play without a network — because every later screen reads from it. The Outing screen and its lifecycle come next, with the estimate of a leg from the person's position that both the pre-Start re-timing and replanning use. Guided and Quiet Mode with Story playback and the battery warnings follow on that screen; then bridges and replanning on the device; then what happens when the network drops, which needs all of them. The increment ends with the field protocol: the tools the owner needs to walk the reference Outing and calibrate the trigger constants.
 
-The Route Pack holds no map and no street network until S4 (`OUT-23`): map tiles come from the public bucket as on the web, a leg from the person's position is estimated (ADR-0009, point 11), and a replanned leg is drawn straight until the server supplies its walking line. Straying and the way back (`OUT-12`) and the whole Outing in airplane mode are S4's. At the end of this increment a person walks a Route of the first city with the screen locked: Stories start by themselves, bridges play between Places, a skip or "40 minutes left" is replanned on the phone, and the guide keeps working when the network drops.
+The Route Pack holds no map and no street network until S4 (`OUT-23`): map tiles come from the public bucket as on the web, a leg from the person's position is estimated on the device and stays an estimate — nothing about it is sent to the server (ADR-0009, point 11) — and a leg between two Places that replanning created is drawn straight until the server supplies its walking line. Straying and the way back (`OUT-12`) and the whole Outing in airplane mode are S4's. At the end of this increment a person walks a Route of the first city with the screen locked: Stories start by themselves, bridges play between Places, a skip or "40 minutes left" is replanned on the phone, and the guide keeps working when the network drops.
 
 **Outcome.** With the phone in a pocket and the screen locked, a person walks a Route of the first city: Stories start by themselves at the Places, bridges play between them, a skip or "40 minutes left" replans on the phone, and the guide keeps working when the network drops.
 
@@ -4839,6 +4965,7 @@ flowchart LR
 - **Requirements:** `OUT-3`, `OUT-5`, `NFR-25`
 - **Decisions:** ADR-0005 (point 7), ADR-0027 (point 3)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-21`
 
 **Outcome.** If the device check of S1.3-11 failed, the location session, the trigger engine and the audio session run in a native Expo module behind the interfaces they already have, and the rest of the app does not change. If the device check passed, this step is set to `dropped` and nothing is built.
@@ -4875,6 +5002,7 @@ flowchart LR
 - **Requirements:** `OUT-14`, `OUT-15`, `RTE-12`, `NFR-8`, `ENT-6`
 - **Decisions:** ADR-0010 (points 3, 5), ADR-0009 (point 5), ADR-0016 (points 3–5), ADR-0029 (point 4), ADR-0022 (points 4, 5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-11`, `S1-OUT-12`, `S1-ACC-09`
 
 **Outcome.** For a saved Route version the server returns a manifest of its Route Pack — Narrations, texts, sources, photos, bridge fragments, spare Places, travel times, the day's opening intervals and a signed entitlement snapshot — and the device downloads only what it lacks, verifies every blob, and honours the snapshot without a network.
@@ -4904,8 +5032,8 @@ flowchart LR
   - photos with attribution;
   - bridge fragments and connective phrases;
   - the introduction and finale if ready;
-  - the spare Places with their candidate data;
-  - the matrix around the Route and the spares;
+  - the spare Places with their candidate data, and beside it the coordinates of the stops and of the spare Places — for the map and for the estimate of a leg from the person's position; they never enter the planning problem;
+  - the matrix around the Route and the spares, complete over them: a pair that the city's sparse matrix leaves out is computed when the Pack is built, so that replanning can time any order of them (ADR-0009, point 5);
   - the opening intervals for the day of the Outing;
   - the entitlement snapshot.
 - [ ] Choose the spare Places by a fixed rule from the preselection of the Route's request within the walking cut-off of the matrix, and record the rule in the planner configuration.
@@ -4980,6 +5108,7 @@ flowchart LR
 - **Requirements:** `OUT-1`, `OUT-2`, `OUT-8`, `OUT-13`, `OUT-18`, `RTE-19`, `NFR-24`, `NFR-27`
 - **Decisions:** ADR-0005 (points 4, 5), ADR-0029 (points 4, 5), ADR-0017 (point 3), ADR-0006 (point 11), ADR-0009 (point 11)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-13`
 
 **Outcome.** A person starts an Outing by an explicit tap after a plain-words check, sees the position, the next Place, the remaining distance along the walking line and time, and progress, can pause, resume and finish early, and Visits are journalled; a leg from the person's position is timed by the estimate of ADR-0009 point 11.
@@ -5042,6 +5171,7 @@ flowchart LR
 - **Requirements:** `OUT-4`, `OUT-5`, `OUT-6`, `OUT-7`, `OUT-17`, `NFR-25`, `NFR-27`, `I18N-1`
 - **Decisions:** ADR-0005 (point 6), ADR-0014 (point 4), ADR-0015 (point 6)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-14`, `S1-OUT-19`
 
 **Outcome.** During an Outing, trigger events start Stories in Guided Mode and prompt in Quiet Mode, the text follows the audio, the whole Outing can be done with the screen locked, and the app warns when the battery will not last and offers a saver mode.
@@ -5113,17 +5243,18 @@ flowchart LR
 - **Requirements:** `OUT-6`, `OUT-9`, `OUT-10`, `OUT-11`, `RTE-19`, `NFR-25`
 - **Decisions:** ADR-0016 (points 3–5), ADR-0006 (points 1, 7, 11), ADR-0009 (points 5, 11), ADR-0017 (point 4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-15`, `S1-OUT-16`
 
-**Outcome.** In Guided Mode an introduction, a bridge on every leg and a finale play; skip, shorten, extend, "Break now" and "replan from here" produce a verified Route version on the phone from the Route Pack, with a new leg drawn straight until the server, once the network is back, re-times any estimated leg and supplies its walking line.
+**Outcome.** In Guided Mode an introduction, a bridge on every leg and a finale play; skip, shorten, extend, "Break now" and "replan from here" produce a verified Route version on the phone from the Route Pack, with a new leg between two Places drawn straight until the server, once the network is back, supplies its walking line; a leg from the person's position stays an estimate and a straight segment.
 
-**Contract first.** The session commits before the lanes start: the shape of a replanned Route version as the bridges lane reads it (remaining stops, spare Places that joined, which legs are estimated); the journal entry of a Route version bound to an Outing as the server receives it, where a leg from the person's position carries only the coarse cell of `NFR-14`; and in the map component of S1.1-09, a leg without a walking line drawn as a straight segment.
+**Contract first.** The session commits before the lanes start: the shape of a replanned Route version as the bridges lane reads it (remaining stops, spare Places that joined, which legs are estimated); the journal entry of a Route version bound to an Outing as the server receives it — its stops in order and nothing of the person's position: a leg from the position is not in it (invariant 8, `NFR-14`); and in the map component of S1.1-09, a leg without a walking line drawn as a straight segment.
 
 **Integration.** Feed every replanned version into the bridge assembly, and run the end-to-end check below.
 
 **Done when**
 
-- In the Android emulator with the network cut, a skip replans the Route, the next bridge names the new next Place, and the new leg is drawn straight; when the network returns, the server's re-timed version arrives and the leg is drawn along its walking line (end-to-end test).
+- In the Android emulator with the network cut, a skip replans the Route, the next bridge names the new next Place, and the new leg is drawn straight; when the network returns, the walking line of the new leg arrives from the server and replaces the straight segment (end-to-end test).
 
 #### client · Bridges, introduction and finale on the device
 
@@ -5163,8 +5294,8 @@ flowchart LR
 - [ ] Run the verifier on the device. Never show a Route that fails it.
 - [ ] Save the result as a new Route version bound to the Outing, and journal it.
 - [ ] When a Place closes earlier today than planned, warn and offer a replacement.
-- [ ] Mark a replanned version that holds an estimated leg as such, and keep the mark until the server's re-timed version replaces it.
-- [ ] Draw a leg created by replanning as a straight segment until the server supplies its walking line, and replace it when the line arrives (§4.7).
+- [ ] Mark a replanned version that holds an estimated leg as such; the mark and the estimate stay on the device.
+- [ ] Draw a leg between two Places created by replanning as a straight segment until the server supplies its walking line, and replace it when the line arrives (§4.7); draw a leg from the person's position as a straight segment.
 
 **Lane done when**
 
@@ -5173,21 +5304,21 @@ flowchart LR
 
 **Owner only.** Measure the replanning time on a mid-range phone against the 2 seconds of `NFR-4`.
 
-#### api · Estimated and straight legs replaced on the server
+#### api · Walking lines for legs replanned on the device
 
 - **Owns:** `apps/api/src/modules/planning/internal/replanned-legs/**`, `apps/api/integration/replanned-legs/**`
-- **Was:** —
 
-**Goal.** When a Route version replanned on the device reaches the server, the server times its estimated legs with the paths port and computes the walking line of each new leg, so the device can replace the estimate and the straight segment (ADR-0009, points 5 and 11; `RTE-19`).
+**Goal.** When a Route version replanned on the device reaches the server, the server computes the walking line of each new leg between two Places, so the device can replace the straight segment (ADR-0009, point 5; `RTE-19`). It learns nothing of where the person was.
 
 **Tasks**
 
-- [ ] When a Route version bound to an Outing arrives through the journal holding an estimated leg or a leg without a walking line, time the estimated legs with the travel-time port of `routing` from the coarse cell of `NFR-14` that the version carries in place of the position, compute the walking line of every new leg with the paths port, and store both with the version (`RTE-19`).
-- [ ] Return the re-timed version and its lines on the device's next fetch of the Route, with the estimated mark cleared.
+- [ ] When a Route version bound to an Outing arrives through the journal with a leg between two Places that has no walking line, compute the line with the paths port of `routing` and store it with the version (`RTE-19`).
+- [ ] Return the lines on the device's next fetch of the Route.
+- [ ] Refuse, with a stable code, a version that carries a coordinate that is not a Place of the city or a point the person picked on the map.
 
 **Lane done when**
 
-- A replanned version with an estimated leg, delivered through the journal, is stored with the routed time and the walking line of each new leg, and no stored or logged value is finer than the cell of `NFR-14` (integration test).
+- A replanned version delivered through the journal is stored with the walking line of each new leg between two Places, and nothing stored or logged for it holds a position of the person (integration test).
 
 ### S1.7-06 · When the network drops
 
@@ -5197,6 +5328,7 @@ flowchart LR
 - **Requirements:** `OUT-15`, `NFR-10`, `NFR-11`
 - **Decisions:** ADR-0005 (point 5), ADR-0017 (point 1), ADR-0027 (point 6), ADR-0008 (point 3)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-18`
 
 **Outcome.** With the network cut after Start, the guide, triggers, Visits and replanning keep working from the Route Pack; map tiles not yet loaded, Chat, shared positions and ask the guide are shown as unavailable, not hidden; and the app recovers when the network returns.
@@ -5233,6 +5365,7 @@ flowchart LR
 - **Requirements:** `NFR-3`, `NFR-25`, `OUT-3`
 - **Decisions:** ADR-0027 (points 3, 14, 15), ADR-0009 (point 11)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-22`
 
 **Outcome.** The owner has what is needed to walk the reference Outing and calibrate from it: an export of the device log, a script that computes the measures and compares estimated legs with walked times, a command that turns a recorded walk into a trigger fixture, and the written protocol.
@@ -5285,6 +5418,7 @@ flowchart LR
 - **Depends on:** S1.7-01, S1.7-02, S1.7-03, S1.7-04, S1.7-05, S1.7-06, S1.7-07
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.7 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.7.md`.
 
@@ -5295,7 +5429,7 @@ flowchart LR
 - No finding that the critic marked blocking is open.
 - The plan of the next increment was re-read against what S1.7 really built, and corrected where it no longer fits.
 
-**The critic walks this.** Start the compose environment and the Android build in the emulator, ask for a Route of the first city, save it and download its Route Pack, checking that the size is shown first. Start the Outing with a position away from the planned start and drive it with a recorded track played back with the screen off: Stories must start by themselves at the Places, bridges must play between them, a passed Place must be offered as "skipped — listen anyway?", and switching to Quiet Mode must stop automatic starts at the next trigger. Halfway through, cut the network: skip a Place and ask for "40 minutes left"; every Story must still play, the map must say what it cannot load, and the new leg must be drawn straight; then restore the network and check that the journal drains once and the walking line replaces the straight leg. Kill the app in the middle of a Story and reopen it. Hold it to `OUT-1`…`OUT-11`, `OUT-13`…`OUT-15`, `OUT-17`, `OUT-18` and `NFR-25`.
+**The critic walks this.** Use the cloud deployment, where the first city is published and narrated, with the Android build in the emulator pointed at it; ask for a Route of the first city, save it and download its Route Pack, checking that the size is shown first. Start the Outing with a position away from the planned start and drive it with a recorded track played back with the screen off: Stories must start by themselves at the Places, bridges must play between them, a passed Place must be offered as "skipped — listen anyway?", and switching to Quiet Mode must stop automatic starts at the next trigger. Halfway through, cut the network: skip a Place and ask for "40 minutes left"; every Story must still play, the map must say what it cannot load, and the new leg must be drawn straight; then restore the network and check that the journal drains once and the walking line replaces the straight leg. Kill the app in the middle of a Story and reopen it. Hold it to `OUT-1`…`OUT-11`, `OUT-13`…`OUT-15`, `OUT-17`, `OUT-18` and `NFR-25`.
 
 **Tasks**
 
@@ -5420,6 +5554,7 @@ flowchart LR
 - **Requirements:** `ACC-3`, `ACC-4`, `NFR-31`
 - **Decisions:** ADR-0019 (points 2, 3, 4), ADR-0023 (point 4), ADR-0020 (point 2), ADR-0028 (point 3)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-ACC-04`, `S1-ACC-05`
 
 **Outcome.** A Guest registers with Google, Apple or an e-mail one-time code and keeps the same identifier, so their saved Routes, Profile and journal stay attached; registration is recorded in our database.
@@ -5496,6 +5631,7 @@ flowchart LR
 - **Requirements:** `ACC-4`, `ACC-5`, `ACC-10`
 - **Decisions:** ADR-0019 (point 5), ADR-0017 (points 4, 5), ADR-0003 (point 5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-ACC-06`, `S1-ACC-07`
 
 **Outcome.** A Guest who signs in to an existing account is asked whether to merge, and a merge loses, duplicates and silently overwrites nothing; a person sees their past Outings on every device and on the web.
@@ -5580,6 +5716,7 @@ flowchart LR
 - **Requirements:** `ANL-1`, `ANL-4`, `NFR-17`, `FBK-1`, `FBK-2`, `FBK-5`
 - **Decisions:** ADR-0021 (points 5, 6, 9), ADR-0017 (points 1, 2, 7, 8)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-FBK-02`, `S1-FBK-03`
 
 **Outcome.** Product events that cannot hold a coordinate arrive from devices through the journal and from the server in the transaction of the change, and are staged under a per-person pseudonym; at the end of a Story and of an Outing a person can rate it, offline, once.
@@ -5642,6 +5779,7 @@ flowchart LR
 - **Requirements:** `FBK-3`, `CUR-7`, `CUR-1`
 - **Decisions:** ADR-0017 (point 1), ADR-0031 (point 14), ADR-0019 (point 1), ADR-0012 (point 9), ADR-0015 (point 7), ADR-0030 (point 17)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-FBK-04`, `S1-CUR-10`, `S1-CUR-07`
 
 **Outcome.** A Guest or a User corrects a statement of a Story or the data of a Place; a Curator decides it in one inbox — a Correction about a Place as a Proposed Change, one about a statement in the Dossier editor — and its author sees the outcome; the verification queue puts Places with open Corrections higher.
@@ -5717,6 +5855,7 @@ flowchart LR
 - **Requirements:** `NTF-1`, `ANL-2`, `ANL-4`, `FBK-6`, `NFR-5`, `NFR-6`, `NFR-28`
 - **Decisions:** ADR-0020 (points 1–4), ADR-0023 (point 4), ADR-0021 (points 7, 8), ADR-0024 (rule 3), ADR-0010 (point 7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-FBK-05`, `S1-FBK-06`, `S1-FBK-07`
 
 **Outcome.** A person is notified when Stories for a saved Route become ready and when a Correction of theirs has an outcome; once a day staged events become files and measures; Curators and Administrators see ratings, Corrections and measures in the console.
@@ -5811,6 +5950,7 @@ flowchart LR
 - **Requirements:** `ACC-6`, `NFR-15`, `NFR-30`, `CUR-9`
 - **Decisions:** ADR-0019 (point 8), ADR-0021 (point 5), ADR-0010 (point 6), ADR-0027 (point 9), ADR-0026 (point 7, consequences), ADR-0024 (rules 3, 6), ADR-0012 (point 6)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OPS-06`, `S1-CUR-13`, `S1-ACC-11`
 
 **Outcome.** A weekly backup and a monthly restore rehearsal run by themselves; an Administrator grants roles, sets limits, budgets and Plans and reads the audit log in the console; and a person deletes their account, after which nothing personal is retrievable through any API.
@@ -5903,6 +6043,7 @@ flowchart LR
 - **Depends on:** S1.8-01, S1.8-02, S1.8-03, S1.8-04, S1.8-05, S1.8-06
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S1.8 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.8.md`.
 
@@ -5940,6 +6081,7 @@ flowchart LR
   S1_9_01["<b>S1.9-01</b><br/>Budgets and alerts; privacy tests<br/>4 lanes"]:::todo
   S1_9_02["<b>S1.9-02</b><br/>SC-5 and SC-6 through the console; accessibility of the web<br/>2 lanes"]:::todo
   S1_9_03["<b>S1.9-03</b><br/>Sizing from the measurements"]:::todo
+  S1_9_04["<b>S1.9-04</b><br/>The scenarios of S1 automated, and the record of the stage"]:::todo
   S1_9_99{{"<b>S1.9-99</b><br/>Closing stage S1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_07(["S1.0-07"]):::outside
@@ -5998,9 +6140,13 @@ flowchart LR
   S1_4_03 --> S1_9_03
   S1_4_05 --> S1_9_03
   S1_6_07 --> S1_9_03
+  S1_9_01 --> S1_9_04
+  S1_9_02 --> S1_9_04
+  S1_9_03 --> S1_9_04
   S1_9_01 --> S1_9_99
   S1_9_02 --> S1_9_99
   S1_9_03 --> S1_9_99
+  S1_9_04 --> S1_9_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
@@ -6013,6 +6159,7 @@ flowchart LR
 - **Requirements:** `NFR-14`, `NFR-16`, `NFR-17`, `NFR-22`, `NFR-28`, `NFR-31`, `NFR-34`, `EDT-9`
 - **Decisions:** ADR-0024 (rules 5–7), ADR-0021 (points 3, 5), ADR-0001 (point 5), ADR-0027 (point 9), ADR-0019 (point 8), ADR-0006 (point 11), ADR-0032 (points 2, 6)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OPS-07`, `S1-OPS-08`
 
 **Outcome.** The console shows what can run out against its allowance and budget, at most three platform alerts exist and every other alert is raised by the system through the outbox; and automated tests prove that no exact coordinate of a person reaches the server or another map application, that model and speech requests carry no identifier, that every collected item has a purpose, and that one person cannot read another's data.
@@ -6105,6 +6252,7 @@ flowchart LR
 - **Requirements:** `CUR-1`, `CUR-2`, `CUR-3`, `CUR-4`, `CUR-7`, `NFR-27`
 - **Decisions:** ADR-0027 (points 5, 10), ADR-0007 (point 6), specification §4.11 acceptance
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-CUR-14`, `S1-OPS-09`
 
 **Outcome.** SC-5 and SC-6 pass on the fixed town through the console's API alone with every action in the audit log, and on every change the public web and the console are checked against WCAG 2.2 level AA.
@@ -6167,6 +6315,7 @@ flowchart LR
 - **Requirements:** `NFR-4`, `NFR-32`, `NFR-34`
 - **Decisions:** ADR-0003 (consequences), ADR-0024, ADR-0010 (not verified)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OPS-12`
 
 **Outcome.** The instance's size, the planner pool, the alert thresholds and the free-allowance warnings are set from the measurements of S1.4-05, and whatever the measurements did not confirm is written down as a limitation of the stage.
@@ -6194,36 +6343,27 @@ flowchart LR
 
 **Owner only.** Deciding to accept a missed threshold as a limitation or to spend to meet it.
 
-### S1.9-99 · Closing stage S1
+### S1.9-04 · The scenarios of S1 automated, and the record of the stage
 
 - **Status:** todo
-- **Kind:** gate
+- **Kind:** build
 - **Depends on:** S1.9-01, S1.9-02, S1.9-03
 - **Requirements:** `NFR-4`, `NFR-5`, `NFR-7`, `NFR-38`
 - **Decisions:** ADR-0027 (points 5, 13–15), ADR-0023 (point 4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-GATE-01`
 
-**Outcome.** An independent critic has used what S1.9 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.9.md`.
+**Outcome.** Scenarios `SC-1`, `SC-5`, `SC-6` and `SC-10` run as tests in the pipeline, every acceptance criterion of S1 has its test or its recorded hand check, and the record of the stage holds the measured thresholds and the known limitations — what specification §7.4 asks for before the stage is closed.
 
 **Done when**
 
-- Every build step of S1.9 is done or dropped.
-- `docs/reviews/S1.9.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S1.9 really built, and corrected where it no longer fits.
 - The four scenario tests pass in the pipeline.
 - Every S1 acceptance criterion in the table is either covered by a passing test or has a completed hand check recorded.
 - The stage record lists a measured value, not an assumption, for each threshold named above.
 
-**The critic walks this.** Start from a clean clone with `docker compose up --build --wait`, then use the deployed cloud environment as a stranger would. Run SC-1 as Anna on the Android build in the emulator against the first city — no account, a Wish, three options, a stop removed, the Route Pack downloaded, an Outing driven by a recorded track with the screen off, "40 minutes left" — once as written and once with the network cut after Start. Run SC-10 as Maksim: look at the Places and the walking line, swap one Place, open the Route in each of the three map applications and save it as GPX and KML, checking that the stops arrive in order and that no point of the person's position leaves the product. Run SC-5 and SC-6 through the console only. Hold the stage to the rule of §7.4: read the table of acceptance criteria against its tests, the stage record against its measured values, and the written limitations against the decision records.
-
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.9.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 - [ ] Write one automated scenario test per scenario against the compose environment, as far as automation reaches: `SC-1` through request, edit, Route Pack and an Outing driven by a recorded track, and again with the network cut after Start and restored; `SC-5` through the console's endpoints only; `SC-6` from the Correction to the outcome; `SC-10` from the Route and its walking line on the map, through a swapped Place, to the links for the three map applications and the GPX and KML files.
 - [ ] Make a table of every S1 requirement's acceptance criterion with the test that covers it, or the reason it is checked by hand; fill the gaps found.
 - [ ] Collect the measured values of `NFR-4`, `NFR-5`, `NFR-7`, `NFR-3`, `NFR-8` and `NFR-18` from the harness, the measures and the field protocol into the stage record.
@@ -6231,6 +6371,33 @@ flowchart LR
 - [ ] Compare every screen built in this stage with its image under `design/approved/` and list the differences for the owner.
 - [ ] Draw a random sample from the Stories that the first Preparation produced (S1.5-12) for the owner to label against their sources, and report it as the reading of `NFR-18` for the stage.
 - [ ] Verify from a clean clone that `docker compose up --build --wait` and the smoke test pass, and that the last deployment came from the pipeline.
+
+### S1.9-99 · Closing stage S1
+
+- **Status:** todo
+- **Kind:** gate
+- **Depends on:** S1.9-01, S1.9-02, S1.9-03, S1.9-04
+- **Requirements:** —
+- **Review:** —
+- **Asked:** —
+
+**Outcome.** An independent critic has used what stage S1 built, every finding is either corrected or answered in writing, the report with the record of the stage is in `docs/reviews/S1.9.md`, and the owner has declared the stage done.
+
+**Done when**
+
+- Every step of S1 is done or dropped, checks included.
+- `docs/reviews/S1.9.md` holds the critic's findings, each with its evidence, and what was done about each.
+- No finding that the critic marked blocking is open.
+- The plan of the next increment was re-read against what S1 really built, and corrected where it no longer fits.
+
+**The critic walks this.** Start from a clean clone with `docker compose up --build --wait`, then use the deployed cloud environment as a stranger would. Run SC-1 as Anna on the Android build in the emulator against the first city — no account, a Wish, three options, a stop removed, the Route Pack downloaded, an Outing driven by a recorded track with the screen off, "40 minutes left" — once as written and once with the network cut after Start. Run SC-10 as Maksim: look at the Places and the walking line, swap one Place, open the Route in each of the three map applications and save it as GPX and KML, checking that the stops arrive in order and that no point of the person's position leaves the product. Run SC-5 and SC-6 through the console only. Hold the stage to the rule of §7.4: read the table of acceptance criteria against its tests, the stage record against its measured values, and the written limitations against the decision records.
+
+**Tasks**
+
+- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.9, as the gate that closes the stage.
+- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
+- [ ] Bring to the owner what only the owner can decide.
+- [ ] Re-read the next increment of this plan and correct it.
 
 **Owner only.** Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, recording trigger reliability and battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start; opening a handed-over Route in each supported map application on both phones (SC-10); running `SC-5` and `SC-6` in the console personally; the screen-reader pass; declaring the stage done.
 
@@ -6288,6 +6455,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0007, ADR-0018
 - **Review:** —
+- **Asked:** —
 - **Was:** `D-06`
 
 **Outcome.** Every screen of stage S2 exists for iOS, Android and the web, in the approved design system, and the owner has approved them.
@@ -6317,6 +6485,7 @@ flowchart LR
 - **Requirements:** `PTY-2`, `PTY-3`, `PTY-5`, `PTY-6`, `PTY-12`
 - **Decisions:** ADR-0028 (points 3–5), ADR-0019 (point 1), ADR-0007 (point 2)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-01`
 
 **Outcome.** An Organizer with an account creates an Outing with date, time, duration, area, start, mode and Travel Mode and gets an unguessable, replaceable Invitation link whose page opens in a browser without installation or account; a Party has at most ten members.
@@ -6342,6 +6511,7 @@ flowchart LR
 - **Requirements:** `PTY-4`, `PTY-11`, `I18N-4`
 - **Decisions:** ADR-0019 (point 1)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-02`
 
 **Outcome.** A Participant answers at most five questions — name, Dealbreakers, liked themes, pace, an optional Wish — pre-filled from their Profile if they have one, each in their own language, within a minute; a late answer offers the Organizer a recalculation.
@@ -6368,6 +6538,7 @@ flowchart LR
 - **Requirements:** `RTE-16`, `PTY-7`, `PTY-8`, `PTY-9`
 - **Decisions:** ADR-0006 (points 4–6), ADR-0027 (point 1)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-03`
 
 **Outcome.** Routes for a Party respect every member's Dealbreakers, maximise the least satisfied member and then the total, carry one line per option saying what is in it for whom with a tag per member, and when Dealbreakers leave nothing feasible say which Dealbreaker blocks without naming whose.
@@ -6392,6 +6563,7 @@ flowchart LR
 - **Requirements:** `PTY-10`
 - **Decisions:** —
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-04`
 
 **Outcome.** Participants mark each option "for" or "against", members who have not answered count as neutral, the Organizer makes the final choice, and a recalculation discards the votes.
@@ -6413,6 +6585,7 @@ flowchart LR
 - **Depends on:** S2.1-01, S2.1-02, S2.1-03, S2.1-04, S2.1-05
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S2.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S2.1.md`.
 
@@ -6487,6 +6660,7 @@ flowchart LR
 - **Requirements:** `NFR-13`, `NFR-32`
 - **Decisions:** ADR-0018 (points 1–4, 7), ADR-0024 (rule 4), ADR-0003 (point 6)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-05`
 
 **Outcome.** A `realtime` module accepts WebSocket connections only during live phases of a Party, closes them after minutes without traffic, fans out in memory behind a `Fanout` port, and orders messages by a per-Outing sequence number stored in Postgres.
@@ -6513,6 +6687,7 @@ flowchart LR
 - **Requirements:** `PTY-13`
 - **Decisions:** ADR-0018 (points 3, 6), ADR-0020 (consequences)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-06`
 
 **Outcome.** A Party has a Chat of text messages, reactions and system events, used by Guest Participants on the web too, existing for the life of the Outing and removed with it; a message sent offline is delivered once.
@@ -6537,6 +6712,7 @@ flowchart LR
 - **Requirements:** `FBK-4`, `CUR-10`, `ACC-7`
 - **Decisions:** ADR-0019 (points 6, 7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-07`
 
 **Outcome.** Any Chat message can be the subject of a Complaint that goes to a Moderator, who can dismiss it, hide or remove the message, or restrict the person; a restricted person cannot post and is told so.
@@ -6561,6 +6737,7 @@ flowchart LR
 - **Requirements:** `PTY-14`, `PTY-15`, `NFR-14`
 - **Decisions:** ADR-0018 (point 5), ADR-0027 (point 9)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-08`
 
 **Outcome.** The Party sees the Meeting Point and each member's status ("on my way", "here"); a member may share their position, off by default, limited in time, stoppable, ending when the Outing starts, relayed in memory and never stored.
@@ -6584,6 +6761,7 @@ flowchart LR
 - **Requirements:** `PTY-16`, `OUT-20`, `I18N-4`
 - **Decisions:** ADR-0018 (point 6), ADR-0017
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-09`
 
 **Outcome.** Visits are visible to every member as they arrive, each member listens on their own device in their own language, a device without a network catches up later, and the web shows the Route and shared progress.
@@ -6606,6 +6784,7 @@ flowchart LR
 - **Depends on:** S2.2-01, S2.2-02, S2.2-03, S2.2-04, S2.2-05
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S2.2 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S2.2.md`.
 
@@ -6681,6 +6860,7 @@ flowchart LR
 - **Requirements:** `NTF-2`, `NTF-3`, `NTF-4`, `NTF-5`
 - **Decisions:** ADR-0020 (points 2, 3, 5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-10`
 
 **Outcome.** Party members are notified of a new answer (Organizer only), options offered, the option chosen, a reminder before the Outing and Chat messages; a Guest Participant may leave an e-mail for the chosen option and the reminder; each kind can be switched off; the Invitation page always shows the current state.
@@ -6707,6 +6887,7 @@ flowchart LR
 - **Requirements:** `ENT-5`, `PTY-17`, `PTY-18`
 - **Decisions:** ADR-0022 (point 3)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-11`
 
 **Outcome.** For the duration of an Outing the Organizer's entitlements extend to every member, each member rates the Outing for themselves, and a past Party can be invited again in one step.
@@ -6731,6 +6912,7 @@ flowchart LR
 - **Requirements:** `ANL-3`
 - **Decisions:** ADR-0021 (point 7)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-12`
 
 **Outcome.** The share of invited people who answer, the time from Invitation to an agreed Route and the share of agreed Outings started are computed daily and shown in the console.
@@ -6752,6 +6934,7 @@ flowchart LR
 - **Requirements:** `NFR-13`
 - **Decisions:** ADR-0027 (points 14, 15)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S2-13`
 
 **Outcome.** An independent critic has used what S2 built and the report is in `docs/reviews/S2.3.md`; and: `SC-2` and `SC-3` pass without a developer's help, real-time thresholds are measured, and S2's limitations are recorded.
@@ -6829,6 +7012,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0007, ADR-0022
 - **Review:** —
+- **Asked:** —
 - **Was:** `D-07`
 
 **Outcome.** Every screen of stage S3 exists for iOS, Android and the web, in the approved design system, and the owner has approved them.
@@ -6859,6 +7043,7 @@ flowchart LR
 - **Requirements:** `CAT-2`, `CAT-3`, `CUR-11`
 - **Decisions:** ADR-0010 (point 2)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-01`
 
 **Outcome.** Curators assemble and publish Catalog Routes for the Reference City, and people filter the Catalog by duration, themes, district and Travel Mode.
@@ -6882,6 +7067,7 @@ flowchart LR
 - **Requirements:** `CAT-4`, `CAT-5`, `CAT-8`
 - **Decisions:** ADR-0010 (point 3); README "Decisions left for later stages" (covers, screening)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-02`
 
 **Outcome.** A User publishes a Route with a title, description and cover, screened automatically before publication; editing publishes a new version keeping rating and Reviews; the Author can unpublish; a restricted person cannot publish.
@@ -6907,6 +7093,7 @@ flowchart LR
 - **Requirements:** `CAT-6`, `CAT-7`, `CAT-10`
 - **Decisions:** —
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-03`
 
 **Outcome.** Catalog entries show rating, number of Outings and Reviews; only a User who completed an Outing on a Route can write one Review of it, editable and deletable; ratings influence the Catalog's order.
@@ -6930,6 +7117,7 @@ flowchart LR
 - **Requirements:** `FBK-4`, `CAT-9`, `CUR-11`
 - **Decisions:** —
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-05`
 
 **Outcome.** Published Routes, Reviews and Custom Place names can receive Complaints; several Complaints from different people hide the item automatically until a Moderator decides; the Author sees the reason.
@@ -6951,6 +7139,7 @@ flowchart LR
 - **Depends on:** S3.1-01, S3.1-02, S3.1-03, S3.1-04, S3.1-05
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S3.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S3.1.md`.
 
@@ -7031,6 +7220,7 @@ flowchart LR
 - **Requirements:** `FBK-5`, `KNW-21`, `PRF-8`
 - **Decisions:** ADR-0015, ADR-0012 (point 9)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-04`
 
 **Outcome.** Once enough ratings exist, they influence which Places are chosen for other people; draft Stories with poor ratings or Corrections are regenerated automatically while verified ones go to the Curator's queue; the system may suggest Profile changes that apply only on confirmation.
@@ -7054,6 +7244,7 @@ flowchart LR
 - **Requirements:** `OUT-21`, `ACC-10`
 - **Decisions:** —
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-06`
 
 **Outcome.** At the end of an Outing the person gets a Recap, and a personal map shows the cities, Places and Outings they visited.
@@ -7076,6 +7267,7 @@ flowchart LR
 - **Requirements:** `KNW-22`
 - **Decisions:** ADR-0004, ADR-0014; README "Decisions left for later stages"
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-07`
 
 **Outcome.** By a button a person asks a question in text or voice; the answer uses only the Dossiers of the current and nearby Places and says when it does not know; without a network, pre-generated answers to frequent questions per Place are available.
@@ -7101,6 +7293,7 @@ flowchart LR
 - **Requirements:** `KNW-24`
 - **Decisions:** ADR-0004
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-08`
 
 **Outcome.** Stories are available as text in Belarusian, without Narration (should).
@@ -7124,6 +7317,7 @@ flowchart LR
 - **Requirements:** `ENT-7`, `ENT-8`, `ENT-9`
 - **Decisions:** ADR-0022 (points 3, 6)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-09`
 
 **Outcome.** Plus can be obtained as a Pass for a few days or a yearly subscription, both modelled with start, end and source; payment goes through a `PaymentProvider` port with a sandbox provider; the model allows access codes granting a Pass.
@@ -7148,6 +7342,7 @@ flowchart LR
 - **Requirements:** `CAT-1`
 - **Decisions:** ADR-0027 (point 15)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S3-10`
 
 **Outcome.** An independent critic has used what S3 built and the report is in `docs/reviews/S3.2.md`; and: `SC-7` passes without a developer's help, and S3's limitations are recorded.
@@ -7227,6 +7422,7 @@ flowchart LR
 - **Requirements:** `OUT-23`, `NFR-8`
 - **Decisions:** ADR-0008 (point 4), ADR-0009 (points 5, 8, 11), ADR-0010 (point 5), ADR-0005 (point 6)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-RTE-02`, `S1-OUT-02`, `S1-OUT-11`, `S1-OUT-16`, `S1-OUT-07`, `C-01`, `C-07`
 
 **Outcome.** A Route Pack also holds the map of the Route's area and a cut of the street network around the Route and its spare Places; the phone draws the map from the Pack, and a replanned Route has routed times and walking lines without a network.
@@ -7259,6 +7455,7 @@ flowchart LR
 - **Requirements:** `OUT-12`, `OUT-4`
 - **Decisions:** ADR-0009 (point 5), specification §4.7 (rule T5)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-17`, `S1-OUT-04`
 
 **Outcome.** When the person strays, the app shows the way back to the Route on the map and in words, without resetting the Outing. When the position is uncertain, it asks instead of guessing. A Story can begin on the approach to a Place with poor reception.
@@ -7286,6 +7483,7 @@ flowchart LR
 - **Requirements:** `OUT-15`, `NFR-8`
 - **Decisions:** ADR-0005 (point 5), ADR-0017 (point 1), ADR-0027 (points 6, 14)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S1-OUT-18`, `S1-OUT-22`, `S1-GATE-01`
 
 **Outcome.** With a complete Route Pack the whole Outing works in airplane mode.
@@ -7310,6 +7508,7 @@ flowchart LR
 - **Depends on:** S4.1-01, S4.1-02, S4.1-03
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S4.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S4.1.md`.
 
@@ -7374,6 +7573,7 @@ flowchart LR
 - **Requirements:** —
 - **Decisions:** ADR-0005, ADR-0009
 - **Review:** —
+- **Asked:** —
 - **Was:** `D-08`
 
 **Outcome.** The screens that stages S4 and S5 add exist in the approved design system, and the owner has approved them.
@@ -7401,6 +7601,7 @@ flowchart LR
 - **Requirements:** `RTE-18`, `RTE-1`, `PLC-9`
 - **Decisions:** ADR-0009 (point 6), ADR-0010 (point 4)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S4-01`
 
 **Outcome.** Valhalla supplies times and paths for bicycle and car behind the existing ports as a batch step of the city-data build, the area may be "the city and its surroundings", and whether Valhalla is also needed at request time is decided.
@@ -7426,6 +7627,7 @@ flowchart LR
 - **Requirements:** `RTE-18`, `PTY-19`
 - **Decisions:** ADR-0006, ADR-0009
 - **Review:** —
+- **Asked:** —
 - **Was:** `S4-02`
 
 **Outcome.** Between Territories and stand-alone Places the Party rides or drives, inside a Territory it walks, with a parking allowance; a Party has one Travel Mode.
@@ -7448,6 +7650,7 @@ flowchart LR
 - **Requirements:** `OUT-22`, `NFR-35`
 - **Decisions:** ADR-0005 (point 3)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S4-03`
 
 **Outcome.** While a bicycle or car moves, the app only speaks; the screen shows the next Place and one large pause control; Stories begin on the approach; no interaction is required while moving.
@@ -7470,6 +7673,7 @@ flowchart LR
 - **Depends on:** S4.2-01, S4.2-02, S4.2-03, S4.2-04
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S4.2 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S4.2.md`.
 
@@ -7537,6 +7741,7 @@ flowchart LR
 - **Requirements:** `PLC-10`
 - **Decisions:** ADR-0010 (point 4), ADR-0030
 - **Review:** —
+- **Asked:** —
 - **Was:** `S5-01`
 
 **Outcome.** A second city is added by publishing its data only, and every city shows its Coverage to people requesting Routes there.
@@ -7558,6 +7763,7 @@ flowchart LR
 - **Requirements:** `RTE-17`
 - **Decisions:** ADR-0009 (point 9), ADR-0012 (point 2)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S5-02`
 
 **Outcome.** In an area with few Dossiers a Route is built at once from light data, Stories are prepared in the background with visible progress, and the Outing can start without waiting.
@@ -7579,6 +7785,7 @@ flowchart LR
 - **Requirements:** `KNW-23`
 - **Decisions:** ADR-0028 (point 3), ADR-0022 (point 1)
 - **Review:** —
+- **Asked:** —
 - **Was:** `S5-03`
 
 **Outcome.** A User triggers Preparation for Places without a Dossier within a quota by Plan, counted in the database, with the budgets as the last line.
@@ -7601,6 +7808,7 @@ flowchart LR
 - **Depends on:** S5.1-01, S5.1-02, S5.1-03
 - **Requirements:** —
 - **Review:** —
+- **Asked:** —
 
 **Outcome.** An independent critic has used what S5.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S5.1.md`.
 
@@ -7637,8 +7845,10 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.1-07** — Accept a seventh shared package, `packages/geo`, for code that computes with coordinates and that both the API and the app import (ADR-0005 lists six). If the owner declines, the same code goes into `packages/triggers`, which already computes with coordinates.
 - **S1.1-09** — Fix the final theme list and Dealbreaker list (specification §4.2, "to be fixed in S1"). Time the set-up in a usability run with at least one person, against 60 seconds. (client · The Profile)
 - **S1.1-09** — Walk the screen on a real phone in sunlight with one hand (`NFR-24`). (client · Requesting a Route and choosing an option)
+- **S1.1-10** — Look at the ten Routes on the map and say what is wrong with them as outings. That judgement, not a number, is what this step is for.
 - **S1.2-04** — Paste a link into a messenger and confirm the preview. (client · The Route Page on the web)
-- **S1.2-05** — Open the Route by each link in Yandex Maps, Google Maps and Apple Maps on the iPhone and on the Android phone, pass the GPX and the KML file to each, and fill the table; then approve the change to ADR-0032.
+- **S1.2-05** — Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-07). (tools · Yardsticks of route quality and walking times)
+- **S1.2-06** — Open the Route by each link in Yandex Maps, Google Maps and Apple Maps on the iPhone and on the Android phone, pass the GPX and the KML file to each, and fill the table; then approve the change to ADR-0032.
 - **S1.3-01** — Running the job that grants the first Administrator role, locally and in the cloud. (api · Internal roles, console guard and audit log)
 - **S1.3-03** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (data · Wikidata, page views and heritage bank connectors)
 - **S1.3-04** — Confirm the labels of the doubtful pairs in the labelled set of match decisions. (data · Matching, the gathering job and names per language)
@@ -7656,7 +7866,6 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.4-04** — Finding a person in Belarus to open the page.
 - **S1.4-05** — The cloud accounts the environment runs in.
 - **S1.4-06** — Open the first city's area to a Curator, and approve running the jobs in the cloud account. (data · Belarus gathered and the first city published in the cloud)
-- **S1.4-07** — Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-07). (tools · Yardsticks of route quality and walking times)
 - **S1.5-02** — Create the Groq account, enable Vertex AI, and store the keys. Any real recording run is started by the owner with their key. (api · Language-model cloud adapters and recordings)
 - **S1.5-06** — Run the comparison with real models (cents) and read the report; this is check S1.5-07. (tools · Model comparison harness and the ten Places)
 - **S1.5-06** — Label the sample; this is check S1.5-08. (tools · Labelled sample material and threshold calibration)
@@ -7787,28 +7996,33 @@ What was made better than a step asked for. One line each; the pull request hold
 
 Ideas that came up while working and that are not the business of the step in hand. Each waits for the owner's word; a line is removed when it is decided, and what was decided goes where it belongs — a step, a decision record, or nowhere.
 
-| From    | Proposal                                                                                                                                                                                                                                         | Why                                                                                                                                                                                     |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1.1-07 | A seventh shared package, `packages/geo`, for code that computes with coordinates and that the API and the app both import: the snapping of a point to the street network, the walking line of a leg, the links and files of a handed-over Route | ADR-0005 lists six shared packages, and `planner`, `verifier` and `routing` may not hold a coordinate. Without it the code goes into `packages/triggers`, which already reads positions |
-| S1.2-05 | Write the numbers the check finds — how many stops one link of each map application holds — into ADR-0032, in place of its "Not verified" lines                                                                                                  | A decision record changes only at the owner's word                                                                                                                                      |
+| From                                    | Proposal                                                                                                                                                                                                                                         | Why                                                                                                                                                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1.1-07                                 | A seventh shared package, `packages/geo`, for code that computes with coordinates and that the API and the app both import: the snapping of a point to the street network, the walking line of a leg, the links and files of a handed-over Route | ADR-0005 lists six shared packages, and `planner`, `verifier` and `routing` may not hold a coordinate. Without it the code goes into `packages/triggers`, which already reads positions                                       |
+| S1.3-11                                 | Add to the device check: a Story of Promenade playing while another map application speaks its directions (scenario SC-10) — which of the two is lowered, and whether either stops                                                               | Handing directions to another application makes two voices in one pocket; ADR-0005 point 6 checks other audio only as music                                                                                                   |
+| the critic of the change of 30 November | Split the steps whose lanes share a session but not an outcome: `S1.3-01`, `S1.3-02`, `S1.3-06`, `S1.8-06`, `S1.9-01`, `S1.9-02`                                                                                                                 | Each is several independent lanes under one pull request. They were kept together because lanes that do not touch are exactly what agents build side by side; a session that finds one too large for a pull request splits it |
+| the critic of the change of 30 November | Gather the base of Places with the map Source and matching only before the cloud, and move Freshness Checks, the website check, Proposed Changes and the outbox after Knowledge                                                                  | It would bring Routes chosen by interest forward by about ten steps. It was not done: ADR-0031 makes a base that is kept current part of what a city is published from                                                        |
+| S1.2-06                                 | Write the numbers the check finds — how many stops one link of each map application holds — into ADR-0032, in place of its "Not verified" lines                                                                                                  | A decision record changes only at the owner's word                                                                                                                                                                            |
 
 ## Plan change log
 
 Steps added, split, reordered or dropped, and why.
 
-| Change                                                                                                                                                                                                                                                                                             | Why                                                                                                                                                                                                 | Pull request  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| The plan was written                                                                                                                                                                                                                                                                               | Stage zero (design) was put first at the owner's request                                                                                                                                            | first version |
-| `S1.0-05` no longer has an owner-only step                                                                                                                                                                                                                                                         | The owner's standing permission of 26 November 2026 lets a session add the job to the required checks once it is green on `main`                                                                    | #15           |
-| The plan became a chain: stages in increments, increments in steps, steps in lanes. The 182 work packages became 135 steps; every package body was kept (see [where they went](#where-the-work-packages-of-the-first-plan-went))                                                                   | The owner's decision of 30 November 2026: tasks that follow one another and cut across components, built by agents side by side, each step reviewed and each increment closed by a critic           | {{PR}}        |
-| `S1.0-99`, a gate over what was built before the change, was added                                                                                                                                                                                                                                 | The ten finished packages of the first plan never had a critic, and everything else is built on them                                                                                                | {{PR}}        |
-| Finding the way inside the app, the map and the street network of the Route Pack, and the Outing in airplane mode moved to the new increment `S4.1`; `S1.2-04` and `S1.2-05` (handing a Route to other map applications) were added; the server computes the walking line of every leg (`S1.1-07`) | The same decision: the first focus is building the Route, directions are left to the map application a person already uses (`EDT-9`, `RTE-19`, `OUT-23`, ADR-0032)                                  | {{PR}}        |
-| The base of Places is built on a seeded fixed town first (`S1.1-02`, `S1.1-06`) and through the Sources later (`S1.3-09`); the cloud comes before Knowledge (`S1.4`), and Knowledge as text before Voice (`S1.5`, `S1.6`)                                                                          | A Route on a map is reachable without the whole pipeline of Sources; real data lives in one place from its first run; the theme scores that choose Places by interest do not wait for Narration     | {{PR}}        |
-| The engine of an Outing and the device check stand in `S1.3` (`S1.3-10`, `S1.3-11`); interface languages stand before the first screens (`S1.1-08`)                                                                                                                                                | The check takes a walk by the owner and decides how `S1.7` is built, and the client lanes are free while the data is gathered; the rule against written-out texts should hold from the first screen | {{PR}}        |
+| Change                                                                                                                                                                                                                                                                                             | Why                                                                                                                                                                                                    | Pull request  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| The plan was written                                                                                                                                                                                                                                                                               | Stage zero (design) was put first at the owner's request                                                                                                                                               | first version |
+| `S1.0-05` no longer has an owner-only step                                                                                                                                                                                                                                                         | The owner's standing permission of 26 November 2026 lets a session add the job to the required checks once it is green on `main`                                                                       | #15           |
+| The plan became a chain: stages in increments, increments in steps, steps in lanes. The 182 work packages became 137 steps; every package body was kept (see [where they went](#where-the-work-packages-of-the-first-plan-went))                                                                   | The owner's decision of 30 November 2026: tasks that follow one another and cut across components, built by agents side by side, each step reviewed and each increment closed by a critic              | #18           |
+| `S1.0-99`, a gate over what was built before the change, was added                                                                                                                                                                                                                                 | The ten finished packages of the first plan never had a critic, and everything else is built on them                                                                                                   | #18           |
+| Finding the way inside the app, the map and the street network of the Route Pack, and the Outing in airplane mode moved to the new increment `S4.1`; `S1.2-04` and `S1.2-06` (handing a Route to other map applications) were added; the server computes the walking line of every leg (`S1.1-07`) | The same decision: the first focus is building the Route, directions are left to the map application a person already uses (`EDT-9`, `RTE-19`, `OUT-23`, ADR-0032)                                     | #18           |
+| The base of Places is built on a seeded fixed town first (`S1.1-02`, `S1.1-06`) and through the Sources later (`S1.3-09`); the cloud comes before Knowledge (`S1.4`), and Knowledge as text before Voice (`S1.5`, `S1.6`)                                                                          | A Route on a map is reachable without the whole pipeline of Sources; real data lives in one place from its first run; the theme scores that choose Places by interest do not wait for Narration        | #18           |
+| The first city is built in the local environment from real map data at the end of `S1.1` (`S1.1-10`, new), and the yardsticks of Route quality are measured on it in `S1.2` (`S1.2-05`) instead of after the cloud                                                                                 | Found by the critic of this change: Routes on real streets were first judged about fifty steps in. A real city needs the map extract and the city build, not the pipeline of Sources and not the cloud | #18           |
+| The closing of stage S1 is two steps: `S1.9-04` builds the scenario tests and the record of the stage, `S1.9-99` is the gate that judges them                                                                                                                                                      | Found by the critic of this change: work done inside a gate would escape the review of a step and be judged by the session that did it                                                                 | #18           |
+| The engine of an Outing and the device check stand in `S1.3` (`S1.3-10`, `S1.3-11`); interface languages stand before the first screens (`S1.1-08`)                                                                                                                                                | The check takes a walk by the owner and decides how `S1.7` is built, and the client lanes are free while the data is gathered; the rule against written-out texts should hold from the first screen    | #18           |
 
 ## Where the work packages of the first plan went
 
-The first plan was cut by module into 182 work packages (`S1.0-03`, `S1.1-07`, …). Commits, pull requests #1–#17 and some notes still name them. The table is generated from the "Was" field of the steps and their lanes.
+The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, …). Commits, pull requests #1–#17 and some notes still name them. The table is generated from the "Was" field of the steps and their lanes.
 
 <!-- generated:packages -->
 <!-- prettier-ignore-start -->
@@ -7874,7 +8088,7 @@ The first plan was cut by module into 182 work packages (`S1.0-03`, `S1.1-07`, �
 | S1-FBK-05 | S1.8-05 |
 | S1-FBK-06 | S1.8-05 |
 | S1-FBK-07 | S1.8-05 |
-| S1-GATE-01 | S1.9-99, S4.1-03 |
+| S1-GATE-01 | S1.9-04, S4.1-03 |
 | S1-KNW-01 | S1.3-07 |
 | S1-KNW-02 | S1.5-01 |
 | S1-KNW-03 | S1.5-02 |
@@ -7966,7 +8180,7 @@ The first plan was cut by module into 182 work packages (`S1.0-03`, `S1.1-07`, �
 | S1-RTE-14 | S1.1-09, S1.2-02, S1.5-10 |
 | S1-RTE-15 | S1.2-03 |
 | S1-RTE-16 | S1.2-04 |
-| S1-RTE-17 | S1.4-07 |
+| S1-RTE-17 | S1.2-05 |
 | S2-01 | S2.1-02 |
 | S2-02 | S2.1-03 |
 | S2-03 | S2.1-04 |
@@ -8001,17 +8215,19 @@ The first plan was cut by module into 182 work packages (`S1.0-03`, `S1.1-07`, �
 
 A package that appears in several steps was divided, because the chain asks for its parts at different moments:
 
-- **S1.1-02, S1.1-06, S1.1-06, S1.1-06** — the fixed town is first a seed written straight into the base (S1.1), then gathered and matched from the doubles of the Sources like any city (S1.3). Change records for a moved boundary, names by the rank of Sources and the Curator's operations join in S1.3; the theme scores of a model join with the Dossier (S1.5).
-- **S1.1-09, S1.2-02, S1.1-09, S1.1-07, S1.2-03** — the Wish waits for the language-model port (S1.5); saving an option waits for Route versions (S1.2); a package that was server and client at once is cut into a lane for each.
-- **S1.5-05, S1.5-05, S1.5-09, S1.5-12, S1.5-12, S1.5-09** — text first, voice next: synthesis, back-transcription, Narration references, the chosen voice and listening join in S1.6.
-- **S1.5-03** — the verification queue is ordered by open Corrections once Corrections exist (S1.8).
-- **S1.8-06** — the result of the first cloud rehearsal of a restore is shown where the operations view is built (S1.9).
-- **S1.3-06, S1.4-01, S1.8-01 … S1.8-06, S1.8-03 … S1.8-05, S1.9-01, S1.7-07** — divided into lanes of one step, by the part of the repository each task changes.
-- **S1.1-08** — moved whole from the accounts to the first screens.
-- **S1.6-07** — the size of a Route Pack is measured where the Pack first exists (S1.7), the rest where the first city is prepared (S1.6).
+- **S1-PLC-03, S1-PLC-13, S1-PLC-15, S1-PLC-18** — the fixed town is first a seed written straight into the base (S1.1), then gathered and matched from the doubles of the Sources like any city (S1.3). Change records for a moved boundary, names by the rank of Sources and the Curator's operations join in S1.3; the theme scores of a model join with the Dossier (S1.5).
+- **S1-RTE-14, S1-RTE-11, S1-RTE-13, S1-ACC-01, S1-ACC-02** — the Wish waits for the language-model port (S1.5); saving an option waits for Route versions (S1.2); a package that was server and client at once is cut into a lane for each.
+- **S1-KNW-07, S1-KNW-12, S1-KNW-16, S1-KNW-21, S1-KNW-22, S1-CUR-08** — text first, voice next: synthesis, back-transcription, Narration references, the chosen voice and listening join in S1.6.
+- **S1-CUR-07** — the verification queue is ordered by open Corrections once Corrections exist (S1.8).
+- **S1-OPS-06** — the result of the first cloud rehearsal of a restore is shown where the operations view is built (S1.9).
+- **S1-FBK-01, F-09, S1-ACC-04 … S1-ACC-11, S1-FBK-03 … S1-FBK-05, S1-OPS-07, S1-OUT-22** — divided into lanes of one step, by the part of the repository each task changes.
+- **S1-ACC-10** — moved whole from the accounts to the first screens.
+- **C-07** — the memory of the graph on a cloud instance is measured when the first city is published (S1.4), the size of a Route Pack where the Pack first exists (S1.7), the rest where the first city is prepared (S1.6).
+- **S1-GATE-01** — its scenario tests, its table of acceptance criteria and the record of the stage are a build step; the gate after it judges them.
+- **S1-RTE-17** — moved whole: the yardsticks need a real city, not the cloud.
 
 What the owner's decision of 30 November 2026 moved to stage S4, and where it waits:
 
-- **S4.1-02**, whole, and from **S1.3-10** rule T5 and the detection of straying → S4.1-02.
-- From **S1.1-01** the cut of the graph around a Route; from **S1.1-09** the map from a local file and the layer for the way back; from **S1.7-02**, **S1.7-02** and **S1.7-05** the map and the graph cut in the Route Pack and the position snapped to it; from **S1.3-10** and **S1.3-11** the device-check condition "the map renders from a local file with no network"; from **S1.6-07** the size of a Route Pack with the map → S4.1-01.
-- From **S1.7-06**, **S1.7-07** and **S1.9-99** airplane mode and scenario SC-4 → S4.1-03.
+- **S1-OUT-17**, whole, and from **S1-OUT-04** rule T5 and the detection of straying → S4.1-02.
+- From **S1-RTE-02** the cut of the graph around a Route; from **S1-OUT-02** the map from a local file and the layer for the way back; from **S1-OUT-11**, **S1-OUT-12** and **S1-OUT-16** the map and the graph cut in the Route Pack and the position snapped to it; from **S1-OUT-07** and **C-01** the device-check condition "the map renders from a local file with no network"; from **C-07** the size of a Route Pack with the map → S4.1-01.
+- From **S1-OUT-18**, **S1-OUT-22** and **S1-GATE-01** airplane mode and scenario SC-4 → S4.1-03.

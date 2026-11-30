@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and three amendments answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)).
+These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and amendments to five records answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)).
 
 - One file per decision: context, options considered, decision, consequences, the requirements it serves, and what was not verified.
 - Requirement identifiers (`RTE-4`, `NFR-33`…) are those of the [product specification](../PRODUCT-SPEC.md); capitalised terms are those of the [glossary](../../GLOSSARY.md).
@@ -148,12 +148,14 @@ On 30 November 2026 the owner moved the focus of the first stage. What the produ
 | What the owner decided | What follows in the decisions | Records |
 |---|---|---|
 | A Route is shown as its Places in order with the walking line between them; the way back for a person who strayed is beta | The server computes the line of every leg with the paths port and stores it with the Route (`RTE-19`). The device computes no path until S4 | 0009 |
-| Replanning during an Outing stays on the device, as specified (`OUT-9…11`) | The Route Pack keeps the spare Places and the travel times. A leg from the person's position is estimated from them without a graph, marked as an estimate and replaced by the server when the network returns | 0009, 0006 |
-| The Route Pack holds what the guide and replanning need; the map and the street network join it in S4 | The phone reads the city's map from the public bucket, as the web does; the style, glyphs and sprites ship with the application. The offline extract of the map waits for S4 | 0008 |
+| Replanning during an Outing stays on the device, as specified (`OUT-9…11`) | The Route Pack keeps the spare Places, their coordinates and a complete matrix of travel times among them. A leg from the person's position is estimated from them without a graph and marked as an estimate; nothing about it is sent to the server | 0009, 0006 |
+| The Route Pack holds what the guide and replanning need; the map and the street network join it in S4 | The phone reads the city's map from the public bucket, as the web does; the style, glyphs and sprites ship with the application. The offline extract of the map waits for S4. The device check asks whether the phone reads the map from the bucket; the field protocol of S1 walks the Outing with the network cut, not in airplane mode | 0008, 0005, 0027 |
 | A Route can be opened in the map application a person already uses | Links for Yandex Maps, Google Maps and Apple Maps and files in GPX and KML, built from the stops by shared code; a point taken from the person's position is never handed over | 0032 |
 | Beta comes after the Party and the Catalog | Stage S4 becomes "beta: the way in the app, without a network, bicycle and car" and keeps what it had | specification §7 |
 
 **What stays as it was.** The planner, the verifier and the routing code still run unchanged on the server and on the device (0006), the journal still carries what was done without a network (0017), bridges are still assembled on the device from the fragments of the Route Pack (0016), and Travel Mode is still a parameter of every interface (`NFR-37`). The paths port and the format of the Route Pack are those S4 needs, so S4 adds content and restructures nothing.
+
+**Whose words these are.** The owner decided the first column, and the targets and formats of 0032 with the plan of the change. The rules in the second column that the owner did not state — the estimate of a leg from the person's position, the complete matrix in the Route Pack, how a link treats a start taken from the position — are the author's and wait for the owner's reading. Two independent reviewers read the change; the first draft of the estimate had the server correct it from a coarse cell, which would have told the server where a person was during an Outing, and that was removed.
 
 **What the change costs.** Until S4 an Outing needs the network for map tiles that were not yet shown, a leg from the person's position is an estimate, and a replanned leg is drawn straight until its line arrives. These are recorded as limitations below.
 
@@ -260,9 +262,9 @@ These are small and decide whether a fallback written into a record is needed.
 | §0, §7 stage S4 | "Bicycle and car" | "Beta: the way in the app, without a network, bicycle and car"; scenario SC-4 moves to it |
 | §1.1, §1.3 | "navigation … and everything working without a network"; "in airplane mode" | the Route on a map, handed to the map application a person already uses; the guide no longer depends on the network once the Route Pack is downloaded; airplane mode in S4 |
 | §2.3 | — | SC-10, the Route in the map you already use; a scenario of S1 |
-| §4.5 | — | `RTE-19`: every Route carries the walking line of its legs, computed on the server |
+| §4.5 | — | `RTE-19`: every Route carries the walking line of its legs, computed on the server; shown to others without a leg that touches a point taken from the person's position |
 | §4.6 | — | `EDT-9`: a Route is handed to another map application as a link and as a file; only its stops leave the product |
-| §4.7 `OUT-12`, rule T5 | S1 | S4 |
+| §4.7 `OUT-12`, rule T5 | S1 | the way back and rule T5 in S4; "never reset by straying" stays in S1 |
 | §4.7 `OUT-14` | the Route Pack holds the map and the local network of streets | it holds Narrations, texts, sources, photos, spare Places and travel times; the map and the street network are `OUT-23`, in S4 |
 | §4.7 `OUT-15` | the whole Outing in airplane mode | the guide, Visits and replanning survive a lost network in S1; the whole Outing in airplane mode in S4 |
 | §4.7 rules | — | until S4 a replanned leg is drawn straight until the server supplies its line |

@@ -51,7 +51,7 @@ Coverage of cities and languages that the big platforms skipped (Belarus) is the
 |---|---|
 | A diploma project with a research goal and "levels" for a defence | A real product that also serves as a portfolio piece; the research goal is dropped |
 | A tourist audio guide for one person | An outing planner for a **Party** of one or more — locals and visitors; the guide is one of two modes |
-| "Nobody does this" | The idea is commodity; the bet is trust, group fit, sources and offline (1.3) |
+| "Nobody does this" | The idea is commodity; the bet is trust, group fit, sources and a guide that works in the pocket (1.3) |
 | City prepared as a whole by an operator | Knowledge prepared **per Place**, shared and reused; draft → verified (`KNW-*`) |
 | Flat list of places | **Territories** that contain Places, with Entrances and inherited Access Rules |
 | On foot only; car and bicycle "some day" | Three **Travel Modes**; foot first, bicycle and car in S4 |
@@ -410,7 +410,7 @@ Later: sign-in through Telegram.
 | RTE-16 | For a Party of several people the planner optimises for the whole Party (`PTY-7`). | S2 |
 | RTE-17 | In an area with few Dossiers a Route is built at once from light data (location, kind, hours); Stories are prepared in the background with visible progress, and the Outing can start without waiting — Places not ready go without a Story. | S5 |
 | RTE-18 | Bicycle and car: travel times for the mode; between Territories and stand-alone Places the Party rides or drives, inside a Territory it walks; a time allowance for parking; for cars the area may be "the city and its surroundings" within one day. | S4 |
-| RTE-19 | Every Route carries the walking line of each of its legs, computed on the server from the same street network as its travel times. Wherever a Route is shown on a map — in the app, on the web, on the Route Page — its Places are drawn in order with this line. | S1 |
+| RTE-19 | Every Route carries the walking line of each of its legs, computed on the server from the same street network as its travel times. Wherever a Route is shown on a map — in the app, on the web, on the Route Page — its Places are drawn in order with this line. Where the Route is shown to anyone but the person themselves — the Route Page, a handed-over file — the line leaves out a leg that begins or ends at a point taken from the person's position. | S1 |
 
 **Rules.**
 - The guarantee of `RTE-6` covers Routes the planner produced. A Route edited by hand may violate constraints; it is then clearly marked and the violations are listed (`EDT-1`).
@@ -445,13 +445,13 @@ Later: sign-in through Telegram.
 | EDT-8 | Every edit creates a new version of the Route; earlier versions are kept. | S1 |
 | EDT-9 | A Route can be handed to another map application, from the app and from its Route Page: as a link that opens it there with its stops in the Route's order, and as a file in a common exchange format. Only the stops of the Route leave the product, never the person's position. | S1 |
 
-**Rules.** A Custom Place has a default visit duration the person can change, no Access Rules and no Story; it takes part in timing like any stop. Deleting a Route does not delete past Outings that used it. A handed-over Route (`EDT-9`) is a copy of its stops at that moment: directions, travel times and the line drawn in the other application are that application's own. When a link cannot hold every stop of a Route, the person is told how many it holds and is offered the file or the Route in parts — stops are never dropped silently.
+**Rules.** A Custom Place has a default visit duration the person can change, no Access Rules and no Story; it takes part in timing like any stop. Deleting a Route does not delete past Outings that used it. A handed-over Route (`EDT-9`) is a copy of its stops at that moment: directions, travel times and the line drawn in the other application are that application's own. When a link cannot hold every stop of a Route, the person is told how many it holds and is offered the file or the Route in parts — stops are never dropped silently. A start or a finish taken from the person's position is not a stop: neither it nor the leg of the walking line that touches it appears in a handed-over link or file, or on the Route Page.
 
 **Acceptance.** Removing a Place shortens the Route and re-validates it; adding a Place that breaks the time budget shows exactly that violation; "replace with similar" never offers a closed Place; the Route Page renders on a phone browser without an account; an exported file read back gives the stops of the Route in its order (automatic), and each supported map application opens a handed-over Route with its stops in order on both phones (by hand).
 
 ### 4.7 The Outing — `OUT`
 
-**Purpose.** Accompany the Party with the phone in a pocket: reliable arrival detection, audio first, everything working without a network.
+**Purpose.** Accompany the Party with the phone in a pocket: reliable arrival detection, audio first, and a guide that keeps working when the network drops — the whole Outing without a network from S4.
 
 | ID | Requirement | Stage |
 |---|---|---|
@@ -466,7 +466,7 @@ Later: sign-in through Telegram.
 | OUT-9 | A Place can be skipped; the rest of the Route is recalculated on the device. | S1 |
 | OUT-10 | The Outing can be shortened ("40 minutes left") or extended ("one more hour"); the Route is recalculated on the device. | S1 |
 | OUT-11 | A Break can be inserted on demand ("coffee now"); the rest of the Route shifts. | S1 |
-| OUT-12 | When the person strays from the Route, the app shows how to get back. The Outing is never reset by straying. | S4 |
+| OUT-12 | When the person strays from the Route, the app shows how to get back. The Outing is never reset by straying. | never reset S1, the way back S4 |
 | OUT-13 | An Outing can be paused, resumed and finished early. After the app is restarted or killed, the Outing resumes where it was. | S1 |
 | OUT-14 | A **Route Pack** contains Narrations, texts, sources, photos, a pool of spare Places and the travel times between them. Its size is shown before download; download can be limited to Wi-Fi and resumes after interruption; the Pack is usable only once complete and checked. | S1 |
 | OUT-15 | When the network drops during an Outing, Stories, triggers, Visits and replanning keep working from the Route Pack, and functions that need a network (map tiles not yet loaded, Chat, shared positions, ask the guide) are shown as unavailable, not hidden. With the Route Pack of `OUT-23` the whole Outing works in airplane mode. | unavailable functions S1, airplane mode S4 |
@@ -1010,7 +1010,7 @@ Figures are as reported by the research agents. "Measured" means the agent ran t
 | FR-34 | changed — explicit rule | OUT-8 |
 | FR-35 | changed — on the device | OUT-9 |
 | FR-36 | kept | OUT-13 |
-| FR-37 | changed — Route Pack | OUT-14, OUT-15 |
+| FR-37 | changed — Route Pack | OUT-14, OUT-15, OUT-23 |
 | FR-38 | kept | OUT-18 |
 | FR-39 | changed — rates the Outing | FBK-1 |
 | FR-40 | changed — liked / did not like | FBK-2 |
@@ -1128,4 +1128,4 @@ The interview that produced this document, in order. "Q" numbers are those used 
 | — | Two clarifications made during the architecture decisions and confirmed by the owner (23 November 2026): invariant 8, `NFR-14` and the start rule of 4.5 now say that a start or finish taken from the person's position is sent as a coarse cell; `NFR-4` now distinguishes a warm instance from the first request after an idle period. See [`docs/adr/README.md`](adr/README.md). |
 | — | Words fixed after the first measurements of Minsk and confirmed by the owner (24 November 2026), in the glossary only: a **Key Place** is a Place on the list a Curator keeps for a city; **Coverage** counts known opening hours over Venues and Places that are visited inside; **Source** becomes a term. No requirement of this document was changed. See [`docs/adr/README.md`](adr/README.md). |
 | — | Decisions of the owner of 24 November 2026, made with [ADR-0031](adr/0031-keeping-the-base-of-places-current.md): the market is Belarus only (1.3, 1.5, 8, 13; stage S5 reads "other cities of Belarus"); lodging and places of entertainment are kinds of Place with the roles stated in 3.2; cinemas, theatres and clubs as stops are a later direction (9.1); `PLC-12`, `PLC-13`, `PLC-14` and `CUR-12` are added; the history of changes keeps no text or author of a Correction (4.1). The glossary gains **Proposed Change** and **Freshness Check**. |
-| — | Decisions of the owner of 30 November 2026, made with [ADR-0032](adr/0032-handing-a-route-to-other-map-applications.md): the first focus is building the Route and showing it on a map; directions are left to the map application a person already uses. `RTE-19` (the walking line, computed on the server), `EDT-9` (handing a Route over) and scenario SC-10 are added. `OUT-12`, rule T5, the map and the street network of the Route Pack (now `OUT-23`), the airplane-mode half of `OUT-15` and scenario SC-4 move to S4, which becomes the beta stage and keeps bicycle and car; `OUT-14` and `NFR-8` are reworded to match. Replanning on the device (`OUT-9…11`) stays in S1. Sections 0, 1.1, 1.3, 2.3, 4.5–4.7, 5, 6, 7 and 8 were changed. See [`docs/adr/README.md`](adr/README.md). |
+| — | Decisions of the owner of 30 November 2026, made with [ADR-0032](adr/0032-handing-a-route-to-other-map-applications.md): the first focus is building the Route and showing it on a map; directions are left to the map application a person already uses. `RTE-19` (the walking line, computed on the server), `EDT-9` (handing a Route over) and scenario SC-10 are added. Rule T5, the map and the street network of the Route Pack (now `OUT-23`), the way back of `OUT-12` (its rule that straying never resets the Outing stays in S1), the airplane-mode half of `OUT-15` and scenario SC-4 move to S4, which becomes the beta stage and keeps bicycle and car; `OUT-14` and `NFR-8` are reworded to match. Replanning on the device (`OUT-9…11`) stays in S1. Sections 0, 1.1, 1.3, 2.3, 4.5–4.7, 5, 6, 7 and 8 were changed. See [`docs/adr/README.md`](adr/README.md). |

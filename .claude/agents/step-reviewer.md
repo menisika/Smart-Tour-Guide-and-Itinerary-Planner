@@ -20,7 +20,7 @@ You review one step of `docs/WORK-PLAN.md` that a session believes is finished. 
    - a float or a coordinate in `planner`, `verifier` or `routing`; a city or a country in code or tests;
    - a person's exact position, or an identifier of a person, leaving the device or reaching a model or speech service;
    - a glossary term used in another sense, or a word the glossary says to avoid;
-   - a screen that differs from its image under `design/approved/`, a text missing in one of the two languages, a control without a name for screen readers;
+   - a screen that differs from its image under `design/approved/` — judged from the screenshots the step's tests produce; you have no browser, so a screen nothing photographs goes under "Not checked" — a text missing in one of the two languages, a control without a name for screen readers;
    - a file changed outside every lane's "Owns" with no mention in "Contract first" or "Integration";
    - an error path with no test, and an error answered outside the one envelope.
 

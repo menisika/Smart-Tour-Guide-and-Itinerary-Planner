@@ -21,11 +21,15 @@
  *  - a step names a requirement or a dependency that does not exist;
  *  - dependencies form a cycle, point forward to a later increment, or a
  *    `done` step rests on one that is not done;
- *  - a step is `done` without a recorded review;
- *  - an increment does not end with exactly one gate, a gate is closed while
- *    a step it guards is open, or it is closed without the critic's report;
- *  - work is under way in an increment before the gates before it are closed;
- *  - two lanes of one step own the same files;
+ *  - a step is `done` with a task still open, without the pull request of its
+ *    review, or without a record of what the owner was asked;
+ *  - a step is `dropped` without a reason, or a gate is dropped at all;
+ *  - an increment does not end with exactly one gate numbered 99, a gate is
+ *    closed while a step it guards is open, or it is closed without the
+ *    critic's report with its findings;
+ *  - a stage does not end with the gate that closes it;
+ *  - work is under way in an increment before the gates before it are done;
+ *  - two lanes of one step own the same files, or a step has more than four;
  *  - a step or a lane lacks a field, or a generated block is out of date.
  *
  * Options, for tests and for work on a part of the plan:
@@ -139,6 +143,9 @@ function readRequirements() {
  * @property {string[]} dependsOn
  * @property {string[]} requirements
  * @property {string} review
+ * @property {string} asked       what the owner was asked before the step, or why nothing
+ * @property {string} dropped     why the step was dropped
+ * @property {boolean} hasOpenTask
  * @property {string[]} was       work packages of the first plan this step took over
  * @property {Lane[]} lanes
  * @property {string[]} ownerOnly
@@ -204,6 +211,9 @@ for (let index = 0; index < planLines.length; index += 1) {
     dependsOn: [],
     requirements: [],
     review: '',
+    asked: '',
+    dropped: '',
+    hasOpenTask: false,
     was: [],
     lanes: [],
     ownerOnly: [],
@@ -240,9 +250,10 @@ for (let index = 0; index < planLines.length; index += 1) {
     const was = fieldValue(body, 'Was');
     if (was !== null) step.was.push(...(was.match(/[A-Z][A-Z0-9]*(?:-[A-Z]+)?-\d{2}/g) ?? []));
 
-    if (/^- \[[ x]\] /.test(body)) {
+    if (/^\s*- \[[ x]\] /.test(body)) {
       hasTask = true;
       if (lane) lane.hasTask = true;
+      if (/^\s*- \[ \] /.test(body)) step.hasOpenTask = true;
     }
     if (body.startsWith('**Owner only.**')) {
       const text = body.slice('**Owner only.**'.length).trim();
@@ -270,6 +281,12 @@ for (let index = 0; index < planLines.length; index += 1) {
     const review = fieldValue(body, 'Review');
     if (review !== null) step.review = review;
 
+    const asked = fieldValue(body, 'Asked');
+    if (asked !== null) step.asked = asked;
+
+    const dropped = fieldValue(body, 'Dropped');
+    if (dropped !== null) step.dropped = dropped;
+
     if (fieldValue(body, 'Decisions') !== null) hasDecisions = true;
     if (body.startsWith('**Outcome.**')) hasOutcome = true;
     if (body.startsWith('**Done when**')) hasDoneWhen = true;
@@ -289,10 +306,39 @@ for (let index = 0; index < planLines.length; index += 1) {
   if (!hasTask && !['S4', 'S5'].includes(step.stage)) {
     problems.push(`${id}: no task ("- [ ] …").`);
   }
-  if (step.status === 'done' && isEmpty(step.review)) {
-    problems.push(
-      `${id} is done, but its "Review" field is empty: a step is closed only after its review.`,
-    );
+  if (/-99$/.test(id) !== (step.kind === 'gate')) {
+    problems.push(`${id}: the gate of an increment, and only the gate, is numbered 99.`);
+  }
+
+  // What a tool can hold a closed step to. Whether the review was a good one
+  // it cannot know; that the review, the questions and the tasks left a trace it can.
+  if (step.status === 'done') {
+    if (step.hasOpenTask) problems.push(`${id} is done, but one of its tasks is not ticked.`);
+    if (isEmpty(step.review)) {
+      problems.push(
+        `${id} is done, but its "Review" field is empty: a step is closed only after its review.`,
+      );
+    } else if (step.kind === 'gate') {
+      if (!step.review.includes(`docs/reviews/${increment}.md`)) {
+        problems.push(`${id} is done: its "Review" field names docs/reviews/${increment}.md.`);
+      }
+    } else if (!/#\d+/.test(step.review)) {
+      problems.push(
+        `${id} is done: its "Review" field names the pull request that holds the review ("#21").`,
+      );
+    }
+    if (isEmpty(step.asked)) {
+      problems.push(
+        `${id} is done, but its "Asked" field is empty: write what was put to the owner before the step, or that nothing needed asking and why.`,
+      );
+    }
+  }
+  if (step.status === 'dropped') {
+    if (step.kind === 'gate')
+      problems.push(`${id}: a gate is closed by its critic, never dropped.`);
+    if (isEmpty(step.dropped)) {
+      problems.push(`${id} is dropped, but has no "Dropped" field saying why.`);
+    }
   }
 
   // Lanes: each says which files are its own, and no two of a step share any.
@@ -300,6 +346,9 @@ for (let index = 0; index < planLines.length; index += 1) {
     problems.push(
       `${id}: ${step.lanes.length} lanes but no "**Contract first.**" — say what is fixed before the lanes start.`,
     );
+  }
+  if (step.lanes.length > 4) {
+    problems.push(`${id}: ${step.lanes.length} lanes; a step has at most four — split it.`);
   }
   for (const [position, current] of step.lanes.entries()) {
     const name = `${id}, lane "${current.kind} · ${current.title}"`;
@@ -324,8 +373,9 @@ for (let index = 0; index < planLines.length; index += 1) {
  * @param {string} pattern
  */
 function fixedPart(pattern) {
-  const cut = pattern.search(/[*?[{]/);
-  return cut === -1 ? pattern : pattern.slice(0, cut);
+  const relative = pattern.replace(/^(\.\/)+/, '').replace(/^\/+/, '');
+  const cut = relative.search(/[*?[{]/);
+  return cut === -1 ? relative : relative.slice(0, cut);
 }
 
 /**
@@ -420,6 +470,21 @@ if (!fragment) {
       continue;
     }
     const gate = /** @type {Step} */ (gates[0]);
+    if (own.length < 2) {
+      problems.push(`${increment.id}: an increment has at least one step before its gate.`);
+    }
+
+    // A stage ends with the gate that closes it, and no other gate claims to.
+    const closes = /^Closing stage (S[0-5])$/.exec(gate.title)?.[1];
+    const lastOfStage = increments.filter((other) => other.stage === increment.stage).at(-1);
+    if (closes && (closes !== increment.stage || lastOfStage !== increment)) {
+      problems.push(`${gate.id}: only the last gate of stage ${closes} is titled "${gate.title}".`);
+    }
+    if (!closes && lastOfStage === increment && increment.stage !== 'S0') {
+      problems.push(
+        `${gate.id}: the last gate of stage ${increment.stage} is titled "Closing stage ${increment.stage}".`,
+      );
+    }
     if (gate.status !== 'done') continue;
 
     // A check waits for the owner and may outlive the gate; a build step may not.
@@ -433,9 +498,13 @@ if (!fragment) {
       problems.push(
         `${gate.id} is done, but the critic's report docs/reviews/${increment.id}.md does not exist.`,
       );
+    } else if (!/^## Findings$/m.test(readFileSync(report, 'utf8'))) {
+      problems.push(
+        `${gate.id} is done, but docs/reviews/${increment.id}.md has no "## Findings" section.`,
+      );
     }
     // The gate that closes a stage waits for everything in it, checks included.
-    const stage = /^Closing stage (S[0-5])$/.exec(gate.title)?.[1];
+    const stage = closes;
     if (stage) {
       for (const step of steps) {
         if (step.stage === stage && step !== gate && !settled(step.status)) {
@@ -451,7 +520,7 @@ if (!fragment) {
     for (const earlier of increments) {
       if ((incrementOrder.get(earlier.id) ?? 0) >= orderOf(step)) break;
       const gate = stepsOf(earlier.id).find((candidate) => candidate.kind === 'gate');
-      if (gate && !settled(gate.status)) {
+      if (gate && gate.status !== 'done') {
         problems.push(
           `${step.id} is ${step.status}, but the gate ${gate.id} of ${earlier.id} is not closed: ` +
             'an increment starts after the critic has been through the one before it.',
@@ -477,7 +546,10 @@ for (const step of steps) {
 
 if (!fragment) {
   for (const requirement of requirements) {
-    const holders = steps.filter((step) => step.requirements.includes(requirement.id));
+    // A check measures; it builds nothing, so it cannot be what covers a requirement.
+    const holders = steps.filter(
+      (step) => step.kind !== 'check' && step.requirements.includes(requirement.id),
+    );
 
     if (!requirement.functional) {
       if (holders.length === 0) problems.push(`${requirement.id}: no step covers it.`);
@@ -513,7 +585,7 @@ const STAGE_NAMES = {
   S2: 'Stage S2 — the Party',
   S3: 'Stage S3 — the Catalog',
   S4: 'Stage S4 — beta: the way in the app, without a network, bicycle and car',
-  S5: 'Stage S5 — other cities of Belarus',
+  S5: 'Stage S5 — other cities',
 };
 
 /** @param {string} id */

@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Accepted — confirmed by the product owner on 22 November 2026 |
 | **Amended** | 23 November 2026, confirmed by the owner — the extract is copied into our own storage; the published builds stop at zoom 15. See [what changed](README.md#changes-after-the-independent-review) |
-| **Amended** | 30 November 2026, at the owner's instruction — the map leaves the Route Pack until S4; until then the phone reads the city's map from the public bucket, as the web does. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
+| **Amended** | 30 November 2026, by the owner's decision — the map leaves the Route Pack until S4; until then the phone reads the city's map from the public bucket, as the web does. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
 | **Fork** | #5 "Maps" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
 | **Requirements** | `OUT-2`, `OUT-14`, `OUT-15`, `OUT-23`, `RTE-19`, `NFR-8`, `EDT-2`, `EDT-7`, `CUR-5`, `I18N-2`, `NFR-19`, `NFR-23`, `NFR-34` |
 

@@ -1,6 +1,6 @@
 ---
 name: run-step
-description: Runs one step of docs/WORK-PLAN.md from picking it to the merged pull request — questions to the owner, contract first, lanes built by parallel agents, integration, independent review. Use when asked to take, do or continue a step or "the next step" of the plan, or to go on with the plan.
+description: Runs one step of docs/WORK-PLAN.md from picking it to the merged pull request — questions to the owner, contract first, lanes built by parallel agents, integration, independent review. Use when asked to take, do or continue a step or "the next step" of the plan, or to go on with the plan («следующий шаг», «продолжай по плану», «возьми шаг»).
 ---
 
 # Run a step
@@ -28,11 +28,13 @@ Before any code, put to the owner in one message (in Russian):
 
 Then start; you wait only for an answer the step cannot be built without. Improvements that need no decision you simply make, and record in the improvement log. Ideas that can wait go to "Proposals for the owner" in the plan.
 
-Done when every open point is asked, decided by a document, or written down as a proposal. With nothing to ask, say so in one line.
+Write into the step's field what was asked and what the owner answered — `- **Asked:** whether a Custom Place may be a start: yes` — or that nothing needed asking and why. `pnpm lint` refuses a closed step whose field is empty, and the pull request repeats it under "Asked and proposed".
+
+Done when every open point is asked, decided by a document, or written down as a proposal, and the "Asked" field says so.
 
 ## 4. Claim
 
-Create the worktree and the branch `<type>/<step id in lower case>-<slug>` (for example `feat/s1.2-03-editing-screens`). In the first commit set the step's status to `in progress` and run `pnpm plan:update`.
+In the session's worktree (create one when the session has none), create the branch `<type>/<step id in lower case>-<slug>` (for example `feat/s1.2-03-editing-screens`). In the first commit set the step's status to `in progress` and run `pnpm plan:update`.
 
 ## 5. Contract first
 
@@ -62,7 +64,7 @@ For each lane that returns:
 - compare `git status --porcelain` with the lane's "Owns"; a file outside it is either moved into your integration work or sent back;
 - make the changes it listed under "Needs from the session";
 - commit its work — one logical change per commit, with the scope of its part of the repository and `Refs: <step ID>`;
-- send a lane back (`SendMessage` to the same agent) when a task is unbuilt without a reason you accept.
+- send a lane back to the same agent, with what is missing, when a task is unbuilt without a reason you accept.
 
 Done when every task of every lane is built or its blocker is in front of the owner.
 
@@ -83,13 +85,13 @@ Working tree: <absolute path>. Range: <merge-base with main>..HEAD.
 
 Check every finding yourself before acting on it — run it, read the line. Correct the confirmed ones, `blocking` first, and re-run the checks. A finding you do not accept gets one written sentence of why. Dispatch the reviewer again only when a `blocking` finding led to a change larger than its own fix.
 
-Write the result into the step's field, for example:
-`- **Review:** 7 findings — 5 corrected, 2 answered in the pull request`.
+Write the result into the step's field with the number of the pull request, which `pnpm lint` asks for — open the pull request first if it has none yet:
+`- **Review:** 7 findings — 5 corrected, 2 answered — #24`.
 
 Done when no confirmed `blocking` finding is open.
 
 ## 10. Close
 
-Set the status to `done`, add what you made better to the improvement log and what you propose to "Proposals for the owner", run `pnpm plan:update`. Open the pull request with the template: the proofs of "Done when" under "How it was checked", the review's findings and what became of each, and what is left for the owner. Merge by squash when the checks pass.
+Set the status to `done`, add what you made better to the improvement log and what you propose to "Proposals for the owner", run `pnpm plan:update`. Tick every task: a closed step with an open task is refused. Open the pull request with the template: the proofs of "Done when" under "How it was checked", what was asked and proposed, the review's findings and what became of each, and what is left for the owner. Merge by squash when the checks pass.
 
 Tell the owner, in Russian: what now works and how to see it, what the review found, what you made better, what you propose, and what only they can do. When the step was the last build step of its increment, say that its gate is next.

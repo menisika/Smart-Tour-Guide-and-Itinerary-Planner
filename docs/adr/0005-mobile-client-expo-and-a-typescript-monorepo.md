@@ -4,13 +4,13 @@
 |---|---|
 | **Status** | Accepted — confirmed by the product owner on 22 November 2026. Conditional on the device check described below. |
 | **Amended** | 23 November 2026, confirmed by the owner — no Python application; the Beta status of the location interface and the audio rule are part of the device check. See [what changed](README.md#changes-after-the-independent-review) |
-| **Amended** | 30 November 2026, at the owner's instruction — the map leaves the Route Pack until S4, so the device check asks whether the phone reads the map from the public bucket; the map from a local file is checked in S4. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
+| **Amended** | 30 November 2026, after the owner's decision that the map leaves the Route Pack until S4 — the device check asks whether the phone reads the map from the public bucket; the map from a local file is checked in S4. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
 | **Fork** | #1 "Mobile client for the Outing" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
 | **Requirements** | `OUT-1…19`, `NFR-5`, `NFR-7`, `NFR-10`, `NFR-24`, `NFR-25`, `NFR-27`, `OUT-9…11`, constraint 5 of §10.1 |
 
 ## Context
 
-- The Outing must run with the screen locked: continuous location under the "while using the app" permission, arrival detection on the device, Stories that start by themselves, control from the lock screen, everything in airplane mode (`OUT-1…16`, `NFR-25`).
+- The Outing must run with the screen locked: continuous location under the "while using the app" permission, arrival detection on the device, Stories that start by themselves, control from the lock screen, everything in airplane mode (`OUT-1…16`, `NFR-25`) — in airplane mode from S4 since the decision of 30 November 2026; until then the guide keeps working when the network drops.
 - The owner wants Android and iPhone from the start, a modern stack and convenient development. The owner has a Mac, an iPhone and an Android phone; the main machine is Linux.
 - Planning rules must be the same on the server and on the device (`OUT-9…11`).
 
