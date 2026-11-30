@@ -1,6 +1,6 @@
 /**
  * @fileoverview Screens take colour, type and spacing from the tokens of the
- * design system and from nowhere else (work package F-12, `NFR-24`).
+ * design system and from nowhere else (step S1.0-07, `NFR-24`).
  *
  * `design/system/tokens.json` is the one place a colour, a size of text or a
  * distance is written; the applications read it through the theme. A value
@@ -192,7 +192,7 @@ const rule = {
     type: 'problem',
     docs: {
       description:
-        'Take colour, type and spacing from the tokens of the design system, never from a value written out (F-12).',
+        'Take colour, type and spacing from the tokens of the design system, never from a value written out (S1.0-07).',
     },
     schema: [],
     messages: {

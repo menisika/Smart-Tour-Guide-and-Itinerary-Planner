@@ -21,7 +21,7 @@ async function rulesFor(repositoryPath: string, code: string): Promise<readonly 
 const SHEET = 'apps/console/src/ui/styles/violation.css';
 const STRICT = 'scale-unlimited/declaration-strict-value';
 
-describe('the style sheets of the console take colour, type and spacing from the tokens only (F-12)', () => {
+describe('the style sheets of the console take colour, type and spacing from the tokens only (S1.0-07)', () => {
   it.each([
     ['a hex colour', '.a { color: #19d36b; }', 'color-no-hex'],
     ['a colour by its name', '.a { background: white; }', 'color-named'],

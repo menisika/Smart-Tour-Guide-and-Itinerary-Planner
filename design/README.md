@@ -1,6 +1,8 @@
 # Design
 
-The design of Promenade, made before the product is built ([work plan, track D](../docs/WORK-PLAN.md#d--design-stage-zero)). Everything here is a file that opens locally: nothing is hosted, and the pages load nothing from the network.
+The design of Promenade, made before the product is built ([work plan, increment S0.1](../docs/WORK-PLAN.md#s01--the-approved-design)). Everything here is a file that opens locally: nothing is hosted, and the pages load nothing from the network.
+
+The folders and files here are named by the work packages of the first plan — `D-01` … `D-05`, `D-09` — and the notes name packages of stage S1 the same way (`S1-OUT-13`). The plan has since become a chain of steps: `D-01` … `D-04` are steps S0.1-01 … S0.1-04, `D-09` is S0.1-05 and `D-05` is the gate S0.1-99; the plan's table [where the work packages of the first plan went](../docs/WORK-PLAN.md#where-the-work-packages-of-the-first-plan-went) resolves the rest.
 
 ## Open it
 

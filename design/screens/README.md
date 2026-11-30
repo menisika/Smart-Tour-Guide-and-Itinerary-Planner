@@ -1,6 +1,6 @@
 # The screens
 
-Every screen of the mockups, assembled from the components of the [design system](../system/README.md). The phone's screens of the solo Outing are work package `D-03` of the [work plan](../../docs/WORK-PLAN.md#d-03--screens-of-the-solo-outing-on-ios-and-android); the public web and the internal console are `D-04`; the key screens of the Party and of the Catalog are `D-09`. What the walk through the packages of stage S1 found missing was drawn in `D-05`, whose walks, reviews and record are in [`design/walkthrough/`](../walkthrough/README.md).
+Every screen of the mockups, assembled from the components of the [design system](../system/README.md). The phone's screens of the solo Outing are work package `D-03` of the [work plan](../../docs/WORK-PLAN.md#s01-03--screens-of-the-solo-outing-on-ios-and-android); the public web and the internal console are `D-04`; the key screens of the Party and of the Catalog are `D-09`. What the walk through the packages of stage S1 found missing was drawn in `D-05`, whose walks, reviews and record are in [`design/walkthrough/`](../walkthrough/README.md).
 
 - [Open it](#open-it)
 - [What is here](#what-is-here)

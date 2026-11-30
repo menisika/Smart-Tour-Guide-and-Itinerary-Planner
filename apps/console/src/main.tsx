@@ -8,7 +8,7 @@ if (!container) throw new Error('index.html has no element with the id "root".')
 
 /**
  * `#components` opens the components page of the design system in code
- * (`F-12`) in place of the console. It is loaded only when asked for.
+ * (`S1.0-07`) in place of the console. It is loaded only when asked for.
  */
 async function render(root: ReturnType<typeof createRoot>) {
   if (window.location.hash === '#components') {

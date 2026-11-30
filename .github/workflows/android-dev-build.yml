@@ -1,5 +1,5 @@
 # Builds the Android development build of the application on Linux, by the one
-# command of docs/development.md (work package S1-OUT-01).
+# command of docs/development.md (step S1.0-09).
 #
 # It is not one of the required checks: it runs when the native configuration
 # of the application changes, or by hand, and keeps the package as an artifact

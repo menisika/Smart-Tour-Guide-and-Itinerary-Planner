@@ -18,7 +18,7 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'server.unexpected': 500,
 
   // Planning (`packages/contracts/src/planning.ts`). The endpoints come with
-  // `S1-RTE-09`, which may revisit these.
+  // `S1.1-07`, which may revisit these.
   'planning.invalid-request': 400,
   'planning.travel-mode-not-offered': 422,
   'planning.city-not-published': 422,

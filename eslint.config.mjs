@@ -99,7 +99,7 @@ export default defineConfig(
     },
   },
 
-  // F-12 — screens take colour, type and spacing from the tokens of the
+  // S1.0-07 — screens take colour, type and spacing from the tokens of the
   // design system only. The generated tokens themselves and the tests are
   // exempt; everything else in the two client applications is held to it.
   {

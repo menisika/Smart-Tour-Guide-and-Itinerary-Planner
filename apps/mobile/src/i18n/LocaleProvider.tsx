@@ -22,7 +22,7 @@ const LocaleContext = createContext<Translator>(translatorFor(defaultLocale));
 
 /**
  * Gives every screen below it the language of the interface. The shell passes
- * the default language; the person's choice arrives here with `S1-ACC-10`.
+ * the default language; the person's choice arrives here with `S1.1-08`.
  */
 export function LocaleProvider({
   locale,
