@@ -96,6 +96,18 @@ export default defineConfig(
     },
   },
 
+  // F-12 — screens take colour, type and spacing from the tokens of the
+  // design system only. The generated tokens themselves and the tests are
+  // exempt; everything else in the two client applications is held to it.
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}', 'apps/console/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.generated.ts', '**/*.test.{ts,tsx}'],
+    plugins: { promenade },
+    rules: {
+      'promenade/tokens-only': 'error',
+    },
+  },
+
   // ADR-0006, point 7 — the verifier may not import the planner. This gives
   // the message in the editor; `.dependency-cruiser.cjs` holds the full rule,
   // which also follows imports through other packages.

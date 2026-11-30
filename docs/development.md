@@ -19,6 +19,7 @@ How the repository is put together and how to work in it. The decisions behind i
 - [The local environment](#the-local-environment)
 - [Running parts from sources](#running-parts-from-sources)
 - [The application on a phone](#the-application-on-a-phone)
+- [The design system in code](#the-design-system-in-code)
 
 ## Layout
 
@@ -78,17 +79,19 @@ This is what Node.js expects when it runs TypeScript directly; `tsc` rewrites th
 
 ## The rules and how each one fails
 
-Seven architecture rules are enforced by tools, and each has tests that feed it a deliberate violation.
+Nine rules are enforced by tools, and each has tests that feed it a deliberate violation.
 
-| Rule                                                                                                                            | Decision                 | Enforced by                                                                                                                                                                                                                                    | Proven by                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| The verifier may not import the planner — directly, by package name, or through another package                                 | ADR-0006, point 7        | `.dependency-cruiser.cjs`: `verifier-not-to-planner`, `verifier-only-on-contracts`; ESLint `no-restricted-imports` for the message in the editor; `packages/verifier/package.json` does not declare the planner, so pnpm does not even link it | `tools/architecture-tests/src/import-boundaries.test.ts`, `lint-rules.test.ts`, `manifests.test.ts`                         |
-| No floating-point code in `planner`, `verifier`, `routing` and the planning files of `contracts`                                | ADR-0006, point 2        | ESLint rule `promenade/no-floating-point` (`tools/eslint-plugin`), with inline disabling switched off for those files                                                                                                                          | `tools/eslint-plugin/src/rules/no-floating-point.test.js`, `tools/architecture-tests/src/lint-rules.test.ts`                |
-| The test-only generators of `contracts` are imported by tests and tools only                                                    | ADR-0006, point 7        | `.dependency-cruiser.cjs`: `testing-entry-only-from-tests`; the entry point `@promenade/contracts/testing` has no build in `dist`, so Node.js cannot load it at run time                                                                       | `tools/architecture-tests/src/import-boundaries.test.ts`                                                                    |
-| A module of the API is used only through its `index.ts`                                                                         | ADR-0003, point 5        | `.dependency-cruiser.cjs`: `api-module-internals`, `api-module-internals-from-outside`, `api-platform-not-to-modules`                                                                                                                          | `tools/architecture-tests/src/import-boundaries.test.ts`                                                                    |
-| A module of the API reads and writes only the tables of its own Postgres schema, and sends SQL only through `platform/database` | ADR-0003, point 5        | `tools/architecture-tests/src/sql/module-queries.ts` reads every `sql` template of every module with PostgreSQL's own parser; `.dependency-cruiser.cjs`: `api-modules-database-through-index`, `api-modules-not-to-pg`                         | `tools/architecture-tests/src/schema-ownership.test.ts`, `import-boundaries.test.ts`                                        |
-| A migration touches only the schema of the module it is named for, only adds, and can be applied twice                          | ADR-0026, points 2 and 5 | `tools/architecture-tests/src/sql/migration-rules.ts`, with the same parser                                                                                                                                                                    | `tools/architecture-tests/src/schema-ownership.test.ts`; against a real database, `apps/api/integration/migrations.test.ts` |
-| Every file the API writes or serves goes through the `ObjectStore` port                                                         | ADR-0010, points 3 and 5 | `.dependency-cruiser.cjs`: `api-s3-client-only-in-object-store`, `api-object-store-through-index`, `api-modules-not-to-filesystem`                                                                                                             | `tools/architecture-tests/src/import-boundaries.test.ts`                                                                    |
+| Rule                                                                                                                            | Decision                 | Enforced by                                                                                                                                                                                                                                    | Proven by                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| The verifier may not import the planner — directly, by package name, or through another package                                 | ADR-0006, point 7        | `.dependency-cruiser.cjs`: `verifier-not-to-planner`, `verifier-only-on-contracts`; ESLint `no-restricted-imports` for the message in the editor; `packages/verifier/package.json` does not declare the planner, so pnpm does not even link it | `tools/architecture-tests/src/import-boundaries.test.ts`, `lint-rules.test.ts`, `manifests.test.ts`                           |
+| No floating-point code in `planner`, `verifier`, `routing` and the planning files of `contracts`                                | ADR-0006, point 2        | ESLint rule `promenade/no-floating-point` (`tools/eslint-plugin`), with inline disabling switched off for those files                                                                                                                          | `tools/eslint-plugin/src/rules/no-floating-point.test.js`, `tools/architecture-tests/src/lint-rules.test.ts`                  |
+| The test-only generators of `contracts` are imported by tests and tools only                                                    | ADR-0006, point 7        | `.dependency-cruiser.cjs`: `testing-entry-only-from-tests`; the entry point `@promenade/contracts/testing` has no build in `dist`, so Node.js cannot load it at run time                                                                       | `tools/architecture-tests/src/import-boundaries.test.ts`                                                                      |
+| A module of the API is used only through its `index.ts`                                                                         | ADR-0003, point 5        | `.dependency-cruiser.cjs`: `api-module-internals`, `api-module-internals-from-outside`, `api-platform-not-to-modules`                                                                                                                          | `tools/architecture-tests/src/import-boundaries.test.ts`                                                                      |
+| A module of the API reads and writes only the tables of its own Postgres schema, and sends SQL only through `platform/database` | ADR-0003, point 5        | `tools/architecture-tests/src/sql/module-queries.ts` reads every `sql` template of every module with PostgreSQL's own parser; `.dependency-cruiser.cjs`: `api-modules-database-through-index`, `api-modules-not-to-pg`                         | `tools/architecture-tests/src/schema-ownership.test.ts`, `import-boundaries.test.ts`                                          |
+| A migration touches only the schema of the module it is named for, only adds, and can be applied twice                          | ADR-0026, points 2 and 5 | `tools/architecture-tests/src/sql/migration-rules.ts`, with the same parser                                                                                                                                                                    | `tools/architecture-tests/src/schema-ownership.test.ts`; against a real database, `apps/api/integration/migrations.test.ts`   |
+| Every file the API writes or serves goes through the `ObjectStore` port                                                         | ADR-0010, points 3 and 5 | `.dependency-cruiser.cjs`: `api-s3-client-only-in-object-store`, `api-object-store-through-index`, `api-modules-not-to-filesystem`                                                                                                             | `tools/architecture-tests/src/import-boundaries.test.ts`                                                                      |
+| Screens take colour, type and spacing from the tokens of the design system only                                                 | `F-12`, `NFR-24`         | ESLint rule `promenade/tokens-only` (`tools/eslint-plugin`) over `apps/mobile/src` and `apps/console/src`; stylelint (`stylelint.config.mjs`) over the console's style sheets                                                                  | `tools/eslint-plugin/src/rules/tokens-only.test.js`, `tools/architecture-tests/src/lint-rules.test.ts`, `style-rules.test.ts` |
+| What is generated from the design system is current                                                                             | `F-12`                   | `pnpm lint:design` compares every generated file with what `design/system` gives now                                                                                                                                                           | `pnpm lint:design` itself: change a token and it fails until `pnpm design:build`                                              |
 
 `pnpm lint` runs the rules over the repository; `pnpm test` runs the proofs.
 
@@ -118,6 +121,18 @@ The verifier importing the planner:
 
 ```bash
 echo "export { planRoute } from '../../planner/src/index.ts';" > packages/verifier/src/tmp-violation.ts; pnpm lint:boundaries; rm packages/verifier/src/tmp-violation.ts
+```
+
+A colour written out in a screen:
+
+```bash
+echo "export const style = { backgroundColor: '#19d36b', padding: 16 };" > apps/mobile/src/screens/tmp-violation.ts; pnpm lint:eslint; rm apps/mobile/src/screens/tmp-violation.ts
+```
+
+A colour written out in a style sheet of the console:
+
+```bash
+echo ".tmp { color: #19d36b; padding: 12px; }" > apps/console/src/ui/styles/tmp-violation.css; pnpm lint:styles; rm apps/console/src/ui/styles/tmp-violation.css
 ```
 
 One module of the API reaching into another:
@@ -433,3 +448,52 @@ Outing state and the offline journal live in SQLite on the device (ADR-0005, poi
 ### Languages
 
 The interface texts are in `packages/i18n`; a screen takes them through `useTranslator()` and never names a language. The list of languages the interface has (`supportedLocales`) is content of that package. Everywhere else — in the schemas of `packages/contracts` (`localeCodeSchema`, `localizedTextSchema`), in the device database — the code of a language is an open string, so that adding a language changes no data structure (`I18N-3`).
+
+## The design system in code
+
+The approved design is `design/system/` (open it with `pnpm design`). Its tokens and components exist as code in the two client applications; `design/system/tokens.json` stays the one place a colour, a size of text or a distance is written.
+
+```
+design/system/tokens.json, icons.js, specimens.js, design/data/*.json
+        │  pnpm design:build   (design/tools/build-code.mjs)
+        ▼
+apps/mobile/src/ui/tokens.generated.ts      colour in three themes, type, space, radii, sizes, elevation, motion
+apps/mobile/src/ui/icons.generated.ts       the icons as drawings
+apps/mobile/src/ui/specimens/*.generated.json   the list of components to show, and the sample content
+apps/console/src/ui/tokens.generated.css    the same tokens as CSS custom properties
+apps/console/src/ui/icons.generated.ts, specimens/*.generated.json
+```
+
+**Changing a token changes every screen.** Edit `tokens.json`, run `pnpm design:build`, commit both. `pnpm lint:design` fails while a generated file is out of date. Generated files are never edited and are left alone by Prettier.
+
+There is no shared package for the tokens: ADR-0005 lists six shared packages, and one source with generated copies needs no seventh.
+
+### In the application and on the public web (`apps/mobile/src/ui`)
+
+- `theme/` — `ThemeProvider` and `useTheme()`. The theme gives `color`, `space`, `radius`, `size`, `lift`, `motion` and `text(role)`, already chosen for the scheme (light, dark, or the sun theme the person switches on) and the system (iOS, Android, web). A pane of glass is solid on Android, in the sun theme, in the saver mode and with "reduce transparency"; nothing moves with "reduce motion".
+- `base/` — what everything is made of: `Txt` (a role of the type scale), `Icon`, `Pane` (Liquid Glass or its solid surface; on iOS the system's own material through `expo-glass-effect`), `Touch` (target size, press, focus ring), `Spinner`.
+- `controls/`, `states/`, `sheets/`, `layout/`, `platform/`, `lists/`, `route/`, `map/`, `player/`, `web/`, `party/` — the components, named as in `design/system/parts/`.
+- `specimens/` and `page/` — the components page.
+
+A screen is built from these components and takes anything else it needs from `useTheme()`. A component holds no words: every label is a prop, and the screen passes a text of `packages/i18n`.
+
+### In the console (`apps/console/src/ui`)
+
+The console's variant is React with style sheets: the same tokens as custom properties, its own density (`--cs-*`), no glass. `styles/console.css` is written from the tokens alone; the components are in `ui/` beside it.
+
+### The components pages
+
+Every component in every state, in Russian and English, in light and dark, with the titles and notes of the design system's own page — to be set beside `design/system/`:
+
+| Page                               | How to open it                                                                                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The application and the public web | `pnpm dev:mobile`, then <http://localhost:8081/components>; switches for the language, the system (iOS, Android, web), the text size and the sun theme |
+| The console                        | `pnpm dev:console`, then <http://localhost:5173/#components>                                                                                           |
+
+`list.generated.json` is the list of what each page must show. A test fails when a component of `design/system` has no counterpart in code, or the other way round.
+
+### The accessibility check
+
+`pnpm test` opens both components pages in a real browser — Vitest's browser mode, driving the Chrome of the machine, headless — and runs axe-core against WCAG 2.2 level AA (`NFR-27`; ADR-0007, point 6): in both languages, in light and dark, and for the application also per system, in the sun theme and with text at 200 %. A real browser is needed because contrast and target sizes are properties of what is drawn. It needs Chrome on the machine (`CHROME_CHANNEL` names another channel Playwright knows); nothing is downloaded.
+
+It does not replace the check by hand with a screen reader, which each stage still owes.
