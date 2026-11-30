@@ -15,6 +15,9 @@ spikes
 CONCEPT.md
 GLOSSARY.md
 
+# Generated from packages/contracts by `pnpm openapi`
+docs/api/openapi.json
+
 # Recorded responses are data: they are kept byte for byte
 apps/api/recordings/**/*.json
 

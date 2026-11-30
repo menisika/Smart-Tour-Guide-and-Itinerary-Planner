@@ -35,6 +35,12 @@ const english = {
   'settings.deviceData.failed': 'The data on this device did not open.',
   'settings.deviceData.absent': 'A browser keeps no Outing data: Outings run in the application.',
 
+  // The one "update required" answer of the API (ADR-0025, point 4). A plain
+  // text until each client's designed screen replaces it.
+  'update.required.app':
+    'This version of Promenade is too old for the server. Install the new version to go on.',
+  'update.required.page': 'This page is out of date. Reload it to get the new version.',
+
   'console.title': 'Promenade — internal console',
   'console.api.checking': 'Checking the API…',
   'console.api.ok': 'The API answers and its database is ready.',
@@ -72,6 +78,10 @@ const messages: Readonly<Record<Locale, Readonly<Record<MessageKey, string>>>> =
     'settings.deviceData.ready': 'Готово, версия структуры — {version}.',
     'settings.deviceData.failed': 'Данные на этом устройстве не открылись.',
     'settings.deviceData.absent': 'Браузер не хранит данные прогулок: прогулки идут в приложении.',
+
+    'update.required.app':
+      'Эта версия Promenade слишком старая для сервера. Установите новую версию, чтобы продолжить.',
+    'update.required.page': 'Эта страница устарела. Обновите её, чтобы получить новую версию.',
 
     'console.title': 'Promenade — внутренняя консоль',
     'console.api.checking': 'Проверяем API…',

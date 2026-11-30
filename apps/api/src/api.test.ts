@@ -1,50 +1,19 @@
-import type { AddressInfo } from 'node:net';
-
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
 import { healthReportSchema, livenessReportSchema } from '@promenade/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { AppModule } from './app.module.ts';
-import { configureApi } from './configure-api.ts';
 import { PLANNING_API } from './modules/planning/index.ts';
-import { APP_CONFIG, type AppConfig } from './platform/config/app-config.ts';
-import { DATABASE_POOL } from './platform/database/pool.ts';
 import { LANGUAGE_MODEL } from './ports/language-model/language-model.port.ts';
 import { ReplayLanguageModel } from './ports/language-model/replay-language-model.adapter.ts';
 import { OBJECT_STORE } from './ports/object-store/index.ts';
+import { type FakePool, poolWithPostgis, startApi } from './testing/start-api.ts';
 
-const config: AppConfig = {
-  port: 0,
-  databaseUrl: 'postgres://unused',
-  databaseUrlDirect: 'postgres://unused',
-  adapters: { languageModel: 'replay', speechSynthesis: 'replay', speechRecognition: 'replay' },
-  objectStore: {
-    endpoint: 'http://unused.test',
-    linkEndpoint: 'http://unused.test',
-    region: 'auto',
-    accessKeyId: 'unused',
-    secretAccessKey: 'unused',
-    publicBucket: 'public',
-    privateBucket: 'private',
-    publicBaseUrl: 'http://unused.test/public',
-  },
-  recordingsDir: '/nonexistent',
-  publicWebDir: null,
-};
+let app: NestExpressApplication | undefined;
 
-interface FakePool {
-  query(): Promise<{ rows: unknown[] }>;
-  end(): Promise<void>;
-}
-
-/** Stands in for a database that answers the health query. */
-function poolWithPostgis(postgisVersion: string | null): FakePool {
-  return {
-    query: () =>
-      Promise.resolve({ rows: [{ postgres_version: '18.1', postgis_version: postgisVersion }] }),
-    end: () => Promise.resolve(),
-  };
+async function startApiWith(pool: FakePool): Promise<string> {
+  const running = await startApi({ pool });
+  app = running.app;
+  return running.baseUrl;
 }
 
 /** Stands in for a database that cannot be reached. */
@@ -53,26 +22,6 @@ function unreachablePool(): FakePool {
     query: () => Promise.reject(new Error('connect ECONNREFUSED')),
     end: () => Promise.resolve(),
   };
-}
-
-let app: NestExpressApplication | undefined;
-
-/** Starts the whole API on a free port, wired as in production except for the database. */
-async function startApiWith(pool: FakePool): Promise<string> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(APP_CONFIG)
-    .useValue(config)
-    .overrideProvider(DATABASE_POOL)
-    .useValue(pool)
-    .compile();
-
-  app = moduleRef.createNestApplication<NestExpressApplication>();
-  app.useLogger(false);
-  configureApi(app, config);
-  await app.listen(0, '127.0.0.1');
-
-  const { port } = app.getHttpServer().address() as AddressInfo;
-  return `http://127.0.0.1:${port}`;
 }
 
 afterEach(async () => {

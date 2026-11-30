@@ -1,0 +1,27 @@
+import type { ErrorCode } from '@promenade/contracts';
+
+/**
+ * The HTTP status of every code of the registry. The record is complete by
+ * type: a code added to `contracts` does not compile until it has a status
+ * here.
+ */
+export const errorStatus: Readonly<Record<ErrorCode, number>> = {
+  'request.invalid': 400,
+  'request.not-found': 404,
+  'request.too-large': 413,
+  'client.version-missing': 400,
+  'client.version-invalid': 400,
+  // The status for "this client must be updated"; every client reads the code.
+  'client.update-required': 426,
+  'access.unauthenticated': 401,
+  'access.refused': 403,
+  'server.unexpected': 500,
+
+  // Planning (`packages/contracts/src/planning.ts`). The endpoints come with
+  // `S1-RTE-09`, which may revisit these.
+  'planning.invalid-request': 400,
+  'planning.travel-mode-not-offered': 422,
+  'planning.city-not-published': 422,
+  'planning.outside-any-city': 422,
+  'planning.unknown-place': 422,
+};

@@ -38,6 +38,8 @@ export default defineConfig({
       },
       // The Expo application: its screens are rendered as the web renders them.
       'apps/mobile/vitest.config.mts',
+      // The console, rendered in a DOM.
+      'apps/console/vitest.config.ts',
       // The API needs a transformer that emits decorator metadata for NestJS.
       'apps/api/vitest.config.ts',
     ],
