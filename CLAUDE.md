@@ -21,7 +21,7 @@ A planner of city outings; this is its monorepo. One developer owns it, and Clau
 
 ## Pushing
 
-`origin` is reached through the SSH alias `github-mac`. When `ssh -o BatchMode=yes -T git@github-mac` does not greet the owner's account, stop and ask the owner to load the key. A session carries its work to `main` itself: it pushes the branch, opens the pull request, merges it by squash once the three checks pass, and reports. It never merges with a check failing and never goes round the rules of `main`.
+`origin` is reached through the SSH alias `github-mac`. When `ssh -o BatchMode=yes -T git@github-mac` does not greet the owner's account, stop and ask the owner to load the key. A session carries its work to `main` itself: it pushes the branch, opens the pull request, merges it by squash once the four checks pass, and reports. It never merges with a check failing and never goes round the rules of `main`.
 
 `gh` on the owner's machine holds two accounts, and the active one is not this repository's. Take the repository's token for each command and leave the active account alone (no `gh auth switch`):
 
