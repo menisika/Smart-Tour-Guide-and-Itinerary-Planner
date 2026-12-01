@@ -88,6 +88,28 @@ describe('the unit of work and domain events against a real database', () => {
     expect(await committed('outing')).toEqual([]);
   });
 
+  it('commits nothing and reports it when the work caught a refused statement', async () => {
+    await pool.query(`insert into scratch.feedback_request (id) values ('o-1')`);
+    const afterCommit: string[] = [];
+
+    await expect(
+      unitOfWork.run(async (tx) => {
+        await tx.query(sql`insert into scratch.outing (id) values (${'o-1'})`);
+        tx.afterCommit(() => {
+          afterCommit.push('ran');
+        });
+        // Postgres aborts the transaction here; catching the error does not bring it back.
+        await tx
+          .query(sql`insert into scratch.feedback_request (id) values (${'o-1'})`)
+          .catch(() => undefined);
+        return 'returned normally';
+      }),
+    ).rejects.toBeInstanceOf(UnitOfWorkRolledBackError);
+
+    expect(await committed('outing')).toEqual([]);
+    expect(afterCommit).toEqual([]);
+  });
+
   it('nested use joins the outer transaction', async () => {
     const transactionId = (queryable: Database) =>
       queryable
@@ -147,6 +169,28 @@ describe('the unit of work and domain events against a real database', () => {
 
     expect(await committed('outing')).toEqual([]);
     expect(await committed('feedback_request')).toEqual([]);
+  });
+
+  it("a handler's failure rolls the whole unit back even when the publisher catches it", async () => {
+    const heard: string[] = [];
+    events.subscribe(outingFinished, async ({ outingId }, tx) => {
+      await tx.query(sql`insert into scratch.feedback_request (id) values (${outingId})`);
+      throw new Error('the handler failed after writing');
+    });
+    events.subscribeAfterCommit(outingFinished, ({ outingId }) => {
+      heard.push(outingId);
+    });
+
+    await expect(
+      unitOfWork.run(async (tx) => {
+        await tx.query(sql`insert into scratch.outing (id) values (${'o-1'})`);
+        await events.publish(tx, outingFinished, { outingId: 'o-1' }).catch(() => undefined);
+      }),
+    ).rejects.toBeInstanceOf(UnitOfWorkRolledBackError);
+
+    expect(await committed('outing')).toEqual([]);
+    expect(await committed('feedback_request')).toEqual([]);
+    expect(heard).toEqual([]);
   });
 
   it('a rolled-back transaction publishes nothing after commit', async () => {

@@ -9,7 +9,13 @@ import { z } from 'zod';
 
 import { APP_CONFIG } from '../config/app-config.ts';
 import { DatabaseModule } from '../database/database.module.ts';
-import { sql, type Transaction, TransactionClosedError, UnitOfWork } from '../database/index.ts';
+import {
+  sql,
+  type Transaction,
+  TransactionClosedError,
+  UnitOfWork,
+  UnitOfWorkRolledBackError,
+} from '../database/index.ts';
 import { DATABASE_POOL } from '../database/pool.ts';
 import { recordingPool } from '../database/testing/recording-pool.ts';
 import { DomainEventsModule } from './domain-events.module.ts';
@@ -72,6 +78,32 @@ describe('domain events', () => {
       }),
     ).rejects.toBe(failure);
 
+    expect(log.at(-1)).toBe('connection 1: ROLLBACK');
+    expect(log).not.toContain('connection 1: COMMIT');
+    expect(afterCommit).toEqual([]);
+  });
+
+  it("a handler's failure rolls the unit back even when the publisher catches it", async () => {
+    const { unitOfWork, events, log } = setUp();
+    const failure = new Error('the feedback module refused');
+    const afterCommit: string[] = [];
+    events.subscribe(outingFinished, async ({ outingId }, tx) => {
+      await tx.query(sql`insert into feedback.request (outing_id) values (${outingId})`);
+      throw failure;
+    });
+    events.subscribeAfterCommit(outingFinished, () => {
+      afterCommit.push('ran');
+    });
+
+    const outcome = unitOfWork.run(async (tx) => {
+      await tx.query(sql`update outings.outing set finished = true`);
+      await events.publish(tx, outingFinished, { outingId: 'o-1' }).catch(() => {
+        // The publisher carries on as if nothing had happened.
+      });
+    });
+
+    await expect(outcome).rejects.toBeInstanceOf(UnitOfWorkRolledBackError);
+    await expect(outcome).rejects.toHaveProperty('cause', failure);
     expect(log.at(-1)).toBe('connection 1: ROLLBACK');
     expect(log).not.toContain('connection 1: COMMIT');
     expect(afterCommit).toEqual([]);

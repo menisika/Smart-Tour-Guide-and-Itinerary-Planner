@@ -28,6 +28,16 @@ export interface Transaction extends Queryable {
    * It never runs when the transaction is rolled back.
    */
   afterCommit(hook: () => Promise<void> | void): void;
+
+  /**
+   * Marks the transaction as one that can only be rolled back, whatever the
+   * code that runs afterwards does: `UnitOfWork.run` then fails with
+   * {@link UnitOfWorkRolledBackError} instead of committing. A statement the
+   * database refused and a nested unit of work that failed mark it by
+   * themselves; the event bus marks it when a handler inside the transaction
+   * fails.
+   */
+  rollbackOnly(cause: unknown): void;
 }
 
 /** A transaction was used after it had been committed or rolled back. */
@@ -41,12 +51,18 @@ export class TransactionClosedError extends Error {
 }
 
 /**
- * A unit of work nested in this one failed, and the outer code carried on.
- * Both share one transaction, so nothing of it can be committed.
+ * A part of this unit of work failed — a statement the database refused, a
+ * nested unit of work, an event handler inside the transaction — and the code
+ * around it caught the error and carried on. They all share one transaction,
+ * so nothing of it can be committed: Postgres itself refuses every statement
+ * after a failed one and answers the final `COMMIT` by rolling back.
  */
 export class UnitOfWorkRolledBackError extends Error {
   constructor(cause: unknown) {
-    super('A nested unit of work failed, so the whole transaction was rolled back.', { cause });
+    super(
+      'A part of this unit of work failed and the error was caught, so the whole transaction was rolled back.',
+      { cause },
+    );
     this.name = 'UnitOfWorkRolledBackError';
   }
 }
@@ -55,7 +71,7 @@ type AfterCommitHook = () => Promise<void> | void;
 
 class OpenTransaction implements Transaction {
   readonly hooks: AfterCommitHook[] = [];
-  /** Set when a nested unit of work fails: the transaction can only be rolled back. */
+  /** Set when a part of the unit of work fails: the transaction can only be rolled back. */
   failure: { readonly cause: unknown } | null = null;
   closed = false;
 
@@ -66,14 +82,24 @@ class OpenTransaction implements Transaction {
   ): Promise<QueryOutcome<Row>> {
     if (this.closed) throw new TransactionClosedError();
 
-    const result = await this.client.query<Row>(query.text, [...query.values]);
-    return { rows: result.rows, rowCount: result.rowCount ?? 0 };
+    try {
+      const result = await this.client.query<Row>(query.text, [...query.values]);
+      return { rows: result.rows, rowCount: result.rowCount ?? 0 };
+    } catch (error) {
+      // Postgres has aborted the transaction: no later statement can save it.
+      this.rollbackOnly(error);
+      throw error;
+    }
   }
 
   afterCommit(hook: AfterCommitHook): void {
     if (this.closed) throw new TransactionClosedError();
 
     this.hooks.push(hook);
+  }
+
+  rollbackOnly(cause: unknown): void {
+    this.failure ??= { cause };
   }
 }
 
@@ -99,9 +125,12 @@ function currentTransaction(): OpenTransaction | undefined {
  *   interfaces of the modules that take part; all of them commit or none.
  * - **Nested use joins.** `run` called inside a running unit of work — by a
  *   module that also works alone — gets the same transaction; only the
- *   outermost `run` commits. When a nested `run` fails, the whole transaction
- *   is rolled back, even if the outer code catches the error.
+ *   outermost `run` commits.
  * - **Rolled back on any error** thrown by the work, which is then rethrown.
+ * - **Rolled back when a part of it failed**, even if the work caught the
+ *   error and returned normally: a statement the database refused, a nested
+ *   `run`, an event handler inside the transaction. `run` then fails with
+ *   `UnitOfWorkRolledBackError`, and no work after commit runs.
  * - **Closed afterwards.** A `tx` kept past its unit of work refuses to work.
  */
 @Injectable()
@@ -131,7 +160,13 @@ export class UnitOfWork {
         throw new UnitOfWorkRolledBackError(transaction.failure.cause);
       }
       transaction.closed = true;
-      await client.query('COMMIT');
+      const committed = await client.query('COMMIT');
+      // Postgres answers the COMMIT of an aborted transaction with ROLLBACK and no error.
+      if (committed.command === 'ROLLBACK') {
+        throw new UnitOfWorkRolledBackError(
+          new Error('The database answered COMMIT by rolling the transaction back.'),
+        );
+      }
     } catch (error) {
       transaction.closed = true;
       try {
@@ -156,7 +191,7 @@ export class UnitOfWork {
     try {
       return await work(outer);
     } catch (error) {
-      outer.failure ??= { cause: error };
+      outer.rollbackOnly(error);
       throw error;
     }
   }

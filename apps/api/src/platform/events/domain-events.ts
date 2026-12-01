@@ -31,7 +31,10 @@ export function defineDomainEvent<Payload>(
   return { name, schema };
 }
 
-/** Runs inside the publisher's transaction; what it throws rolls the whole unit of work back. */
+/**
+ * Runs inside the publisher's transaction; what it throws rolls the whole unit
+ * of work back, whether or not the publisher catches it.
+ */
 export type InTransactionHandler<Payload> = (
   payload: Payload,
   tx: Transaction,
@@ -53,7 +56,8 @@ interface Handlers {
  *
  * - **inside the same transaction** (`subscribe`), awaited by `publish` — the
  *   handler's writes commit or roll back together with the publisher's, and
- *   its failure rolls the whole unit of work back;
+ *   its failure rolls the whole unit of work back, even when the publisher
+ *   catches the error;
  * - **right after the commit** (`subscribeAfterCommit`), awaited by
  *   `UnitOfWork.run` before it returns — for effects that must not happen for
  *   work that was rolled back. If the transaction is rolled back, they never
@@ -103,7 +107,13 @@ export class DomainEvents {
     });
 
     for (const handler of handlers?.inTransaction ?? []) {
-      await (handler as InTransactionHandler<Payload>)(checked, tx);
+      try {
+        await (handler as InTransactionHandler<Payload>)(checked, tx);
+      } catch (error) {
+        // A publisher that catches this must not commit the half the handler wrote.
+        tx.rollbackOnly(error);
+        throw error;
+      }
     }
   }
 
