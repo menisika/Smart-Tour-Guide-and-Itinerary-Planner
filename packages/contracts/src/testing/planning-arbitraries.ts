@@ -36,6 +36,8 @@ import {
  */
 const THEME_IDS = ['theme-a', 'theme-b', 'theme-c', 'theme-d', 'theme-e', 'theme-f'] as const;
 const KIND_IDS = ['kind-a', 'kind-b', 'kind-c', 'kind-d'] as const;
+/** The one kind that Routes leave out unless the request asks for it. */
+const KIND_EXCLUDED_BY_DEFAULT: (typeof KIND_IDS)[number] = 'kind-d';
 
 const HOUR = 3600;
 
@@ -124,10 +126,12 @@ function placeCandidate(startAt: number): fc.Arbitrary<PlaceCandidate> {
         popularity: fc.integer({ min: 0, max: 100_000 }),
         manual: fc.boolean(),
       })
-      // One attribute, stated twice: the flag follows the experience.
+      // One attribute, stated twice: the flag follows the experience. And a
+      // property of the kind: every Place of a kind carries the same mark.
       .map((place) => ({
         ...place,
         flags: { ...place.flags, inside: place.experience === 'inside' },
+        excludedByDefault: place.kind === KIND_EXCLUDED_BY_DEFAULT,
       }))
   );
 }
@@ -249,6 +253,11 @@ export function planningProblemArbitrary(
             )
             .map(([nodes, secondsPerBlock]) => travelSeconds(nodes, secondsPerBlock)),
         }),
+        // Drawn last, so that the problems generated before this field existed stay as they were.
+        requestedKindIds: fc.oneof(
+          { weight: 3, arbitrary: fc.constant<string[]>([]) },
+          { weight: 1, arbitrary: fc.uniqueArray(fc.constantFrom(...KIND_IDS), { maxLength: 2 }) },
+        ),
       });
     });
   });
@@ -409,6 +418,7 @@ export const routeRequestArbitrary: fc.Arbitrary<RouteRequest> = fc.record({
   unusualPercent: fc.integer({ min: 0, max: 100 }),
   excludeUnknownHours: fc.boolean(),
   pinnedPlaceIds: fc.uniqueArray(identifier('place'), { maxLength: 3 }),
+  requestedKindIds: fc.uniqueArray(fc.constantFrom(...KIND_IDS), { maxLength: 2 }),
   break: fc.constantFrom('auto' as const, 'requested' as const),
   optionNumber: fc.integer({ min: 0, max: 5 }),
 });

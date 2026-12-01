@@ -1084,7 +1084,7 @@ flowchart LR
 
 **Outcome.** `packages/verifier` lists every hard constraint a Route breaks, and `packages/planner` reduces and scores candidates for a request — both written against the description of a planning problem alone, neither importing the other.
 
-**Contract first.** Both lanes are written against `packages/contracts` as S1.0-08 left it. If the verifier needs a violation code or the planner a candidate field that is missing, the session adds it there before the lanes start; neither lane edits `contracts`. One field is known to be missing: neither the wire request nor the planning problem can say that the person asks for memorial plaques (`PLC-5`), which the scoring lane's exclusion rule reads — the session adds it to both, off by default.
+**Contract first.** Both lanes are written against `packages/contracts` as S1.0-08 left it. If the verifier needs a violation code or the planner a candidate field that is missing, the session adds it there before the lanes start; neither lane edits `contracts`. One thing was known to be missing, and the session added it: neither the wire request nor the planning problem could say that the person asks for memorial plaques (`PLC-5`). Both now carry `requestedKindIds`, the kinds a request asks for by name, and a Place candidate carries `excludedByDefault`, the mark of its kind — a kind is only an identifier to the planner. The scoring lane's exclusion rule reads the two, and so does the monotony penalty of S1.1-04 (`RTE-15`).
 
 **Integration.** The session merges both lanes and runs `pnpm lint:boundaries` and `pnpm test`.
 
@@ -1124,7 +1124,7 @@ flowchart LR
 
 - [ ] Score a candidate for a Party member as the sum of the member's theme weights × the Place's theme scores, in fixed point. Like is positive, neutral is zero, dislike is a soft negative. Apply Wish adjustments as further weights.
 - [ ] Apply the familiar ↔ unusual setting as a signed weight on the popularity value, which separates only the most-viewed quarter (ADR-0015, point 7).
-- [ ] Exclude before the search: Dealbreaker flags; permanently closed Places; memorial plaques unless the request asks for them; Places with unknown hours when the person excluded them; inside Places when going inside is not allowed.
+- [ ] Exclude before the search: Dealbreaker flags; permanently closed Places; Places of a kind left out by default — memorial plaques — unless the request asks for the kind (`excludedByDefault`, `requestedKindIds`); Places with unknown hours when the person excluded them; inside Places when going inside is not allowed.
 - [ ] Preselect: keep the pinned Places; keep the Places reachable within the budget from the start and to the finish; order by score, then popularity, then Place identifier; apply a ceiling per kind; cut at the limit.
 - [ ] Put the score scale, the ceiling per kind and the limit in a versioned planner configuration, which is part of what makes a Route reproducible.
 

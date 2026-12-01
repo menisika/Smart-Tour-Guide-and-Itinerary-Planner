@@ -23,6 +23,7 @@ const problem: PlanningProblem = planningProblemSchema.parse({
   unusualPercent: 50,
   excludeUnknownHours: false,
   pinnedPlaceIds: [],
+  requestedKindIds: [],
   break: { required: false },
   optionNumber: 0,
   versions: {
@@ -49,6 +50,7 @@ const problem: PlanningProblem = planningProblemSchema.parse({
     themeScores: [],
     popularity: 0,
     manual: false,
+    excludedByDefault: false,
   })),
   travel: {
     avoidsStairs: false,
