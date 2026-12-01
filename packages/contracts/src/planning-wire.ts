@@ -99,6 +99,13 @@ export const routeRequestSchema = z.strictObject({
   unusualPercent: z.int().min(0).max(100),
   excludeUnknownHours: z.boolean(),
   pinnedPlaceIds: z.array(identifierSchema),
+  /**
+   * The kinds of Place the person asks for by name, for example memorial
+   * plaques, which Routes otherwise leave out (`PLC-5`, `RTE-15`).
+   */
+  requestedKindIds: z
+    .array(identifierSchema)
+    .refine((items) => new Set(items).size === items.length, 'A kind is asked for once.'),
   /** `auto` leaves the Break to the length of the Outing; `requested` asks for one. */
   break: z.enum(['auto', 'requested']),
   /** Which option to return: 0 for the first; "another option" is the next number. */

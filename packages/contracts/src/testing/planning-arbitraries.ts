@@ -36,6 +36,8 @@ import {
  */
 const THEME_IDS = ['theme-a', 'theme-b', 'theme-c', 'theme-d', 'theme-e', 'theme-f'] as const;
 const KIND_IDS = ['kind-a', 'kind-b', 'kind-c', 'kind-d'] as const;
+/** The one kind that Routes leave out unless the request asks for it. */
+const KIND_EXCLUDED_BY_DEFAULT: (typeof KIND_IDS)[number] = 'kind-d';
 
 const HOUR = 3600;
 
@@ -124,10 +126,12 @@ function placeCandidate(startAt: number): fc.Arbitrary<PlaceCandidate> {
         popularity: fc.integer({ min: 0, max: 100_000 }),
         manual: fc.boolean(),
       })
-      // One attribute, stated twice: the flag follows the experience.
+      // One attribute, stated twice: the flag follows the experience. And a
+      // property of the kind: every Place of a kind carries the same mark.
       .map((place) => ({
         ...place,
         flags: { ...place.flags, inside: place.experience === 'inside' },
+        excludedByDefault: place.kind === KIND_EXCLUDED_BY_DEFAULT,
       }))
   );
 }
@@ -211,45 +215,66 @@ export function planningProblemArbitrary(
         ),
       });
 
-      return fc.record({
-        travelMode: fc.constant('foot' as const),
-        party: fc.record({
-          members: fc.uniqueArray(partyMemberArbitrary, {
-            minLength: 1,
-            maxLength: maxMembers,
-            selector: (member) => member.memberId,
-          }),
-        }),
-        startAt: fc.constant(startAt),
-        timeBudgetSeconds: fc.integer({ min: 0, max: 8 * HOUR }),
-        bufferSeconds: fc.integer({ min: 0, max: 1800 }),
-        allowInside: fc.boolean(),
-        unusualPercent: fc.integer({ min: 0, max: 100 }),
-        excludeUnknownHours: fc.boolean(),
-        pinnedPlaceIds:
-          placeIds.length === 0
-            ? fc.constant<string[]>([])
-            : fc.oneof(
-                { weight: 4, arbitrary: fc.constant<string[]>([]) },
-                {
-                  weight: 1,
-                  arbitrary: fc.subarray(placeIds, { maxLength: Math.min(2, placeIds.length) }),
-                },
-              ),
-        break: fc.record({ required: seldom }),
-        optionNumber: fc.integer({ min: 0, max: 5 }),
-        versions: versionsArbitrary,
-        candidates: fc.constant(chosen),
-        travel: fc.record({
-          avoidsStairs: fc.boolean(),
-          seconds: fc
-            .tuple(
-              fc.array(node, { minLength: chosen.length + 2, maxLength: chosen.length + 2 }),
-              fc.integer({ min: 30, max: 240 }),
-            )
-            .map(([nodes, secondsPerBlock]) => travelSeconds(nodes, secondsPerBlock)),
-        }),
-      });
+      return (
+        fc
+          .record({
+            travelMode: fc.constant('foot' as const),
+            party: fc.record({
+              members: fc.uniqueArray(partyMemberArbitrary, {
+                minLength: 1,
+                maxLength: maxMembers,
+                selector: (member) => member.memberId,
+              }),
+            }),
+            startAt: fc.constant(startAt),
+            timeBudgetSeconds: fc.integer({ min: 0, max: 8 * HOUR }),
+            bufferSeconds: fc.integer({ min: 0, max: 1800 }),
+            allowInside: fc.boolean(),
+            unusualPercent: fc.integer({ min: 0, max: 100 }),
+            excludeUnknownHours: fc.boolean(),
+            pinnedPlaceIds:
+              placeIds.length === 0
+                ? fc.constant<string[]>([])
+                : fc.oneof(
+                    { weight: 4, arbitrary: fc.constant<string[]>([]) },
+                    {
+                      weight: 1,
+                      arbitrary: fc.subarray(placeIds, { maxLength: Math.min(2, placeIds.length) }),
+                    },
+                  ),
+            break: fc.record({ required: seldom }),
+            optionNumber: fc.integer({ min: 0, max: 5 }),
+            versions: versionsArbitrary,
+            candidates: fc.constant(chosen),
+            travel: fc.record({
+              avoidsStairs: fc.boolean(),
+              seconds: fc
+                .tuple(
+                  fc.array(node, { minLength: chosen.length + 2, maxLength: chosen.length + 2 }),
+                  fc.integer({ min: 30, max: 240 }),
+                )
+                .map(([nodes, secondsPerBlock]) => travelSeconds(nodes, secondsPerBlock)),
+            }),
+            // Drawn last, so that the problems generated before this field existed stay as they were.
+            requestedKindIds: fc.oneof(
+              { weight: 3, arbitrary: fc.constant<string[]>([]) },
+              {
+                weight: 1,
+                arbitrary: fc.uniqueArray(fc.constantFrom(...KIND_IDS), { maxLength: 2 }),
+              },
+            ),
+          })
+          // One fact, stated twice: a member who rules out stairs gets times of paths without them.
+          .map((problem) => ({
+            ...problem,
+            travel: {
+              ...problem.travel,
+              avoidsStairs:
+                problem.travel.avoidsStairs ||
+                problem.party.members.some((member) => member.dealbreakers.includes('no-stairs')),
+            },
+          }))
+      );
     });
   });
 }
@@ -409,6 +434,7 @@ export const routeRequestArbitrary: fc.Arbitrary<RouteRequest> = fc.record({
   unusualPercent: fc.integer({ min: 0, max: 100 }),
   excludeUnknownHours: fc.boolean(),
   pinnedPlaceIds: fc.uniqueArray(identifier('place'), { maxLength: 3 }),
+  requestedKindIds: fc.uniqueArray(fc.constantFrom(...KIND_IDS), { maxLength: 2 }),
   break: fc.constantFrom('auto' as const, 'requested' as const),
   optionNumber: fc.integer({ min: 0, max: 5 }),
 });

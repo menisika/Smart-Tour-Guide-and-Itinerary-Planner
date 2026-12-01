@@ -1,5 +1,5 @@
 {
-  // Emits `dist` for run time; tests are left out.
+  // Emits `dist` for run time; tests and their fixtures are left out.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
@@ -9,6 +9,6 @@
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts"],
+  "exclude": ["src/**/*.test.ts", "src/testing"],
   "references": [{ "path": "../contracts/tsconfig.build.json" }]
 }

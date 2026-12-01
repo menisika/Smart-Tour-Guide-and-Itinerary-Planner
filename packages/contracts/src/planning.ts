@@ -206,6 +206,12 @@ export const placeCandidateSchema = z
     popularity: z.int().min(0),
     /** The Place never starts its Story by itself (trigger rule T10). */
     manual: z.boolean(),
+    /**
+     * True for a Place of a kind that Routes leave out unless the request asks
+     * for the kind — memorial plaques (`PLC-5`). It is a property of the kind,
+     * stated on the candidate because a kind is only an identifier here.
+     */
+    excludedByDefault: z.boolean(),
   })
   .refine((place) => place.flags.inside === (place.experience === 'inside'), {
     path: ['flags', 'inside'],
@@ -316,6 +322,15 @@ export const planningProblemSchema = z
       .refine((items) => hasUniqueKeys(items, (item) => item), 'A Place is pinned once.')
       .readonly(),
     break: breakRequestSchema,
+    /**
+     * The kinds of Place the request asks for by name. A kind listed here is
+     * not left out by default (`PLC-5`), and a run of it is not monotony
+     * (`RTE-15`). Empty for a request that names no kind.
+     */
+    requestedKindIds: z
+      .array(identifierSchema)
+      .refine((items) => hasUniqueKeys(items, (item) => item), 'A kind is asked for once.')
+      .readonly(),
     /** Which option of the request this is: 0 for the first (`RTE-8`). */
     optionNumber: z.int().min(0),
     versions: planningVersionsSchema,
@@ -340,6 +355,16 @@ export const planningProblemSchema = z
       return problem.pinnedPlaceIds.every((placeId) => placeIds.has(placeId));
     },
     { path: ['pinnedPlaceIds'], error: 'A pinned Place is among the candidates.' },
+  )
+  .refine(
+    (problem) =>
+      problem.travel.avoidsStairs ||
+      problem.party.members.every((member) => !member.dealbreakers.includes('no-stairs')),
+    {
+      path: ['travel', 'avoidsStairs'],
+      error:
+        'A member rules out stairs, so the travel times are those of paths without stairs (`PRF-3`).',
+    },
   )
   .readonly();
 export type PlanningProblem = z.infer<typeof planningProblemSchema>;

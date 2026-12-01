@@ -142,6 +142,25 @@ describe('planningProblemSchema', () => {
     ).toBe(false);
   });
 
+  it('rejects times of paths with stairs when a member rules stairs out', () => {
+    const [problem] = samplePlanningProblems(7, 1, { maxCandidates: 0 });
+    if (problem === undefined) throw new Error('No problem was generated.');
+    const [member] = problem.party.members;
+    if (member === undefined) throw new Error('The problem has no member.');
+    const noStairs = {
+      ...problem,
+      party: { members: [{ ...member, dealbreakers: ['no-stairs' as const] }] },
+    };
+    const travel = (avoidsStairs: boolean) => ({ ...problem.travel, avoidsStairs });
+
+    expect(planningProblemSchema.safeParse({ ...noStairs, travel: travel(false) }).success).toBe(
+      false,
+    );
+    expect(planningProblemSchema.safeParse({ ...noStairs, travel: travel(true) }).success).toBe(
+      true,
+    );
+  });
+
   it('rejects a pinned Place that is not among the candidates', () => {
     const [problem] = samplePlanningProblems(7, 1, { maxCandidates: 0 });
 
