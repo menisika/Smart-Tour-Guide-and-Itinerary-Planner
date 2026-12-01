@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 122 todo · 0 in progress · 0 blocked · 16 done · 0 dropped.
+138 steps in 19 increments: 121 todo · 1 in progress · 0 blocked · 16 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -137,7 +137,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.0-08 | Shared description of a planning problem | build | **done** | — | — |
 | S1.0-09 | Application shell and languages | build | **done** | — | — |
 | S1.0-10 | Arrival trigger rules | build | **done** | — | — |
-| S1.0-99 | Gate: the critic's review of S1.0 | gate | todo | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
+| S1.0-99 | Gate: the critic's review of S1.0 | gate | **in progress** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
 | S1.1-01 | The Place model ‖ walking times | build | todo | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | todo | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | todo | core ‖ core | S1.0-99, S1.0-08 |
@@ -497,7 +497,7 @@ flowchart LR
   S1_0_08["<b>S1.0-08</b><br/>Shared description of a planning problem"]:::done
   S1_0_09["<b>S1.0-09</b><br/>Application shell and languages"]:::done
   S1_0_10["<b>S1.0-10</b><br/>Arrival trigger rules"]:::done
-  S1_0_99{{"<b>S1.0-99</b><br/>Gate: the critic's review of S1.0"}}:::todo
+  S1_0_99{{"<b>S1.0-99</b><br/>Gate: the critic's review of S1.0"}}:::progress
   S0_1_99(["S0.1-99"]):::outside
   S1_0_01 --> S1_0_02
   S0_1_99 --> S1_0_07
@@ -811,7 +811,7 @@ flowchart LR
 
 ### S1.0-99 · Gate: the critic's review of S1.0
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** gate
 - **Depends on:** S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10
 - **Requirements:** —
