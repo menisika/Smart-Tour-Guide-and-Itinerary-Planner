@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and amendments to five records answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)).
+These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and amendments to five records answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)). On 1 December 2026 the owner put the emphasis on local development and on models that are easy to change and to try; three records were amended ([what changed](#changes-after-the-emphasis-moved-to-local-development)).
 
 - One file per decision: context, options considered, decision, consequences, the requirements it serves, and what was not verified.
 - Requirement identifiers (`RTE-4`, `NFR-33`…) are those of the [product specification](../PRODUCT-SPEC.md); capitalised terms are those of the [glossary](../../GLOSSARY.md).
@@ -159,6 +159,22 @@ On 30 November 2026 the owner moved the focus of the first stage. What the produ
 
 **What the change costs.** Until S4 an Outing needs the network for map tiles that were not yet shown, a leg from the person's position is an estimate, and a replanned leg is drawn straight until its line arrives. These are recorded as limitations below.
 
+## Changes after the emphasis moved to local development
+
+On 1 December 2026 the owner said three things. The emphasis is on local development now. Models should be free as far as they go, and where quality asks for more the owner will pay — a host of many models such as OpenRouter, or other providers, the voice of the guide first of all. And what matters most is a product that is easy to change and extend, its models above all: easy to swap, easy to try.
+
+| What the owner decided | What follows in the decisions | Records |
+|---|---|---|
+| The emphasis is on local development | Real data is made where the development is: the base of Places of the country, the first city, its Dossiers, Stories and Narrations are gathered and prepared in the local environment, with the owner's keys, and moved to the cloud by one repeatable command — a dump of the database and a copy of the content-addressed files. The cloud is built after the guided Outing. Reachability from Belarus is still checked before sign-in and push are built on it | work plan; 0010, 0012 as they stand |
+| Free models first; a paid one when quality asks for it | A free tier is the default for every task. A paid model or voice is put to the owner with what it gives and what it costs, and bought case by case. OpenRouter is a host of the OpenAI-compatible adapter. Synthesis follows the free quota unless the owner approves spending for the voice | 0004, 0014, 0024 |
+| Models must be easy to change and to try | Which model does which task, and which provider and voice speak each language, is configuration that is data (`NFR-39`): rows of a table, changed through an audited endpoint with no build and no release, a key never among them. The harnesses of the model comparison and of the listening comparison stay as tools: any candidate against the current one, on a fixed sample, side by side with its cost | 0004, 0014 |
+
+**What did not change.** The ports were already there (`NFR-23`), nothing automatic calls a paid service (0027), every artefact records the model that made it (0004), and every paid quantity has a budget that stops the work (0024). No model runs on the developer's machine as part of the product (0004, point 6): "local" is where the product and its data live, not where the models run.
+
+**How the review went.** An independent reviewer found the first draft of the move to the cloud incoherent with records 0026 and 0012 — it applied migrations itself, called a database dump repeatable, and left workflows running on both sides — and found the configuration of models placed in the source tree, where a change would have been a release. Both were rewritten; the real data of the local environment also got a home and a backup of its own, being the only copy until the move.
+
+**What the change costs.** The data is moved once instead of being made in the cloud, and the measurements that need the cloud — idle cost, latency, reachability from Belarus, the sizes against the free allowances, the reference Outing walked with a phone — come later than they did.
+
 ## Changes to the specification
 
 Two clarifications were made in [PRODUCT-SPEC.md](../PRODUCT-SPEC.md) on 23 November 2026, at the owner's instruction, and are recorded in its decision log.
@@ -248,7 +264,7 @@ These are small and decide whether a fallback written into a record is needed.
 | **Device check** on the owner's iPhone and Android phone: an hour with the screen locked — triggers from the JavaScript engine, a Story starting by itself with lock-screen controls, whether other audio is lowered or paused, the planner within two seconds, the map from a local file | Whether the Outing engine stays in TypeScript or moves into a native module | 0005, 0006, 0008 |
 | **Comparison of models** on ten Places of Minsk, read by the owner | The model for Preparation | 0004 |
 | **Listening comparison** of 20–30 phrases with Minsk names, including whether pronunciation hints take effect in Russian and how often stress is wrong in ordinary words | The voice family; whether an automatic stress step, and with it a Python job, is needed | 0014, 0003 |
-| **Reachability from Belarus:** a person in Belarus opens a test page that calls each service a phone or browser talks to directly | Whether any of them must be replaced behind its port before anything is built on it | 0001, 0010, 0019, 0020 |
+| **Reachability from Belarus:** a person in Belarus opens a test page that calls each service a phone or browser talks to directly | Whether any of them must be replaced behind its port. Since 1 December 2026 the check comes with the cloud, after the ports for identity, push and files exist and before registration, sign-in and notifications are built on them | 0001, 0010, 0019, 0020 |
 | **Links on both phones:** a Route of twenty stops opened in Yandex Maps, Google Maps and Apple Maps by its link, and a GPX and a KML file passed to them, on the owner's iPhone and Android phone | How many stops one link holds for each application; whether the application or the browser opens; which applications take a file | 0032 |
 | **A labelled sample** of sentence–fact pairs in Russian and English | Thresholds of the statement check; the first reading of `NFR-18` | 0013 |
 | **Measurements:** database compute hours per idle day and per test day; cold-path latency end to end; instance hours held by connections during a test Party; size of a map extract of central Minsk; size of the pedestrian graph and matrix in memory; database size after a first Preparation run | Whether the free allowances hold; the cold-start threshold of `NFR-4`; the Route Pack budget (`NFR-8`); instance memory | 0024, 0010, 0008, 0009 |
@@ -272,6 +288,14 @@ These are small and decide whether a fallback written into a record is needed.
 | Glossary | Route Pack: "everything an Outing needs to work without a network"; Quiet Mode: "only the Route and navigation" | Route Pack: what the guide and replanning need, and from S4 the map and the street network; Quiet Mode: "only the Route on the map and the person's position" |
 
 Examined and left unchanged: `OUT-2` (the remaining distance is read from the line of the leg), `OUT-9…11`, `OUT-16`, `KNW-7`, `ENT-2`.
+
+**Frame, 1 December 2026.** Made at the owner's instruction and noted in the specification's decision log.
+
+| Where | Before | After |
+|---|---|---|
+| §1.5 | — | "Local first": what can be built, filled with real data and judged in the local environment is, before the cloud |
+| §1.5, minimal spend | free tiers only | free tiers first; a paid model or voice is the owner's decision, case by case |
+| §5.6 | — | `NFR-39`: models, providers and voices are configuration that is data; a candidate is compared with the current one before it replaces it |
 
 ## Decisions left for later stages
 

@@ -4,8 +4,9 @@
 |---|---|
 | **Status** | Accepted — confirmed by the product owner on 22 November 2026. The choice of voice family is conditional on the listening comparison below. |
 | **Amended** | 23 November 2026, confirmed by the owner — recognition is a hosted service behind its own port; synthesis follows the monthly free quota; no automatic stress step. See [what changed](README.md#changes-after-the-independent-review) |
+| **Amended** | 1 December 2026, by the owner's decision — the voice is where the owner will pay for quality: paid voices join the listening comparison at the owner's word, the free quota is the default and no longer the rule, and the provider and the voice are configuration. See [what changed](README.md#changes-after-the-emphasis-moved-to-local-development) |
 | **Fork** | #11 "Speech" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
-| **Requirements** | `KNW-11`, `KNW-12`, `KNW-13`, `KNW-19`, `NFR-22`, `OUT-7`, `NFR-8`, `NFR-16`, `NFR-23`, `CUR-3` |
+| **Requirements** | `KNW-11`, `KNW-12`, `KNW-13`, `KNW-19`, `NFR-22`, `NFR-39`, `OUT-7`, `NFR-8`, `NFR-16`, `NFR-23`, `CUR-3` |
 
 ## Context
 
@@ -39,14 +40,14 @@
 
 Option A.
 
-1. **A `SpeechSynthesis` port** takes text with pronunciation hints and returns audio. The first adapter is Google Cloud Text-to-Speech; an open-model adapter is the fallback and the proof of replaceability (`NFR-23`).
+1. **A `SpeechSynthesis` port** takes text with pronunciation hints and returns audio. The first adapter is Google Cloud Text-to-Speech; an open-model adapter is the fallback and the proof of replaceability (`NFR-23`). The provider and the voice of each language are configuration that is data (`NFR-39`), and an adapter for another provider — a paid one, when the owner says yes to it — is one file and one entry of it.
 2. **The pronunciation dictionary is ours** and independent of the provider: per entity and language it stores the stressed spelling and, where needed, a phonetic reading. Before synthesis the text is normalised (numbers, dates, abbreviations) and dictionary entries are applied; stress in ordinary words is left to the speech engine. The adapter translates hints into what its engine understands. A Curator can also fix the reading of an ordinary word inside one Story.
 3. **A Curator's correction changes the dictionary entry**; Narrations that contain the entity are regenerated (`KNW-12`, `CUR-3`).
 4. **Back-transcription (`KNW-13`) goes through a `SpeechRecognition` port.** The first adapter is hosted Whisper on Groq, the account already used for Wish interpretation ([ADR-0004](0004-language-models-cloud-hosted-behind-a-port.md)). Its word timings are stored with the Narration and drive the text that follows the audio (`OUT-7`). All of Minsk is about 50 hours of audio — about USD 2.
 5. **Audio files are AAC (mono) in an M4A container** — played by iOS, Android and browsers without exceptions. A whole Route is about 18 MB against the 150 MB of `NFR-8`.
-6. **First step before any bulk synthesis: a blind listening comparison** of 20–30 phrases with Minsk names — the Google voice families and one open model — which also confirms that pronunciation hints take effect in Russian. The voice family is chosen from it, with the quota in mind. The comparison also shows whether the engine misplaces stress in ordinary words often enough to need an automatic stress step — the one case that would bring a small Python job back ([ADR-0003](0003-backend-shape-modular-monolith-with-workers.md)).
+6. **First step before any bulk synthesis: a blind listening comparison** of 20–30 phrases with Minsk names — the Google voice families and one open model — which also confirms that pronunciation hints take effect in Russian. The voice family is chosen from it, with the quota in mind. Paid voices that the owner agrees to try are heard in the same blind set, each with what narrating the first city in it would cost; the listening harness stays as a tool for every later change of voice. The comparison also shows whether the engine misplaces stress in ordinary words often enough to need an automatic stress step — the one case that would bring a small Python job back ([ADR-0003](0003-backend-shape-modular-monolith-with-workers.md)).
 7. Requests to the speech services contain Story text or Narration audio only (`NFR-16`). Characters synthesised and hours recognised are recorded in the cost ledger, which holds a monthly budget for each ([ADR-0012](0012-preparation-pipeline-durable-workflows-on-postgres.md), `KNW-19`, `NFR-22`).
-8. **Synthesis follows the monthly free quota.** With a Chirp 3 HD voice Minsk is voiced over about three months; with a WaveNet voice in one, if its pronunciation hints work. The budget in the ledger is a hard stop, not a warning: one month of impatience with Chirp 3 HD would cost about USD 51.
+8. **Synthesis follows the monthly free quota, unless the owner approves spending for the voice** (the decision of 1 December 2026). With a Chirp 3 HD voice Minsk is voiced over about three months; with a WaveNet voice in one, if its pronunciation hints work. The budget in the ledger is a hard stop, not a warning: one month of impatience with Chirp 3 HD would cost about USD 51.
 
 ## Consequences
 

@@ -4,6 +4,7 @@
 |---|---|
 | **Status** | Accepted — confirmed by the product owner on 23 November 2026 |
 | **Amended** | 24 November 2026, confirmed by the owner — with ADR-0031: the Freshness Checks hang on the single trigger; the envelope is unchanged. See [what changed](README.md#changes-after-the-product-narrowed-to-belarus) |
+| **Amended** | 1 December 2026, by the owner's decision — the envelope is the free path; a paid model or voice may be added to it by the owner, case by case. See [what changed](README.md#changes-after-the-emphasis-moved-to-local-development) |
 | **Origin** | Not one of the 22 forks. It records what an independent review found: two mechanisms in the first versions of these records could not work on the chosen platform, and no record summed the spending. See [what changed](README.md#changes-after-the-independent-review) |
 | **Requirements** | `NFR-34`, `NFR-22`, `NFR-28`, `NFR-11`, `KNW-19` |
 
@@ -53,6 +54,8 @@ Estimates as of 23 November 2026, against the owner's ceiling of USD 20.
 | Store accounts | — | not bought | [ADR-0023](0023-distribution-stores-deferred.md) |
 
 As decided, the first year comes to roughly USD 8–16.
+
+Since 1 December 2026 this table, with its ceiling of USD 20, is the free path; a purchase the owner approves is on top of it. So the table is no longer a ceiling on quality: the owner may buy a better model or voice — a key of a host of many models, a paid voice — when a comparison shows what it gives and what it costs. Each such purchase is the owner's decision, is entered here when it is made, and is held by a budget in the ledger like every other paid quantity (rule 6).
 
 ## Consequences
 
