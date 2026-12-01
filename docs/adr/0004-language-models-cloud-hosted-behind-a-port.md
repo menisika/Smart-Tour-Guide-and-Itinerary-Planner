@@ -28,6 +28,7 @@ This record decides *how* models are reached and *where* they run. The statement
 | Groq | No country list; compliance with export-control law; no clause on the location of the developer or of end users. Strict JSON-schema output. | [services agreement](https://console.groq.com/docs/legal/services-agreement) |
 | Mistral, DeepSeek, Together | No country list; clauses about comprehensively sanctioned countries, which name neither Belarus nor Russia. | providers' terms |
 | Fireworks, GigaChat | Fireworks excludes residents of any country under US sanctions; GigaChat accepts only residents of Russia. | providers' terms |
+| OpenRouter | Not read. Added on 1 December 2026 at the owner's naming: one key in front of many hosts and models, free ones among them, over the OpenAI protocol. Its terms on the location of the developer and of end users, and what its free models do with the prompts they receive, are in "Not verified" below. | — |
 
 ### Prices and what they mean for the first city
 
@@ -71,8 +72,8 @@ Option A.
 
 1. **One port, `LanguageModel`:** a chat completion whose output is constrained by a JSON Schema.
 2. **Two adapters exist from S1.**
-   - *Vertex AI* (Gemini) through the Google Cloud account the system already has; no key to store.
-   - *OpenAI-compatible*, for hosts of open-weight models; Groq is the first host, and any other host of the same protocol is a change of address and key — OpenRouter, which the owner named on 1 December 2026, is such a host, and gives the comparison of point 4 many models behind one key, free ones among them.
+   - *Vertex AI* (Gemini) through the Google Cloud account the system already has; no key to store in the cloud. On the developer's machine, where Preparation now runs first, the adapter uses the owner's own application-default credentials, and the project is created when the adapter is built, ahead of the rest of the cloud environment.
+   - *OpenAI-compatible*, for hosts of open-weight models; Groq is the first host, and any other host of the same protocol is a change of address and key — OpenRouter, which the owner named on 1 December 2026, is such a host, and gives the comparison of point 4 many models behind one key, free ones among them. Through it only models are used that point 8 does not exclude: it is a way to reach open-weight models, not a way round the providers that do not serve Belarus.
 3. **Wish interpretation runs on a small open model on Groq**, with strict JSON-schema output. It is not placed on Vertex AI, because it faces the person.
 4. **The model for Preparation is chosen by a comparison on ten Places of Minsk** between Gemini Flash-Lite on Vertex AI and a strong open model of the Qwen3-235B or DeepSeek class. Further candidates, free or paid, join the comparison when the owner asks for them. The owner reads the results. What is compared: facts extracted from Belarusian sources, the share of statements that survive the check of [ADR-0013](0013-statement-verification-entailment-model-then-judge.md), and how the Stories read. The comparison costs cents.
 5. **The judge of ADR-0013 is a model of a different family from the generator** — with two adapters in place that is a configuration choice.
@@ -84,7 +85,7 @@ Option A.
 11. **Evaluation economy.** Test sets are small and fixed (Wish → constraints for `NFR-36`; a sample of statements for `NFR-18`). Responses are cached by model and prompt; automated checks replay the cache and never call a model.
 12. **Degradation (`NFR-11`).** With no model reachable, a Wish is reported as not understood and the Route is built from the Profile alone; Preparation steps wait and resume.
 13. **Which model does which task is configuration that is data** (`NFR-39`): for each task — extraction, generation, the judge, scoring, naming, the Wish — the adapter, the address of its host, the model and its parameters. Changing it needs no change of code and no release. The harness of the comparison of point 4 is not thrown away after it: it takes any two entries of that configuration and any fixed sample and reports them side by side with their cost, from recordings or, at the owner's word, live. A model is tried that way before it replaces the current one.
-14. **Free first, paid by the owner's yes.** A free tier is the default for every task. Where a paid model would be noticeably better, the difference and the price are put to the owner, who decides case by case; the budget of point 7 holds either way.
+14. **Free where it is good enough, paid by the owner's yes.** For every task a free tier or a free model is tried first, and it is the default where the comparison shows no loss — not where it would mean weeks of waiting on a quota, which is why option D was rejected. The spend already decided stands: Preparation of the first city for a few dollars ([ADR-0024](0024-runtime-rules-under-scale-to-zero-and-the-spending-envelope.md)). Beyond it, where a paid model would be noticeably better, the difference and the price are put to the owner, who decides case by case; the budget of point 7 holds either way.
 
 ## Consequences
 
@@ -95,6 +96,7 @@ Option A.
 
 ## Not verified
 
+- OpenRouter: whether its terms allow a developer in Poland serving people in Belarus, whether it can be paid for, and whether its free models keep or train on the prompts they receive. A request holds no identifier of a person and no location finer than the city (point 10), so what is at stake is the text of sources and Stories.
 - Whether the three closed providers allow content generated in the background to be delivered to people in Belarus. With the developer in Poland this is the one open question for using them in Preparation, and none of their texts answers it; they stay excluded unless a provider confirms it in writing. Not needed for this decision.
 - That Belarus is not "comprehensively sanctioned" in the sense of the clauses of Groq, Mistral, DeepSeek and Together — a legal reading, deferred with §9.3.
 - The absence of a country restriction for generative models on Google Cloud: none was found, which is not proof.

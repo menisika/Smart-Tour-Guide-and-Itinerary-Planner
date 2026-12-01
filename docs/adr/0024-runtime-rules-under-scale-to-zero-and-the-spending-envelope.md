@@ -55,7 +55,7 @@ Estimates as of 23 November 2026, against the owner's ceiling of USD 20.
 
 As decided, the first year comes to roughly USD 8–16.
 
-Since 1 December 2026 this table is the free path, not a ceiling on quality: the owner may buy a better model or voice — a key of a host of many models, a paid voice — when a comparison shows what it gives and what it costs. Each such purchase is the owner's decision, is entered here when it is made, and is held by a budget in the ledger like every other paid quantity (rule 6).
+Since 1 December 2026 this table, with its ceiling of USD 20, is the free path; a purchase the owner approves is on top of it. So the table is no longer a ceiling on quality: the owner may buy a better model or voice — a key of a host of many models, a paid voice — when a comparison shows what it gives and what it costs. Each such purchase is the owner's decision, is entered here when it is made, and is held by a budget in the ledger like every other paid quantity (rule 6).
 
 ## Consequences
 

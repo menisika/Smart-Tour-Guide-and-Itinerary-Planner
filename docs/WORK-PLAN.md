@@ -1667,7 +1667,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Write the configuration of the first city as data: its boundary, the margin of its graph, its time zone, its calendar of public holidays and its languages. S1.7-06 completes it with the country and its regions.
+- [ ] Write the configuration of the first city as data: its boundary, the margin of its graph, its time zone, its calendar of public holidays and its languages. S1.3-12 completes it with the country and its regions.
 - [ ] Write a command that turns the output of the city-data spike (`spikes/minsk-city-data`, research report 06) — the routable Places with kind, tags, names, opening hours and the Territories that contain them — into a seed in the format of the fixed town's seed (S1.1-02), and that hands the extract of the country to the graph build of S1.1-06 in place of its fixture.
 - [ ] Load the seed and run `city-build` for the city in the local environment, cutting its map from the published build with `pmtiles extract`.
 - [ ] Ask for ten different Routes in the city and store the requests with their answers.
@@ -2176,7 +2176,8 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Prepare a test Route of twenty stops on the fixed town or on any area loaded as data, and publish it in the local environment reachable from the phones.
+- [ ] Add a documented way to open the local environment to a phone on the same network — a compose override that binds the API, the web and the object store to the machine's address instead of 127.0.0.1, off by default — and say in `docs/development.md` what it exposes. The device check (S1.3-11) uses it too.
+- [ ] Prepare a test Route of twenty stops on the fixed town or on any area loaded as data, and publish it in the local environment opened that way.
 - [ ] Prepare a page listing, for that Route, each target's link with all twenty stops, the same links cut at several lengths, and the GPX and the KML file to download.
 - [ ] Prepare the table to fill: per phone and per application, the most stops a link opened with, whether the application or the browser opened, whether the stops came in order, and whether the file was taken from the share sheet.
 - [ ] Write the owner's numbers into the targets' data, and hand the owner the text for "Not verified" of ADR-0032.
@@ -3098,7 +3099,7 @@ flowchart LR
 - **Asked:** —
 - **Was:** `C-01`
 
-**Outcome.** A recorded verdict: the Outing engine stays in TypeScript, or the location session, the trigger engine and the audio session move into a native module; and it is known whether MapLibre Native on each phone reads the map from the public bucket by range requests.
+**Outcome.** A recorded verdict: the Outing engine stays in TypeScript, or the location session, the trigger engine and the audio session move into a native module; and it is known whether MapLibre Native on each phone reads the map from an object store by range requests — the local one, opened to the local network; the bucket in the cloud is confirmed by the reachability check of S1.7-04.
 
 **Done when**
 
@@ -3143,6 +3144,8 @@ flowchart LR
 **Tasks**
 
 - [ ] Write the configuration data of the country, its regions and the first city (boundary, margin, time zone, calendar, languages), as data only, completing the file of the first city that S1.1-10 began.
+- [ ] Give the real data a home of its own: a compose project with its own name and volumes, apart from the one that tests and the worktrees of other sessions start, so that no branch's unmerged migration and no `down --volumes` reaches it. Document how to start it.
+- [ ] Write a backup command for that home — a dump of the database and a copy of both buckets into a folder outside the repository — and a restore that is rehearsed once. It is run before every real run from here on (gathering, Preparation, Narration): until S1.7-06 this is the only copy.
 - [ ] Run `places-gather` for the country and `city-build` for the first city in the local environment.
 - [ ] Measure the database size, the run's compute time and the size of the city version, and record them beside the estimates of ADR-0030 and ADR-0010.
 - [ ] Run the two yardsticks of S1.2-05 again on the published version and record the difference from the run on the seeded city.
@@ -3152,6 +3155,7 @@ flowchart LR
 
 - The API of the local environment answers `publishedCityVersion` for the first city with a version whose blobs are in the local buckets.
 - The measured sizes are written down beside the estimates (71 MB of the base, 36 MB of city files).
+- A backup taken after the run restores into an empty environment that publishes the same city version identifier.
 
 **Owner only.** Open the first city's area to a Curator.
 
@@ -3309,7 +3313,7 @@ flowchart LR
 - **Status:** todo
 - **Kind:** build
 - **Depends on:** S1.3-99, S1.3-01, S1.3-06, S1.3-07
-- **Requirements:** `KNW-19`, `NFR-22`, `ENT-1`, `ENT-2`, `ENT-3`, `ENT-4`
+- **Requirements:** `KNW-19`, `NFR-22`, `ENT-1`, `ENT-2`, `ENT-3`, `ENT-4`, `NFR-39`
 - **Decisions:** ADR-0012 (points 5, 6), ADR-0024 (rules 6, 7), ADR-0004 (point 7), ADR-0014 (points 7, 8), ADR-0022 (points 1–4, 7)
 - **Review:** —
 - **Asked:** —
@@ -3336,6 +3340,7 @@ flowchart LR
 **Tasks**
 
 - [ ] Add the ledger and budget tables. Keep them with the ports rather than inside `knowledge`, so that Wish interpretation by the planning track is metered by the same ledger.
+- [ ] Add beside them the configuration of models and voices as a table: per task, the adapter, the host, the model or the voice and its parameters, and the name of the secret that holds its key. Seed it from a file of defaults; read it through one function; change it through an endpoint of the Administrator that writes the audit log, taking effect without a build or a release (`NFR-39`). The console screen for it comes with Administration (S1.8-06).
 - [ ] Wrap each port in a metering decorator that writes one row per call with the task and, when given, the Place.
 - [ ] Check the budget before a call. A step that would exceed it is not started, and the workflow waits for the next period or a raised budget.
 - [ ] Raise one alert through the outbox when a budget is reached.
@@ -3383,7 +3388,7 @@ flowchart LR
 
 **Outcome.** The language-model port has cloud adapters and a recorder; the "collect" step of Preparation stores a Place's sources with revision and licence; the Places of the fixed town have photos with author and licence, shown on the Route Page and every screen that shows a Place.
 
-**Contract first.** The `knowledge` module's skeleton and schema, if S1.3 did not leave one; its interface for collected sources and for photos with attribution in `knowledge.api.ts`; the shape of a photo with author, licence and source page in `packages/contracts`, as the Route Page of S1.2-04 and the screens that show a Place read it. The task-to-model configuration lives in the language-model lane's folder.
+**Contract first.** The `knowledge` module's skeleton and schema, if S1.3 did not leave one; its interface for collected sources and for photos with attribution in `knowledge.api.ts`; the shape of a photo with author, licence and source page in `packages/contracts`, as the Route Page of S1.2-04 and the screens that show a Place read it. The configuration of models and voices — which adapter, host, model and parameters serve each task — is rows of a table of the cost-ledger module of S1.4-01, read through one function; this step fixes that function's signature and the rows it expects.
 
 **Integration.** Wire the sources and photos into the `knowledge` module; make the Route Page and every screen that shows a Place read the photos of the fixed town through the read path of S1.2-04 instead of its fixture photo.
 
@@ -3395,7 +3400,7 @@ flowchart LR
 
 - **Owns:** `apps/api/src/ports/language-model/**`, `apps/api/src/ports/model-ports.module.ts`
 - **Was:** `S1-KNW-03`
-- **Needs:** The owner's keys as local configuration that is never committed (the cloud's secrets hold them from S1.7-01); the Vertex AI service enabled on the Google Cloud project.
+- **Needs:** The owner's keys as local configuration that is never committed (the cloud's secrets hold them from S1.7-01). For the Vertex AI adapter: a Google Cloud project with Vertex AI enabled, which the owner creates here — S1.7-01 later builds the environment in the same project — and, on the developer's machine, the owner's own application-default credentials in place of the service identity the cloud will use. No recording run needs it: the adapter is built and tested on recordings.
 
 **Goal.** The `LanguageModel` port has a Vertex AI adapter and an OpenAI-compatible adapter (Groq first). Configuration maps each task to a model, and a recorder mode writes recordings in the replay format.
 
@@ -3404,14 +3409,14 @@ flowchart LR
 - [ ] Write the Vertex AI adapter with JSON-schema output, reporting model, version and usage.
 - [ ] Write the OpenAI-compatible adapter with a configurable address and key, strict JSON-schema output, and "retry after" obeyed.
 - [ ] Map each task to an adapter and model in configuration, including a judge of a different family from the generator.
-- [ ] Keep the model of every task — extraction, generation, the judge, scoring, naming, the Wish — in one configuration that is data: the adapter, the address of its host, the model and its parameters. Changing a task's model is a change of that data, with no change of code and no release. Any host that speaks the OpenAI protocol is one more entry: Groq, OpenRouter, another (`NFR-39`).
+- [ ] Read the model of every task — extraction, generation, the judge, scoring, naming, the Wish — from the configuration table of S1.4-01 at each call: the adapter, the address of its host, the model and its parameters. Changing a task's model is a change of a row, with no change of code, no build and no release. Any host that speaks the OpenAI protocol is one more row: Groq, OpenRouter, another (`NFR-39`). A key is never in the table: a row names the secret that holds it.
 - [ ] Add a recorder mode that calls a cloud adapter and writes `recordings/language-model/<key>.json` in the documented format. It refuses to record a request containing anything that looks like a key, an identifier of a person or a precise location.
 - [ ] Add a test double with failure, timeout and slow-answer modes, and the degraded behaviour: steps wait and resume.
 - [ ] Test the adapters against recorded HTTP exchanges, so that no test calls a provider.
 
 **Lane done when**
 
-- A task pointed at a second host of the same protocol, by configuration alone, answers from that host's recordings (a test with two recorded hosts), and the artefact it produces names the model and the host that made it.
+- With the process running, changing the row of a task makes its next call answer from the second host's recordings (integration test with two recorded hosts, no restart), and the artefact it produces names the model and the host that made it.
 - The fault-injection suite of ADR-0027 point 6 passes for the language-model port.
 - Switching a task from one adapter to the other is a configuration change, with a test that runs the same task through both on recordings.
 - A test proves that the recorder refuses a request carrying an e-mail address or coordinates.
@@ -3998,7 +4003,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Set the task-to-model configuration for extraction, scoring, naming and generation, and set the judge to a different family.
+- [ ] Set the task-to-model configuration for extraction, scoring, naming and generation, and set the judge to a different family — as rows of the configuration table and in its file of defaults, not in code.
 - [ ] Set the thresholds and minimum length from S1.4-08, and record the first reading of `NFR-18` in the ADR's "measured since" list through a pull request the owner approves.
 - [ ] Replace the synthetic recordings the fixed town's tests rely on with ones shaped like the chosen model's outputs.
 
@@ -4062,7 +4067,7 @@ flowchart LR
 
 ## S1.5 — Voice
 
-This increment gives the Stories of S1.4 their voice. It goes in this order: the cloud adapters of the speech ports and the pronunciation dictionary with text normalisation, which together turn a Story into a synthesis request; then Narration with back-transcription, joined to the Preparation workflow, beside the Curator's pronunciation editor and the harness of the listening comparison. The owner then chooses the voice by ear (S1.5-03), and the chosen voice is applied while the read side gains Narration references, the Dossier editor gains listening, and the web gains manual play of Stories on the Route Page. Introductions, finales and bridge connectives come next, because they are voiced per Route; the Narration of the first city follows, and the sizes are measured once the city is published and prepared. The voice is where quality is heard first: the listening comparison takes paid voices beside the free ones when the owner agrees to try them, and the provider and the voice stay configuration (`NFR-39`). The first city is narrated in the local environment.
+This increment gives the Stories of S1.4 their voice. It goes in this order: the cloud adapters of the speech ports and the pronunciation dictionary with text normalisation, which together turn a Story into a synthesis request; then Narration with back-transcription, joined to the Preparation workflow, beside the Curator's pronunciation editor and the harness of the listening comparison. The owner then chooses the voice by ear (S1.5-03), and the chosen voice is applied while the read side gains Narration references, the Dossier editor gains listening, and the web gains manual play of Stories on the Route Page. Introductions, finales and bridge connectives come next, because they are voiced per Route; the Narration of the first city follows. The sizes are measured in the cloud (S1.7-07). The voice is where quality is heard first: the listening comparison takes paid voices beside the free ones when the owner agrees to try them, and the provider and the voice stay configuration (`NFR-39`). The first city is narrated in the local environment.
 
 The conventions of S1.4 hold here: lanes split the `knowledge` module by folder, and new migrations and recordings are new files added by the lane whose module or port they belong to. At the end of the increment, a person opens a Route of the first city on the web and plays each Story by hand with its text following the audio.
 
@@ -4159,7 +4164,7 @@ flowchart LR
 
 - **Owns:** `apps/api/src/ports/speech-synthesis/**`, `apps/api/src/ports/speech-recognition/**`
 - **Was:** `S1-KNW-04`
-- **Needs:** The Text-to-Speech service enabled in the cloud project, and the owner's keys as local configuration that is never committed.
+- **Needs:** The Text-to-Speech service enabled in the Google Cloud project of S1.4-02, the owner's application-default credentials on the developer's machine, and the owner's keys of any other provider as local configuration that is never committed.
 
 **Goal.** `SpeechSynthesis` has a Google Cloud Text-to-Speech adapter that turns pronunciation hints into SSML (with respelling as the fallback inside the adapter). `SpeechRecognition` has a hosted Whisper adapter on Groq that returns word timings. Both have recorder modes and fault doubles.
 
@@ -4207,7 +4212,7 @@ flowchart LR
 - **Status:** todo
 - **Kind:** build
 - **Depends on:** S1.5-01, S1.4-01, S1.4-05, S1.3-04, S1.0-06, S0.1-99, S1.0-07
-- **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-11`, `KNW-12`, `KNW-13`, `CUR-3`
+- **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-11`, `KNW-12`, `KNW-13`, `CUR-3`, `NFR-39`
 - **Decisions:** ADR-0014 (points 2–8), ADR-0010 (points 3, 5), ADR-0012 (points 1, 2, 7, 8, 9, 11), ADR-0027 (point 7)
 - **Review:** —
 - **Asked:** —
@@ -4270,7 +4275,7 @@ flowchart LR
 - **Owns:** `tools/listening-comparison/**`
 - **Was:** `S1-KNW-19`
 
-**Goal.** A command synthesises the thirty lines of report 06 §8.3 in each candidate Google voice family, with and without pronunciation hints. It writes a blind listening set: audio files under shuffled names, a marking sheet (CSV) and a separate key file. Files from an open model that the owner supplies are shuffled in the same way.
+**Goal.** A command synthesises the thirty lines of report 06 §8.3 in each candidate voice — the Google voice families, and any voice of another provider the owner agreed to try — with and without pronunciation hints. It writes a blind listening set: audio files under shuffled names, a marking sheet (CSV) and a separate key file. Files from an open model that the owner supplies are shuffled in the same way.
 
 **Tasks**
 
@@ -4306,7 +4311,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Prepare the synthesis so that the owner starts it with one command and their own account: the 20–30 phrases with names of Places in each candidate voice family, with and without pronunciation hints, inside the free quota.
+- [ ] Prepare the synthesis so that the owner starts it with one command and their own account: the 20–30 phrases with names of Places in each candidate voice family, with and without pronunciation hints, inside the free quota; and the same phrases in each paid voice the owner agreed to try, with the cost of that run stated before it starts.
 - [ ] Prepare a blind listening sheet — samples in random order, the voice hidden — and the form for the answers.
 - [ ] Record the outcome in `docs/checks/S1.5-03-listening-comparison.md`: the family chosen, whether hints changed what was heard, how often stress in ordinary words was wrong.
 - [ ] If stress is wrong too often, add the step for the automatic stress step to this plan; ADR-0003, point 7 names it as the one case that brings a small Python job back.
@@ -4343,7 +4348,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Set the voice per language and the hint mode (SSML or respelling) from S1.5-03.
+- [ ] Set the voice per language and the hint mode (SSML or respelling) from S1.5-03 — as rows of the configuration table of S1.4-01 and in its file of defaults, not in code.
 - [ ] Replace the synthetic speech recordings the fixed town's tests rely on with ones made in the chosen voices.
 - [ ] Return with each Story the Narration blob hashes and timings of the read contract, withheld with the Story.
 
@@ -4480,7 +4485,7 @@ This increment turns the engine that S1.3-10 built for the device check into the
 
 The Route Pack holds no map and no street network until S4 (`OUT-23`): map tiles come from the public bucket as on the web, a leg from the person's position is estimated on the device and stays an estimate — nothing about it is sent to the server (ADR-0009, point 11) — and a leg between two Places that replanning created is drawn straight until the server supplies its walking line. Straying and the way back (`OUT-12`) and the whole Outing in airplane mode are S4's. At the end of this increment an Outing on a Route of the first city, driven by a recorded track in the emulator with the screen off, runs to its end: Stories start by themselves, bridges play between Places, a skip or "40 minutes left" is replanned on the phone, and the guide keeps working when the network drops.
 
-**Outcome.** With the phone in a pocket and the screen locked, a person walks a Route of the first city: Stories start by themselves at the Places, bridges play between them, a skip or "40 minutes left" replans on the phone, and the guide keeps working when the network drops.
+**Outcome.** In the local environment, an Outing on a Route of the first city, driven by a recorded track with the screen off, runs to its end: Stories start by themselves at the Places, bridges play between them, a skip or "40 minutes left" replans on the phone, and the guide keeps working when the network drops.
 
 <!-- generated:increment S1.6 -->
 <!-- prettier-ignore-start -->
@@ -5186,6 +5191,7 @@ flowchart LR
 
 **Done when**
 
+- What S1.3-01 wrote for the cloud against doubles is proven on the deployed environment: a job launched through the `JobLauncher` port runs as a Cloud Run job, and a tick of the hourly trigger from any identity but the scheduler's is refused.
 - After a merge to `main` the deployed environment answers `GET /health/live`, the console's hosting and the reachability page, and the page reports every service reachable from the pipeline's runner.
 
 **Owner only.** Approving the GitHub environment that holds the deployment permission; installing the APK on test phones.
@@ -5374,21 +5380,24 @@ The sizes that exist only once a city is published and prepared are measured by 
 - **Was:** `S1-PLC-19`
 - **Needs:** The cloud environment: Cloud Run jobs, the database on Neon with a direct connection, both buckets, secrets, the hourly trigger deployed.
 
-**Goal.** One repeatable command carries the data of the local environment to the cloud and proves that both sides hold the same.
+**Goal.** One command carries the data of the local environment to the cloud, once, and proves that both sides hold the same.
 
 **Tasks**
 
-- [ ] Write the command: a dump of the local database restored into the cloud database, with the migrations applied after it, and the content-addressed blobs of both buckets copied, each verified by its hash. A second run copies only what is missing.
-- [ ] Leave out of the move what belongs to a person: the local environment holds only test accounts, and they stay behind.
+- [ ] Stop the local side first: stop its hourly trigger, let the worker finish the workflows in flight, and refuse to move while any is unfinished — a workflow that lives on both sides would run, and spend, twice.
+- [ ] Move the database once: a dump of the data alone, restored into the cloud database that the pipeline has already migrated. The command refuses to run unless both sides stand at the same migration, and refuses a database that already holds data; it applies no migration itself (ADR-0026).
+- [ ] Copy the content-addressed files of both buckets, each verified by its hash. This part is repeatable: a second run copies only what is missing. Check that no row holds the address of a bucket — rows name files by hash.
+- [ ] Carry the internal roles across: the owner's local Curator, Moderator and Administrator identity is mapped to the owner's identity in the cloud, so that verifications and the audit log keep their author. Every other account of the local environment is a test account and is left behind with what it owns.
 - [ ] Compare the two sides after the move: the same identifier of the city version, the same counts of Places, Dossiers, Stories and Narrations.
-- [ ] Run `places-gather` and `city-build` once in the cloud for the first city, to prove the jobs run there, and compare the version they publish with the moved one.
+- [ ] Run `city-build` once in the cloud for the first city, to prove the jobs run there: from the same base it publishes the same version identifier.
 - [ ] Measure on a cloud instance the memory taken by the pedestrian graph and the matrix of the published city, and the time of a search.
-- [ ] Switch on the Freshness Checks in the cloud and confirm the first dispatch by the trigger; switch them off in the local environment, so that one side keeps the base current.
+- [ ] Switch on the hourly trigger and the Freshness Checks in the cloud and confirm the first dispatch; the local side stays stopped, so that one side keeps the base current.
 
 **Lane done when**
 
 - The cloud API answers `publishedCityVersion` for the first city with a version whose blobs are in the buckets.
-- A second run of the move copies nothing (test against two local environments).
+- A second run of the file copy copies nothing, and a second run of the database move is refused (test against two local environments).
+- A verification made locally shows its Curator in the cloud console.
 
 **Owner only.** Approve the move and running the jobs in the cloud account.
 
