@@ -224,6 +224,7 @@
           "access.unauthenticated",
           "access.refused",
           "server.unexpected",
+          "server.busy",
           "planning.invalid-request",
           "planning.travel-mode-not-offered",
           "planning.city-not-published",
