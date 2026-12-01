@@ -22,7 +22,7 @@ function describeDeviceData(state: DeviceDatabaseState, t: Translator['t']): str
 
 /**
  * PLACEHOLDER: the settings. It names the languages the interface has — the
- * choice itself is wired by `S1-ACC-10` — and says what state the data of the
+ * choice itself is wired by `S1.1-08` — and says what state the data of the
  * device is in, which is the first thing read through the data layer.
  */
 export function SettingsScreen() {

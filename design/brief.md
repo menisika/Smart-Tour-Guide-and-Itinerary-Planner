@@ -1,6 +1,6 @@
 # Promenade — design brief
 
-What the design has to do, for whom, and the directions proposed for it. It is the first document of stage zero ([work plan, track D](../docs/WORK-PLAN.md#d--design-stage-zero)): nothing of the product is built until the owner has seen its screens and approved them.
+What the design has to do, for whom, and the directions proposed for it. It is the first document of stage zero ([work plan, increment S0.1](../docs/WORK-PLAN.md#s01--the-approved-design)): nothing of the product is built until the owner has seen its screens and approved them.
 
 The requirements come from the [specification](../docs/PRODUCT-SPEC.md), the words from the [glossary](../GLOSSARY.md). Where this brief reads a requirement in a particular way, it says so, because a mockup is a claim about what the specification means.
 

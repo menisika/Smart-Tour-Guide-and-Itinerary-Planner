@@ -57,7 +57,7 @@ A stop of a Route without a specific Place: time for coffee, food or rest, with 
 _Avoid_: pause, slot, rest stop
 
 **Route Pack** (Пакет Маршрута):
-Everything an Outing needs to work without a network, downloaded to the device as one unit.
+What an Outing needs on the device, downloaded as one unit before it starts: from the first stage everything the guide and replanning need — Narrations, texts, sources, photos, spare Places and travel times — and from stage S4 also the map and the street network, so that the whole Outing works without a network.
 _Avoid_: offline bundle, download, cache
 
 **Route Page** (Страница Маршрута):
@@ -69,7 +69,7 @@ The Outing mode in which the introduction, the Stories at Places and the bridges
 _Avoid_: audio mode, tour mode
 
 **Quiet Mode** (Тихий режим):
-The Outing mode without automatic Stories: only the Route and navigation. A Story can still be started by hand.
+The Outing mode without automatic Stories: only the Route on the map and the person's position. A Story can still be started by hand.
 _Avoid_: silent mode, navigation mode
 
 **Visit** (Посещение):

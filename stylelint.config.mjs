@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * The style sheets of the console take colour, type and spacing from the
- * tokens of the design system only (work package F-12). It is the same rule
+ * tokens of the design system only (step S1.0-07). It is the same rule
  * that `promenade/tokens-only` holds in TypeScript, for the one client that
  * writes CSS; the tokens arrive as custom properties from
  * `apps/console/src/ui/tokens.generated.css`.

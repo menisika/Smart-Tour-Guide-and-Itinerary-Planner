@@ -6,12 +6,12 @@ How a change gets into this repository. There is one developer, and Claude sessi
 
 `main` is the only long-lived branch and is always green.
 
-1. **One piece of work, one branch, one pull request.** A piece of work is normally one work package of [docs/WORK-PLAN.md](docs/WORK-PLAN.md).
-2. **Name the branch** `<type>/<work-package-id>-<short-slug>`, for example `feat/s1-rte-03-verifier`. Work outside the plan: `<type>/<short-slug>`.
+1. **One piece of work, one branch, one pull request.** A piece of work is normally one step of [docs/WORK-PLAN.md](docs/WORK-PLAN.md), with all its lanes.
+2. **Name the branch** `<type>/<step-id>-<short-slug>`, for example `feat/s1.1-03-verifier-and-scoring`; the gate of an increment is `docs/s1.1-gate`. Work outside the plan: `<type>/<short-slug>`.
 3. **Title the pull request as a commit header** (see below). It becomes the one commit on `main`: pull requests are squash-merged and the branch is deleted.
-4. **Merge when the four checks pass:** `Lint and tests`, `Planner on both engines`, `Compose smoke test`, `Terraform format and validation`. No review by a second person is required; the session that did the work merges, by squash, with the package's `Refs:` line as the description. A ruleset on `main` refuses a direct push, a merge with a check failing, and any merge method but squash.
+4. **Merge when the four checks pass:** `Lint and tests`, `Planner on both engines`, `Compose smoke test`, `Terraform format and validation`. No review by a second person is required. A step is reviewed before it is merged by an agent that did not build it, and the pull request says what the review found and what became of each finding (the [`run-step`](.claude/skills/run-step/SKILL.md) skill). The session that did the work merges, by squash, with the step's `Refs:` line as the description. A ruleset on `main` refuses a direct push, a merge with a check failing, and any merge method but squash.
 
-Parallel sessions each work in their own worktree, on their own branch.
+Parallel sessions each work in their own worktree, on their own branch. The lanes of one step are built by agents in the step's own worktree, each in the files its lane owns; they do not commit — the session commits each lane's work when it returns.
 
 **Why pull requests for one developer.** Every change must pass automated checks before it reaches `main` (`NFR-38`, ADR-0002); on GitHub that is a required check on a pull request. A pull request is also the unit a session hands over, a reviewer reads, and a `git revert` undoes. Release branches and a `develop` branch would add nothing: there is one deployable, built from `main`.
 
@@ -24,7 +24,7 @@ type(scope): subject
 
 Optional body: why the change was needed.
 
-Refs: S1-RTE-03
+Refs: S1.1-03
 ```
 
 - **Header** — at most 72 characters; the subject starts in lower case, is in the imperative ("add", not "added"), and has no full stop.
@@ -45,7 +45,7 @@ Refs: S1-RTE-03
 
 - **Scope** — required; the part of the repository that changed: `api`, `mobile`, `console`, `contracts`, `planner`, `verifier`, `routing`, `triggers`, `i18n`, `tools`, `infra`, `docker`, `ci`, `docs`, `design`, `spikes`, `deps`, or `repo` for what belongs to no single part.
 - **Body** — optional. It says _why_, never what the diff already shows. At most 600 characters, lines of at most 100.
-- **Trailers** — `Refs:` with the work package or requirement the commit serves, and nothing else. A commit is the owner's alone: it carries no `Co-Authored-By` line and no line naming the tool that wrote it, and the hook refuses one that does.
+- **Trailers** — `Refs:` with the step or requirement the commit serves, and nothing else. A commit is the owner's alone: it carries no `Co-Authored-By` line and no line naming the tool that wrote it, and the hook refuses one that does.
 
 One commit holds one logical change. A header that needs "and" is two commits.
 

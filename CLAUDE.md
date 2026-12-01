@@ -4,11 +4,12 @@ A planner of city outings; this is its monorepo. One developer owns it, and Clau
 
 ## Where to look
 
-- **Starting any task** → [docs/WORK-PLAN.md](docs/WORK-PLAN.md): take a work package whose dependencies are done. It names the requirements and decisions to read first.
+- **Starting any task** → [docs/WORK-PLAN.md](docs/WORK-PLAN.md): the plan is a chain of increments and steps. Take the next ready step and run it with the `run-step` skill — its lanes are built by `lane-worker` agents side by side, and a `step-reviewer` reviews it before it is closed. A gate (step `99`) is run with the `stage-gate` skill and its `stage-critic`.
 - **A capitalised term** (Place, Route, Outing, Party, Dossier, Story…) → [GLOSSARY.md](GLOSSARY.md); use each term in exactly that sense.
 - **What the product must do** → [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md), by requirement ID.
 - **Why something is built the way it is** → [docs/adr/](docs/adr/README.md).
 - **How the repository works and how each architecture rule is enforced** → [docs/development.md](docs/development.md).
+- **What a critic found at the gate of an increment** → [docs/reviews/](docs/reviews/README.md).
 - **Committing, branching, opening a pull request** → [CONTRIBUTING.md](CONTRIBUTING.md). A commit message ends with its `Refs:` line: leave out the `Co-Authored-By` line and any other attribution.
 
 ## Rules no tool checks
@@ -17,7 +18,8 @@ A planner of city outings; this is its monorepo. One developer owns it, and Clau
 - The specification, the decision records and the glossary change only when the owner asks. When a decision turns out impractical, stop and tell the owner.
 - A city is data: cities and countries appear in data and fixtures of data, never in code or tests.
 - An account, a cloud resource or a paid call is the owner's decision, each time.
-- The work plan has no dates and is a floor: where something can and should be better, make it better and record it in the plan's improvement log.
+- The work plan has no dates and is a floor. Before a step and while building it, bring the owner your questions and your ideas for a better product. What stays inside the step, changes no requirement, decision record or glossary term, costs nothing and adds no dependency you make better without asking, and record in the plan's improvement log. Everything else you ask first; what can wait goes to the plan's proposals for the owner.
+- A finding of a reviewer or a critic is checked before it is acted on: reproduce it, then correct it or answer it in writing.
 
 ## Pushing
 

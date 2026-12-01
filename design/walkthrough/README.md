@@ -1,6 +1,6 @@
 # The walk-through
 
-The last step of the design before anything is built: the six scenarios as walks one can click through, the review of every screen, and the check that every package of stage S1 has its screen. It is work package `D-05` of the [work plan](../../docs/WORK-PLAN.md#d-05--walk-through-and-the-owners-approval).
+The last step of the design before anything is built: the six scenarios as walks one can click through, the review of every screen, and the check that every package of stage S1 has its screen. It is work package `D-05` of the [work plan](../../docs/WORK-PLAN.md#s01-99--walk-through-and-the-owners-approval).
 
 - [Open it](#open-it)
 - [The walks](#the-walks)

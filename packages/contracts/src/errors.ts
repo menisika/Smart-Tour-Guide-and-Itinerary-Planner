@@ -54,7 +54,7 @@ export const platformErrorCodes = [
 
 /**
  * Every code the API may answer with: a closed list, grown by each package
- * that adds an endpoint (`F-03`). A test of the API checks that every code it
+ * that adds an endpoint (`S1.0-03`). A test of the API checks that every code it
  * emits is here, and the API maps each one to an HTTP status
  * (`apps/api/src/platform/http/error-status.ts`), so a new code does not
  * compile until it has one.

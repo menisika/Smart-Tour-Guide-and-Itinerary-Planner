@@ -5,6 +5,7 @@
 | **Status** | Accepted — confirmed by the product owner on 23 November 2026 |
 | **Amended** | 24 November 2026, confirmed by the owner — after the measurements of Minsk: tests of the base of Places are added. See [what changed](README.md#changes-after-the-measurements-of-minsk) |
 | **Amended** | 24 November 2026, confirmed by the owner — with ADR-0031: tests of change records and of the website Freshness Check are added. See [what changed](README.md#changes-after-the-product-narrowed-to-belarus) |
+| **Amended** | 30 November 2026, after the owner's decision that the Outing in airplane mode moves to S4 — the field protocol of S1 walks the Outing with the network cut after Start. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
 | **Origin** | Not one of the 22 forks; raised by the independent review: the specification demands specific suites and no record said how they are run. See [what changed](README.md#changes-after-the-independent-review) |
 | **Requirements** | `NFR-1`, `NFR-2`, `NFR-5`, `NFR-7`, `NFR-9`, `NFR-11`, `NFR-12`, `NFR-27`, `NFR-38`, `ACC-6`, `PTY-15`, `KNW-2`, `KNW-3`, `PLC-11`, `PLC-12`, `PLC-13`, `CUR-5` |
 
@@ -37,7 +38,7 @@
 **Run by hand, on a schedule the owner sets**
 
 13. **Model quality:** small fixed sets, started when a model or a prompt changes — Wish interpretation against the labelled set (`NFR-36`), statement support against the labelled sample (`NFR-18`); and the planner's distance from an exact reference solver on generated instances ([ADR-0006](0006-planner-one-deterministic-heuristic-and-an-independent-verifier.md)).
-14. **Field protocol:** the reference Outing in Minsk walked twice per stage with the screen locked, on an iPhone and an Android phone, recording trigger reliability and battery use (`NFR-5`, `NFR-7`); the same Outing in airplane mode.
+14. **Field protocol:** the reference Outing in Minsk walked twice per stage with the screen locked, on an iPhone and an Android phone, recording trigger reliability and battery use (`NFR-5`, `NFR-7`); the same Outing with the network cut after Start, and from S4 in airplane mode.
 15. **Critical paths on real devices** before a stage is called done (§7.4).
 
 ## Consequences

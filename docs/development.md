@@ -25,6 +25,9 @@ How the repository is put together and how to work in it. The decisions behind i
 ## Layout
 
 ```
+.claude/
+  agents/     who builds a lane, reviews a step and criticises an increment of the work plan
+  skills/     the procedures of the work plan: run a step, close an increment at its gate
 apps/
   api/        NestJS modular monolith; also the worker, the batch jobs and the migrations
   mobile/     Expo application: iOS, Android and the public web
@@ -42,7 +45,7 @@ tools/
   engine-parity/        runs a corpus of planning requests on Node.js and on Hermes and compares the bytes
 docker/       configuration of the local stand-ins for cloud services
 infra/        Terraform: providers pinned, no resources
-scripts/      the smoke test of the local environment
+scripts/      the smoke test of the local environment; the check of the work plan
 ```
 
 `spikes/` is not part of the workspace: it is a standalone experiment with its own `package.json`.
@@ -91,8 +94,8 @@ Nine rules are enforced by tools, and each has tests that feed it a deliberate v
 | A module of the API reads and writes only the tables of its own Postgres schema, and sends SQL only through `platform/database` | ADR-0003, point 5        | `tools/architecture-tests/src/sql/module-queries.ts` reads every `sql` template of every module with PostgreSQL's own parser; `.dependency-cruiser.cjs`: `api-modules-database-through-index`, `api-modules-not-to-pg`                         | `tools/architecture-tests/src/schema-ownership.test.ts`, `import-boundaries.test.ts`                                          |
 | A migration touches only the schema of the module it is named for, only adds, and can be applied twice                          | ADR-0026, points 2 and 5 | `tools/architecture-tests/src/sql/migration-rules.ts`, with the same parser                                                                                                                                                                    | `tools/architecture-tests/src/schema-ownership.test.ts`; against a real database, `apps/api/integration/migrations.test.ts`   |
 | Every file the API writes or serves goes through the `ObjectStore` port                                                         | ADR-0010, points 3 and 5 | `.dependency-cruiser.cjs`: `api-s3-client-only-in-object-store`, `api-object-store-through-index`, `api-modules-not-to-filesystem`                                                                                                             | `tools/architecture-tests/src/import-boundaries.test.ts`                                                                      |
-| Screens take colour, type and spacing from the tokens of the design system only                                                 | `F-12`, `NFR-24`         | ESLint rule `promenade/tokens-only` (`tools/eslint-plugin`) over `apps/mobile/src` and `apps/console/src`; stylelint (`stylelint.config.mjs`) over the console's style sheets                                                                  | `tools/eslint-plugin/src/rules/tokens-only.test.js`, `tools/architecture-tests/src/lint-rules.test.ts`, `style-rules.test.ts` |
-| What is generated from the design system is current                                                                             | `F-12`                   | `pnpm lint:design` compares every generated file with what `design/system` gives now                                                                                                                                                           | `pnpm lint:design` itself: change a token and it fails until `pnpm design:build`                                              |
+| Screens take colour, type and spacing from the tokens of the design system only                                                 | `S1.0-07`, `NFR-24`      | ESLint rule `promenade/tokens-only` (`tools/eslint-plugin`) over `apps/mobile/src` and `apps/console/src`; stylelint (`stylelint.config.mjs`) over the console's style sheets                                                                  | `tools/eslint-plugin/src/rules/tokens-only.test.js`, `tools/architecture-tests/src/lint-rules.test.ts`, `style-rules.test.ts` |
+| What is generated from the design system is current                                                                             | `S1.0-07`                | `pnpm lint:design` compares every generated file with what `design/system` gives now                                                                                                                                                           | `pnpm lint:design` itself: change a token and it fails until `pnpm design:build`                                              |
 
 `pnpm lint` runs the rules over the repository; `pnpm test` runs the proofs.
 
@@ -249,7 +252,7 @@ export class CompatibilityController {
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `GET /health`, `GET /health/live`               | called by the platform and by people, not by a client; marked `clientVersion: 'exempt'` in `contracts`                      |
 | Pages of the public web and their link previews | rendered on the server for a browser or a messenger's robot, which send no header; they are served outside the API's routes |
-| The hourly trigger (`S1-OPS-01`)                | called by the scheduler; it is added to this list when it is built                                                          |
+| The hourly trigger (`S1.3-01`)                  | called by the scheduler; it is added to this list when it is built                                                          |
 
 `GET /health` answers 503 with its own report when the database is not ready: a report, not an error, so it is not in the envelope.
 

@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { useTranslator } from '../i18n/LocaleProvider';
 import { PlaceholderScreen } from './PlaceholderScreen';
 
-/** PLACEHOLDER: the Profile and the way to the settings. It comes with `S1-RTE-13`. */
+/** PLACEHOLDER: the Profile and the way to the settings. It comes with `S1.1-09`. */
 export function ProfileScreen() {
   const { t } = useTranslator();
   return (

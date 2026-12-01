@@ -6,13 +6,21 @@
 
 ## Plan and requirements
 
-- Work package:
+- Step:
 - Requirements:
 - Decisions:
 
 ## How it was checked
 
 <!-- Commands run, scenarios walked, what could not be checked. -->
+
+## Asked and proposed
+
+<!-- What was put to the owner before and during the step and what was answered; what was made better without asking; what is proposed for later. -->
+
+## Review
+
+<!-- What the step's reviewer found: each finding, and whether it was corrected or why it was not. For a gate, the critic's verdict and the path of the report. -->
 
 ## Left for the owner
 

@@ -1,6 +1,6 @@
 # The design system
 
-One system of tokens and components from which every screen of Promenade is made: the same idea on each platform, and native to each. It is work package `D-02` of the [work plan](../../docs/WORK-PLAN.md#d-02--design-system) and starts from the direction the owner chose in `D-01`, "Timetable with a guide" ([the brief](../brief.md#6-the-directions)).
+One system of tokens and components from which every screen of Promenade is made: the same idea on each platform, and native to each. It is work package `D-02` of the [work plan](../../docs/WORK-PLAN.md#s01-02--design-system) and starts from the direction the owner chose in `D-01`, "Timetable with a guide" ([the brief](../brief.md#6-the-directions)).
 
 - [Open it](#open-it)
 - [What is here](#what-is-here)

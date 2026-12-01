@@ -149,7 +149,7 @@ describe('the verifier may not import the planner (ADR-0006)', () => {
 
 const TOKENS_RULE = 'promenade/tokens-only';
 
-describe('screens take colour, type and spacing from the tokens only (F-12)', () => {
+describe('screens take colour, type and spacing from the tokens only (S1.0-07)', () => {
   const screens = [
     'apps/mobile/src/screens/violation.tsx',
     'apps/mobile/src/ui/controls/violation.tsx',
