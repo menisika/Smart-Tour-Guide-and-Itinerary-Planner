@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>1 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>2 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 119 todo · 1 in progress · 0 blocked · 18 done · 0 dropped.
+138 steps in 19 increments: 119 todo · 0 in progress · 0 blocked · 19 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -138,7 +138,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.0-09 | Application shell and languages | build | **done** | — | — |
 | S1.0-10 | Arrival trigger rules | build | **done** | — | — |
 | S1.0-99 | Gate: the critic's review of S1.0 | gate | **done** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
-| S1.1-01 | The Place model ‖ walking times | build | **in progress** | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
+| S1.1-01 | The Place model ‖ walking times | build | **done** | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | todo | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
 | S1.1-04 | One feasible Route, planned off the request thread | build | todo | core ‖ api | S1.1-03, S1.0-03 |
@@ -853,7 +853,7 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::progress
+  S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::done
   S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::todo
   S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::todo
@@ -922,12 +922,12 @@ flowchart LR
 
 ### S1.1-01 · The Place model ‖ walking times
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.0-99, S1.0-03, S1.0-04, S1.0-08
 - **Requirements:** `PLC-1`, `PLC-4`, `PLC-5`, `PLC-8`, `PLC-9`, `NFR-21`, `NFR-26`, `NFR-37`, `RTE-4`, `PRF-4`, `NFR-2`
 - **Decisions:** ADR-0030 (points 1, 4, 14, 15, 20), ADR-0031 (point 22), ADR-0029 (points 1, 8), ADR-0010 (point 1), ADR-0003 (point 5), ADR-0026, ADR-0009 (points 1–5, 8, 10), ADR-0006 (point 2)
-- **Review:** —
+- **Review:** 4 notes and 2 suspicions, none blocking — all answered in the pull request, the fresh-volume line of "Done when" proven by the session — #26
 - **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: the working list of themes is the twelve of the draft in specification §4.2, until the owner fixes the list with the Profile (S1.1-09); an edge of the graph costs deciseconds, rounded up to whole seconds once per path, where the plan said whole seconds per edge
 - **Was:** `S1-PLC-01`, `S1-RTE-02`
 
@@ -8067,11 +8067,11 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-03 | A request names the kinds of Place it asks for (`requestedKindIds`), and a candidate carries the mark of a kind left out by default: one field serves memorial plaques (`PLC-5`) and the monotony rule (`RTE-15`)                                                                                | #25          |
 | S1.1-03 | The planning problem refuses travel times of paths with stairs when a member rules stairs out; before, the rule was a comment and nothing could tell                                                                                                                                             | #25          |
 | S1.1-03 | Preselection counts what each of its steps left out and reports a pinned Place the request forbids with every reason, which is what the messages of S1.1-05 need; reachability follows chains of stops, because a city's matrix is sparse                                                        | #25          |
-| S1.1-01 | An edge of the pedestrian graph costs deciseconds, summed and rounded up to whole seconds once per path: a time between two Places is no longer the sum of dozens of rounded seconds                                                                                                             | PRNUM        |
-| S1.1-01 | `routing` holds the one reader and writer of the two binary files and the function that computes the matrix, so the city-data build of S1.1-06 writes with the code the planner reads with; a file is read as views over its bytes, with no copy, and a broken one is refused with a typed error | PRNUM        |
-| S1.1-01 | A Place lies in a region always, carries a score per theme and the Curator's selection — three attributes the plan's column list left out and later steps read (counts by region, the fallback scores, unselected Venues)                                                                        | PRNUM        |
-| S1.1-01 | The closed lists of `contracts` are each looped over by the suite of the places module, so a drift between a list and a constraint of the database fails a test; the names kept out of code are data, and the test that searches for them tests its own search                                   | PRNUM        |
-| S1.1-01 | `pnpm --filter @promenade/routing benchmark` prints the time of a search over a generated graph of the size of a large city: 62 ms from the centre to every node of 360 000, on the developer's machine                                                                                          | PRNUM        |
+| S1.1-01 | An edge of the pedestrian graph costs deciseconds, summed and rounded up to whole seconds once per path: a time between two Places is no longer the sum of dozens of rounded seconds                                                                                                             | #26          |
+| S1.1-01 | `routing` holds the one reader and writer of the two binary files and the function that computes the matrix, so the city-data build of S1.1-06 writes with the code the planner reads with; a file is read as views over its bytes, with no copy, and a broken one is refused with a typed error | #26          |
+| S1.1-01 | A Place lies in a region always, carries a score per theme and the Curator's selection — three attributes the plan's column list left out and later steps read (counts by region, the fallback scores, unselected Venues)                                                                        | #26          |
+| S1.1-01 | The closed lists of `contracts` are each looped over by the suite of the places module, so a drift between a list and a constraint of the database fails a test; the names kept out of code are data, and the test that searches for them tests its own search                                   | #26          |
+| S1.1-01 | `pnpm --filter @promenade/routing benchmark` prints the time of a search over a generated graph of the size of a large city: 62 ms from the centre to every node of 360 000, on the developer's machine                                                                                          | #26          |
 
 ## Proposals for the owner
 
