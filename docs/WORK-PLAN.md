@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 120 todo · 0 in progress · 0 blocked · 18 done · 0 dropped.
+138 steps in 19 increments: 119 todo · 1 in progress · 0 blocked · 18 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -141,7 +141,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-01 | The Place model ‖ walking times | build | todo | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | todo | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
-| S1.1-04 | One feasible Route, planned off the request thread | build | todo | core ‖ api | S1.1-03, S1.0-03 |
+| S1.1-04 | One feasible Route, planned off the request thread | build | **in progress** | core ‖ api | S1.1-03, S1.0-03 |
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | todo | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | todo | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | todo | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
@@ -856,7 +856,7 @@ flowchart LR
   S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::todo
   S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::todo
   S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
-  S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::todo
+  S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::progress
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::todo
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::todo
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::todo
@@ -1138,7 +1138,7 @@ flowchart LR
 
 ### S1.1-04 · One feasible Route, planned off the request thread
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.1-03, S1.0-03
 - **Requirements:** `RTE-3`, `RTE-4`, `RTE-5`, `RTE-11`, `RTE-15`, `NFR-2`, `NFR-4`, `NFR-13`
@@ -1149,7 +1149,7 @@ flowchart LR
 
 **Outcome.** `packages/planner` builds one feasible Route by a seeded iterated local search, and on the server every planning run executes in a pool of worker threads inside the API process.
 
-**Contract first.** The pool wraps whatever `planRoute` is: its signature in `packages/planner/src/index.ts` and the planning problem of `contracts` stay as they are, so the api lane can start on the existing stub while the core lane replaces it. The session states the bundle entry points of `planner` and `verifier` that a worker thread loads.
+**Contract first.** The pool wraps whatever `planRoute` is: its signature in `packages/planner/src/index.ts` and the planning problem of `contracts` stay as they are, so the api lane can start on the existing stub while the core lane replaces it. The session states the bundle entry points of `planner` and `verifier` that a worker thread loads: they are the packages' own — `planRoute` of `@promenade/planner` and `verifyRoute` of `@promenade/verifier`, resolved like any workspace package (their sources under the `@promenade/source` condition in tests and from sources, their `dist` in the image). The worker is a file of the pool, `apps/api/src/platform/planner-pool/planner.worker.ts`, compiled with the API, and it imports nothing else of the API. The answers of the corpus of the engines change with the real planner: the session updates their hashes at integration (`tools/engine-parity`, which belongs to no lane).
 
 **Integration.** The session writes the import rule that forbids calling `planRoute` directly in the API in `.dependency-cruiser.cjs` (root configuration belongs to no lane), and runs the pool over the real planner.
 
