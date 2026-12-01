@@ -16,11 +16,14 @@ export interface RecordingPool {
   readonly checkedOut: () => number;
   /** Makes the next statement containing `fragment` fail with `error`. */
   readonly failOn: (fragment: string, error: Error) => void;
+  /** Makes the next statement containing `fragment` be answered with the command tag `command`. */
+  readonly answerOn: (fragment: string, command: string) => void;
 }
 
 export function recordingPool(): RecordingPool {
   const log: string[] = [];
   const failures: { fragment: string; error: Error }[] = [];
+  const answers: { fragment: string; command: string }[] = [];
   let connections = 0;
   let checkedOut = 0;
 
@@ -31,7 +34,11 @@ export function recordingPool(): RecordingPool {
       const [failure] = failures.splice(planted, 1);
       if (failure !== undefined) return Promise.reject(failure.error);
     }
-    return Promise.resolve({ rows: [], rowCount: 0 });
+    const answered = answers.findIndex((entry) => text.includes(entry.fragment));
+    const [planned] = answered === -1 ? [] : answers.splice(answered, 1);
+    // The command tag of a statement is its first word, as Postgres reports it.
+    const command = planned?.command ?? text.trim().split(/\s+/, 1)[0]?.toUpperCase() ?? '';
+    return Promise.resolve({ rows: [], rowCount: 0, command });
   };
 
   const pool = {
@@ -56,6 +63,9 @@ export function recordingPool(): RecordingPool {
     checkedOut: () => checkedOut,
     failOn: (fragment, error) => {
       failures.push({ fragment, error });
+    },
+    answerOn: (fragment, command) => {
+      answers.push({ fragment, command });
     },
   };
 }

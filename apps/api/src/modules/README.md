@@ -45,6 +45,7 @@ await this.unitOfWork.run(async (tx) => {
 
 - An interface method that writes takes the `Transaction` as its first parameter.
 - `run` inside a running unit of work joins it: a module that also works alone may open its own, and only the outermost commits. A failure in a nested one rolls everything back, even if the outer code catches the error.
+- A statement the database refuses does the same: Postgres aborts the transaction, so a unit of work whose code catches the error and carries on fails with `UnitOfWorkRolledBackError` instead of reporting a commit that did not happen. Code that expects a refusal — "insert unless it exists" — says so in the statement (`on conflict do nothing`), not in a `catch`.
 - `Database.query` inside a unit of work joins its transaction too, so a read sees what the unit has written.
 - `tx` is closed when its unit of work ends. Keeping it for later — a promise nobody awaits — fails, on purpose: no work runs after the response (ADR-0024, rule 2).
 

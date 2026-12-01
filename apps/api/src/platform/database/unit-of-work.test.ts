@@ -69,6 +69,78 @@ describe('the unit of work', () => {
     expect(log.at(-1)).toBe('connection 1: ROLLBACK');
   });
 
+  it('rolls back when the work catches a refused statement and carries on', async () => {
+    const { pool, log, failOn, checkedOut } = recordingPool();
+    const unitOfWork = new UnitOfWork(pool);
+    const refused = new Error('duplicate key value violates unique constraint');
+    failOn('insert into planning.route', refused);
+
+    const outcome = unitOfWork.run(async (tx) => {
+      await tx.query(sql`insert into places.place (id) values (${1})`);
+      tx.afterCommit(() => {
+        log.push('hook');
+      });
+      await tx.query(sql`insert into planning.route (id) values (${1})`).catch(() => {
+        // "It is there already": the work carries on as if nothing had happened.
+      });
+      return 'returned normally';
+    });
+
+    await expect(outcome).rejects.toBeInstanceOf(UnitOfWorkRolledBackError);
+    await expect(outcome).rejects.toHaveProperty('cause', refused);
+    expect(log.at(-1)).toBe('connection 1: ROLLBACK');
+    expect(log).not.toContain('connection 1: COMMIT');
+    expect(log).not.toContain('hook');
+    expect(checkedOut()).toBe(0);
+  });
+
+  it('rolls back when a statement sent through Database is refused and the error is caught', async () => {
+    const { pool, log, failOn } = recordingPool();
+    const unitOfWork = new UnitOfWork(pool);
+    const database = new Database(pool);
+    failOn('select broken', new Error('syntax error'));
+
+    await expect(
+      unitOfWork.run(async () => {
+        await database.query(sql`select broken`).catch(() => undefined);
+      }),
+    ).rejects.toBeInstanceOf(UnitOfWorkRolledBackError);
+
+    expect(log).not.toContain('connection 1: COMMIT');
+  });
+
+  it('fails when the database answers COMMIT by rolling back', async () => {
+    const { pool, log, answerOn } = recordingPool();
+    const unitOfWork = new UnitOfWork(pool);
+    // What Postgres answers when the transaction was aborted behind the unit's back.
+    answerOn('COMMIT', 'ROLLBACK');
+
+    await expect(
+      unitOfWork.run((tx) => {
+        tx.afterCommit(() => {
+          log.push('hook');
+        });
+        return Promise.resolve();
+      }),
+    ).rejects.toBeInstanceOf(UnitOfWorkRolledBackError);
+
+    expect(log).not.toContain('hook');
+  });
+
+  it('rolls back a transaction marked as rollback-only, whatever the work returns', async () => {
+    const { pool, log } = recordingPool();
+    const unitOfWork = new UnitOfWork(pool);
+    const reason = new Error('a part of the work failed');
+
+    const outcome = unitOfWork.run((tx) => {
+      tx.rollbackOnly(reason);
+      return Promise.resolve('returned normally');
+    });
+
+    await expect(outcome).rejects.toHaveProperty('cause', reason);
+    expect(log.at(-1)).toBe('connection 1: ROLLBACK');
+  });
+
   it('nested use joins the outer transaction: one BEGIN, one COMMIT', async () => {
     const { pool, log } = recordingPool();
     const unitOfWork = new UnitOfWork(pool);
