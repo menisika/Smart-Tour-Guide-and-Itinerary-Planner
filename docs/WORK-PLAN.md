@@ -933,7 +933,7 @@ flowchart LR
 
 **Outcome.** The `places` module stores cities, areas and Places with every attribute of §3.2, and `packages/routing` computes walking times and paths in integers behind a travel-times port and a paths port — the two foundations that the city data and the planner are written against.
 
-**Contract first.** The session writes in `packages/contracts` the Place types that the api lane exports (kinds, statuses, Access Rules, Travel Mode as an enumeration of three values), and fixes the binary layout of the pedestrian graph and of the sparse matrix — a header with the format version and the Travel Mode, nodes by index, edges with integer seconds and the stairs attribute, no coordinate — in `docs/development.md`, so that the core lane's loader reads what S1.1-06 will write. It also puts a working list of themes and of Dealbreakers into `contracts` as data — the Place model, the candidate scoring of S1.1-03 and the fallback theme scores of S1.1-06 all need their identifiers; the owner fixes the final list with the Profile (S1.1-09).
+**Contract first.** The session writes in `packages/contracts` the Place types that the api lane exports (kinds, statuses, Access Rules, Travel Mode as an enumeration of three values), and fixes the binary layout of the pedestrian graph and of the sparse matrix — a header with the format version and the Travel Mode, nodes by index, edges with an integer cost (deciseconds, summed and rounded up to whole seconds once per path) and the stairs attribute, no coordinate — in `docs/development.md`, so that the core lane's loader reads what S1.1-06 will write. It also puts a working list of themes and of Dealbreakers into `contracts` as data — the Place model, the candidate scoring of S1.1-03 and the fallback theme scores of S1.1-06 all need their identifiers; the owner fixes the final list with the Profile (S1.1-09).
 
 **Integration.** The session runs `pnpm lint` and `pnpm test` over both lanes and the migrations against the compose database.
 
@@ -978,7 +978,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Define the compact graph in memory: nodes by index, edges with integer seconds and the attributes the planner needs (stairs at least). Write a loader from the city version's binary form.
+- [ ] Define the compact graph in memory: nodes by index, edges with an integer cost and the attributes the planner needs (stairs at least). Write the reader and the writer of the city version's two binary forms, as `docs/development.md` fixes them: the city-data build of S1.1-06 writes with the same code this package reads with.
 - [ ] Implement shortest paths with an integer priority queue and explicit tie-breaking by node index, plus a variant that avoids stairs edges for the "no stairs" Dealbreaker.
 - [ ] Apply pace as an integer percentage of walking time with the one rounding rule that `contracts` already states — `secondsAtPace` in `packages/contracts/src/planning-rules.ts`, which the planner and the verifier share (S1.0-08). Use it; do not write a second one.
 - [ ] Implement sparse-matrix lookup: a pair beyond the walking cut-off is "no path", never guessed and never free. Replaces the PLACEHOLDER `travelSeconds`.

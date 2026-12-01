@@ -11,6 +11,8 @@ export * from './endpoints.ts';
 export * from './errors.ts';
 export * from './health.ts';
 export * from './locale.ts';
+export * from './places.ts';
 export * from './planning-rules.ts';
 export * from './planning-wire.ts';
 export * from './planning.ts';
+export * from './themes.ts';
