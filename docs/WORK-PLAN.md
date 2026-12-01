@@ -1079,7 +1079,7 @@ flowchart LR
 - **Requirements:** `RTE-6`, `RTE-4`, `RTE-5`, `RTE-13`, `NFR-1`, `RTE-14`, `PRF-2`, `RTE-3`
 - **Decisions:** ADR-0006 (points 2, 3, 7, 12), ADR-0029 (point 3), ADR-0027 (point 1), ADR-0015 (points 1–3, 7)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: the ceiling per kind is 50 and the weight of popularity a quarter of one liked theme, as starting values of configuration `planner-1` (the step's "Owner only"); a request names the kinds of Place it asks for (`requestedKindIds`) instead of carrying a flag for memorial plaques
 - **Was:** `S1-RTE-03`, `S1-RTE-04`
 
 **Outcome.** `packages/verifier` lists every hard constraint a Route breaks, and `packages/planner` reduces and scores candidates for a request — both written against the description of a planning problem alone, neither importing the other.
@@ -1101,11 +1101,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Recompute the schedule from the stops, the problem's travel times and the pace-scaled visit times. Never trust the planner's totals.
-- [ ] Check: start and finish; time budget less the buffer; each visit inside one known opening interval from arrival to departure; Dealbreaker flags of every member; pinned Places present; each Place at most once; Travel Mode matches; a Break present when the problem requires one; a permanently closed Place never present; a temporarily closed Place never as an inside stop; a Place with unknown hours present only if not excluded, and then carrying its warning.
-- [ ] Report each breach with its code, the stop and the size of the breach in seconds where it has one, so that an edited Route can say "over by 12 minutes" (`EDT-1`).
-- [ ] Accept a Route marked as edited by hand and return its violations instead of rejecting it; the caller decides what to show.
-- [ ] Write the nested-hours test from specification §3.2 and §4.3. A greenhouse inside a garden, closed on Mondays, is refused as a Monday stop and accepted on a Tuesday inside both sets of hours.
+- [x] Recompute the schedule from the stops, the problem's travel times and the pace-scaled visit times. Never trust the planner's totals.
+- [x] Check: start and finish; time budget less the buffer; each visit inside one known opening interval from arrival to departure; Dealbreaker flags of every member; pinned Places present; each Place at most once; Travel Mode matches; a Break present when the problem requires one; a permanently closed Place never present; a temporarily closed Place never as an inside stop; a Place with unknown hours present only if not excluded, and then carrying its warning.
+- [x] Report each breach with its code, the stop and the size of the breach in seconds where it has one, so that an edited Route can say "over by 12 minutes" (`EDT-1`).
+- [x] Accept a Route marked as edited by hand and return its violations instead of rejecting it; the caller decides what to show.
+- [x] Write the nested-hours test from specification §3.2 and §4.3. A greenhouse inside a garden, closed on Mondays, is refused as a Monday stop and accepted on a Tuesday inside both sets of hours.
 
 **Lane done when**
 
@@ -1122,11 +1122,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Score a candidate for a Party member as the sum of the member's theme weights × the Place's theme scores, in fixed point. Like is positive, neutral is zero, dislike is a soft negative. Apply Wish adjustments as further weights.
-- [ ] Apply the familiar ↔ unusual setting as a signed weight on the popularity value, which separates only the most-viewed quarter (ADR-0015, point 7).
-- [ ] Exclude before the search: Dealbreaker flags; permanently closed Places; Places of a kind left out by default — memorial plaques — unless the request asks for the kind (`excludedByDefault`, `requestedKindIds`); Places with unknown hours when the person excluded them; inside Places when going inside is not allowed.
-- [ ] Preselect: keep the pinned Places; keep the Places reachable within the budget from the start and to the finish; order by score, then popularity, then Place identifier; apply a ceiling per kind; cut at the limit.
-- [ ] Put the score scale, the ceiling per kind and the limit in a versioned planner configuration, which is part of what makes a Route reproducible.
+- [x] Score a candidate for a Party member as the sum of the member's theme weights × the Place's theme scores, in fixed point. Like is positive, neutral is zero, dislike is a soft negative. Apply Wish adjustments as further weights.
+- [x] Apply the familiar ↔ unusual setting as a signed weight on the popularity value, which separates only the most-viewed quarter (ADR-0015, point 7).
+- [x] Exclude before the search: Dealbreaker flags; permanently closed Places; Places of a kind left out by default — memorial plaques — unless the request asks for the kind (`excludedByDefault`, `requestedKindIds`); Places with unknown hours when the person excluded them; inside Places when going inside is not allowed.
+- [x] Preselect: keep the pinned Places; keep the Places reachable within the budget from the start and to the finish; order by score, then popularity, then Place identifier; apply a ceiling per kind; cut at the limit.
+- [x] Put the score scale, the ceiling per kind and the limit in a versioned planner configuration, which is part of what makes a Route reproducible.
 
 **Lane done when**
 
@@ -1173,7 +1173,7 @@ flowchart LR
 - [ ] Insert a Break when the Outing exceeds the configured length or the request asks for one: reserved time plus nearby options, with no endorsement (specification §3.2).
 - [ ] Penalise monotony: a run of the same kind longer than the configured length lowers the objective, unless the request asks for that kind (`RTE-15`).
 - [ ] Allow a Route of a single Place (`RTE-11`), and return an empty answer, handed to S1.1-05, when not even that fits.
-- [ ] Replace the PLACEHOLDER planner and keep its existing tests.
+- [ ] Replace the PLACEHOLDER planner and keep its existing tests. Search over the preselection of S1.1-03 (`preselect`), report its blocked pins, and plan with the configuration the problem names: look `versions.plannerConfigId` up with `plannerConfigById` and refuse an identifier that names none — until then nothing ties a Route to the numbers it was planned with (`NFR-2`).
 
 **Lane done when**
 
@@ -1344,7 +1344,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Compute the deterministic fallback theme score of each Place from its kind and tags, as integers.
+- [ ] Compute the deterministic fallback theme score of each Place from its kind and tags, as integers. Store the popularity value as it is: the planner itself tells the most viewed quarter apart, among the Places of a problem (`packages/planner/src/score.ts`), so a value already cut to a quarter here would be cut twice.
 - [ ] Assemble the version. It holds routable Places only (no hidden Places, no unselected Venues, plaques flagged excluded by default, lodging as start or finish only, entertainment by sessions as "near a Route"), with resolved intervals, outside or inside, status and the date each was last checked.
 - [ ] Write the manifest listing blobs by hash, and give the version an identifier that changes whenever any input changes.
 - [ ] Register the job `city-build` for one city: resolve hours, build graph and matrix, cut the map, publish.
