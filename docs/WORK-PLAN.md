@@ -75,7 +75,7 @@ flowchart LR
   end
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
-    S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>10 of 11 done"]:::progress
+    S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>0 of 11 done"]:::todo
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 121 todo · 1 in progress · 0 blocked · 16 done · 0 dropped.
+138 steps in 19 increments: 121 todo · 0 in progress · 0 blocked · 17 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -137,7 +137,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.0-08 | Shared description of a planning problem | build | **done** | — | — |
 | S1.0-09 | Application shell and languages | build | **done** | — | — |
 | S1.0-10 | Arrival trigger rules | build | **done** | — | — |
-| S1.0-99 | Gate: the critic's review of S1.0 | gate | **in progress** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
+| S1.0-99 | Gate: the critic's review of S1.0 | gate | **done** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
 | S1.1-01 | The Place model ‖ walking times | build | todo | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | todo | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | todo | core ‖ core | S1.0-99, S1.0-08 |
@@ -497,7 +497,7 @@ flowchart LR
   S1_0_08["<b>S1.0-08</b><br/>Shared description of a planning problem"]:::done
   S1_0_09["<b>S1.0-09</b><br/>Application shell and languages"]:::done
   S1_0_10["<b>S1.0-10</b><br/>Arrival trigger rules"]:::done
-  S1_0_99{{"<b>S1.0-99</b><br/>Gate: the critic's review of S1.0"}}:::progress
+  S1_0_99{{"<b>S1.0-99</b><br/>Gate: the critic's review of S1.0"}}:::done
   S0_1_99(["S0.1-99"]):::outside
   S1_0_01 --> S1_0_02
   S0_1_99 --> S1_0_07
@@ -811,12 +811,12 @@ flowchart LR
 
 ### S1.0-99 · Gate: the critic's review of S1.0
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** gate
 - **Depends on:** S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
+- **Review:** docs/reviews/S1.0.md — 11 findings and 3 suspicions: 8 corrected (#21, #22, #23), 2 planned in `S1.1-08` and `S1.7-01`, 2 proposed to the owner, 2 not confirmed
+- **Asked:** nothing needed a decision before the gate could close. Three things wait for the owner's word in "Proposals for the owner": whether the components page may be public, a compose project name per worktree, and the "update required" notice that cannot be cured by reloading
 
 **Outcome.** An independent critic has used what S1.0 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.0.md`.
 
@@ -831,10 +831,10 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.0.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
+- [x] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.0.
+- [x] Verify every finding yourself before acting on it; correct the confirmed ones.
+- [x] Bring to the owner what only the owner can decide.
+- [x] Re-read the next increment of this plan and correct it.
 
 ## S1.1 — A walk on the map, in the fixed town
 
