@@ -9,6 +9,6 @@
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts"],
-  "references": []
+  "exclude": ["src/**/*.test.ts", "src/testing"],
+  "references": [{ "path": "../contracts/tsconfig.build.json" }]
 }
