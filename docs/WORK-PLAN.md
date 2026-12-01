@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>0 of 11 done"]:::todo
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>1 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 121 todo · 0 in progress · 0 blocked · 17 done · 0 dropped.
+138 steps in 19 increments: 120 todo · 0 in progress · 0 blocked · 18 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -140,7 +140,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.0-99 | Gate: the critic's review of S1.0 | gate | **done** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
 | S1.1-01 | The Place model ‖ walking times | build | todo | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | todo | api ‖ api ‖ data | S1.1-01 |
-| S1.1-03 | The verifier ‖ candidate scoring | build | todo | core ‖ core | S1.0-99, S1.0-08 |
+| S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
 | S1.1-04 | One feasible Route, planned off the request thread | build | todo | core ‖ api | S1.1-03, S1.0-03 |
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | todo | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | todo | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
@@ -855,7 +855,7 @@ flowchart LR
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::todo
   S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::todo
-  S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::todo
+  S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::todo
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::todo
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::todo
@@ -1073,18 +1073,18 @@ flowchart LR
 
 ### S1.1-03 · The verifier ‖ candidate scoring
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.0-99, S1.0-08
 - **Requirements:** `RTE-6`, `RTE-4`, `RTE-5`, `RTE-13`, `NFR-1`, `RTE-14`, `PRF-2`, `RTE-3`
 - **Decisions:** ADR-0006 (points 2, 3, 7, 12), ADR-0029 (point 3), ADR-0027 (point 1), ADR-0015 (points 1–3, 7)
-- **Review:** —
-- **Asked:** —
+- **Review:** 3 findings and 2 suspicions — 1 carried into the plan of S1.1-07, 4 answered — #25
+- **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: the ceiling per kind is 50 and the weight of popularity a quarter of one liked theme, as starting values of configuration `planner-1` (the step's "Owner only"); a request names the kinds of Place it asks for (`requestedKindIds`) instead of carrying a flag for memorial plaques
 - **Was:** `S1-RTE-03`, `S1-RTE-04`
 
 **Outcome.** `packages/verifier` lists every hard constraint a Route breaks, and `packages/planner` reduces and scores candidates for a request — both written against the description of a planning problem alone, neither importing the other.
 
-**Contract first.** Both lanes are written against `packages/contracts` as S1.0-08 left it. If the verifier needs a violation code or the planner a candidate field that is missing, the session adds it there before the lanes start; neither lane edits `contracts`. One field is known to be missing: neither the wire request nor the planning problem can say that the person asks for memorial plaques (`PLC-5`), which the scoring lane's exclusion rule reads — the session adds it to both, off by default.
+**Contract first.** Both lanes are written against `packages/contracts` as S1.0-08 left it. If the verifier needs a violation code or the planner a candidate field that is missing, the session adds it there before the lanes start; neither lane edits `contracts`. One thing was known to be missing, and the session added it: neither the wire request nor the planning problem could say that the person asks for memorial plaques (`PLC-5`). Both now carry `requestedKindIds`, the kinds a request asks for by name, and a Place candidate carries `excludedByDefault`, the mark of its kind — a kind is only an identifier to the planner. The scoring lane's exclusion rule reads the two, and so does the monotony penalty of S1.1-04 (`RTE-15`).
 
 **Integration.** The session merges both lanes and runs `pnpm lint:boundaries` and `pnpm test`.
 
@@ -1101,11 +1101,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Recompute the schedule from the stops, the problem's travel times and the pace-scaled visit times. Never trust the planner's totals.
-- [ ] Check: start and finish; time budget less the buffer; each visit inside one known opening interval from arrival to departure; Dealbreaker flags of every member; pinned Places present; each Place at most once; Travel Mode matches; a Break present when the problem requires one; a permanently closed Place never present; a temporarily closed Place never as an inside stop; a Place with unknown hours present only if not excluded, and then carrying its warning.
-- [ ] Report each breach with its code, the stop and the size of the breach in seconds where it has one, so that an edited Route can say "over by 12 minutes" (`EDT-1`).
-- [ ] Accept a Route marked as edited by hand and return its violations instead of rejecting it; the caller decides what to show.
-- [ ] Write the nested-hours test from specification §3.2 and §4.3. A greenhouse inside a garden, closed on Mondays, is refused as a Monday stop and accepted on a Tuesday inside both sets of hours.
+- [x] Recompute the schedule from the stops, the problem's travel times and the pace-scaled visit times. Never trust the planner's totals.
+- [x] Check: start and finish; time budget less the buffer; each visit inside one known opening interval from arrival to departure; Dealbreaker flags of every member; pinned Places present; each Place at most once; Travel Mode matches; a Break present when the problem requires one; a permanently closed Place never present; a temporarily closed Place never as an inside stop; a Place with unknown hours present only if not excluded, and then carrying its warning.
+- [x] Report each breach with its code, the stop and the size of the breach in seconds where it has one, so that an edited Route can say "over by 12 minutes" (`EDT-1`).
+- [x] Accept a Route marked as edited by hand and return its violations instead of rejecting it; the caller decides what to show.
+- [x] Write the nested-hours test from specification §3.2 and §4.3. A greenhouse inside a garden, closed on Mondays, is refused as a Monday stop and accepted on a Tuesday inside both sets of hours.
 
 **Lane done when**
 
@@ -1122,11 +1122,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Score a candidate for a Party member as the sum of the member's theme weights × the Place's theme scores, in fixed point. Like is positive, neutral is zero, dislike is a soft negative. Apply Wish adjustments as further weights.
-- [ ] Apply the familiar ↔ unusual setting as a signed weight on the popularity value, which separates only the most-viewed quarter (ADR-0015, point 7).
-- [ ] Exclude before the search: Dealbreaker flags; permanently closed Places; memorial plaques unless the request asks for them; Places with unknown hours when the person excluded them; inside Places when going inside is not allowed.
-- [ ] Preselect: keep the pinned Places; keep the Places reachable within the budget from the start and to the finish; order by score, then popularity, then Place identifier; apply a ceiling per kind; cut at the limit.
-- [ ] Put the score scale, the ceiling per kind and the limit in a versioned planner configuration, which is part of what makes a Route reproducible.
+- [x] Score a candidate for a Party member as the sum of the member's theme weights × the Place's theme scores, in fixed point. Like is positive, neutral is zero, dislike is a soft negative. Apply Wish adjustments as further weights.
+- [x] Apply the familiar ↔ unusual setting as a signed weight on the popularity value, which separates only the most-viewed quarter (ADR-0015, point 7).
+- [x] Exclude before the search: Dealbreaker flags; permanently closed Places; Places of a kind left out by default — memorial plaques — unless the request asks for the kind (`excludedByDefault`, `requestedKindIds`); Places with unknown hours when the person excluded them; inside Places when going inside is not allowed.
+- [x] Preselect: keep the pinned Places; keep the Places reachable within the budget from the start and to the finish; order by score, then popularity, then Place identifier; apply a ceiling per kind; cut at the limit.
+- [x] Put the score scale, the ceiling per kind and the limit in a versioned planner configuration, which is part of what makes a Route reproducible.
 
 **Lane done when**
 
@@ -1173,7 +1173,7 @@ flowchart LR
 - [ ] Insert a Break when the Outing exceeds the configured length or the request asks for one: reserved time plus nearby options, with no endorsement (specification §3.2).
 - [ ] Penalise monotony: a run of the same kind longer than the configured length lowers the objective, unless the request asks for that kind (`RTE-15`).
 - [ ] Allow a Route of a single Place (`RTE-11`), and return an empty answer, handed to S1.1-05, when not even that fits.
-- [ ] Replace the PLACEHOLDER planner and keep its existing tests.
+- [ ] Replace the PLACEHOLDER planner and keep its existing tests. Search over the preselection of S1.1-03 (`preselect`), report its blocked pins, and plan with the configuration the problem names: look `versions.plannerConfigId` up with `plannerConfigById` and refuse an identifier that names none — until then nothing ties a Route to the numbers it was planned with (`NFR-2`).
 
 **Lane done when**
 
@@ -1344,7 +1344,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Compute the deterministic fallback theme score of each Place from its kind and tags, as integers.
+- [ ] Compute the deterministic fallback theme score of each Place from its kind and tags, as integers. Store the popularity value as it is: the planner itself tells the most viewed quarter apart, among the Places of a problem (`packages/planner/src/score.ts`), so a value already cut to a quarter here would be cut twice.
 - [ ] Assemble the version. It holds routable Places only (no hidden Places, no unselected Venues, plaques flagged excluded by default, lodging as start or finish only, entertainment by sessions as "near a Route"), with resolved intervals, outside or inside, status and the date each was last checked.
 - [ ] Write the manifest listing blobs by hash, and give the version an identifier that changes whenever any input changes.
 - [ ] Register the job `city-build` for one city: resolve hours, build graph and matrix, cut the map, publish.
@@ -1479,7 +1479,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Validate the request with the schema of S1.0-08. The wire request does not require what the planning problem does — a member listed once, a Dealbreaker listed once: refuse or fold the duplicates when the request is turned into a problem, so that they are answered with `planning.invalid-request` and never as an unexpected error (named test). Accept the start or finish as a coarse cell or a picked point, and route from the cell's centre (invariant 8 of §3.6). Write the snapping of a point to a node of the graph — the centre of a cell, a picked point, a Custom Place — in a module that both the API and the app import and that lies outside `planner`, `verifier` and `routing`, because it works with coordinates.
+- [ ] Validate the request with the schema of S1.0-08. Refuse a request that pins more Places than the limit of the preselection: pinned Places are always kept (ADR-0006, point 12), so nothing else bounds the search (found by the review of S1.1-03). The wire request does not require what the planning problem does — a member listed once, a Dealbreaker listed once: refuse or fold the duplicates when the request is turned into a problem, so that they are answered with `planning.invalid-request` and never as an unexpected error (named test). Accept the start or finish as a coarse cell or a picked point, and route from the cell's centre (invariant 8 of §3.6). Write the snapping of a point to a node of the graph — the centre of a cell, a picked point, a Custom Place — in a module that both the API and the app import and that lies outside `planner`, `verifier` and `routing`, because it works with coordinates.
 - [ ] Build the planning problem from the published city version through the places module's interface: candidates, intervals for the requested time, the problem's travel-time matrix (S1.1-01).
 - [ ] Run the planner in the worker-thread pool, then the verifier on every option. Never return an option the verifier rejects: log it as an incident and return the remaining options or the infeasible answer.
 - [ ] Compute the walking line of each leg of every option with the paths port of `routing` — a sequence of graph nodes — and turn it into coordinates outside `routing`, from the node coordinates of the city version. Store the line with the Route offered and return it in the answer (`RTE-19`).
@@ -8063,21 +8063,27 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.0-03 | The version is checked before validation, so an old client that sends an old shape hears "update required", not "invalid"                                                                                                                                                                      | #16          |
 | S1.0-03 | `GET /api/compatibility` tells each client the minimum versions, and the smoke test asks it with and without the header                                                                                                                                                                        | #16          |
 | S1.0-03 | The console got tests of its own, rendered in a DOM, beside those of the application                                                                                                                                                                                                           | #16          |
+| S1.1-03 | The verifier judges the budget and the opening hours on its own count of the schedule, not on the times a Route states, reports one wrong number once and in a fixed order, and gives the size of a breach in seconds, also for a schedule that does not add up                                | #25          |
+| S1.1-03 | A request names the kinds of Place it asks for (`requestedKindIds`), and a candidate carries the mark of a kind left out by default: one field serves memorial plaques (`PLC-5`) and the monotony rule (`RTE-15`)                                                                              | #25          |
+| S1.1-03 | The planning problem refuses travel times of paths with stairs when a member rules stairs out; before, the rule was a comment and nothing could tell                                                                                                                                           | #25          |
+| S1.1-03 | Preselection counts what each of its steps left out and reports a pinned Place the request forbids with every reason, which is what the messages of S1.1-05 need; reachability follows chains of stops, because a city's matrix is sparse                                                      | #25          |
 
 ## Proposals for the owner
 
 Ideas that came up while working and that are not the business of the step in hand. Each waits for the owner's word; a line is removed when it is decided, and what was decided goes where it belongs — a step, a decision record, or nowhere.
 
-| From                                    | Proposal                                                                                                                                                                                                                                         | Why                                                                                                                                                                                                                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1.1-07                                 | A seventh shared package, `packages/geo`, for code that computes with coordinates and that the API and the app both import: the snapping of a point to the street network, the walking line of a leg, the links and files of a handed-over Route | ADR-0005 lists six shared packages, and `planner`, `verifier` and `routing` may not hold a coordinate. Without it the code goes into `packages/triggers`, which already reads positions                                                                                                       |
-| S1.3-11                                 | Add to the device check: a Story of Promenade playing while another map application speaks its directions (scenario SC-10) — which of the two is lowered, and whether either stops                                                               | Handing directions to another application makes two voices in one pocket; ADR-0005 point 6 checks other audio only as music                                                                                                                                                                   |
-| the critic of the change of 30 November | Split the steps whose lanes share a session but not an outcome: `S1.3-01`, `S1.3-02`, `S1.3-06`, `S1.8-06`, `S1.9-01`, `S1.9-02`                                                                                                                 | Each is several independent lanes under one pull request. They were kept together because lanes that do not touch are exactly what agents build side by side; a session that finds one too large for a pull request splits it                                                                 |
-| the critic of the change of 30 November | Gather the base of Places with the map Source and matching only before the cloud, and move Freshness Checks, the website check, Proposed Changes and the outbox after Knowledge                                                                  | It would bring Routes chosen by interest forward by about ten steps. It was not done: ADR-0031 makes a base that is kept current part of what a city is published from                                                                                                                        |
-| S1.2-06                                 | Write the numbers the check finds — how many stops one link of each map application holds — into ADR-0032, in place of its "Not verified" lines                                                                                                  | A decision record changes only at the owner's word                                                                                                                                                                                                                                            |
-| the critic of S1.0                      | Keep the components page (`/components`) out of the image that goes to the cloud, or behind the console's sign-in                                                                                                                                | The image serves it to anyone today. Locally that is how the owner and the critic set a screen beside `design/system`; on the internet it shows the unfinished product to whoever finds the address. Nothing is exposed before `S1.7-02`, so it can wait for the owner's word                 |
-| the critic of S1.0                      | A compose project name per worktree, so that a session's `docker compose up` does not replace the containers of the owner's checkout                                                                                                             | Every worktree shares the project `promenade`: the critic's build replaced the owner's running API, and a start "from a clean state" would have deleted the owner's local data, so it was not tried. It needs a port per worktree as well, which is why it is a proposal and not a correction |
-| the critic of S1.0                      | Say in the "update required" notice of the web what to do when reloading does not help                                                                                                                                                           | The page is served by the same server that refuses its version, so after a wrong minimum version "reload" loops. It is a misconfiguration and cannot happen before the cloud; the notice gets its designed screen with `S1.1-09`                                                              |
+| From                                    | Proposal                                                                                                                                                                                                                                                 | Why                                                                                                                                                                                                                                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1.1-07                                 | A seventh shared package, `packages/geo`, for code that computes with coordinates and that the API and the app both import: the snapping of a point to the street network, the walking line of a leg, the links and files of a handed-over Route         | ADR-0005 lists six shared packages, and `planner`, `verifier` and `routing` may not hold a coordinate. Without it the code goes into `packages/triggers`, which already reads positions                                                                                                       |
+| S1.3-11                                 | Add to the device check: a Story of Promenade playing while another map application speaks its directions (scenario SC-10) — which of the two is lowered, and whether either stops                                                                       | Handing directions to another application makes two voices in one pocket; ADR-0005 point 6 checks other audio only as music                                                                                                                                                                   |
+| the critic of the change of 30 November | Split the steps whose lanes share a session but not an outcome: `S1.3-01`, `S1.3-02`, `S1.3-06`, `S1.8-06`, `S1.9-01`, `S1.9-02`                                                                                                                         | Each is several independent lanes under one pull request. They were kept together because lanes that do not touch are exactly what agents build side by side; a session that finds one too large for a pull request splits it                                                                 |
+| the critic of the change of 30 November | Gather the base of Places with the map Source and matching only before the cloud, and move Freshness Checks, the website check, Proposed Changes and the outbox after Knowledge                                                                          | It would bring Routes chosen by interest forward by about ten steps. It was not done: ADR-0031 makes a base that is kept current part of what a city is published from                                                                                                                        |
+| S1.2-06                                 | Write the numbers the check finds — how many stops one link of each map application holds — into ADR-0032, in place of its "Not verified" lines                                                                                                          | A decision record changes only at the owner's word                                                                                                                                                                                                                                            |
+| the critic of S1.0                      | Keep the components page (`/components`) out of the image that goes to the cloud, or behind the console's sign-in                                                                                                                                        | The image serves it to anyone today. Locally that is how the owner and the critic set a screen beside `design/system`; on the internet it shows the unfinished product to whoever finds the address. Nothing is exposed before `S1.7-02`, so it can wait for the owner's word                 |
+| the critic of S1.0                      | A compose project name per worktree, so that a session's `docker compose up` does not replace the containers of the owner's checkout                                                                                                                     | Every worktree shares the project `promenade`: the critic's build replaced the owner's running API, and a start "from a clean state" would have deleted the owner's local data, so it was not tried. It needs a port per worktree as well, which is why it is a proposal and not a correction |
+| the critic of S1.0                      | Say in the "update required" notice of the web what to do when reloading does not help                                                                                                                                                                   | The page is served by the same server that refuses its version, so after a wrong minimum version "reload" loops. It is a misconfiguration and cannot happen before the cloud; the notice gets its designed screen with `S1.1-09`                                                              |
+| S1.1-03                                 | Two more codes in the closed list of violations: a warning on a stop that the Place does not call for, and a Route whose option number is not the problem's                                                                                              | The verifier cannot report either today: there is no code for them, and the list is part of the contract every client reads                                                                                                                                                                   |
+| S1.1-03                                 | Look at the ceiling per kind (50) and the weight of popularity (a quarter of one liked theme) on the ten real Routes of `S1.1-10`; consider a ceiling per kind as city data, and a second pass that refills the list when only the ceiling kept it short | They are starting values chosen by the session, and the step leaves them to the owner (ADR-0006, "Not verified")                                                                                                                                                                              |
 
 ## Plan change log
 

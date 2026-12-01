@@ -22,6 +22,7 @@ const problem: PlanningProblem = {
   unusualPercent: 50,
   excludeUnknownHours: false,
   pinnedPlaceIds: [],
+  requestedKindIds: [],
   break: { required: false },
   optionNumber: 0,
   versions: {

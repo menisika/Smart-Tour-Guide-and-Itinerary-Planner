@@ -48,6 +48,7 @@ function street(overrides: Partial<PlanningProblem> = {}): PlanningProblem {
     themeScores: [],
     popularity: 0,
     manual: false,
+    excludedByDefault: false,
   });
 
   return {
@@ -62,6 +63,7 @@ function street(overrides: Partial<PlanningProblem> = {}): PlanningProblem {
     unusualPercent: 50,
     excludeUnknownHours: false,
     pinnedPlaceIds: [],
+    requestedKindIds: [],
     break: { required: false },
     optionNumber: 0,
     versions: {

@@ -18,15 +18,7 @@ import {
   type StopWarning,
 } from '@promenade/contracts';
 
-/**
- * Orders by identifier, comparing UTF-16 code units. `localeCompare` would
- * depend on the engine's locale data and is therefore not used.
- */
-function compareIds(a: string, b: string): number {
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
-}
+import { compareIds } from './order.ts';
 
 interface Indexed {
   readonly candidate: PlanningCandidate;
