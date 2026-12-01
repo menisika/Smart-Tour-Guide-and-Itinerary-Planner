@@ -78,6 +78,29 @@ const checks = [
     },
   },
   {
+    name: 'Public web: every file the page names is served',
+    async run() {
+      // Scripts, style sheets and typefaces: a page whose files answer 404 still renders, in fallback faces.
+      const html = await (await fetch(`${api}/`)).text();
+      const files = [
+        ...new Set(
+          [...html.matchAll(/["'(](\/(?:assets|_expo)\/[^"'()\s]+)["')]/g)].map(
+            (match) => match[1],
+          ),
+        ),
+      ];
+      expect(files.length > 0, 'the page names no file of its own');
+      for (const file of files) {
+        const response = await fetch(`${api}${file}`);
+        expect(response.status === 200, `${file}: status ${response.status}`);
+        await response.arrayBuffer();
+      }
+      const typefaces = files.filter((file) => /\.(ttf|otf|woff2?)$/.test(file ?? '')).length;
+      expect(typefaces > 0, 'the page names no typeface');
+      return `${files.length} files, ${typefaces} of them typefaces`;
+    },
+  },
+  {
     name: 'Public web: every section of the shell is rendered on the server',
     async run() {
       // The address of a section and the words of its first-level heading.
