@@ -27,10 +27,13 @@ A planner of city outings; this is its monorepo. One developer owns it, and Clau
 
 `origin` is reached through the SSH alias `github-mac`. When `ssh -o BatchMode=yes -T git@github-mac` does not greet the owner's account, stop and ask the owner to load the key. A session carries its work to `main` itself: it pushes the branch, opens the pull request, merges it by squash once the four checks pass, and reports. It never merges with a check failing and never goes round the rules of `main`.
 
-`gh` on the owner's machine holds two accounts, and the active one is not this repository's. Take the repository's token for each command and leave the active account alone (no `gh auth switch`):
+`gh` on the owner's machine holds two accounts, and another session may have made the other one active. Before the `gh` commands of this repository, switch to its account and check that it took — without asking the owner, who decided so on 1 December 2026:
 
 ```sh
-GH_TOKEN=$(gh auth token --hostname github.com --user menisika) gh pr create -R menisika/Smart-Tour-Guide-and-Itinerary-Planner …
+gh auth switch --hostname github.com --user menisika
+gh api user --jq .login
 ```
 
-When that token is missing, or `gh api user --jq .login` under it is not `menisika`, stop and ask the owner to log the account in.
+Name the repository in every command (`-R menisika/Smart-Tour-Guide-and-Itinerary-Planner`), so that a command run after another session switched back fails instead of writing elsewhere.
+
+When the switch fails, or the login it reports is not `menisika`, stop and ask the owner to log the account in.
