@@ -356,6 +356,16 @@ export const planningProblemSchema = z
     },
     { path: ['pinnedPlaceIds'], error: 'A pinned Place is among the candidates.' },
   )
+  .refine(
+    (problem) =>
+      problem.travel.avoidsStairs ||
+      problem.party.members.every((member) => !member.dealbreakers.includes('no-stairs')),
+    {
+      path: ['travel', 'avoidsStairs'],
+      error:
+        'A member rules out stairs, so the travel times are those of paths without stairs (`PRF-3`).',
+    },
+  )
   .readonly();
 export type PlanningProblem = z.infer<typeof planningProblemSchema>;
 

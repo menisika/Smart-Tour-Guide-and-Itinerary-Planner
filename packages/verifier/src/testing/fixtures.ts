@@ -111,6 +111,10 @@ export function problemOf(
   overrides: ProblemOverrides = {},
 ): PlanningProblem {
   const { seconds, ...rest } = overrides;
+  // The times are those of paths without stairs whenever a member rules stairs out.
+  const avoidsStairs = (rest.party?.members ?? []).some((one) =>
+    one.dealbreakers.includes('no-stairs'),
+  );
   return planningProblemSchema.parse({
     travelMode: 'foot',
     party: { members: [member('member-1')] },
@@ -131,7 +135,7 @@ export function problemOf(
     },
     ...rest,
     candidates,
-    travel: { avoidsStairs: false, seconds: seconds ?? uniformTravel(candidates.length) },
+    travel: { avoidsStairs, seconds: seconds ?? uniformTravel(candidates.length) },
   });
 }
 
