@@ -30,6 +30,7 @@ const boundary = {
 
 const place = {
   placeId: 'place-1',
+  regionId: 'region-1',
   cityId: 'city-1',
   kindId: 'sight',
   experience: 'outside',
@@ -39,6 +40,8 @@ const place = {
   manual: false,
   triggerRadiusMeters: null,
   hidden: false,
+  curatorSelected: false,
+  themeScores: [{ themeId: 'theme-a', score: 700 }],
   location: { latitude: 0.15, longitude: 0.15 },
   boundary: null,
   names: [
@@ -94,6 +97,19 @@ describe('a Place', () => {
 
     expect(placeSchema.safeParse({ ...place, parking: [point] }).success).toBe(true);
     expect(placeSchema.safeParse({ ...place, parking: [point, point] }).success).toBe(false);
+  });
+
+  it('lies in a region even when it belongs to no city', () => {
+    expect(placeSchema.parse({ ...place, cityId: null }).regionId).toBe('region-1');
+    expect(placeSchema.safeParse({ ...place, regionId: undefined }).success).toBe(false);
+  });
+
+  it('scores a theme once, in fixed point', () => {
+    const twice = { ...place, themeScores: [place.themeScores[0], place.themeScores[0]] };
+    const fraction = { ...place, themeScores: [{ themeId: 'theme-a', score: 0.7 }] };
+
+    expect(placeSchema.safeParse(twice).success).toBe(false);
+    expect(placeSchema.safeParse(fraction).success).toBe(false);
   });
 
   it('is a Territory when it has a boundary', () => {

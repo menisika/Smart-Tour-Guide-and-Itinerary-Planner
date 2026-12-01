@@ -17,6 +17,7 @@
 import { z } from 'zod';
 
 import { localeCodeSchema } from './locale.ts';
+import { SCORE_SCALE } from './planning-rules.ts';
 import {
   placeExperienceSchema,
   placeStatusSchema,
@@ -231,6 +232,15 @@ export const parkingPointSchema = z
   .readonly();
 export type ParkingPoint = z.infer<typeof parkingPointSchema>;
 
+/** How well a Place fits a theme, in fixed point: `SCORE_SCALE` stands for 1. */
+export const placeThemeScoreSchema = z
+  .strictObject({
+    themeId: identifierSchema,
+    score: z.int().min(0).max(SCORE_SCALE),
+  })
+  .readonly();
+export type PlaceThemeScore = z.infer<typeof placeThemeScoreSchema>;
+
 /**
  * A Place with the attributes of specification §3.2. Which change set and
  * last confirmed each attribute (`PLC-1`) is kept beside it by the module and
@@ -240,6 +250,12 @@ export const placeSchema = z
   .strictObject({
     /** Issued once by us and never reused (ADR-0030, point 1). */
     placeId: identifierSchema,
+    /**
+     * The region the Place lies in. Every Place has one: the base is gathered
+     * for a whole country (ADR-0030, point 14), city or no city.
+     */
+    regionId: identifierSchema,
+    /** The city the Place belongs to, or `null` outside every city. */
     cityId: identifierSchema.nullable(),
     kindId: identifierSchema,
     experience: placeExperienceSchema,
@@ -254,6 +270,22 @@ export const placeSchema = z
     triggerRadiusMeters: z.int().min(1).nullable(),
     /** Kept in the base and shown to nobody. */
     hidden: z.boolean(),
+    /**
+     * A Curator has selected the Place for Routes. It decides for a Venue,
+     * which is a stop only once selected (`PLC-6`); other kinds need none.
+     */
+    curatorSelected: z.boolean(),
+    /**
+     * The themes of the Place: a fixed-point score per theme (ADR-0015, point
+     * 1), set by Preparation or by a Curator. A theme that is absent has no
+     * score yet — the city version then falls back on the kind.
+     */
+    themeScores: z
+      .array(placeThemeScoreSchema)
+      .refine(
+        (scores) => new Set(scores.map((score) => score.themeId)).size === scores.length,
+        'A theme is scored once per Place.',
+      ),
     /** Where the Place is: for a Territory, a point inside its boundary. */
     location: geoPointSchema,
     /** The boundary, when the Place is a Territory. */
