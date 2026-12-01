@@ -2,7 +2,7 @@
 
 Promenade (a working name) is a planner of city outings for a company of one or more people: it builds a walking route, tells stories about the places on it, starts them by location, and works without a network. The product is described in [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md), its terms in [GLOSSARY.md](GLOSSARY.md), and the decisions about how it is built in the [Architecture Decision Records](docs/adr/README.md).
 
-**This repository is a skeleton.** It runs, and it already enforces the rules of the architecture, but it holds no product feature: one health endpoint, one screen, stubs where the planner and its neighbours will be.
+**This repository holds the foundations, not yet the product.** It runs, and it enforces the rules of the architecture; what stands on them is built step by step along [docs/WORK-PLAN.md](docs/WORK-PLAN.md), whose status board says what exists today. So far: the error envelope and the client version at the boundary of the API, a Postgres schema and a unit of work per module, the object store with signed links, the design system in code, the shared description of a planning problem, the shell of the application in two languages, and the arrival trigger rules — with stubs where the planner, the verifier and the travel times will be.
 
 ## Start
 
@@ -49,7 +49,7 @@ If a port is taken on your machine, each one can be moved: see [the local enviro
 
 ## Test
 
-You need Node.js 26 and pnpm 12.
+You need Node.js 26, pnpm 12 and Chrome: the accessibility check of the components pages runs in a real browser ([docs/development.md](docs/development.md)).
 
 ```bash
 pnpm install
@@ -96,8 +96,8 @@ How each is enforced, what exactly is reported, and how to watch each one fail: 
 | [`packages/planner`](packages/planner)                 | The deterministic planner. A stub. Integer arithmetic only.                                                                                                                                                                                                           |
 | [`packages/verifier`](packages/verifier)               | The independent verifier of Routes. A stub. Integer arithmetic only; may not import the planner.                                                                                                                                                                      |
 | [`packages/routing`](packages/routing)                 | Travel times as precomputed integers. A stub. Integer arithmetic only.                                                                                                                                                                                                |
-| [`packages/triggers`](packages/triggers)               | The trigger rules of an Outing as a pure function. A stub.                                                                                                                                                                                                            |
-| [`packages/i18n`](packages/i18n)                       | Interface texts in Russian and English. A stub.                                                                                                                                                                                                                       |
+| [`packages/triggers`](packages/triggers)               | The trigger rules of an Outing as a pure function.                                                                                                                                                                                                                    |
+| [`packages/i18n`](packages/i18n)                       | Interface texts in Russian and English.                                                                                                                                                                                                                               |
 | [`tools/eslint-plugin`](tools/eslint-plugin)           | The lint rule that keeps floating-point code out of the three integer-only packages.                                                                                                                                                                                  |
 | [`tools/architecture-tests`](tools/architecture-tests) | Tests that run the real checks over deliberately wrong code.                                                                                                                                                                                                          |
 | [`docker`](docker)                                     | Configuration of the local stand-ins: the emulator image, the storage identities, the database initialisation.                                                                                                                                                        |
@@ -153,10 +153,9 @@ TypeScript 7.0 is the newest release, but typescript-eslint supports TypeScript 
 
 ## Not here yet
 
-The skeleton stops where features begin. Notably absent, and named in the decision records:
+The foundations stop where features begin. Notably absent, and named in the decision records — each is a step of the [work plan](docs/WORK-PLAN.md):
 
-- the planner in a pool of worker threads (ADR-0003) — the stub runs in the request's thread;
-- the suite that runs the planner on the phone's JavaScript engine as well as the server's (ADR-0006, ADR-0027);
+- the planner itself, and its pool of worker threads (ADR-0003, ADR-0006) — the stub runs in the request's thread;
 - cloud adapters for language models and speech (ADR-0004, ADR-0014), and real recordings made with them;
 - token verification, the notification outbox, the durable workflows of Preparation, OpenTelemetry;
 - building and publishing the image in the pipeline, and any cloud resource.

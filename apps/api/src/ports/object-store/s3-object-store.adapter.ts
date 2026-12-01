@@ -9,7 +9,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
-import { contentKey, sha256Hex } from './content-key.ts';
+import { contentKey, keysUnder, sha256Hex } from './content-key.ts';
 import {
   type Bucket,
   type ByteRange,
@@ -165,12 +165,12 @@ export class S3ObjectStore implements ObjectStore {
   }
 
   async list(bucket: Bucket, prefix: string, options: ListOptions = {}): Promise<ObjectPage> {
+    const under = keysUnder(prefix);
     const answer = await this.send('list objects', () =>
       this.client.send(
         new ListObjectsV2Command({
           Bucket: this.bucketName(bucket),
-          // With the slash, `photos` does not also list `photos-archive`.
-          Prefix: prefix.endsWith('/') ? prefix : `${prefix}/`,
+          Prefix: under,
           ...(options.limit === undefined ? {} : { MaxKeys: options.limit }),
           ...(options.after === undefined ? {} : { ContinuationToken: options.after }),
         }),

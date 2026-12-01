@@ -40,9 +40,9 @@ export class ContractInterceptor implements NestInterceptor {
 
     const request = context.switchToHttp().getRequest<Request & { [VALIDATED_INPUT]?: unknown }>();
     request[VALIDATED_INPUT] = {
-      params: parse(endpoint.params, request.params, 'path parameters'),
-      query: parse(endpoint.query, request.query, 'query'),
-      body: endpoint.body === null ? undefined : parse(endpoint.body, request.body, 'body'),
+      params: parse(endpoint.params, request.params, 'path parameters do'),
+      query: parse(endpoint.query, request.query, 'query does'),
+      body: endpoint.body === null ? undefined : parse(endpoint.body, request.body, 'body does'),
     };
 
     const answer = next.handle();
@@ -67,15 +67,13 @@ export function endpointOf(reflector: Reflector, context: ExecutionContext): End
   return reflector.get<Endpoint | undefined>(CONTRACT, context.getHandler());
 }
 
+/** `part` is the part of the request with its verb: "query does", "path parameters do". */
 function parse(schema: z.ZodType, value: unknown, part: string): unknown {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     throw new ApiError(
       'request.invalid',
-      `The ${part} do not match the schema of this endpoint: ${describeIssues(parsed.error)}`.replace(
-        'The body do not',
-        'The body does not',
-      ),
+      `The ${part} not match the schema of this endpoint: ${describeIssues(parsed.error)}`,
     );
   }
   return parsed.data;

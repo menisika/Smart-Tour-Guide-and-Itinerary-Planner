@@ -93,6 +93,17 @@ describe('validation errors, on every endpoint', () => {
     expect(await errorOf(response)).toEqual({ status: 400, code: 'request.invalid' });
   });
 
+  it('says in plain words which part of the request does not match', async () => {
+    const [endpoint] = required;
+    if (endpoint === undefined) throw new Error('No endpoint requires the client version.');
+    const response = await call(baseUrl, endpoint, { headers: CURRENT }, '?unexpected=1');
+
+    const envelope = errorEnvelopeSchema.parse(await response.json());
+    expect(envelope.error.message).toMatch(
+      /^The query does not match the schema of this endpoint: /,
+    );
+  });
+
   it.each(required.filter((endpoint) => endpoint.body !== null))(
     '$method $path: a body of the wrong shape',
     async (endpoint) => {
