@@ -30,7 +30,7 @@ Forward-only SQL files, applied in order by `node dist/entrypoint.js migrate` (A
 
 The static check fails closed: a statement it does not know — a `GRANT`, a `CREATE TYPE` — is refused with a message that says so. When such a statement is legitimate, teach `tools/architecture-tests/src/sql/migration-rules.ts` about it in the same pull request, with a fixture that shows the rule still fires.
 
-"An earlier release" is checked as "an earlier migration file": the repository does not record yet which migration each release ended with. Until deployment does (`S1.4-02`), a mark and its drop in two files of one pull request pass the check and are caught in review.
+"An earlier release" is checked as "an earlier migration file": the repository does not record yet which migration each release ended with. Until deployment does (`S1.7-02`), a mark and its drop in two files of one pull request pass the check and are caught in review.
 
 ## Where they run
 

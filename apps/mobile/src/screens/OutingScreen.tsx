@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { useTranslator } from '../i18n/LocaleProvider';
 import { PlaceholderScreen } from './PlaceholderScreen';
 
-/** PLACEHOLDER: the Outing under way. The screen comes with `S1.7-03`. */
+/** PLACEHOLDER: the Outing under way. The screen comes with `S1.6-03`. */
 export function OutingScreen() {
   const { t } = useTranslator();
   return (

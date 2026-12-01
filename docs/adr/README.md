@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and amendments to five records answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)).
+These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and amendments to five records answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)). On 1 December 2026 the owner put the emphasis on local development and on models that are easy to change and to try; three records were amended ([what changed](#changes-after-the-emphasis-moved-to-local-development)).
 
 - One file per decision: context, options considered, decision, consequences, the requirements it serves, and what was not verified.
 - Requirement identifiers (`RTE-4`, `NFR-33`…) are those of the [product specification](../PRODUCT-SPEC.md); capitalised terms are those of the [glossary](../../GLOSSARY.md).
@@ -159,6 +159,20 @@ On 30 November 2026 the owner moved the focus of the first stage. What the produ
 
 **What the change costs.** Until S4 an Outing needs the network for map tiles that were not yet shown, a leg from the person's position is an estimate, and a replanned leg is drawn straight until its line arrives. These are recorded as limitations below.
 
+## Changes after the emphasis moved to local development
+
+On 1 December 2026 the owner said three things. The emphasis is on local development now. Models should be free as far as they go, and where quality asks for more the owner will pay — a host of many models such as OpenRouter, or other providers, the voice of the guide first of all. And what matters most is a product that is easy to change and extend, its models above all: easy to swap, easy to try.
+
+| What the owner decided | What follows in the decisions | Records |
+|---|---|---|
+| The emphasis is on local development | Real data is made where the development is: the base of Places of the country, the first city, its Dossiers, Stories and Narrations are gathered and prepared in the local environment, with the owner's keys, and moved to the cloud by one repeatable command — a dump of the database and a copy of the content-addressed files. The cloud is built after the guided Outing. Reachability from Belarus is still checked before sign-in and push are built on it | work plan; 0010, 0012 as they stand |
+| Free models first; a paid one when quality asks for it | A free tier is the default for every task. A paid model or voice is put to the owner with what it gives and what it costs, and bought case by case. OpenRouter is a host of the OpenAI-compatible adapter. Synthesis follows the free quota unless the owner approves spending for the voice | 0004, 0014, 0024 |
+| Models must be easy to change and to try | Which model does which task, and which provider and voice speak each language, is configuration that is data (`NFR-39`). The harnesses of the model comparison and of the listening comparison stay as tools: any candidate against the current one, on a fixed sample, side by side with its cost | 0004, 0014 |
+
+**What did not change.** The ports were already there (`NFR-23`), nothing automatic calls a paid service (0027), every artefact records the model that made it (0004), and every paid quantity has a budget that stops the work (0024). No model runs on the developer's machine as part of the product (0004, point 6): "local" is where the product and its data live, not where the models run.
+
+**What the change costs.** The data is moved once instead of being made in the cloud, and the measurements that need the cloud — idle cost, latency, reachability from Belarus, the sizes against the free allowances, the reference Outing walked with a phone — come later than they did.
+
 ## Changes to the specification
 
 Two clarifications were made in [PRODUCT-SPEC.md](../PRODUCT-SPEC.md) on 23 November 2026, at the owner's instruction, and are recorded in its decision log.
@@ -272,6 +286,14 @@ These are small and decide whether a fallback written into a record is needed.
 | Glossary | Route Pack: "everything an Outing needs to work without a network"; Quiet Mode: "only the Route and navigation" | Route Pack: what the guide and replanning need, and from S4 the map and the street network; Quiet Mode: "only the Route on the map and the person's position" |
 
 Examined and left unchanged: `OUT-2` (the remaining distance is read from the line of the leg), `OUT-9…11`, `OUT-16`, `KNW-7`, `ENT-2`.
+
+**Frame, 1 December 2026.** Made at the owner's instruction and noted in the specification's decision log.
+
+| Where | Before | After |
+|---|---|---|
+| §1.5 | — | "Local first": what can be built, filled with real data and judged in the local environment is, before the cloud |
+| §1.5, minimal spend | free tiers only | free tiers first; a paid model or voice is the owner's decision, case by case |
+| §5.6 | — | `NFR-39`: models, providers and voices are configuration that is data; a candidate is compared with the current one before it replaces it |
 
 ## Decisions left for later stages
 

@@ -4,8 +4,9 @@
 |---|---|
 | **Status** | Accepted — first confirmed by the product owner on 22 November 2026; revised and confirmed on 23 November 2026 |
 | **Revision** | The first version made free tiers and a model on the developer's machine the main route. The owner then stated that the machine is too weak for that and that a small spend on cloud models is acceptable. The port is unchanged; what stands behind it changed. See [what changed](README.md#changes-after-the-independent-review) |
+| **Amended** | 1 December 2026, by the owner's decision — models are free by default and a paid one is the owner's decision case by case; OpenRouter is named as a host; which model does which task is configuration that is data, and the comparison harness stays as a tool. See [what changed](README.md#changes-after-the-emphasis-moved-to-local-development) |
 | **Fork** | #9 "Language models" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
-| **Requirements** | `NFR-23`, `NFR-16`, `NFR-11`, `NFR-22`, `NFR-33`, `KNW-4`, `KNW-5`, `KNW-7`, `KNW-8`, `KNW-19`, `KNW-20`, `KNW-22`, `RTE-2`, `NFR-36` |
+| **Requirements** | `NFR-23`, `NFR-39`, `NFR-16`, `NFR-11`, `NFR-22`, `NFR-33`, `KNW-4`, `KNW-5`, `KNW-7`, `KNW-8`, `KNW-19`, `KNW-20`, `KNW-22`, `RTE-2`, `NFR-36` |
 
 This record decides *how* models are reached and *where* they run. The statement verifier (fork #10) and speech (fork #11) are decided separately.
 
@@ -71,9 +72,9 @@ Option A.
 1. **One port, `LanguageModel`:** a chat completion whose output is constrained by a JSON Schema.
 2. **Two adapters exist from S1.**
    - *Vertex AI* (Gemini) through the Google Cloud account the system already has; no key to store.
-   - *OpenAI-compatible*, for hosts of open-weight models; Groq is the first host, and any other host of the same protocol is a change of address and key.
+   - *OpenAI-compatible*, for hosts of open-weight models; Groq is the first host, and any other host of the same protocol is a change of address and key — OpenRouter, which the owner named on 1 December 2026, is such a host, and gives the comparison of point 4 many models behind one key, free ones among them.
 3. **Wish interpretation runs on a small open model on Groq**, with strict JSON-schema output. It is not placed on Vertex AI, because it faces the person.
-4. **The model for Preparation is chosen by a comparison on ten Places of Minsk** between Gemini Flash-Lite on Vertex AI and a strong open model of the Qwen3-235B or DeepSeek class. The owner reads the results. What is compared: facts extracted from Belarusian sources, the share of statements that survive the check of [ADR-0013](0013-statement-verification-entailment-model-then-judge.md), and how the Stories read. The comparison costs cents.
+4. **The model for Preparation is chosen by a comparison on ten Places of Minsk** between Gemini Flash-Lite on Vertex AI and a strong open model of the Qwen3-235B or DeepSeek class. Further candidates, free or paid, join the comparison when the owner asks for them. The owner reads the results. What is compared: facts extracted from Belarusian sources, the share of statements that survive the check of [ADR-0013](0013-statement-verification-entailment-model-then-judge.md), and how the Stories read. The comparison costs cents.
 5. **The judge of ADR-0013 is a model of a different family from the generator** — with two adapters in place that is a configuration choice.
 6. **No model runs on the developer's machine as part of the product.** In the local environment the port is served by an adapter that replays recorded responses; a developer may point it at a cloud adapter with a key of their own (`NFR-33`).
 7. **Spend is capped by the system, not by attention:** the cost ledger of [ADR-0012](0012-preparation-pipeline-durable-workflows-on-postgres.md) holds a monthly token budget per provider, and Preparation stops when it is reached (`NFR-22`, [ADR-0024](0024-runtime-rules-under-scale-to-zero-and-the-spending-envelope.md)).
@@ -82,6 +83,8 @@ Option A.
 10. **Privacy (`NFR-16`).** A request contains only the text the task needs: no identifier of the person and no location finer than the city. Keys stay on the server.
 11. **Evaluation economy.** Test sets are small and fixed (Wish → constraints for `NFR-36`; a sample of statements for `NFR-18`). Responses are cached by model and prompt; automated checks replay the cache and never call a model.
 12. **Degradation (`NFR-11`).** With no model reachable, a Wish is reported as not understood and the Route is built from the Profile alone; Preparation steps wait and resume.
+13. **Which model does which task is configuration that is data** (`NFR-39`): for each task — extraction, generation, the judge, scoring, naming, the Wish — the adapter, the address of its host, the model and its parameters. Changing it needs no change of code and no release. The harness of the comparison of point 4 is not thrown away after it: it takes any two entries of that configuration and any fixed sample and reports them side by side with their cost, from recordings or, at the owner's word, live. A model is tried that way before it replaces the current one.
+14. **Free first, paid by the owner's yes.** A free tier is the default for every task. Where a paid model would be noticeably better, the difference and the price are put to the owner, who decides case by case; the budget of point 7 holds either way.
 
 ## Consequences
 
