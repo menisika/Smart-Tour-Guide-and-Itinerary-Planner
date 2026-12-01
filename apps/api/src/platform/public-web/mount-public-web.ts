@@ -33,6 +33,17 @@ export function isApiPath(path: string): boolean {
 }
 
 /**
+ * How the files of the client build are served.
+ *
+ * Expo keeps an asset under the path of the package it came from, and with
+ * pnpm that path has a folder named `.pnpm`: the typefaces of the design
+ * system live under `assets/__node_modules/.pnpm/…`. A static server leaves
+ * out any path with a segment that starts with a dot unless told otherwise,
+ * and the folder holds nothing but the export that was built to be served.
+ */
+export const CLIENT_FILE_OPTIONS = { maxAge: '1h', index: false, dotfiles: 'allow' } as const;
+
+/**
  * Serves the public web from inside the API's process (ADR-0007, point 2):
  * the server build of the Expo application renders pages on each request,
  * through Expo's documented Express adapter, and the client build is served
@@ -59,7 +70,7 @@ export function mountPublicWeb(app: NestExpressApplication, publicWebDir: string
     );
   }
 
-  app.useStaticAssets(clientDir, { maxAge: '1h', index: false });
+  app.useStaticAssets(clientDir, CLIENT_FILE_OPTIONS);
 
   const renderPage = loadExpoExpressAdapter().createRequestHandler({ build: serverDir });
   app.use((request: Request, response: Response, next: NextFunction) => {
