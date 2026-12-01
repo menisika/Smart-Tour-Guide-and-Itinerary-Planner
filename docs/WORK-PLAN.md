@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>0 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>1 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 120 todo · 1 in progress · 0 blocked · 17 done · 0 dropped.
+138 steps in 19 increments: 120 todo · 0 in progress · 0 blocked · 18 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -140,7 +140,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.0-99 | Gate: the critic's review of S1.0 | gate | **done** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
 | S1.1-01 | The Place model ‖ walking times | build | todo | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | todo | api ‖ api ‖ data | S1.1-01 |
-| S1.1-03 | The verifier ‖ candidate scoring | build | **in progress** | core ‖ core | S1.0-99, S1.0-08 |
+| S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
 | S1.1-04 | One feasible Route, planned off the request thread | build | todo | core ‖ api | S1.1-03, S1.0-03 |
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | todo | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | todo | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
@@ -855,7 +855,7 @@ flowchart LR
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::todo
   S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::todo
-  S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::progress
+  S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::todo
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::todo
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::todo
@@ -1073,12 +1073,12 @@ flowchart LR
 
 ### S1.1-03 · The verifier ‖ candidate scoring
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.0-99, S1.0-08
 - **Requirements:** `RTE-6`, `RTE-4`, `RTE-5`, `RTE-13`, `NFR-1`, `RTE-14`, `PRF-2`, `RTE-3`
 - **Decisions:** ADR-0006 (points 2, 3, 7, 12), ADR-0029 (point 3), ADR-0027 (point 1), ADR-0015 (points 1–3, 7)
-- **Review:** —
+- **Review:** 3 findings and 2 suspicions — 1 carried into the plan of S1.1-07, 4 answered — #25
 - **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: the ceiling per kind is 50 and the weight of popularity a quarter of one liked theme, as starting values of configuration `planner-1` (the step's "Owner only"); a request names the kinds of Place it asks for (`requestedKindIds`) instead of carrying a flag for memorial plaques
 - **Was:** `S1-RTE-03`, `S1-RTE-04`
 
@@ -8063,10 +8063,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.0-03 | The version is checked before validation, so an old client that sends an old shape hears "update required", not "invalid"                                                                                                                                                                      | #16          |
 | S1.0-03 | `GET /api/compatibility` tells each client the minimum versions, and the smoke test asks it with and without the header                                                                                                                                                                        | #16          |
 | S1.0-03 | The console got tests of its own, rendered in a DOM, beside those of the application                                                                                                                                                                                                           | #16          |
-| S1.1-03 | The verifier judges the budget and the opening hours on its own count of the schedule, not on the times a Route states, reports one wrong number once and in a fixed order, and gives the size of a breach in seconds, also for a schedule that does not add up                                | PRNUM        |
-| S1.1-03 | A request names the kinds of Place it asks for (`requestedKindIds`), and a candidate carries the mark of a kind left out by default: one field serves memorial plaques (`PLC-5`) and the monotony rule (`RTE-15`)                                                                              | PRNUM        |
-| S1.1-03 | The planning problem refuses travel times of paths with stairs when a member rules stairs out; before, the rule was a comment and nothing could tell                                                                                                                                           | PRNUM        |
-| S1.1-03 | Preselection counts what each of its steps left out and reports a pinned Place the request forbids with every reason, which is what the messages of S1.1-05 need; reachability follows chains of stops, because a city's matrix is sparse                                                      | PRNUM        |
+| S1.1-03 | The verifier judges the budget and the opening hours on its own count of the schedule, not on the times a Route states, reports one wrong number once and in a fixed order, and gives the size of a breach in seconds, also for a schedule that does not add up                                | #25          |
+| S1.1-03 | A request names the kinds of Place it asks for (`requestedKindIds`), and a candidate carries the mark of a kind left out by default: one field serves memorial plaques (`PLC-5`) and the monotony rule (`RTE-15`)                                                                              | #25          |
+| S1.1-03 | The planning problem refuses travel times of paths with stairs when a member rules stairs out; before, the rule was a comment and nothing could tell                                                                                                                                           | #25          |
+| S1.1-03 | Preselection counts what each of its steps left out and reports a pinned Place the request forbids with every reason, which is what the messages of S1.1-05 need; reachability follows chains of stops, because a city's matrix is sparse                                                      | #25          |
 
 ## Proposals for the owner
 
