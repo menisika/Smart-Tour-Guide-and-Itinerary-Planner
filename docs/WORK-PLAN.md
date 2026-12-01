@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>0 of 11 done"]:::todo
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>0 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 121 todo · 0 in progress · 0 blocked · 17 done · 0 dropped.
+138 steps in 19 increments: 120 todo · 1 in progress · 0 blocked · 17 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -138,7 +138,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.0-09 | Application shell and languages | build | **done** | — | — |
 | S1.0-10 | Arrival trigger rules | build | **done** | — | — |
 | S1.0-99 | Gate: the critic's review of S1.0 | gate | **done** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
-| S1.1-01 | The Place model ‖ walking times | build | todo | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
+| S1.1-01 | The Place model ‖ walking times | build | **in progress** | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | todo | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | todo | core ‖ core | S1.0-99, S1.0-08 |
 | S1.1-04 | One feasible Route, planned off the request thread | build | todo | core ‖ api | S1.1-03, S1.0-03 |
@@ -853,7 +853,7 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::todo
+  S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::progress
   S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::todo
   S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::todo
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::todo
@@ -922,7 +922,7 @@ flowchart LR
 
 ### S1.1-01 · The Place model ‖ walking times
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.0-99, S1.0-03, S1.0-04, S1.0-08
 - **Requirements:** `PLC-1`, `PLC-4`, `PLC-5`, `PLC-8`, `PLC-9`, `NFR-21`, `NFR-26`, `NFR-37`, `RTE-4`, `PRF-4`, `NFR-2`
