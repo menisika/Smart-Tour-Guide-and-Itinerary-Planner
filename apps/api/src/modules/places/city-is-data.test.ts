@@ -10,7 +10,7 @@ import { z } from 'zod';
  * module — tests included — and the schema migrations for the names of the
  * cities and countries whose data the product holds.
  *
- * The names are data themselves, `testing/names-kept-out-of-code.json`, so
+ * The names are data themselves, `apps/api/fixtures/names-kept-out-of-code.json`, so
  * that this file names none. Whoever loads the data of a city adds its names
  * there.
  */
@@ -20,7 +20,7 @@ const migrationsDir = join(apiDir, 'migrations');
 
 const { names } = z
   .object({ names: z.array(z.string().min(3)).min(1) })
-  .parse(JSON.parse(readFileSync(join(moduleDir, 'testing/names-kept-out-of-code.json'), 'utf8')));
+  .parse(JSON.parse(readFileSync(join(apiDir, 'fixtures/names-kept-out-of-code.json'), 'utf8')));
 
 interface Source {
   /** Path of the file, from `apps/api`. */

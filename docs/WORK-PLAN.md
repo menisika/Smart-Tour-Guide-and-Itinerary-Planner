@@ -928,7 +928,7 @@ flowchart LR
 - **Requirements:** `PLC-1`, `PLC-4`, `PLC-5`, `PLC-8`, `PLC-9`, `NFR-21`, `NFR-26`, `NFR-37`, `RTE-4`, `PRF-4`, `NFR-2`
 - **Decisions:** ADR-0030 (points 1, 4, 14, 15, 20), ADR-0031 (point 22), ADR-0029 (points 1, 8), ADR-0010 (point 1), ADR-0003 (point 5), ADR-0026, ADR-0009 (points 1–5, 8, 10), ADR-0006 (point 2)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: the working list of themes is the twelve of the draft in specification §4.2, until the owner fixes the list with the Profile (S1.1-09); an edge of the graph costs deciseconds, rounded up to whole seconds once per path, where the plan said whole seconds per edge
 - **Was:** `S1-PLC-01`, `S1-RTE-02`
 
 **Outcome.** The `places` module stores cities, areas and Places with every attribute of §3.2, and `packages/routing` computes walking times and paths in integers behind a travel-times port and a paths port — the two foundations that the city data and the planner are written against.
@@ -951,13 +951,13 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add migrations of the `places` module for regions, cities and areas. A city carries its boundary, its time zone, a reference to its holiday calendar, the margin by which its graph is cut, and its languages. An area can be marked "opened to a Curator".
-- [ ] Add the Place table with identifiers of our own that are issued once and never reused. Columns: kind, outside or inside, typical visit duration, status (open, temporarily closed, permanently closed, unknown), parent Territory, manual flag, trigger radius, hidden flag, a parking point for cars and one for bicycles, and a point or boundary in PostGIS.
-- [ ] Add names per Place and language with the local name always kept. Each name has a mark of how it was obtained: from a source, transliterated, generated, or set by a Curator. The table takes any language code, with no column per language.
-- [ ] Define the kinds as data: sights, nature, Venues, markets, memorial plaques, lodging, entertainment without sessions and entertainment by sessions. Give each kind its role in a Route (stop, start or finish only, shown near a Route), its default for outside or inside, and "excluded by default" for memorial plaques.
-- [ ] Add Access Rules (opening hours as written in the source, with a confidence of known or unknown; price; ticket required) and Entrances of Territories.
-- [ ] Give every attribute two references to change records, the one that set it and the one that last confirmed it. Leave them as nullable foreign keys to be filled by S1.3-02.
-- [ ] Export the types through `places/index.ts` and `packages/contracts`. Travel Mode is an enumeration of three values wherever a Place field depends on it (parking points), and areas outside a city's boundary are allowed.
+- [x] Add migrations of the `places` module for regions, cities and areas. A city carries its boundary, its time zone, a reference to its holiday calendar, the margin by which its graph is cut, and its languages. An area can be marked "opened to a Curator".
+- [x] Add the Place table with identifiers of our own that are issued once and never reused. Columns: kind, outside or inside, typical visit duration, status (open, temporarily closed, permanently closed, unknown), parent Territory, manual flag, trigger radius, hidden flag, a parking point for cars and one for bicycles, and a point or boundary in PostGIS.
+- [x] Add names per Place and language with the local name always kept. Each name has a mark of how it was obtained: from a source, transliterated, generated, or set by a Curator. The table takes any language code, with no column per language.
+- [x] Define the kinds as data: sights, nature, Venues, markets, memorial plaques, lodging, entertainment without sessions and entertainment by sessions. Give each kind its role in a Route (stop, start or finish only, shown near a Route), its default for outside or inside, and "excluded by default" for memorial plaques.
+- [x] Add Access Rules (opening hours as written in the source, with a confidence of known or unknown; price; ticket required) and Entrances of Territories.
+- [x] Give every attribute two references to change records, the one that set it and the one that last confirmed it. Leave them as nullable foreign keys to be filled by S1.3-02.
+- [x] Export the types through `places/index.ts` and `packages/contracts`. Travel Mode is an enumeration of three values wherever a Place field depends on it (parking points), and areas outside a city's boundary are allowed.
 
 **Lane done when**
 
@@ -978,12 +978,12 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Define the compact graph in memory: nodes by index, edges with an integer cost and the attributes the planner needs (stairs at least). Write the reader and the writer of the city version's two binary forms, as `docs/development.md` fixes them: the city-data build of S1.1-06 writes with the same code this package reads with.
-- [ ] Implement shortest paths with an integer priority queue and explicit tie-breaking by node index, plus a variant that avoids stairs edges for the "no stairs" Dealbreaker.
-- [ ] Apply pace as an integer percentage of walking time with the one rounding rule that `contracts` already states — `secondsAtPace` in `packages/contracts/src/planning-rules.ts`, which the planner and the verifier share (S1.0-08). Use it; do not write a second one.
-- [ ] Implement sparse-matrix lookup: a pair beyond the walking cut-off is "no path", never guessed and never free. Replaces the PLACEHOLDER `travelSeconds`.
-- [ ] Implement the two ports with the Travel Mode as a parameter. `foot` is served; `bicycle` and `car` return a typed "mode not available" result.
-- [ ] Build the matrix among a problem's nodes for S1.0-08 from the sparse matrix plus on-demand searches from the start and the finish.
+- [x] Define the compact graph in memory: nodes by index, edges with an integer cost and the attributes the planner needs (stairs at least). Write the reader and the writer of the city version's two binary forms, as `docs/development.md` fixes them: the city-data build of S1.1-06 writes with the same code this package reads with.
+- [x] Implement shortest paths with an integer priority queue and explicit tie-breaking by node index, plus a variant that avoids stairs edges for the "no stairs" Dealbreaker.
+- [x] Apply pace as an integer percentage of walking time with the one rounding rule that `contracts` already states — `secondsAtPace` in `packages/contracts/src/planning-rules.ts`, which the planner and the verifier share (S1.0-08). Use it; do not write a second one.
+- [x] Implement sparse-matrix lookup: a pair beyond the walking cut-off is "no path", never guessed and never free. Replaces the PLACEHOLDER `travelSeconds`.
+- [x] Implement the two ports with the Travel Mode as a parameter. `foot` is served; `bicycle` and `car` return a typed "mode not available" result.
+- [x] Build the matrix among a problem's nodes for S1.0-08 from the sparse matrix plus on-demand searches from the start and the finish.
 
 **Lane done when**
 
@@ -1007,7 +1007,7 @@ flowchart LR
 
 **Outcome.** The fixed town exists as a seed in the `places` module — Places, Territories, Entrances and hours — and for every Place of it the parent Territory is computed and the opening hours inherited down the tree resolve into absolute intervals in the town's time zone and calendar.
 
-**Contract first.** Before the lanes start the session writes the migrations of this step (the holiday calendar of a city, and whatever the Territory lane needs to flag a Territory) — migration files belong to no lane here; adds the signatures of the new operations to `places.api.ts`; fixes the type of the combined rule set that the Territory lane produces and the hours lane resolves into intervals; and fixes the file format of the seed (one file per table, invented names, coordinates of an invented town at a point no city occupies), so that the seed lane writes data the other two lanes can test on.
+**Contract first.** Before the lanes start the session writes the migrations of this step (the days of a city's holiday calendar — S1.1-01 created the calendar itself; the tags of a Place as its source writes them, which the fallback theme scores of S1.1-06 read beside the kind; and whatever the Territory lane needs to flag a Territory) — migration files belong to no lane here; adds the signatures of the new operations to `places.api.ts`; fixes the type of the combined rule set that the Territory lane produces and the hours lane resolves into intervals; and fixes the file format of the seed (one file per table, invented names, coordinates of an invented town at a point no city occupies), so that the seed lane writes data the other two lanes can test on. The invented names of the town go into `apps/api/fixtures/names-kept-out-of-code.json`, the list that the test of S1.1-01 searches the sources for.
 
 **Integration.** The session binds the lanes' providers in `places.module.ts`, loads the seed into an empty database, computes parents and resolves the hours over it.
 
@@ -2446,7 +2446,7 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add the change-record table. A record holds the subject (an attribute from one value to another, or a Place created, closed, reopened, merged or split), its origin (Source, Freshness Check, Correction, Curator), its evidence, its time and its state. Records are only ever added.
+- [ ] Extend the change-record table — `places.change_record` exists since S1.1-01 with its identifier alone, because every attribute of a Place already refers to it; add its columns with `ADD COLUMN IF NOT EXISTS`, each nullable or with a default. A record holds the subject (an attribute from one value to another, or a Place created, closed, reopened, merged or split), its origin (Source, Freshness Check, Correction, Curator), its evidence, its time and its state. Records are only ever added.
 - [ ] Check that the evidence matches the origin. A Source gives its record and revision or date. A Freshness Check gives the address, time, hash and fragment, never a copy of the page. A Correction is referred to by identifier only, with no text and no author. A Curator may add a note.
 - [ ] Implement applying a record. It updates the Place, sets the attribute's "set by" reference, and renews "last confirmed" only when the confirming origin's value equals the current one.
 - [ ] Keep at most one open Proposed Change per Place, attribute and origin; a newer one supersedes it. Remember a rejection by Place, attribute, origin and value, and propose the value again only when that origin's value changes.

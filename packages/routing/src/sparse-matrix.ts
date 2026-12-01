@@ -221,9 +221,13 @@ function hasStairs(graph: PedestrianGraph): boolean {
  * time of this package comes from: one search from each Place, and a second
  * without stairs where the graph has any.
  *
- * A pair is stored when the walk takes no longer than the cut-off **in both
- * directions**, and then both directions are stored; a Place is never paired
- * with itself. Two Places at one node are a pair of no time.
+ * Pairs are directed, and each direction is stored on its own: the pair
+ * `a` → `b` is stored when the shortest walk from `a` to `b` takes no longer
+ * than the cut-off, whatever the walk back takes. On a one-way passage one
+ * direction is therefore stored and the other is "no path" — exactly what a
+ * search between the nodes of the two Places answers within the cut-off. The
+ * time without stairs is per direction too. A Place is never paired with
+ * itself, and two Places at one node are a pair of no time.
  */
 export function computeSparseMatrix(
   graph: PedestrianGraph,
@@ -249,8 +253,8 @@ export function computeSparseMatrix(
 
   const search = new PathSearch(graph);
   const stairs = hasStairs(graph);
-  // Every walk within the cut-off, by the Place it starts at; the other Places ascend.
-  const reached: MatrixPair[][] = [];
+  // Every walk within the cut-off, each direction found by the search from its own start.
+  const pairs: MatrixPair[] = [];
 
   for (let from = 0; from < placeCount; from += 1) {
     const row: { to: number; seconds: number; secondsNoStairs: number | null }[] = [];
@@ -263,18 +267,13 @@ export function computeSparseMatrix(
       search.run(nodes[from] ?? 0, { avoidStairs: true, cutOffSeconds, until: null });
       for (const pair of row) pair.secondsNoStairs = search.secondsTo(nodes[pair.to] ?? 0);
     }
-    reached.push(row.map((pair) => ({ from, ...pair })));
+    for (const pair of row) pairs.push({ from, ...pair });
   }
-
-  // A pair is a whole number of its own: no two pairs share one.
-  const key = (from: number, to: number): number => from * placeCount + to;
-  const walked = new Set(reached.flatMap((row) => row.map((pair) => key(pair.from, pair.to))));
-  const walkedBack = (pair: MatrixPair): boolean => walked.has(key(pair.to, pair.from));
 
   return buildSparseMatrix({
     travelMode: graph.travelMode,
     placeNode: nodes,
     cutOffSeconds,
-    pairs: reached.flatMap((row) => row.filter(walkedBack)),
+    pairs,
   });
 }

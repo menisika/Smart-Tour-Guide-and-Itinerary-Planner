@@ -88,6 +88,33 @@ describe('the travel-times port: one pair', () => {
     });
   });
 
+  it('on a one-way passage answers for each direction on its own, as a search between the nodes does', () => {
+    // Place 2 stands at node 5, where the passage to node 0 — and to Place 0 — starts.
+    const along = { outcome: 'time', seconds: 5 };
+    const against = { outcome: 'no-path' };
+
+    expect(travelTimes.between({ ...onFoot, from: place(2), to: place(0) })).toEqual(along);
+    expect(travelTimes.between({ ...onFoot, from: node(5), to: node(0) })).toEqual(along);
+    expect(travelTimes.between({ ...onFoot, from: place(0), to: place(2) })).toEqual(against);
+    expect(travelTimes.between({ ...onFoot, from: node(0), to: node(5) })).toEqual(against);
+  });
+
+  it('answers the same for two Places as for the nodes they stand at, whatever the pair', () => {
+    for (const from of indices(matrix.placeCount)) {
+      for (const to of indices(matrix.placeCount)) {
+        for (const query of [onFoot, roundStairs]) {
+          expect(travelTimes.between({ ...query, from: place(from), to: place(to) })).toEqual(
+            travelTimes.between({
+              ...query,
+              from: node(matrix.placeNode[from] ?? -1),
+              to: node(matrix.placeNode[to] ?? -1),
+            }),
+          );
+        }
+      }
+    }
+  });
+
   it('a pair beyond the walking cut-off is "no path", for Places and for any node alike', () => {
     // Round the stairs, 0 → 3 takes 80 s: more than the minute of the cut-off.
     expect(travelTimes.between({ ...roundStairs, from: place(0), to: place(1) })).toEqual({
@@ -317,16 +344,8 @@ describe('the travel-times port: the matrix of a planning problem', () => {
               return;
             }
 
-            const there = walk(nodeOf(from), nodeOf(to), avoidStairs);
-            if (from.type === 'place' && to.type === 'place' && from.place !== to.place) {
-              // A pair of Places is stored only when both walks are within the cut-off.
-              const near =
-                walk(nodeOf(from), nodeOf(to), false) !== null &&
-                walk(nodeOf(to), nodeOf(from), false) !== null;
-              expect(seconds).toBe(near ? there : null);
-            } else {
-              expect(seconds).toBe(there);
-            }
+            // Stored or searched for, a pair answers as the search between its nodes does.
+            expect(seconds).toBe(walk(nodeOf(from), nodeOf(to), avoidStairs));
           });
         });
       }),

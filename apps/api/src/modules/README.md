@@ -1,6 +1,6 @@
 # Modules of the API
 
-Each folder here is one module of the modular monolith (ADR-0003). Modules follow the areas of the specification: identity and access, profile, places, knowledge, planning, outings, party, catalog, feedback, entitlements, notifications, console, measurement. Two exist so far, as skeletons.
+Each folder here is one module of the modular monolith (ADR-0003). Modules follow the areas of the specification: identity and access, profile, places, knowledge, planning, outings, party, catalog, feedback, entitlements, notifications, console, measurement. Two exist so far: `places` holds the base of Places — regions, cities, areas and the Place model; `planning` is a skeleton.
 
 ## The rule
 

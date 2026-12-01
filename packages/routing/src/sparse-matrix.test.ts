@@ -131,7 +131,7 @@ function isStored(computed: SparseMatrix, from: number, to: number): boolean {
 }
 
 describe('computeSparseMatrix', () => {
-  it('stores a pair exactly when both walks take no longer than the cut-off', () => {
+  it('stores a pair exactly when the walk takes no longer than the cut-off, each direction on its own', () => {
     fc.assert(
       fc.property(townArbitrary, ({ streets, placeNode, cutOffSeconds }) => {
         const graph = footGraph(streets);
@@ -144,10 +144,9 @@ describe('computeSparseMatrix', () => {
               expect(isStored(computed, from, to)).toBe(false);
               continue;
             }
+            // Whatever the walk back takes.
             const there = searched(graph, node(from), node(to), false);
-            const back = searched(graph, node(to), node(from), false);
-            const near =
-              there !== null && back !== null && there <= cutOffSeconds && back <= cutOffSeconds;
+            const near = there !== null && there <= cutOffSeconds;
 
             expect(isStored(computed, from, to)).toBe(near);
             expect(storedSeconds(computed, from, to, false)).toBe(near ? there : null);
@@ -155,6 +154,44 @@ describe('computeSparseMatrix', () => {
         }
       }),
     );
+  });
+
+  it('on a one-way passage stores the direction that can be walked, and the other is "no path"', () => {
+    // From node 0 a passage of 5 s leads to node 1, and nothing leads back.
+    const graph = footGraph({
+      nodeCount: 2,
+      edges: [{ from: 0, to: 1, deciseconds: 50, stairs: false }],
+    });
+    const computed = computeSparseMatrix(graph, [0, 1], 600);
+
+    expect(computed.pairCount).toBe(1);
+    expect(isStored(computed, 0, 1)).toBe(true);
+    expect(isStored(computed, 1, 0)).toBe(false);
+    expect(storedSeconds(computed, 0, 1, false)).toBe(5);
+    expect(storedSeconds(computed, 1, 0, false)).toBeNull();
+
+    // The lookup says what a search between the nodes of the two Places says.
+    expect(storedSeconds(computed, 0, 1, false)).toBe(searched(graph, 0, 1, false));
+    expect(storedSeconds(computed, 1, 0, false)).toBe(searched(graph, 1, 0, false));
+  });
+
+  it('keeps the time without stairs of each direction on its own', () => {
+    // 0 → 1 is a stairway of 3 s with a way round of 20 s; 1 → 0 has the stairway alone.
+    const graph = footGraph({
+      nodeCount: 3,
+      edges: [
+        { from: 0, to: 1, deciseconds: 30, stairs: true },
+        { from: 1, to: 0, deciseconds: 30, stairs: true },
+        { from: 0, to: 2, deciseconds: 100, stairs: false },
+        { from: 2, to: 1, deciseconds: 100, stairs: false },
+      ],
+    });
+    const computed = computeSparseMatrix(graph, [0, 1], 600);
+
+    expect(storedSeconds(computed, 0, 1, false)).toBe(3);
+    expect(storedSeconds(computed, 0, 1, true)).toBe(20);
+    expect(storedSeconds(computed, 1, 0, false)).toBe(3);
+    expect(storedSeconds(computed, 1, 0, true)).toBeNull();
   });
 
   it('stores beside each time the time without stairs, when there is one within the cut-off', () => {
