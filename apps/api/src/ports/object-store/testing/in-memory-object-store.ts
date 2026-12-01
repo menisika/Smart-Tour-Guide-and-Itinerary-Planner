@@ -1,4 +1,4 @@
-import { contentKey, sha256Hex } from '../content-key.ts';
+import { contentKey, keysUnder, sha256Hex } from '../content-key.ts';
 import {
   type Bucket,
   type ByteRange,
@@ -87,7 +87,12 @@ export class InMemoryObjectStore implements ObjectStore {
   }
 
   list(bucket: Bucket, prefix: string, options: ListOptions = {}): Promise<ObjectPage> {
-    const wanted = prefix.endsWith('/') ? prefix : `${prefix}/`;
+    let wanted: string;
+    try {
+      wanted = keysUnder(prefix);
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
     const keys = [...this.buckets[bucket].keys()]
       .filter(
         (key) => key.startsWith(wanted) && (options.after === undefined || key > options.after),

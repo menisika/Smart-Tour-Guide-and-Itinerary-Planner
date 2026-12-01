@@ -24,7 +24,7 @@ const english = {
   'outing.title': 'Outing',
   'outing.none': 'No Outing is under way. An Outing starts from a Route.',
   'profile.title': 'Profile',
-  'profile.empty': 'Pace, interests and limits will be kept here.',
+  'profile.empty': 'Pace, interests and Dealbreakers will be kept here.',
   'profile.openSettings': 'Settings',
   'settings.title': 'Settings',
   'settings.language': 'Language of the interface',

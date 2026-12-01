@@ -9,6 +9,22 @@ export function sha256Hex(content: Uint8Array): string {
 }
 
 /**
+ * What the keys under a prefix start with: the prefix and its slash, so that
+ * `photos` does not also list `photos-archive`. A listing names its prefix:
+ * an empty one would silently list nothing, since every key has a prefix.
+ */
+export function keysUnder(prefix: string): string {
+  const named = prefix.endsWith('/') ? prefix.slice(0, -1) : prefix;
+  if (!PREFIX.test(named)) {
+    throw new Error(
+      `A listing names its prefix: lower-case segments of letters, digits and hyphens separated by "/"; got "${prefix}".`,
+    );
+  }
+
+  return `${named}/`;
+}
+
+/**
  * The key of a content-addressed object (ADR-0010, point 5):
  * `<prefix>/<sha256>[.<extension>]`.
  */

@@ -28,6 +28,8 @@ export default defineProject({
       }),
       instances: [{ browser: 'chromium' }],
       viewport: { width: 1600, height: 1000 },
+      // With a cold cache on a busy machine the page is not ready within the default minute.
+      connectTimeout: 180_000,
       screenshotFailures: false,
     },
   },

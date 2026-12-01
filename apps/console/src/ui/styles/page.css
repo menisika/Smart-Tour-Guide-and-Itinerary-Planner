@@ -100,10 +100,14 @@
   font: var(--type-caption);
 }
 
-/* A specimen is drawn at the width of a desk; a narrower window scrolls it. */
+/*
+ * A specimen is drawn at the width of a desk; a narrower window scrolls it,
+ * and in a wider one the frame stays as wide as the specimen.
+ */
 .cp-stage {
   position: relative;
   overflow: auto;
+  width: fit-content;
   max-width: 100%;
   border-radius: var(--radius-m);
   box-shadow: 0 0 0 1px var(--rule);

@@ -96,6 +96,10 @@ export interface ObjectStore {
    */
   delete(object: ObjectRef): Promise<void>;
 
+  /**
+   * The objects whose keys lie under the prefix. The prefix is named: an
+   * empty or malformed one is refused, never answered with an empty page.
+   */
   list(bucket: Bucket, prefix: string, options?: ListOptions): Promise<ObjectPage>;
 
   /** The permanent address of an object of the public bucket. Asks no server. */

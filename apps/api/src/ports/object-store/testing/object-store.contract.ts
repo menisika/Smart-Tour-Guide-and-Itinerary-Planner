@@ -180,6 +180,11 @@ export function describeObjectStoreContract(makeStore: () => ObjectStore): void 
       expect(secondPage.next).toBeNull();
     });
 
+    it('refuses to list without a named prefix', async () => {
+      await expect(store.list('private', '')).rejects.toThrow(/names its prefix/);
+      await expect(store.list('private', '../other')).rejects.toThrow(/names its prefix/);
+    });
+
     it('refuses a prefix or an extension that could leave its place', async () => {
       const request = { bucket: 'private' as const, content: bytes('x'), mediaType: 'text/plain' };
 
