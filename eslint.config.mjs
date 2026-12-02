@@ -111,6 +111,27 @@ export default defineConfig(
     },
   },
 
+  // S1.1-08 — a screen writes out no text of its own: every word a person
+  // reads or hears comes from the catalogue of `@promenade/i18n`. The
+  // components pages and their specimens are samples of the design system in
+  // two languages and carry their own words; generated files and tests are
+  // exempt.
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}', 'apps/console/src/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.generated.ts',
+      '**/*.test.{ts,tsx}',
+      'apps/mobile/src/ui/specimens/**',
+      'apps/mobile/src/ui/page/**',
+      'apps/console/src/ui/specimens/**',
+      'apps/console/src/ui/ComponentsPage.tsx',
+    ],
+    plugins: { promenade },
+    rules: {
+      'promenade/no-literal-text': 'error',
+    },
+  },
+
   // ADR-0006, point 7 — the verifier may not import the planner. This gives
   // the message in the editor; `.dependency-cruiser.cjs` holds the full rule,
   // which also follows imports through other packages.

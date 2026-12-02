@@ -222,3 +222,68 @@ describe('screens take colour, type and spacing from the tokens only (S1.0-07)',
     expect(ruleIds).toEqual([]);
   });
 });
+
+const TEXT_RULE = 'promenade/no-literal-text';
+
+describe('a screen writes out no text of its own (S1.1-08)', () => {
+  const screens = [
+    'apps/mobile/src/screens/violation.tsx',
+    'apps/mobile/src/app/violation.tsx',
+    'apps/mobile/src/ui/controls/violation.tsx',
+    'apps/console/src/violation.tsx',
+    'apps/console/src/ui/components/violation.tsx',
+  ];
+
+  it.each(screens)('catches words between the tags of an element in %s', async (path) => {
+    const ruleIds = await ruleIdsFor(path, 'export const view = <p>Nothing is built yet.</p>;\n');
+
+    expect(ruleIds).toEqual([TEXT_RULE]);
+  });
+
+  it.each(screens)('catches a label that is read aloud in %s', async (path) => {
+    const ruleIds = await ruleIdsFor(
+      path,
+      'export const view = <button aria-label="Back to the Profile" />;\n',
+    );
+
+    expect(ruleIds).toEqual([TEXT_RULE]);
+  });
+
+  it.each(screens)('catches a text kept in a constant in %s', async (path) => {
+    const ruleIds = await ruleIdsFor(
+      path,
+      "const TITLE = 'Settings';\n\nexport const view = <h1>{TITLE}</h1>;\n",
+    );
+
+    expect(ruleIds).toEqual([TEXT_RULE]);
+  });
+
+  it('accepts a screen that takes its texts from the catalogue', async () => {
+    const ruleIds = await ruleIdsFor(
+      'apps/mobile/src/screens/violation.tsx',
+      [
+        "import { useTranslator } from '../i18n/LocaleProvider';",
+        '',
+        'export function Screen() {',
+        '  const { t } = useTranslator();',
+        "  return <p aria-label={t('settings.title')}>{t('settings.title')}</p>;",
+        '}',
+        '',
+      ].join('\n'),
+    );
+
+    expect(ruleIds).toEqual([]);
+  });
+
+  it.each([
+    'apps/mobile/src/ui/specimens/violation.tsx',
+    'apps/mobile/src/ui/page/violation.tsx',
+    'apps/console/src/ui/specimens/violation.tsx',
+    'apps/console/src/ui/ComponentsPage.tsx',
+    'apps/mobile/src/screens/violation.test.tsx',
+  ])('does not apply to %s: a sample of the design system, or a test', async (path) => {
+    const ruleIds = await ruleIdsFor(path, 'export const view = <p>Nothing is built yet.</p>;\n');
+
+    expect(ruleIds).toEqual([]);
+  });
+});

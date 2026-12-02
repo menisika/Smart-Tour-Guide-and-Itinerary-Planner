@@ -1,3 +1,26 @@
 /** The public interface of the places module. Other code imports this file only. */
 export { PlacesModule } from './internal/places.module.ts';
-export { PLACES_API, type CityVersionRef, type PlacesApi } from './places.api.ts';
+export {
+  PLACES_API,
+  type AccessRules,
+  type Area,
+  type Boundary,
+  type City,
+  type CityVersionRef,
+  type Entrance,
+  type GeoPoint,
+  type HoursConfidence,
+  type ParkingPoint,
+  type Place,
+  type PlaceExperience,
+  type PlaceKind,
+  type PlaceKindRole,
+  type PlaceName,
+  type PlaceNameOrigin,
+  type PlacesApi,
+  type PlaceStatus,
+  type PlaceThemeScore,
+  type Price,
+  type Region,
+  type TravelMode,
+} from './places.api.ts';

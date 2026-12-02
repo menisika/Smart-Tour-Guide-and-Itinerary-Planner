@@ -1,0 +1,4 @@
+{
+  "about": "Names of the cities and countries whose data the product holds. They are data and stay data: `city-is-data.test.ts` searches the sources of the places module and the schema migrations for each of them, in any letter case, and fails on a hit. Whoever loads the data of a city — a seed, a fixture, a real city — adds its names here, in every script they are written in. A stem is enough: it also finds the words built on it.",
+  "names": ["Minsk", "Минск", "Мінск", "Менск", "Belarus", "Беларус", "Белорус"]
+}

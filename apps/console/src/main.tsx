@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App.tsx';
+import { InterfaceLanguage } from './i18n/InterfaceLanguage.tsx';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('index.html has no element with the id "root".');
@@ -22,7 +23,9 @@ async function render(root: ReturnType<typeof createRoot>) {
   }
   root.render(
     <StrictMode>
-      <App />
+      <InterfaceLanguage>
+        <App />
+      </InterfaceLanguage>
     </StrictMode>,
   );
 }

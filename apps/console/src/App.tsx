@@ -1,8 +1,8 @@
 import { type HealthReport, healthReportSchema } from '@promenade/contracts';
-import { defaultLocale, type Locale, translate } from '@promenade/i18n';
 import { useEffect, useState } from 'react';
 
 import { callApi, updateRequired } from './client.ts';
+import { useInterfaceLanguage, useTranslator } from './i18n/InterfaceLanguage.tsx';
 
 type ApiState =
   | { readonly kind: 'checking' }
@@ -28,7 +28,8 @@ async function fetchHealth(signal: AbortSignal): Promise<ApiState> {
  * plain words (ADR-0025, point 4); the designed screen comes with the
  * console's own screens.
  */
-export function App({ locale = defaultLocale }: { readonly locale?: Locale }) {
+export function App() {
+  const { t } = useTranslator();
   const [api, setApi] = useState<ApiState>({ kind: 'checking' });
   const [outdated, setOutdated] = useState(false);
 
@@ -47,26 +48,58 @@ export function App({ locale = defaultLocale }: { readonly locale?: Locale }) {
 
   return (
     <main>
-      <h1>{translate(locale, 'console.title')}</h1>
-      {outdated && <p role="alert">{translate(locale, 'update.required.page')}</p>}
-      <p>{translate(locale, 'skeleton.notice')}</p>
-      <ApiStatus api={api} locale={locale} />
+      <h1>{t('console.title')}</h1>
+      <LanguageSwitch />
+      {outdated && <p role="alert">{t('update.required.page')}</p>}
+      <p>{t('skeleton.notice')}</p>
+      <ApiStatus api={api} />
     </main>
   );
 }
 
-function ApiStatus({ api, locale }: { readonly api: ApiState; readonly locale: Locale }) {
+/** PLACEHOLDER in look: switches the language of the console at once, with no reload. */
+function LanguageSwitch() {
+  const { t } = useTranslator();
+  const { locale, languages, choose } = useInterfaceLanguage();
+
+  return (
+    <div role="radiogroup" aria-label={t('console.language')}>
+      {languages.map(({ code, name }) => (
+        <button
+          key={code}
+          type="button"
+          role="radio"
+          aria-checked={code === locale}
+          lang={code}
+          onClick={() => {
+            choose(code);
+          }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ApiStatus({ api }: { readonly api: ApiState }) {
+  const { t } = useTranslator();
+
   if (api.kind === 'checking') {
-    return <p role="status">{translate(locale, 'console.api.checking')}</p>;
+    return <p role="status">{t('console.api.checking')}</p>;
   }
   if (api.kind === 'unreachable' || api.report.status !== 'ok') {
-    return <p role="alert">{translate(locale, 'console.api.unavailable')}</p>;
+    return <p role="alert">{t('console.api.unavailable')}</p>;
   }
 
   const { postgresVersion, postgisVersion } = api.report.database;
   return (
     <p role="status">
-      {translate(locale, 'console.api.ok')} Postgres {postgresVersion}, PostGIS {postgisVersion}.
+      {t('console.api.ok')}{' '}
+      {t('console.api.versions', {
+        postgres: postgresVersion ?? '?',
+        postgis: postgisVersion ?? '?',
+      })}
     </p>
   );
 }
