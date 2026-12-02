@@ -1511,6 +1511,8 @@ flowchart LR
 
 **Outcome.** The app, the web and the console take every text from one catalogue in Russian and English, follow the person's language without a restart, and accept a third language by texts alone.
 
+**Integration.** The session does what lies outside the lane's files: registers the lint rule in the root `eslint.config.mjs` with its proof in `tools/architecture-tests`; mounts the choice of language in the shell (`apps/mobile/src/app/_layout.tsx`, the settings screen, the page's metadata) and in the console (`App.tsx`, `main.tsx`); and declares `expo-server` in `apps/mobile`, which the page needs to read the request.
+
 **Done when**
 
 - Switching the interface language in the settings of the application shell changes the app and the web, and the switch of the console changes the console, each without a restart, and every error code shows its message in the chosen language (browser and unit tests). The console is another origin: a choice made in the app reaches it only once the Profile holds the choice on the server.
