@@ -1,0 +1,31 @@
+{
+  "about": "What the base of Places must make of the seed in `seed/`, by the keys of `seed/places.json`, for tests to compare against. `parents` gives each nested Place the smallest Territory that contains it; a Place that is not listed has no parent. `nestedPlacesRejectedAsStops` lists the nested Places marked manual, which are no stops. `hours.known` lists the Places whose own opening hours the parser reads; every other Place has unknown hours. `hours.warnsOfUnknownHours` lists the Places whose hours are unknown and that are visited inside. `fixed-town.test.ts` of the places module derives all of this again from the seed, so the two cannot drift apart.",
+  "parents": {
+    "greenhouse": "botanical-garden",
+    "rose-garden": "botanical-garden",
+    "sundial": "rose-garden",
+    "herbarium-hall": "botanical-garden",
+    "park-cafe": "city-park",
+    "viewpoint": "city-park",
+    "fountain": "market-square",
+    "covered-market": "market-square"
+  },
+  "territoriesWithoutEntrance": ["city-park"],
+  "nestedPlacesRejectedAsStops": ["herbarium-hall"],
+  "hours": {
+    "known": [
+      "bakery",
+      "botanical-garden",
+      "cinema",
+      "city-park",
+      "covered-market",
+      "greenhouse",
+      "history-museum",
+      "hotel",
+      "park-cafe",
+      "tavern",
+      "watchtower"
+    ],
+    "warnsOfUnknownHours": ["herbarium-hall", "hostel", "planetarium", "tea-room"]
+  }
+}

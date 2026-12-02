@@ -1,17 +1,101 @@
 # The small fixed city
 
-**PLACEHOLDER — nothing is here yet.**
+ADR-0027 (point 11) and ADR-0030 (point 13) ask the local environment to build "a small fixed city": a tiny, unchanging town that the base of Places, the planner and everything after them run against, with no network and no real source. This folder is that town.
 
-ADR-0027 (point 11) and ADR-0030 (point 13) ask the local environment to build "a small fixed city": a tiny, unchanging set of source records from which the base of Places is gathered and matched, so that the tests of the base — and later of change records and Freshness Checks (ADR-0031) — run against the same input every time, with no network and no real source.
+It is invented. Its names name nothing real, it lies at a point of open sea, its time zone is one whose name is no place, and its prices are in `XTS`, the currency code kept for tests. It is loaded like any other city: nothing in the code or in a test names it.
 
-This folder is where that input will live. When the batch job that builds the base of Places exists, this folder gets:
+## What is here
 
-- one small file per source, in the format the source's test double reads;
-- the expected outcome — the Places, their identifiers, the match decisions — for the tests to compare against.
+| Path            | Holds                                                                                                          | Since   |
+| --------------- | -------------------------------------------------------------------------------------------------------------- | ------- |
+| `seed/`         | The town as a seed: six JSON files in the format of `src/modules/places/internal/seed-format.ts`               | S1.1-02 |
+| `expected.json` | What the base must make of the seed — parents, Territories without an Entrance, which hours are known — by key | S1.1-02 |
+| `streets/`      | The streets of the town, drawn by hand as a map extract                                                        | S1.1-06 |
+| —               | One file per Source, in the format its test double reads; the seed is then replaced by gathering and matching  | S1.3-09 |
 
-Two things are already decided by the records and bind whoever fills it:
+`SeedApi.loadSeed(tx, '<this folder>/seed')` writes the seed into an empty base. It states no parent: `TerritoriesApi.assignParents` computes them from the boundaries, and `expected.json` says what must come out. A Place has no identifier before the base issues one, so everything here names a Place by its `key`, and `loadSeed` returns the identifier issued for each key.
 
-- **A city is data.** Nothing in the code names a city or a country; the fixture is loaded like any other city.
-- **No data of a person.** The fixture holds records about places only.
+The folder is not copied into the container image yet; add it to `files` in `apps/api/package.json` when a job reads it (S1.1-06).
 
-The folder is not copied into the container image yet; add it to `files` in `apps/api/package.json` when a job reads it.
+## The town
+
+Two languages, the local one first; one calendar of public holidays with days off that are worked instead, for three years; three areas — the old town, opened to a Curator, the gardens, not opened, and a strip of countryside outside every city.
+
+The coordinates are whole steps of 0.0001° from longitude 2.000, latitude 1.000, where a thousandth of a degree is about 111 m either way. The sketch below is 1.2 km wide; `=` is an Entrance, and the letters are the Places of the table. `seed/places.json` decides, not the sketch.
+
+```
+     +--------------+              +-------------------+
+     |        +----+|              |                   |
+     |        | C  ||              |               H   |
+     |        |    ||              |                   |
+     |   B    | D  ||              |                   |
+     |        +-=--+|              |                   |
+     |              =              |                   |
+     |              |              |         F         |
+     |      A       |              |                   |
+     |              |              |                   |
+     |  E           |              |     G             |
+     |              |              |                   |
+     +------=-------+        +-----|-+                 |
+                             |     |J|                 |
+                             |     +-+-----------------+
+                             |       |
+                  U    O     =  I    |          W
+                         L   | K     |
+                           S +---=---+
+
+                    N     M                P
+
+               R              Q
+
+                      V               Y           X
+
+
+           b                    T
+                                            a
+                              Z
+```
+
+## The Places and what each is for
+
+A test that needs a case takes the Place that is here for it. A Place is changed or added only together with this table, `expected.json` and the tests of the seed (`src/modules/places/internal/seed/fixed-town.test.ts`).
+
+|     | Key                | Kind                     | Here for                                                                                                                                                                       |
+| --- | ------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A   | `botanical-garden` | nature                   | The garden **Territory** of specification §3.2: paid entry, open 10:00–20:00 every day, two Entrances, a parking point for cars and one for bicycles, a theme score of its own |
+| B   | `greenhouse`       | nature, inside           | Inside the garden, with a ticket of its own, closed on Mondays: no Monday stop, both prices on other days, inside both sets of hours                                           |
+| C   | `rose-garden`      | nature                   | A Territory inside a Territory, with one Entrance and no Access Rules of its own                                                                                               |
+| D   | `sundial`          | sight                    | Three levels down — garden, rose garden, sundial; states no hours and is bound by the garden's                                                                                 |
+| E   | `herbarium-hall`   | sight, inside            | A nested Place marked **manual** — a hall inside a pavilion of the garden. Nested Places must be outdoors (§3.2), so it is no stop and stays in the base                       |
+| F   | `city-park`        | nature                   | A Territory with **no known Entrance** — open on all sides, flagged for the Curator — open around the clock and free                                                           |
+| G   | `park-cafe`        | venue, selected          | A Place that closes inside a Territory that never does; a Venue a Curator has selected, so it can be a stop                                                                    |
+| H   | `viewpoint`        | nature                   | States no hours, inside a Territory whose hours are known                                                                                                                      |
+| I   | `market-square`    | sight                    | A Territory that **overlaps** another: its corner reaches into the park. It has two Entrances and no Access Rules                                                              |
+| J   | `fountain`         | sight                    | Inside both the square and the park: its parent is the smaller, the square                                                                                                     |
+| K   | `covered-market`   | market                   | Hours with a rule for public holidays (`PH off`); closed on Mondays                                                                                                            |
+| L   | `town-hall`        | sight                    | A plain sight, with theme scores of its own on two themes                                                                                                                      |
+| M   | `clock-tower`      | sight                    | A plain sight with no theme score: its scores fall back on kind and tags                                                                                                       |
+| N   | `history-museum`   | sight, inside            | Visited inside against the default of its kind; own hours for public holidays (`PH 10:00-15:00`); a ticket                                                                     |
+| O   | `memorial-plaque`  | memorial-plaque          | **A plaque**: left out of Routes unless the person asks for plaques (`PLC-5`)                                                                                                  |
+| P   | `war-memorial`     | sight                    | **A sensitive memorial**: no Story until a Curator has verified its Dossier (`KNW-14`)                                                                                         |
+| Q   | `arcade-mosaic`    | sight                    | Marked manual and standing in no Territory: a stop whose Story is offered by a prompt (`OUT-3`)                                                                                |
+| R   | `old-well`         | sight                    | **A Place without facts**: a local name and a point, and nothing else — no tags, no second name, no rules                                                                      |
+| S   | `bakery`           | venue, selected          | A selected Venue outside every Territory, with different hours on weekends                                                                                                     |
+| T   | `tavern`           | venue                    | A Venue nobody has selected — an option for a Break, never a stop — with hours that run past midnight                                                                          |
+| U   | `tea-room`         | venue                    | A Venue with Access Rules that state no hours: unknown, and it is visited inside, so the warning of `RTE-13`                                                                   |
+| V   | `hotel`            | lodging                  | **Lodging**: the start or the finish of a Route, never a stop; open around the clock; a parking point for cars                                                                 |
+| W   | `hostel`           | lodging                  | Lodging with no Access Rules at all; its other name is transliterated                                                                                                          |
+| X   | `planetarium`      | entertainment            | Hours a source wrote in words, which the parser cannot read: unknown, never guessed                                                                                            |
+| Y   | `cinema`           | entertainment-by-session | Shown near a Route and not a stop                                                                                                                                              |
+| Z   | `old-bridge`       | sight                    | A trigger radius set by a Curator                                                                                                                                              |
+| a   | `watchtower`       | sight, inside            | **Temporarily closed**: offered only with a warning and never as an inside stop                                                                                                |
+| b   | `old-bathhouse`    | sight                    | **Permanently closed**: never offered                                                                                                                                          |
+
+Every kind the base keeps has at least one Place here, and so has every status a source can give.
+
+## What binds whoever changes it
+
+- **A city is data.** The names of the town and of its country are on `apps/api/fixtures/names-kept-out-of-code.json`, in both scripts; a key never carries one. Code and tests reach the town through this folder and through what `loadSeed` returns.
+- **No data of a person.** The town holds records about places only, and no name of a real person.
+- **Nothing real.** No name, boundary, coordinate, identifier of a source or currency of a real city or country.
+- **Small and plain.** Its streets are drawn by hand around its Places: Territories are rectangles, Places stand at least thirty metres apart and well clear of every boundary, so that no parent rests on a tie.
