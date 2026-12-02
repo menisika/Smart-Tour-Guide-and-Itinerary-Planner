@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 113 todo · 0 in progress · 0 blocked · 25 done · 0 dropped.
+138 steps in 19 increments: 112 todo · 1 in progress · 0 blocked · 25 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -146,7 +146,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-06 | The city version of the fixed town | build | **done** | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | **done** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
-| S1.1-09 | The map, the Profile and the request screens | build | todo | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
+| S1.1-09 | The map, the Profile and the request screens | build | **in progress** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
 | S1.1-10 | The first city on the developer's machine | build | todo | data | S1.1-06, S1.1-07, S1.1-09 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
@@ -861,7 +861,7 @@ flowchart LR
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::done
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::done
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
-  S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::todo
+  S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::progress
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::todo
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
@@ -1561,7 +1561,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-09 · The map, the Profile and the request screens
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99
 - **Requirements:** `OUT-2`, `I18N-2`, `RTE-19`, `PRF-1`, `PRF-2`, `PRF-3`, `PRF-4`, `PRF-5`, `PRF-7`, `RTE-1`, `RTE-7`, `RTE-9`, `RTE-10`, `RTE-13`, `NFR-24`
