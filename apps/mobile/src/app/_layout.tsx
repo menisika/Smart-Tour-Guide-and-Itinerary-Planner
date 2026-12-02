@@ -1,20 +1,21 @@
-import { defaultLocale } from '@promenade/i18n';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { UpdateRequiredNotice } from '../api/UpdateRequiredNotice';
 import { useCompatibility } from '../api/useCompatibility';
-import { LocaleProvider } from '../i18n/LocaleProvider';
+import { InterfaceLanguage } from '../i18n/InterfaceLanguage';
 import { DeviceDatabaseProvider } from '../storage/DeviceDatabaseProvider';
 import { fontFiles } from '../ui/theme/font-files';
 import { ThemeProvider } from '../ui/theme/theme';
 
 /**
- * The root of every screen, on the phone and on the web: the language of the
- * interface, the tokens of the design system with its three faces, the
- * database of the device, the notice that this version is no longer served,
- * and the stack that holds the tabs and whatever opens over them.
+ * The root of every screen, on the phone and on the web: the tokens of the
+ * design system with its three faces, the database of the device, the
+ * language of the interface — the person's choice is a setting of the device,
+ * so it stands inside the database — the notice that this version is no
+ * longer served, and the stack that holds the tabs and whatever opens over
+ * them.
  */
 export default function RootLayout() {
   // A text is drawn in the face that stands in for its own until the files
@@ -23,14 +24,14 @@ export default function RootLayout() {
   const compatibility = useCompatibility();
 
   return (
-    <LocaleProvider locale={defaultLocale}>
-      <ThemeProvider>
-        <DeviceDatabaseProvider>
+    <ThemeProvider>
+      <DeviceDatabaseProvider>
+        <InterfaceLanguage>
           <StatusBar style="auto" />
           <UpdateRequiredNotice compatibility={compatibility} />
           <Stack screenOptions={{ headerShown: false }} />
-        </DeviceDatabaseProvider>
-      </ThemeProvider>
-    </LocaleProvider>
+        </InterfaceLanguage>
+      </DeviceDatabaseProvider>
+    </ThemeProvider>
   );
 }
