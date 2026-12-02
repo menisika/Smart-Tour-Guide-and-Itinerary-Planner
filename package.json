@@ -37,7 +37,8 @@
     "smoke": "node scripts/smoke.mjs",
     "design": "node design/serve.mjs",
     "design:build": "node design/tools/build-system.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:e2e:web": "node apps/mobile/src/routes/request/e2e/request-to-options.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

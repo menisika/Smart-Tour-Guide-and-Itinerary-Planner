@@ -116,6 +116,14 @@ jobs:
         run: pnpm exec vitest run --project mobile apps/mobile/src/identity/guest.emulator.test.ts
         env:
           PROMENADE_CLIENT_EMULATOR_TESTS: '1'
+      # The Route request in a real browser: the web build of this commit
+      # against the API of the compose environment, from the form to the
+      # options on the map.
+      - name: Walk the Route request end to end on the web
+        run: |
+          pnpm build
+          pnpm --filter @promenade/mobile export:web
+          pnpm test:e2e:web
       - name: Run the worker entry point
         run: docker compose run --rm worker
       - name: Run a batch job entry point
