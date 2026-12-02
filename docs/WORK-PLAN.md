@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>7 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>8 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 113 todo · 1 in progress · 0 blocked · 24 done · 0 dropped.
+138 steps in 19 increments: 113 todo · 0 in progress · 0 blocked · 25 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -144,7 +144,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-04 | One feasible Route, planned off the request thread | build | **done** | core ‖ api | S1.1-03, S1.0-03 |
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | **done** | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | **done** | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
-| S1.1-07 | Identity, limits and the planning API | build | **in progress** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
+| S1.1-07 | Identity, limits and the planning API | build | **done** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
 | S1.1-09 | The map, the Profile and the request screens | build | todo | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
 | S1.1-10 | The first city on the developer's machine | build | todo | data | S1.1-06, S1.1-07, S1.1-09 |
@@ -859,7 +859,7 @@ flowchart LR
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::done
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::done
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::done
-  S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::progress
+  S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::done
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::todo
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::todo
@@ -1397,12 +1397,12 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-07 · Identity, limits and the planning API
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04
 - **Requirements:** `ACC-1`, `ACC-2`, `NFR-15`, `NFR-31`, `NFR-22`, `NFR-34`, `RTE-1`, `RTE-6`, `RTE-8`, `RTE-12`, `RTE-19`
 - **Decisions:** ADR-0019 (points 1, 2), ADR-0017 (point 6), ADR-0028 (points 1–3, 5–7), ADR-0006 (points 7, 10, 11), ADR-0009 (points 1, 4, 5, 8), ADR-0003 (point 4), ADR-0025 (points 1–5), ADR-0029 (point 5)
-- **Review:** 5 findings, 1 blocking — no test sent the Route request through the whole API, so "no person record" and the limit of one identity were shown only where no guard ran: the test was written (`route-requests-whole-api.test.ts`, with Firebase's SDK against the emulator) and fails when the request is not counted or the guard drops the person; 2 recorded in the plan, 2 notes answered — PRNUM
+- **Review:** 5 findings, 1 blocking — no test sent the Route request through the whole API, so "no person record" and the limit of one identity were shown only where no guard ran: the test was written (`route-requests-whole-api.test.ts`, with Firebase's SDK against the emulator) and fails when the request is not counted or the guard drops the person; 2 recorded in the plan, 2 notes answered — #32
 - **Asked:** nothing was asked; the owner had said to decide by default. Decided, for the owner to correct: the seventh shared package `packages/geo` is built (the step's "Owner only"; ADR-0005 still lists six — see the proposals); a Route asked for is stored without who asked, and creates no person record with a token either; the limits start at 60 Route requests an hour and 300 other requests a minute per caller, and a caller with no token is keyed by the first 24 bits of an IPv4 address or the first 48 of an IPv6 one; `POST /api/routes/requests` answers 201, and option number 0 asks for the first options; a walking line is written in the order of GeoJSON, `[longitude, latitude]`; an Outing is at most a day long; the planning settings — a point snaps to a street within 500 m, a liked theme weighs the whole scale, a relaxed pace takes a quarter longer and a brisk one a fifth less, a Break is half an hour at any Venue of the version — are starting values; a date beyond the horizon of the hours is planned on the intervals moved by whole weeks; a token is verified without asking whether it was revoked; on the web the Guest is kept in the browser's own stores, the web having no device database
 - **Was:** `S1-ACC-01`, `F-11`, `S1-RTE-09`
 
@@ -8116,12 +8116,12 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-06 | The cutter refuses to publish a blank map — the tool exits cleanly for an area the source does not draw — and the archive of the fixed town is redrawn from its streets and compared byte for byte on every test run, so the map cannot drift from the graph                                                                                                                                      | #31          |
 | S1.1-06 | Publishing is a pointer over version rows that never change: building earlier inputs again publishes the earlier identifier, an old manifest stays readable, and every blob read back is checked against its hash and size                                                                                                                                                                        | #31          |
 | S1.1-06 | `job fixed-city` may be run at any time: a town that is loaded is left as it is, and a build of unchanged inputs changes nothing; the smoke test asks for the published town, its Places and the first bytes of its map                                                                                                                                                                           | #31          |
-| S1.1-07 | An infeasible request is planned once more over the Places the time budget does not reach, so that "add 20 minutes" is found; a relaxation is tested to be honest — sent again with the seconds it names the request gets Routes, with one second less it gets none                                                                                                                               | PRNUM        |
-| S1.1-07 | The answer carries the Places of its stops and of its Breaks, so that a client draws a Route with no second request; a stored request names the settings it was planned with besides the versions, and is rebuilt with them whatever today's are                                                                                                                                                  | PRNUM        |
-| S1.1-07 | Planning runs outside the transaction that counts: a caller at the limit is refused before anything is planned (`check`), and the count stays exact in the short unit of work that stores the answer; a refused request cannot commit even if its caller swallows the error                                                                                                                       | PRNUM        |
-| S1.1-07 | A test fails when the modules of `app.module.ts` change their order — the client's version, the token, then the limit — and proves that a Guest is limited by the person and not by the address; the smoke test asks the running environment for a Route                                                                                                                                          | PRNUM        |
-| S1.1-07 | The promises of the identity provider are one suite run against the double and against Firebase's SDK with the emulator; on a device that holds nobody a request does not even load Firebase, and a Guest the server no longer knows is replaced at the next remembered action                                                                                                                    | PRNUM        |
-| S1.1-07 | The network address of a caller is read past the trusted proxies (`TRUSTED_PROXY_HOPS`), without which every caller with no token would share one limit in the cloud; ended windows of the count are removed by indexed statements, with no job                                                                                                                                                   | PRNUM        |
+| S1.1-07 | An infeasible request is planned once more over the Places the time budget does not reach, so that "add 20 minutes" is found; a relaxation is tested to be honest — sent again with the seconds it names the request gets Routes, with one second less it gets none                                                                                                                               | #32          |
+| S1.1-07 | The answer carries the Places of its stops and of its Breaks, so that a client draws a Route with no second request; a stored request names the settings it was planned with besides the versions, and is rebuilt with them whatever today's are                                                                                                                                                  | #32          |
+| S1.1-07 | Planning runs outside the transaction that counts: a caller at the limit is refused before anything is planned (`check`), and the count stays exact in the short unit of work that stores the answer; a refused request cannot commit even if its caller swallows the error                                                                                                                       | #32          |
+| S1.1-07 | A test fails when the modules of `app.module.ts` change their order — the client's version, the token, then the limit — and proves that a Guest is limited by the person and not by the address; the smoke test asks the running environment for a Route                                                                                                                                          | #32          |
+| S1.1-07 | The promises of the identity provider are one suite run against the double and against Firebase's SDK with the emulator; on a device that holds nobody a request does not even load Firebase, and a Guest the server no longer knows is replaced at the next remembered action                                                                                                                    | #32          |
+| S1.1-07 | The network address of a caller is read past the trusted proxies (`TRUSTED_PROXY_HOPS`), without which every caller with no token would share one limit in the cloud; ended windows of the count are removed by indexed statements, with no job                                                                                                                                                   | #32          |
 
 ## Proposals for the owner
 
