@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>4 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>5 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 116 todo · 1 in progress · 0 blocked · 21 done · 0 dropped.
+138 steps in 19 increments: 116 todo · 0 in progress · 0 blocked · 22 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -139,7 +139,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.0-10 | Arrival trigger rules | build | **done** | — | — |
 | S1.0-99 | Gate: the critic's review of S1.0 | gate | **done** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
 | S1.1-01 | The Place model ‖ walking times | build | **done** | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
-| S1.1-02 | Territories, opening hours and the seed of the fixed town | build | **in progress** | api ‖ api ‖ data | S1.1-01 |
+| S1.1-02 | Territories, opening hours and the seed of the fixed town | build | **done** | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
 | S1.1-04 | One feasible Route, planned off the request thread | build | **done** | core ‖ api | S1.1-03, S1.0-03 |
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | todo | core ‖ tools | S1.1-04, S1.0-05 |
@@ -854,7 +854,7 @@ flowchart LR
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::done
-  S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::progress
+  S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::done
   S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::done
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::todo
@@ -996,12 +996,12 @@ flowchart LR
 
 ### S1.1-02 · Territories, opening hours and the seed of the fixed town
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-01
 - **Requirements:** `PLC-2`, `PLC-3`, `PLC-4`, `PLC-8`, `NFR-21`
 - **Decisions:** ADR-0010 (point 1), ADR-0029 (points 1–3, 6, 8), ADR-0030 (point 13), ADR-0027 (points 5, 11), ADR-0002, specification §3.2 and the edge cases of §4.3
-- **Review:** —
+- **Review:** 5 findings and 1 suspicion, none blocking — 2 corrected, 4 answered — #29
 - **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: the names of the fixed town are in Russian and English — the two languages of the interface and of the Stories, though the step said "no real city's language" — because later steps show and narrate the town in both; a working day the government moves changes only a rule that names public holidays, and gives that day the hours common to Monday to Friday of its week; the reader of a seed is the one file of a module allowed to read the disk
 - **Was:** `S1-PLC-03`, `S1-PLC-12`, `S1-PLC-18`
 
@@ -8089,10 +8089,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-04 | A thread of the pool that crashes or cannot be loaded fails only its own request and is replaced; threads start on first need, hold no timer and report their load, ready for the metric of S1.7-01                                                                                                                                                                                               | #28          |
 | S1.1-04 | The planner refuses a configuration it does not know, and its configuration is a subpath any code may read (`@promenade/planner/config`), so the import rule can keep the search itself out of the API without hiding its numbers                                                                                                                                                                 | #28          |
 | S1.1-04 | A generator of whole towns for the planner's suites — 12 to 45 Places, missing paths, one-way detours, hours in two intervals — where the shared generator gives at most ten candidates                                                                                                                                                                                                           | #28          |
-| S1.1-02 | The fixed town carries the edge cases of §4.3 beyond the step's list — overlapping Territories with a Place in the overlap, a park open round the clock with a café that closes, hours past midnight, hours a source wrote in words, one Place of every kind — and `expected.json` beside it says what the base must make of it; a test derives that again from the seed, so the two cannot drift | PRNUM        |
-| S1.1-02 | A rule of opening hours is read once per horizon however many Places write it (2 000 Places in about a tenth of a second), and one that only has times it calls unknown — "by appointment" — resolves to unknown hours, not to "never open"                                                                                                                                                       | PRNUM        |
-| S1.1-02 | The parents of a city always form a tree: two Territories with the same boundary cannot become each other's parent, a ring written by hand ends the walk up the tree, and a replaced parent loses the references to the change records that set it                                                                                                                                                | PRNUM        |
-| S1.1-02 | The loader of a seed collects every problem of every file before it refuses, and names Places by their key — the seed of a real city is produced by a command in S1.1-10                                                                                                                                                                                                                          | PRNUM        |
+| S1.1-02 | The fixed town carries the edge cases of §4.3 beyond the step's list — overlapping Territories with a Place in the overlap, a park open round the clock with a café that closes, hours past midnight, hours a source wrote in words, one Place of every kind — and `expected.json` beside it says what the base must make of it; a test derives that again from the seed, so the two cannot drift | #29          |
+| S1.1-02 | A rule of opening hours is read once per horizon however many Places write it (2 000 Places in about a tenth of a second), and one that only has times it calls unknown — "by appointment" — resolves to unknown hours, not to "never open"                                                                                                                                                       | #29          |
+| S1.1-02 | The parents of a city always form a tree: two Territories with the same boundary cannot become each other's parent, a ring written by hand ends the walk up the tree, and a replaced parent loses the references to the change records that set it                                                                                                                                                | #29          |
+| S1.1-02 | The loader of a seed collects every problem of every file before it refuses, and names Places by their key — the seed of a real city is produced by a command in S1.1-10                                                                                                                                                                                                                          | #29          |
 
 ## Proposals for the owner
 
