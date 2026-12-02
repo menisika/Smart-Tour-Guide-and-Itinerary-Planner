@@ -1,10 +1,10 @@
 /**
  * The themes of Interests (`PRF-2`; ADR-0015), as data.
  *
- * WORKING LIST: the draft of specification §4.2, taken as it stands so that
- * the Place model, candidate scoring and the fallback theme scores have
- * identifiers to work with. The owner fixes the final list with the Profile
- * (`S1.1-09`). Changing it is a migration of data — every Place is scored
+ * The list is the draft of specification §4.2, which is also the list of the
+ * approved screens of the Profile (`design/approved/D-03`, `interests`): it
+ * was taken as fixed with the Profile (`S1.1-09`), for the owner to correct.
+ * Changing it is a migration of data — every Place is scored
  * again (ADR-0015, Consequences) — and never a change of a schema: a theme is
  * an open identifier wherever it is stored or sent.
  *
