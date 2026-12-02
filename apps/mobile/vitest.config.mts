@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
-import { defaultClientConditions } from 'vite';
+import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { defineProject } from 'vitest/config';
 
 /**
@@ -28,6 +28,12 @@ export default defineProject({
     // The ES-module build of a library is the one with a web twin of each file.
     mainFields: ['browser', 'module', 'main'],
     extensions: ['.web.tsx', '.web.ts', '.tsx', '.ts', '.web.js', '.mjs', '.js', '.json'],
+  },
+  // A test without a DOM runs in Node.js, where Vite resolves as a server
+  // does: it reads the workspace packages from their sources too, so that a
+  // checkout that was never built can run it.
+  ssr: {
+    resolve: { conditions: ['@promenade/source', ...defaultServerConditions] },
   },
   oxc: {
     jsx: { runtime: 'automatic' },
