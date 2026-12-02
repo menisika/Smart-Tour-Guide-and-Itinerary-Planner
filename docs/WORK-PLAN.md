@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>8 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>9 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 112 todo · 1 in progress · 0 blocked · 25 done · 0 dropped.
+138 steps in 19 increments: 112 todo · 0 in progress · 0 blocked · 26 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -146,7 +146,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-06 | The city version of the fixed town | build | **done** | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | **done** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
-| S1.1-09 | The map, the Profile and the request screens | build | **in progress** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
+| S1.1-09 | The map, the Profile and the request screens | build | **done** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
 | S1.1-10 | The first city on the developer's machine | build | todo | data | S1.1-06, S1.1-07, S1.1-09 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
@@ -861,7 +861,7 @@ flowchart LR
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::done
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::done
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
-  S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::progress
+  S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::done
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::todo
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
@@ -1561,13 +1561,13 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-09 · The map, the Profile and the request screens
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99
 - **Requirements:** `OUT-2`, `I18N-2`, `RTE-19`, `PRF-1`, `PRF-2`, `PRF-3`, `PRF-4`, `PRF-5`, `PRF-7`, `RTE-1`, `RTE-7`, `RTE-9`, `RTE-10`, `RTE-13`, `NFR-24`
 - **Decisions:** ADR-0008 (points 1–3, 5–7), ADR-0015 (points 1, 3), ADR-0017 (points 1, 5), ADR-0006 (point 11), ADR-0007 (point 1), ADR-0025 (point 5)
-- **Review:** 5 findings, none blocking — 1 waits for the owner: the session reworded "Done when" so that the walk on Android is the owner's recorded check, the machine having no Android SDK, and the owner decides whether the wording stands; 1 answered: the suite of S1.1-05 plans over members with every subset of the Dealbreakers and demands 200 Routes under one (`tools/planner-suites/src/town.ts`, `acceptance.test.ts`), and the Profile's own tests show that its Dealbreakers reach the request; 3 notes, recorded in "Asked" — #33
-- **Asked:** the owner looked at the screens on 2 December 2026 and decided: a row of the request form reads the name of the field, then its value, with the start and the finish as rows of their own — a departure from the approved drawing; the familiar ↔ unusual setting is called "Which places" with "Main sights", "A mix" and "Off the beaten path"; the switch for Places with unknown hours stays as it is; the credit of a photograph is not drawn on it and stands in the Profile under "Photo credits"; a focus ring shows for the keyboard only; the set-up and the Profile stand in a column on a wide window. Decided by default before that, for the owner to correct: the list of twelve themes and six Dealbreakers is taken as fixed in the form of the approved screens `interests` and `limits` (the lane's "Owner only"); the Android half of "Done when" is the owner's recorded check, because the machine of the sessions has no Android SDK ([`docs/checks/S1.1-09-android.md`](checks/S1.1-09-android.md)), and nothing of the phone's map was run on a device; the Wish and "how we understood the request" of the approved request screen are left to S1.4-10, and saving an option to S1.2-02; an opened option is an ordered list of its stops, not the timetable chart, which the short visits of the fixed town make unreadable; on the web the Profile is kept in the browser's local storage; the Profile no longer links to `/settings` — both languages are chosen on the Profile — and the page stays reachable by its address; the rows of the approved Profile that lead nowhere yet are not drawn; a position is coarsened to a fixed global grid of 125 m; "go inside" starts off, three hours, "near me"; the local environment allows 600 Route requests an hour; the pictures of the set-up are the specimens' photographs
+- **Review:** 5 findings, none blocking — 1 on "Done when": the session reworded it so that the walk on Android is the owner's recorded check, the machine having no Android SDK — the owner looked at the screens and said to merge, and the check on Android stays open with him; 1 answered: the suite of S1.1-05 plans over members with every subset of the Dealbreakers and demands 200 Routes under one (`tools/planner-suites/src/town.ts`, `acceptance.test.ts`), and the Profile's own tests show that its Dealbreakers reach the request; 3 notes, recorded in "Asked" — #33
+- **Asked:** the owner looked at the screens on 2 December 2026, had them changed and said to merge; the walk on Android is not done and stays his, by [`docs/checks/S1.1-09-android.md`](checks/S1.1-09-android.md), to be recorded before the gate of the increment. He decided: a row of the request form reads the name of the field, then its value, with the start and the finish as rows of their own — a departure from the approved drawing; the familiar ↔ unusual setting is called "Which places" with "Main sights", "A mix" and "Off the beaten path"; the switch for Places with unknown hours stays as it is; the credit of a photograph is not drawn on it and stands in the Profile under "Photo credits"; a focus ring shows for the keyboard only; the set-up and the Profile stand in a column on a wide window. Decided by default before that, for the owner to correct: the list of twelve themes and six Dealbreakers is taken as fixed in the form of the approved screens `interests` and `limits` (the lane's "Owner only"); the Android half of "Done when" is the owner's recorded check, because the machine of the sessions has no Android SDK ([`docs/checks/S1.1-09-android.md`](checks/S1.1-09-android.md)), and nothing of the phone's map was run on a device; the Wish and "how we understood the request" of the approved request screen are left to S1.4-10, and saving an option to S1.2-02; an opened option is an ordered list of its stops, not the timetable chart, which the short visits of the fixed town make unreadable; on the web the Profile is kept in the browser's local storage; the Profile no longer links to `/settings` — both languages are chosen on the Profile — and the page stays reachable by its address; the rows of the approved Profile that lead nowhere yet are not drawn; a position is coarsened to a fixed global grid of 125 m; "go inside" starts off, three hours, "near me"; the local environment allows 600 Route requests an hour; the pictures of the set-up are the specimens' photographs
 - **Was:** `S1-OUT-02`, `S1-RTE-13`, `S1-RTE-14`
 
 **Outcome.** On the web build and in the Android build a person sets up or skips a Profile, states a request in the fixed town, and sees two or three options, each drawn on one map component as its stops in order with the walking line, with reasons, warnings and "another option".
