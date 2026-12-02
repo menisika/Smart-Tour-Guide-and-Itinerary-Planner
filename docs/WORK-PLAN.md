@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>5 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>6 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 115 todo · 1 in progress · 0 blocked · 22 done · 0 dropped.
+138 steps in 19 increments: 115 todo · 0 in progress · 0 blocked · 23 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -142,7 +142,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | **done** | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
 | S1.1-04 | One feasible Route, planned off the request thread | build | **done** | core ‖ api | S1.1-03, S1.0-03 |
-| S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | **in progress** | core ‖ tools | S1.1-04, S1.0-05 |
+| S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | **done** | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | todo | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | todo | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
@@ -857,7 +857,7 @@ flowchart LR
   S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::done
   S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::done
-  S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::progress
+  S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::done
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::todo
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::todo
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
@@ -1217,12 +1217,12 @@ flowchart LR
 
 ### S1.1-05 · Options, reasons and what to relax, under suites that gate every change
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-04, S1.0-05
 - **Requirements:** `RTE-7`, `RTE-8`, `RTE-9`, `RTE-10`, `RTE-4`, `NFR-1`, `NFR-2`
 - **Decisions:** ADR-0006 (points 5, 6, 9), ADR-0015 (point 4), ADR-0025 (point 5), ADR-0027 (points 1, 2)
-- **Review:** —
+- **Review:** 2 notes and 1 suspicion, none blocking — all answered; the cross-engine run the reviewer could not make was made by the session — #30
 - **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: a walk from the start to the finish with no Place on it is no Route — such a request is infeasible; the classic option leans the request fully to the familiar, the unusual one away from it, and the relaxed one uses three quarters of the time; `budget-below-travel` is said only when more time alone gives a Route, and `all-closed` only when a closed Place is within reach — otherwise the reason is `nothing-fits`
 - **Was:** `S1-RTE-06`, `S1-RTE-07`, `S1-RTE-08`
 
@@ -8099,10 +8099,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-02 | A rule of opening hours is read once per horizon however many Places write it (2 000 Places in about a tenth of a second), and one that only has times it calls unknown — "by appointment" — resolves to unknown hours, not to "never open"                                                                                                                                                       | #29          |
 | S1.1-02 | The parents of a city always form a tree: two Territories with the same boundary cannot become each other's parent, a ring written by hand ends the walk up the tree, and a replaced parent loses the references to the change records that set it                                                                                                                                                | #29          |
 | S1.1-02 | The loader of a seed collects every problem of every file before it refuses, and names Places by their key — the seed of a real city is produced by a command in S1.1-10                                                                                                                                                                                                                          | #29          |
-| S1.1-05 | Every relaxation the planner lists has been tried: applied alone, it gives a Route — so a person is never told "add 20 minutes" to find that it does not help; where no single change helps, the list is empty                                                                                                                                                                                    | PRNUM        |
-| S1.1-05 | The broken planners cover all 17 violation codes and all six Dealbreakers, not only the five defects of the plan, and a test demands one for any new code; the suite cannot pass empty — a planner that gives up on every request fails it                                                                                                                                                        | PRNUM        |
-| S1.1-05 | A failing acceptance run reduces the problem and prints it as a constant to paste into a test (the step's "Room to improve"); edge-to-the-second problems — a door that closes as the visit ends, a budget that ends at the finish — are part of the generated set                                                                                                                                | PRNUM        |
-| S1.1-05 | The first three options are planned once each (`planFirstOptions`), and an option number far beyond the last costs one plan, however large the number                                                                                                                                                                                                                                             | PRNUM        |
+| S1.1-05 | Every relaxation the planner lists has been tried: applied alone, it gives a Route — so a person is never told "add 20 minutes" to find that it does not help; where no single change helps, the list is empty                                                                                                                                                                                    | #30          |
+| S1.1-05 | The broken planners cover all 17 violation codes and all six Dealbreakers, not only the five defects of the plan, and a test demands one for any new code; the suite cannot pass empty — a planner that gives up on every request fails it                                                                                                                                                        | #30          |
+| S1.1-05 | A failing acceptance run reduces the problem and prints it as a constant to paste into a test (the step's "Room to improve"); edge-to-the-second problems — a door that closes as the visit ends, a budget that ends at the finish — are part of the generated set                                                                                                                                | #30          |
+| S1.1-05 | The first three options are planned once each (`planFirstOptions`), and an option number far beyond the last costs one plan, however large the number                                                                                                                                                                                                                                             | #30          |
 
 ## Proposals for the owner
 
