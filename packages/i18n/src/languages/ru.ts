@@ -23,8 +23,6 @@ export const russian: Language = {
     'outing.title': 'Прогулка',
     'outing.none': 'Сейчас прогулки нет. Прогулка начинается с маршрута.',
     'profile.title': 'Профиль',
-    'profile.empty': 'Здесь будут темп, интересы и запреты.',
-    'profile.openSettings': 'Настройки',
     // The Profile screen (`PRF-5`, `PRF-7`): what is set now, row by row, and the two languages.
     'profile.preferences': 'Предпочтения',
     'profile.interests': 'Интересы',

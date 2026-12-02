@@ -58,8 +58,6 @@ const messages = {
   'outing.title': 'Outing',
   'outing.none': 'No Outing is under way. An Outing starts from a Route.',
   'profile.title': 'Profile',
-  'profile.empty': 'Pace, interests and Dealbreakers will be kept here.',
-  'profile.openSettings': 'Settings',
   // The Profile screen (`PRF-5`, `PRF-7`): what is set now, row by row, and the two languages.
   'profile.preferences': 'Preferences',
   'profile.interests': 'Interests',

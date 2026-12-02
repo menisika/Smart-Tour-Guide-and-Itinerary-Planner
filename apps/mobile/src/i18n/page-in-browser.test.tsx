@@ -86,19 +86,19 @@ describe('the page after the language is switched (NFR-27)', () => {
 
     await open(await renderPageOnServer(nextRequest(), application));
     expect(document.documentElement.lang).toBe('ru');
-    expect(screen.getByText(translate('ru', 'routes.empty'))).toBeTruthy();
+    expect(screen.getByText(translate('ru', 'request.duration'))).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
 
     // In the page that is open: no reload, no restart.
     expect(document.documentElement.lang).toBe('en');
-    expect(screen.getByText(translate('en', 'routes.empty'))).toBeTruthy();
+    expect(screen.getByText(translate('en', 'request.duration'))).toBeTruthy();
 
     // And in the page the server renders for the next request of this browser.
     const next = await renderPageOnServer(nextRequest(), application);
     expect(next).toMatch(/<html\b[^>]*\blang="en"/);
-    expect(next).toContain(translate('en', 'routes.empty'));
-    expect(next).not.toContain(translate('ru', 'routes.empty'));
+    expect(next).toContain(translate('en', 'request.duration'));
+    expect(next).not.toContain(translate('ru', 'request.duration'));
     expect(complaints).toEqual([]);
   });
 
@@ -108,7 +108,7 @@ describe('the page after the language is switched (NFR-27)', () => {
     await open(await renderPageOnServer(nextRequest(), application));
 
     expect(document.documentElement.lang).toBe('en');
-    expect(screen.getByText(translate('en', 'routes.empty'))).toBeTruthy();
+    expect(screen.getByText(translate('en', 'request.duration'))).toBeTruthy();
     expect(complaints).toEqual([]);
   });
 
@@ -120,6 +120,6 @@ describe('the page after the language is switched (NFR-27)', () => {
     // Taken over as written — in the fallback language — and then put right.
     expect(complaints).toEqual([]);
     expect(document.documentElement.lang).toBe('en');
-    expect(screen.getByText(translate('en', 'routes.empty'))).toBeTruthy();
+    expect(screen.getByText(translate('en', 'request.duration'))).toBeTruthy();
   });
 });
