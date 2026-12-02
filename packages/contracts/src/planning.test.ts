@@ -4,6 +4,7 @@ import type { z } from 'zod';
 
 import { candidateNode, partyPacePercent, secondsAtPace } from './planning-rules.ts';
 import {
+  MAX_OUTING_SECONDS,
   offeredTravelModes,
   routeRequestErrorCode,
   routeRequestSchema,
@@ -291,6 +292,15 @@ describe('routeRequestSchema (the wire request)', () => {
     if (!result.success) {
       expect(routeRequestErrorCode(result.error)).toBe('planning.invalid-request');
     }
+  });
+
+  it('refuses an Outing longer than a day', () => {
+    const [request] = fc.sample(routeRequestArbitrary, { seed: 3, numRuns: 1 });
+    const length = (durationSeconds: number) =>
+      routeRequestSchema.safeParse({ ...request, durationSeconds }).success;
+
+    expect(length(MAX_OUTING_SECONDS)).toBe(true);
+    expect(length(MAX_OUTING_SECONDS + 1)).toBe(false);
   });
 
   it("refuses a cell finer than a person's position may be sent as", () => {

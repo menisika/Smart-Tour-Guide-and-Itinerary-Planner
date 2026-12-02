@@ -4,7 +4,6 @@ import type { PublishedCity } from '../../places/index.ts';
 import type { StoredRouteRequest } from '../planning.api.ts';
 import { loadCity } from './loaded-cities.ts';
 import { type OptionOutcome, type Plan, planOption } from './offer-routes.ts';
-import type { PlanningSettings } from './planning.settings.ts';
 import { prepareRequest } from './prepare-request.ts';
 
 /**
@@ -14,9 +13,9 @@ import { prepareRequest } from './prepare-request.ts';
  * be explained and rebuilt).
  *
  * Nothing else is read: not the clock — "now" is the instant stored with the
- * request — not the database, not which version is published today. The
- * planner configuration is the one the record names, whatever the current
- * one is.
+ * request — not the database, not which version is published today, not the
+ * settings of the module as they are now. The planner configuration and the
+ * settings are the ones the record names, whatever the current ones are.
  *
  * It refuses files that are not of the version the record names, and a
  * planner configuration this build no longer holds.
@@ -27,9 +26,8 @@ export function rebuildOption(input: {
   /** The files of the version `stored.versions.cityVersion` names. */
   readonly version: PublishedCity;
   readonly plan: Plan;
-  readonly settings: PlanningSettings;
 }): Promise<OptionOutcome> {
-  const { stored, optionNumber, version, plan, settings } = input;
+  const { stored, optionNumber, version, plan } = input;
   const { cityVersion, plannerConfigId } = stored.versions;
 
   if (
@@ -49,7 +47,7 @@ export function rebuildOption(input: {
     request: stored.request,
     startAt: stored.startAt,
     city: loadCity(version, stored.request.travelMode),
-    settings,
+    settings: stored.settings,
     config,
   });
   return planOption(prepared, optionNumber, plan);

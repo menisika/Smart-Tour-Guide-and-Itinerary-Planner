@@ -16,6 +16,7 @@ import { loadCity } from './loaded-cities.ts';
 import {
   legLinesOf,
   type Plan,
+  breaksOfAnswer,
   placesOfAnswer,
   planOption,
   planRequest,
@@ -479,17 +480,21 @@ describe('how a request is answered (RTE-7, RTE-8)', () => {
 describe('the Places of an answer', () => {
   const prepared = prepare();
 
-  it('are those the stops of the offered Routes name, once each, in ascending order of identifier', () => {
-    const places = placesOfAnswer(prepared, {
-      outcome: 'options',
+  it('are those the offered Routes name — of every stop and of every Break — once each, in ascending order of identifier', () => {
+    const answer = {
+      outcome: 'options' as const,
       routes: [
         { route: routeThrough(prepared, ['oak', 'fountain', breakIdAt('cafe')]), legLines: [] },
         { route: routeThrough(prepared, ['gallery', 'fountain'], 1), legLines: [] },
       ],
-    });
+    };
+    const places = placesOfAnswer(prepared, answer);
 
-    expect(places.map((place) => place.placeId)).toEqual(['fountain', 'gallery', 'oak']);
-    expect(places[1]).toEqual({
+    expect(places.map((place) => place.placeId)).toEqual(['cafe', 'fountain', 'gallery', 'oak']);
+    // Where a Break is taken is told beside them, by the identifier its stop carries.
+    expect(breaksOfAnswer(answer)).toEqual([{ breakId: breakIdAt('cafe'), placeId: 'cafe' }]);
+    expect(breaksOfAnswer({ outcome: 'no-further-option' })).toEqual([]);
+    expect(places[2]).toEqual({
       placeId: 'gallery',
       kindId: 'sight',
       role: 'stop',

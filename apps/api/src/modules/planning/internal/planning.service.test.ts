@@ -206,8 +206,13 @@ describe('a Route request answered', () => {
       expect(route.stops.filter((stop) => stop.type === 'break')).toHaveLength(1);
       expect(legLines).toHaveLength(route.legs.length);
     }
-    // A Break names no Place: the Places of the answer are those of the other stops.
-    expect(response.places.every((place) => !place.placeId.startsWith('break:'))).toBe(true);
+    // The answer says where each Break is taken, and holds that Place among its Places.
+    const taken = response.answer.routes.flatMap(({ route }) =>
+      route.stops.flatMap((stop) => (stop.type === 'break' ? [stop.breakId] : [])),
+    );
+    expect(response.breaks.map(({ breakId }) => breakId)).toEqual([...new Set(taken)].sort());
+    const told = new Set(response.places.map((place) => place.placeId));
+    for (const { placeId } of response.breaks) expect(told.has(placeId)).toBe(true);
     expect(routeResponseSchema.safeParse(response).success).toBe(true);
   });
 
@@ -235,6 +240,7 @@ describe('what is stored with a Route offered (§3.4)', () => {
       requestId: response.requestId,
       versions: response.versions,
       request,
+      settings: defaultPlanningSettings,
       startAt: TUESDAY_MORNING,
       outcome: 'options',
       routes: response.answer.routes.map(({ route, legLines }) => ({
@@ -277,7 +283,6 @@ describe('what is stored with a Route offered (§3.4)', () => {
         optionNumber: offered.optionNumber,
         version,
         plan: (problem) => pool.plan(problem),
-        settings: defaultPlanningSettings,
       });
 
       expect(rebuilt).toEqual({
@@ -287,6 +292,45 @@ describe('what is stored with a Route offered (§3.4)', () => {
     }
     expect(stored.routes.length).toBe(optionNumbers(response).length);
     expect(stored.routes.length).toBeGreaterThan(0);
+  });
+
+  it('is rebuilt with the settings it was planned with, whatever they are today', async () => {
+    // A slower relaxed pace than the settings of today give: the record holds it.
+    const settings: PlanningSettings = {
+      ...defaultPlanningSettings,
+      pacePercents: { ...defaultPlanningSettings.pacePercents, relaxed: 160 },
+    };
+    const { planning, requests, places } = stage({ settings });
+    const slow = routeRequest({
+      members: [{ memberId: 'member-1', interests: [], dealbreakers: [], pace: 'relaxed' }],
+    });
+    await planning.requestRoutes(slow, guest);
+    const [stored] = requests.stored;
+    const version = places.published;
+    if (stored === undefined || version === null) throw new Error('The request was stored.');
+
+    expect(stored.settings).toEqual(settings);
+    expect(stored.routes.length).toBeGreaterThan(0);
+    for (const offered of stored.routes) {
+      const rebuilt = await rebuildOption({
+        stored,
+        optionNumber: offered.optionNumber,
+        version,
+        plan: (problem) => pool.plan(problem),
+      });
+      expect(rebuilt).toEqual({
+        kind: 'offered',
+        offered: { route: offered.route, legLines: offered.legLines },
+      });
+      // With the settings of today the same record gives another schedule.
+      const today = await rebuildOption({
+        stored: { ...stored, settings: defaultPlanningSettings },
+        optionNumber: offered.optionNumber,
+        version,
+        plan: (problem) => pool.plan(problem),
+      });
+      expect(today).not.toEqual(rebuilt);
+    }
   });
 
   it('is not rebuilt from the files of another version', async () => {
@@ -301,7 +345,6 @@ describe('what is stored with a Route offered (§3.4)', () => {
         optionNumber: 0,
         version: publishedTown('town-2'),
         plan: (problem) => pool.plan(problem),
-        settings: defaultPlanningSettings,
       }),
     ).toThrow(/planned on the version town-1/);
   });

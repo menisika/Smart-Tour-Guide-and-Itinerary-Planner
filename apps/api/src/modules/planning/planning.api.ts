@@ -8,6 +8,7 @@ import type {
 } from '@promenade/contracts';
 
 import type { RequestCaller } from '../../platform/http/index.ts';
+import type { PlanningSettings } from './internal/planning.settings.ts';
 
 /**
  * The public interface of the planning module.
@@ -47,6 +48,12 @@ export interface StoredRouteRequest {
   readonly versions: PlanningVersions;
   /** The request as the endpoint validated it. */
   readonly request: RouteRequest;
+  /**
+   * The numbers the request was turned into a planning problem with. They are
+   * in no request and in no planner configuration, and a Route changes with
+   * them, so the record names them.
+   */
+  readonly settings: PlanningSettings;
   /** When the Party leaves the start: the instant of the request, or the clock read for "now". */
   readonly startAt: number;
   readonly outcome: RouteRequestAnswer['outcome'];

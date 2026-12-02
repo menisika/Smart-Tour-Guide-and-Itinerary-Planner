@@ -2,10 +2,12 @@ import { spawnSync } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 
-import { Global, Module } from '@nestjs/common';
+import { Global, Module, type ModuleMetadata } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import {
+  AUTHORIZATION_HEADER,
+  AUTHORIZATION_SCHEME,
   CLIENT_VERSION_HEADER,
   type CityVersionPlace,
   type RouteRequest,
@@ -16,6 +18,7 @@ import {
 import { Client } from 'pg';
 import { expect } from 'vitest';
 
+import { AppModule } from '../src/app.module.ts';
 import { configureApi } from '../src/configure-api.ts';
 import { applyMigrations } from '../src/migrate.ts';
 import {
@@ -47,6 +50,7 @@ import {
   ObjectStoreModule,
 } from '../src/ports/object-store/index.ts';
 import { testConfig } from '../src/testing/start-api.ts';
+import { emulatorHost, PROJECT_ID } from './identity-emulator.ts';
 import { createScratchDatabase, type ScratchDatabase } from './scratch-database.ts';
 
 /**
@@ -90,6 +94,14 @@ export interface StartOptions {
   readonly pool?: PlannerPool;
   /** `stand-in` records what is asked of the count; `real` counts in the database (ADR-0028). */
   readonly count?: 'stand-in' | 'real';
+  /**
+   * The whole API exactly as `app.module.ts` wires it, in place of the two
+   * modules: with the authentication guard, the identity module and the
+   * limits of requests, and with Firebase's own SDK against the
+   * Authentication emulator of the compose environment. The count is then the
+   * real one.
+   */
+  readonly whole?: boolean;
   readonly config?: Partial<AppConfig>;
 }
 
@@ -132,7 +144,8 @@ export async function publishFixedTown(): Promise<FixedTown> {
   const running: NestExpressApplication[] = [];
 
   const start = async (options: StartOptions = {}): Promise<RunningPlanning> => {
-    const costly = options.count === 'real' ? null : new CostlyRequestsDouble();
+    const whole = options.whole === true;
+    const costly = whole || options.count === 'real' ? null : new CostlyRequestsDouble();
     let failing = false;
 
     @Global()
@@ -142,21 +155,26 @@ export async function publishFixedTown(): Promise<FixedTown> {
     })
     class CountOfCostlyRequests {}
 
-    let building = Test.createTestingModule({
-      imports: [
-        ConfigModule,
-        DatabaseModule.forRoot('direct'),
-        DomainEventsModule,
-        ObjectStoreModule,
-        HttpBoundaryModule,
-        PlannerPoolModule,
-        costly === null ? RateLimitsModule : CountOfCostlyRequests,
-        PlacesModule,
-        PlanningModule,
-      ],
-    })
+    const imports: ModuleMetadata['imports'] = whole
+      ? [AppModule]
+      : [
+          ConfigModule,
+          DatabaseModule.forRoot('direct'),
+          DomainEventsModule,
+          ObjectStoreModule,
+          HttpBoundaryModule,
+          PlannerPoolModule,
+          costly === null ? RateLimitsModule : CountOfCostlyRequests,
+          PlacesModule,
+          PlanningModule,
+        ];
+    const identity = whole
+      ? { identity: { firebaseProjectId: PROJECT_ID, firebaseAuthEmulatorHost: emulatorHost } }
+      : {};
+
+    let building = Test.createTestingModule({ imports })
       .overrideProvider(APP_CONFIG)
-      .useValue({ ...config, ...options.config })
+      .useValue({ ...config, ...identity, ...options.config })
       // The store itself, and after it a failure when a test asks for one: what was
       // counted and written in that unit of work must then be gone.
       .overrideProvider(RouteRequestStore)
@@ -228,11 +246,20 @@ export async function publishFixedTown(): Promise<FixedTown> {
   };
 }
 
-/** Sends a Route request with no token, as the web build sends it. */
-export function ask(running: RunningPlanning, request: RouteRequest): Promise<Response> {
+/**
+ * Sends a Route request: with no token, as the web build sends it for a
+ * person the device does not hold yet, or with the token of a Guest.
+ */
+export function ask(
+  running: RunningPlanning,
+  request: RouteRequest,
+  token?: string,
+): Promise<Response> {
+  const person =
+    token === undefined ? {} : { [AUTHORIZATION_HEADER]: `${AUTHORIZATION_SCHEME} ${token}` };
   return fetch(`${running.baseUrl}${routeRequestEndpoint.path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...CLIENT },
+    headers: { 'content-type': 'application/json', ...CLIENT, ...person },
     body: JSON.stringify(request),
   });
 }

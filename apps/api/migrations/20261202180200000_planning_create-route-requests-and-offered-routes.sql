@@ -5,7 +5,11 @@
 -- `planning.route_request` is one request as it was answered. A Route is a
 -- function of the request, the version of the city's data, the versions of the
 -- scores, the planner configuration and the option number (ADR-0006,
--- point 2): all of them are here or in the row of the Route.
+-- point 2): all of them are here or in the row of the Route. So are the
+-- numbers the module turned the request into a planning problem with — the
+-- weight of a liked theme, the paces, the length of a Break — in `settings`:
+-- they are no part of a request or of the planner configuration, and a Route
+-- changes with them.
 --
 -- No column says who asked. A Route asked for is not yet a Route kept: whose
 -- it is arrives with the collection of saved Routes (S1.2-02). `request`
@@ -20,6 +24,8 @@ CREATE TABLE IF NOT EXISTS planning.route_request (
   planner_config_id text NOT NULL,
   -- The request as the endpoint validated it (`routeRequestSchema`).
   request jsonb NOT NULL,
+  -- The settings of the planning module the request was planned with.
+  settings jsonb NOT NULL,
   -- When the Party leaves the start, in whole seconds since the Unix epoch:
   -- the instant of the request, or the server's clock for "now".
   start_at bigint NOT NULL,

@@ -293,6 +293,7 @@ describe('what is stored with a Route offered (§3.4)', () => {
       score_versions: town.manifest.scoreVersions,
       planner_config_id: currentPlannerConfig.id,
       request,
+      settings: defaultPlanningSettings,
       start_at: String(TUESDAY_MORNING),
       outcome: 'options',
     });
@@ -305,6 +306,7 @@ describe('what is stored with a Route offered (§3.4)', () => {
       'request',
       'request_id',
       'score_versions',
+      'settings',
       'start_at',
     ]);
 
@@ -338,6 +340,8 @@ describe('what is stored with a Route offered (§3.4)', () => {
     if (stored === null) throw new Error('The request was stored.');
     expect(stored.startAt).toBe(response.startAt);
     expect(Math.abs(stored.startAt - Date.now() / 1000)).toBeLessThan(60);
+    // The numbers the request was turned into a problem with are part of the record.
+    expect(stored.settings).toEqual(defaultPlanningSettings);
 
     // From here on nothing is asked of the API, of the database or of a clock: a
     // planner pool of the test's own, the record as it came out of the database,
@@ -354,7 +358,6 @@ describe('what is stored with a Route offered (§3.4)', () => {
           optionNumber: offered.optionNumber,
           version: town,
           plan: (problem) => pool.plan(problem),
-          settings: defaultPlanningSettings,
         });
 
         expect(rebuilt).toEqual({
@@ -375,7 +378,6 @@ describe('what is stored with a Route offered (§3.4)', () => {
           optionNumber: offered.optionNumber,
           version: town,
           plan: (problem) => pool.plan(problem),
-          settings: defaultPlanningSettings,
         });
         expect(rebuilt).toEqual({
           kind: 'offered',
@@ -481,9 +483,14 @@ describe('the Places of the fixed town in a Route', () => {
       expect(index).toBeGreaterThan(-1);
       const stop = route.stops[index];
       if (stop === undefined) continue;
-      // A Break is taken at a Place of the town; its identifier says which.
+      // A Break is taken at a Place of the town, and the answer says which.
       const at = town.places.find((place) => breakIdAt(place.placeId) === stopCandidateId(stop));
       expect(legLines[index]?.at(-1)).toEqual([at?.location.longitude, at?.location.latitude]);
+      expect(response.breaks).toContainEqual({
+        breakId: stopCandidateId(stop),
+        placeId: at?.placeId,
+      });
+      expect(response.places.map((place) => place.placeId)).toContain(at?.placeId);
     }
   });
 

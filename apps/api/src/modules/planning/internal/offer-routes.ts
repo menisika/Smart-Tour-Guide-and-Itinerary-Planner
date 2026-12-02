@@ -6,13 +6,14 @@ import {
   type PlanningProblem,
   type RoutePlace,
   type RouteRequestAnswer,
+  type RouteResponse,
   type RouteViolation,
   stopCandidateId,
   type WalkingLine,
 } from '@promenade/contracts';
 import { walkingLineOf } from '@promenade/geo';
 
-import type { PreparedRequest } from './prepare-request.ts';
+import { placeOfBreak, type PreparedRequest } from './prepare-request.ts';
 import { requestedHours } from './requested-hours.ts';
 
 /** Plans a problem and checks the planned Route with the verifier: `PlannerPool.plan`. */
@@ -217,8 +218,9 @@ function compareIds(a: string, b: string): number {
 }
 
 /**
- * The Places the stops of the offered Routes name, as a map and a list show
- * them, in ascending order of identifier — by UTF-16 code units, so that the
+ * The Places the offered Routes name — the Place of every stop, and the Place
+ * every Break is taken at — as a map and a list show them, in ascending order
+ * of identifier — by UTF-16 code units, so that the
  * order is the same on every engine.
  */
 export function placesOfAnswer(
@@ -230,7 +232,10 @@ export function placesOfAnswer(
   const { city } = prepared;
   const named = new Set<string>();
   for (const { route } of answer.routes) {
-    for (const stop of route.stops) if (stop.type === 'place') named.add(stop.placeId);
+    for (const stop of route.stops) {
+      const placeId = stop.type === 'place' ? stop.placeId : placeOfBreak(stop.breakId);
+      if (placeId !== null) named.add(placeId);
+    }
   }
 
   return [...named].sort(compareIds).flatMap((placeId) => {
@@ -249,4 +254,23 @@ export function placesOfAnswer(
       },
     ];
   });
+}
+
+/**
+ * Where each Break of the Routes answered is taken, in ascending order of the
+ * identifier of the Break option: a map shows a Break at its Place.
+ */
+export function breaksOfAnswer(answer: RouteRequestAnswer): RouteResponse['breaks'] {
+  if (answer.outcome !== 'options') return [];
+
+  const taken = new Map<string, string>();
+  for (const { route } of answer.routes) {
+    for (const stop of route.stops) {
+      const placeId = stop.type === 'break' ? placeOfBreak(stop.breakId) : null;
+      if (stop.type === 'break' && placeId !== null) taken.set(stop.breakId, placeId);
+    }
+  }
+  return [...taken.keys()]
+    .sort(compareIds)
+    .map((breakId) => ({ breakId, placeId: taken.get(breakId) ?? '' }));
 }

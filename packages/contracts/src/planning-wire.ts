@@ -31,6 +31,9 @@ const identifierSchema = z.string().min(1).max(128);
 const latitudeSchema = z.number().min(-90).max(90);
 const longitudeSchema = z.number().min(-180).max(180);
 
+/** The longest Outing a request may ask for: a day. A starting value. */
+export const MAX_OUTING_SECONDS = 24 * 60 * 60;
+
 /** Bounds of the cell a person's position is coarsened to (invariant 8 of §3.6). */
 export const MIN_CELL_SIZE_METERS = 100;
 export const MAX_CELL_SIZE_METERS = 150;
@@ -99,7 +102,7 @@ export const routeRequestSchema = z.strictObject({
     z.strictObject({ kind: z.literal('now') }),
     z.strictObject({ kind: z.literal('at'), startAt: z.int().min(0) }),
   ]),
-  durationSeconds: z.int().min(1),
+  durationSeconds: z.int().min(1).max(MAX_OUTING_SECONDS),
   goInside: z.boolean(),
   /** The familiar ↔ unusual setting: 0 is familiar, 100 is unusual. */
   unusualPercent: z.int().min(0).max(100),
@@ -242,7 +245,16 @@ export const routeResponseSchema = z.strictObject({
    */
   checkedAt: z.int().min(0),
   answer: routeRequestAnswerSchema,
-  /** The Places the stops of the offered Routes name, in ascending order of identifier. */
+  /**
+   * The Places the offered Routes name, in ascending order of identifier: the
+   * Place of every stop, and the Place every Break is taken at.
+   */
   places: z.array(routePlaceSchema),
+  /**
+   * Where each Break of the offered Routes is taken: a stop of the type
+   * `break` names its option by `breakId`, and this says which of `places`
+   * that is. In ascending order of `breakId`.
+   */
+  breaks: z.array(z.strictObject({ breakId: identifierSchema, placeId: identifierSchema })),
 });
 export type RouteResponse = z.infer<typeof routeResponseSchema>;

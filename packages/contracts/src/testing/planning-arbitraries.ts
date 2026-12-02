@@ -517,6 +517,10 @@ export const routeResponseArbitrary: fc.Arbitrary<RouteResponse> = fc.record({
     maxLength: 4,
     selector: (place) => place.placeId,
   }),
+  breaks: fc.uniqueArray(
+    fc.record({ breakId: identifier('break'), placeId: identifier('place') }),
+    { maxLength: 2, selector: (taken) => taken.breakId },
+  ),
 });
 
 /**

@@ -129,6 +129,11 @@ export function breakIdAt(placeId: string): string {
   return `${BREAK_PREFIX}${placeId}`;
 }
 
+/** The Place a Break option is taken at; `null` for an identifier that is no Break option of this module. */
+export function placeOfBreak(breakId: string): string | null {
+  return breakId.startsWith(BREAK_PREFIX) ? breakId.slice(BREAK_PREFIX.length) : null;
+}
+
 function placeCandidate(place: CityVersionPlace, hours: PlaceCandidate['hours']): PlaceCandidate {
   return {
     type: 'place',

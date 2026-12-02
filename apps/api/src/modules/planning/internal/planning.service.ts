@@ -13,7 +13,13 @@ import {
 } from '../../../platform/rate-limits/costly-requests.ts';
 import type { PlanningApi, StoredRouteRequest } from '../planning.api.ts';
 import { LoadedCities } from './loaded-cities.ts';
-import { type Plan, type PlannedRequest, placesOfAnswer, planRequest } from './offer-routes.ts';
+import {
+  breaksOfAnswer,
+  type Plan,
+  type PlannedRequest,
+  placesOfAnswer,
+  planRequest,
+} from './offer-routes.ts';
 import {
   PLANNING_CLOCK,
   PLANNING_SETTINGS,
@@ -84,6 +90,7 @@ export class PlanningService implements PlanningApi {
       requestId,
       versions,
       request,
+      settings: this.settings,
       startAt,
       outcome: answer.outcome,
       routes:
@@ -108,6 +115,7 @@ export class PlanningService implements PlanningApi {
       checkedAt,
       answer,
       places: placesOfAnswer(prepared, answer),
+      breaks: breaksOfAnswer(answer),
     };
   }
 
