@@ -42,6 +42,9 @@ x-app: &app
     # so that the first module that needs one finds it under a known name.
     FIREBASE_PROJECT_ID: demo-promenade
     FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
+    # A developer and the end-to-end walks of the screens ask for many Routes
+    # from one address: the local limit is ten times the default (ADR-0028).
+    RATE_LIMIT_ROUTE_REQUESTS_MAX: '600'
     # What the build of a city version reads (S1.1-06). Paths are read from the
     # working directory, which is the application's folder in the image. The
     # fixed town comes with the image: `docker compose run --rm job fixed-city`
