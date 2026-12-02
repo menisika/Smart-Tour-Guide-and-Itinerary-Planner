@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>2 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>3 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 118 todo · 1 in progress · 0 blocked · 19 done · 0 dropped.
+138 steps in 19 increments: 118 todo · 0 in progress · 0 blocked · 20 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -145,7 +145,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | todo | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | todo | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | todo | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
-| S1.1-08 | Interface languages | build | **in progress** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
+| S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
 | S1.1-09 | The map, the Profile and the request screens | build | todo | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
 | S1.1-10 | The first city on the developer's machine | build | todo | data | S1.1-06, S1.1-07, S1.1-09 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10 |
@@ -860,7 +860,7 @@ flowchart LR
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::todo
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::todo
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::todo
-  S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::progress
+  S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::todo
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::todo
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
@@ -1500,12 +1500,12 @@ flowchart LR
 
 ### S1.1-08 · Interface languages
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.0-99, S1.0-03, S1.0-07, S1.0-09
 - **Requirements:** `I18N-1`, `I18N-3`, `PRF-7`
 - **Decisions:** ADR-0025 (point 5)
-- **Review:** —
+- **Review:** 3 notes and 2 suspicions, none blocking — 1 corrected in the plan, 4 answered — #27
 - **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: the web keeps the choice of language in a first-party cookie that holds the code of the language and nothing else, with no notice; the console, being another origin, has a switch of its own until the Profile holds the choice on the server (S1.1-09); `apps/mobile` declares `expo-server`, which the API already uses, to read the request in the page
 - **Was:** `S1-ACC-10`
 
@@ -8074,9 +8074,9 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-01 | A Place lies in a region always, carries a score per theme and the Curator's selection — three attributes the plan's column list left out and later steps read (counts by region, the fallback scores, unselected Venues)                                                                        | #26          |
 | S1.1-01 | The closed lists of `contracts` are each looped over by the suite of the places module, so a drift between a list and a constraint of the database fails a test; the names kept out of code are data, and the test that searches for them tests its own search                                   | #26          |
 | S1.1-01 | `pnpm --filter @promenade/routing benchmark` prints the time of a search over a generated graph of the size of a large city: 62 ms from the centre to every node of 360 000, on the developer's machine                                                                                          | #26          |
-| S1.1-08 | The plural rule of a language is text in CLDR notation, read by the package itself: a third language is texts alone, and a phone's engine without plural data cannot break it; the two rules are tested against the engine's own for 0 to 1 000                                                  | PRNUM        |
-| S1.1-08 | The completeness check catches a renamed placeholder, a missing plural form and a form the language never uses, beside a missing key; an unknown error code shows the general message, never a blank                                                                                             | PRNUM        |
-| S1.1-08 | The page rendered by the server is in the person's language and says so — by the cookie, then by `Accept-Language` — and the browser takes over in that language with no flicker; on a phone nothing is drawn before the stored choice is read                                                   | PRNUM        |
+| S1.1-08 | The plural rule of a language is text in CLDR notation, read by the package itself: a third language is texts alone, and a phone's engine without plural data cannot break it; the two rules are tested against the engine's own for 0 to 1 000                                                  | #27          |
+| S1.1-08 | The completeness check catches a renamed placeholder, a missing plural form and a form the language never uses, beside a missing key; an unknown error code shows the general message, never a blank                                                                                             | #27          |
+| S1.1-08 | The page rendered by the server is in the person's language and says so — by the cookie, then by `Accept-Language` — and the browser takes over in that language with no flicker; on a phone nothing is drawn before the stored choice is read                                                   | #27          |
 
 ## Proposals for the owner
 
