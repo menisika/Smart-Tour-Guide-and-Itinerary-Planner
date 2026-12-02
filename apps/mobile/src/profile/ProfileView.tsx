@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+
+import { useInterfaceLanguage } from '../i18n/InterfaceLanguage';
+import { useTranslator } from '../i18n/LocaleProvider';
+import { useDeviceDatabase } from '../storage/DeviceDatabaseContext';
+import { Options } from '../ui/controls/Options';
+import { Heading } from '../ui/layout/Heading';
+import { Over } from '../ui/layout/Over';
+import { SheetHead } from '../ui/layout/SheetHead';
+import { SettingList } from '../ui/lists/Settings';
+import { Banner } from '../ui/states/Banner';
+import { useTheme } from '../ui/theme/theme';
+import { likedCount, withStoryLanguage } from './profile-edits';
+import { useProfile } from './ProfileProvider';
+import type { SetUpStep } from './SetUpScreen';
+
+/**
+ * Where a destination of the application begins, under the bar of the
+ * system (design/system/css/screens.css, `.tt-page.is-root`); a page of the
+ * web begins one step of the scale from its top (design/system/css/web.css).
+ */
+const ROOT_TOP = 66;
+/** As wide as a column of settings is read (design/system/css/web.css, a wide panel). */
+const COLUMN = 520;
+
+export interface ProfileViewProps {
+  /** Opens a page of the set-up, to change what is set. */
+  readonly onEdit: (page: Exclude<SetUpStep, 'welcome'>) => void;
+}
+
+/**
+ * The Profile and the two languages (`PRF-5`, `PRF-7`): the third
+ * destination of the application, on a phone and on the web
+ * (`design/approved/D-03`, `profile`; `D-05`, `web-profile`). Each row says
+ * what is set now and opens where it is changed — the pages of the set-up for
+ * the Interests, the Dealbreakers and the pace, a list for each language.
+ *
+ * The rows of the approved screen that lead to what is not built yet — the
+ * account, the settings of an Outing, the journal — come with their steps: a
+ * row that opens nothing is not drawn.
+ */
+export function ProfileView({ onEdit }: ProfileViewProps) {
+  const theme = useTheme();
+  const { space } = theme;
+  const android = theme.system === 'android';
+  const { t } = useTranslator();
+  const language = useInterfaceLanguage();
+  const kept = useProfile();
+  const deviceData = useDeviceDatabase();
+
+  const [choosing, setChoosing] = useState<'interface' | 'stories' | null>(null);
+  const [writeFailed, setWriteFailed] = useState(false);
+
+  const { profile } = kept;
+  const nameOf = (code: string) =>
+    language.languages.find((one) => one.code === code)?.name ?? code;
+  const close = () => {
+    setChoosing(null);
+  };
+
+  // The first row of each list follows something else: the device, the interface.
+  const codes: readonly (string | null)[] = [null, ...language.languages.map(({ code }) => code)];
+  const names = language.languages.map(({ name }) => ({ label: name }));
+  // Each language is named in itself; the first row is in the language of the interface.
+  const langs = [language.locale, ...language.languages.map(({ code }) => code)];
+
+  const chooseStoryLanguage = (code: string | null) => {
+    kept.save(withStoryLanguage(profile, code), kept.setUp === 'done' ? 'done' : 'skipped').then(
+      () => {
+        setWriteFailed(false);
+      },
+      () => {
+        setWriteFailed(true);
+      },
+    );
+  };
+
+  const held = writeFailed || deviceData.status === 'failed';
+
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.color.surface }}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: android ? space[16] : space[20],
+          // Clear of the sections of the application, which float over the foot of a phone.
+          paddingBottom: space[56] + space[40],
+        }}
+      >
+        <View style={{ height: theme.system === 'web' ? space[24] : ROOT_TOP }} />
+        <View
+          role="main"
+          aria-label={t('profile.title')}
+          style={{ width: '100%', maxWidth: COLUMN, alignSelf: 'center' }}
+        >
+          <Heading title={t('profile.title')} />
+          {held ? (
+            <View style={{ marginBottom: space[16] }}>
+              <Banner
+                icon="warning"
+                tone="warn"
+                lead={t('profile.notKept.lead')}
+                rest={t('profile.notKept.rest')}
+              />
+            </View>
+          ) : null}
+          {kept.state === 'loading' ? null : (
+            <>
+              <SettingList
+                title={t('profile.preferences')}
+                rows={[
+                  {
+                    icon: 'star',
+                    label: t('profile.interests'),
+                    value: t('profile.interests.liked', { count: likedCount(profile) }),
+                    onPress: () => {
+                      onEdit('interests');
+                    },
+                  },
+                  {
+                    icon: 'lock',
+                    label: t('profile.dealbreakers'),
+                    value:
+                      profile.dealbreakers.length === 0
+                        ? t('profile.dealbreakers.none')
+                        : String(profile.dealbreakers.length),
+                    onPress: () => {
+                      onEdit('limits');
+                    },
+                  },
+                  {
+                    icon: 'walk',
+                    label: t('profile.pace'),
+                    value: t(`pace.${profile.pace}`),
+                    onPress: () => {
+                      onEdit('limits');
+                    },
+                  },
+                ]}
+              />
+              <View style={{ height: space[12] }} />
+              <SettingList
+                title={t('profile.languages')}
+                rows={[
+                  {
+                    icon: 'globe',
+                    label: t('profile.interfaceLanguage'),
+                    value: nameOf(language.locale),
+                    onPress: () => {
+                      setChoosing('interface');
+                    },
+                  },
+                  {
+                    icon: 'voice',
+                    label: t('profile.storyLanguage'),
+                    value: nameOf(profile.storyLanguage ?? language.locale),
+                    onPress: () => {
+                      setChoosing('stories');
+                    },
+                  },
+                ]}
+              />
+            </>
+          )}
+        </View>
+      </ScrollView>
+
+      {choosing === 'interface' ? (
+        <Over
+          label={t('profile.interfaceLanguage')}
+          closeLabel={t('profile.close')}
+          onClose={close}
+        >
+          <SheetHead title={t('profile.interfaceLanguage')} />
+          <Options
+            name={t('profile.interfaceLanguage')}
+            items={[{ label: t('settings.language.device') }, ...names]}
+            langs={langs}
+            chosen={codes.indexOf(language.chosen)}
+            onChoose={(index) => {
+              language.choose(codes[index] ?? null);
+              close();
+            }}
+          />
+        </Over>
+      ) : null}
+      {choosing === 'stories' ? (
+        <Over label={t('profile.storyLanguage')} closeLabel={t('profile.close')} onClose={close}>
+          <SheetHead title={t('profile.storyLanguage')} />
+          <Options
+            name={t('profile.storyLanguage')}
+            items={[{ label: t('profile.storyLanguage.same') }, ...names]}
+            langs={langs}
+            chosen={codes.indexOf(profile.storyLanguage)}
+            onChoose={(index) => {
+              chooseStoryLanguage(codes[index] ?? null);
+              close();
+            }}
+          />
+        </Over>
+      ) : null}
+    </View>
+  );
+}
