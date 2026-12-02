@@ -8,6 +8,7 @@ How the repository is put together and how to work in it. The decisions behind i
 - [TypeScript conventions](#typescript-conventions)
 - [The rules and how each one fails](#the-rules-and-how-each-one-fails)
 - [The description of a planning problem](#the-description-of-a-planning-problem)
+- [The base of Places and walking times](#the-base-of-places-and-walking-times)
 - [The trigger rules](#the-trigger-rules)
 - [The planner on both engines](#the-planner-on-both-engines)
 - [Modules of the API](#modules-of-the-api)
@@ -164,6 +165,51 @@ echo 'ALTER TABLE places.place ADD COLUMN IF NOT EXISTS rank integer;' > apps/ap
 All three are under `promenade/no-floating-point`. A problem is integers only: instants in whole seconds since the Unix epoch, durations in seconds, scores in fixed point (`SCORE_SCALE`), and travel times as a matrix among the start (index 0), the finish (index 1) and the candidates, with `null` for "no path".
 
 `@promenade/contracts/testing` is a second entry point with fast-check generators of problems, answers and wire requests, shared by the suites of the planner and the verifier. It is published as sources only — a test or a tool can import it, shipped code cannot. `samplePlanningProblems(seed, count)` gives the same problems for the same seed.
+
+## The base of Places and walking times
+
+`packages/contracts/src/places.ts` holds what the `places` module offers of the base: regions, cities and areas, the kinds of Place with their role in a Route, names per language, Access Rules, and the Place itself. `src/themes.ts` holds the working list of themes. A city, a kind and a theme are identifiers — open strings — everywhere they are stored or sent; the lists in `contracts` are data, and neither code nor a test names a real city.
+
+The tables are those of schema `places`, written and read by `PlacesBase` (`apps/api/src/modules/places/internal/base`):
+
+- **A Place** has an identifier of our own from a sequence, so it is issued once and never reused. It lies in a region always and in a city when there is one; an area may lie outside every city.
+- **Names** are rows, one per Place and language, with the mark of how each was obtained; at most one is the local name. **Themes** are rows too, one per Place and theme, with a fixed-point score. A new language or a new theme is a new row.
+- **Where an attribute came from** (`PLC-1`) is a pair of columns beside it, `<attribute>_set_by` and `<attribute>_confirmed_by`: references to `places.change_record`, empty until the change records of `S1.3-02` fill them. That step extends the table — it exists already, with its identifier alone, because a foreign key needs its target.
+- **Closed lists** — statuses, Travel Modes, origins of a name, confidences of hours — are `CHECK` constraints that repeat the lists of `contracts`, and the suite of the module loops over each list, so a drift fails a test. Widening one later is a constraint added by a migration, which the migration check refuses today: teach it then, with a fixture.
+- **The names of the cities and countries whose data is loaded** are data: `apps/api/fixtures/names-kept-out-of-code.json`. `city-is-data.test.ts` searches the module's sources and the migrations for each of them. Whoever loads a city adds its names there.
+
+The suite of the module runs against a real Postgres in `pnpm test:integration` (`apps/api/integration/places.test.ts`).
+
+Walking times come from two binary files of a city version, written when city data is built (`S1.1-06`) and read by `packages/routing`, on the server and on the device. `packages/routing` holds the one reader and the one writer of both (`readGraph`, `writeGraph`, `readMatrix`, `writeMatrix`), and `computeSparseMatrix`, so that the layout and the search are defined once. Both files are little-endian, every section starts at a multiple of four bytes with nothing after the last one, and neither holds a coordinate: a node is an index and a Place is an index. Where the nodes are on the ground is a file of its own beside the graph, outside `routing`.
+
+`createRouting` gives the two ports of ADR-0009 — travel times and paths — which take the Travel Mode and answer "mode not available" for bicycle and car. `pnpm --filter @promenade/routing benchmark` prints the time of a search over a generated graph of the size of a large city's.
+
+**Units.** An edge costs whole **deciseconds** of walking at normal pace. A path is summed in deciseconds and turned into whole seconds once, at its end, rounded up — so a time between two Places is not the sum of dozens of rounded seconds, and a plan never promises less time than the walk needs. Everything the ports answer is whole seconds at normal pace; pace is applied by the one rule of `contracts`, `secondsAtPace`, which `timeAtPace` of `routing` calls for a caller that needs a paced time.
+
+### The pedestrian graph (`PGR`, version 1)
+
+| Section    | Type                    | Holds                                                                                                                          |
+| ---------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| header     | `uint32[8]`             | `0x31524750` ("PGR1"); format version `1`; Travel Mode (`0` foot, `1` bicycle, `2` car); node count; edge count; three zeros   |
+| `firstOut` | `uint32[nodeCount + 1]` | index of the first outgoing edge of each node; the edges of node `n` are `firstOut[n]` up to, not including, `firstOut[n + 1]` |
+| `head`     | `uint32[edgeCount]`     | the node an edge leads to                                                                                                      |
+| `cost`     | `uint16[edgeCount]`     | deciseconds at normal pace, `0…65535`                                                                                          |
+| `flags`    | `uint8[edgeCount]`      | bit 0: stairs. The other bits are zero today, and a reader ignores a bit it does not know                                      |
+
+Edges are directed: a street walked both ways is two edges. The edges of a node are in ascending order of `head`, then of `cost`, so that two builds of the same streets give the same bytes. A reader refuses a file whose magic, version or lengths do not fit, and a Travel Mode other than the one it was asked for.
+
+### The sparse matrix between Places (`PMX`, version 1)
+
+| Section           | Type                     | Holds                                                                                                                      |
+| ----------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| header            | `uint32[8]`              | `0x31584d50` ("PMX1"); format version `1`; Travel Mode; Place count; pair count; the walking cut-off in seconds; two zeros |
+| `placeNode`       | `uint32[placeCount]`     | the node of the graph each Place stands at                                                                                 |
+| `firstPair`       | `uint32[placeCount + 1]` | index of the first pair of each Place, as `firstOut` above                                                                 |
+| `to`              | `uint32[pairCount]`      | the Place a pair leads to, in ascending order within a row                                                                 |
+| `seconds`         | `uint16[pairCount]`      | whole seconds at normal pace on the shortest path                                                                          |
+| `secondsNoStairs` | `uint16[pairCount]`      | the same on the shortest path without a stairs edge; `0xFFFF` when there is none within the cut-off                        |
+
+A Place is known here by its index: the order of the Places in the city version, which carries their identifiers. Pairs are directed, and each direction stands on its own: the pair from one Place to another is stored when the shortest walk that way takes no longer than the cut-off, whatever the walk back takes, so a pair of Places answers the same as a search between their nodes. A Place is never paired with itself. A pair that is not stored is "no path": never guessed and never free (ADR-0009, point 4). The cut-off is at most 65 534 seconds.
 
 ## The trigger rules
 
