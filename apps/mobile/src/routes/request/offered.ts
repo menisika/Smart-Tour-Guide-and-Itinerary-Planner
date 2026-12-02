@@ -1,0 +1,205 @@
+import type {
+  OfferedRoute,
+  RouteCharacter,
+  RoutePlace,
+  RouteResponse,
+  StopReason,
+  StopWarning,
+} from '@promenade/contracts';
+
+import type { MapBounds, MapPosition, MapRoute, MapStop } from '../../map';
+import { boundsOfPositions, lineLengthMeters, withMargin } from './geometry';
+
+/**
+ * The Routes offered in answer to a request, as the screen shows them: every
+ * stop with its Place, every option with its measures, and each as a Route of
+ * the map (`RTE-7`, `RTE-9`, `RTE-13`, `RTE-19`). Pure functions of the
+ * answers of the API; nothing here asks for anything.
+ */
+
+/** Everything the answers so far said: the first options, and each "another option" after them. */
+export interface Offer {
+  /** The options shown, in ascending order of their number. */
+  readonly routes: readonly OfferedRoute[];
+  readonly places: ReadonlyMap<string, RoutePlace>;
+  /** The Place each Break is taken at, by the identifier of the Break. */
+  readonly breakPlaces: ReadonlyMap<string, string>;
+  /** When the status and the hours of the Places were last re-checked (`RTE-12`). */
+  readonly checkedAt: number;
+}
+
+/** The offer of a first answer with options. */
+export function offerOf(response: RouteResponse, routes: readonly OfferedRoute[]): Offer {
+  return {
+    routes,
+    places: new Map(response.places.map((place) => [place.placeId, place])),
+    breakPlaces: new Map(response.breaks.map((item) => [item.breakId, item.placeId])),
+    checkedAt: response.checkedAt,
+  };
+}
+
+/** An offer with one more answer added to it: "another option" (`RTE-8`). */
+export function offerWith(
+  offer: Offer,
+  response: RouteResponse,
+  routes: readonly OfferedRoute[],
+): Offer {
+  const more = offerOf(response, routes);
+  const shown = new Set(offer.routes.map((offered) => offered.route.optionNumber));
+  return {
+    routes: [
+      ...offer.routes,
+      ...routes.filter((offered) => !shown.has(offered.route.optionNumber)),
+    ].sort((a, b) => a.route.optionNumber - b.route.optionNumber),
+    places: new Map([...offer.places, ...more.places]),
+    breakPlaces: new Map([...offer.breakPlaces, ...more.breakPlaces]),
+    checkedAt: more.checkedAt,
+  };
+}
+
+/** The number "another option" asks for: the one after the last option shown. */
+export function nextOptionNumber(offer: Offer): number {
+  return offer.routes.reduce((last, offered) => Math.max(last, offered.route.optionNumber), -1) + 1;
+}
+
+/**
+ * The name of a Place in the language of the person where the data has it,
+ * and its first name — the local one — otherwise (`I18N-2`). The second value
+ * is the language the name is in, for a screen reader.
+ */
+export function nameOf(
+  place: RoutePlace,
+  locale: string,
+): { readonly name: string; readonly lang: string } {
+  const language = locale.toLowerCase().split('-')[0];
+  const found =
+    place.names.find((item) => item.locale.toLowerCase() === locale.toLowerCase()) ??
+    place.names.find((item) => item.locale.toLowerCase().split('-')[0] === language) ??
+    place.names[0];
+  return found === undefined
+    ? { name: place.placeId, lang: locale }
+    : { name: found.name, lang: found.locale };
+}
+
+/** A stop of an option, with what a row and a mark on the map show of it. */
+export interface ShownStop {
+  /** The Place of the stop, or the option of the Break: what the map names the mark by. */
+  readonly id: string;
+  /** Its number on the Route, from 1. */
+  readonly order: number;
+  readonly type: 'place' | 'break';
+  /** The Place of the stop, or the Place the Break is taken at; `null` when the answer does not hold it. */
+  readonly place: RoutePlace | null;
+  readonly name: string;
+  /** The language `name` is in. */
+  readonly lang: string;
+  readonly arriveAt: number;
+  /** From the start of the visit to leaving. */
+  readonly visitSeconds: number;
+  /** Why it is here, the leading feature first (`RTE-9`); none for a Break. */
+  readonly why: readonly StopReason[];
+  readonly warnings: readonly StopWarning[];
+}
+
+/** An option, with its measures. */
+export interface ShownOption {
+  readonly optionNumber: number;
+  readonly character: RouteCharacter;
+  readonly startAt: number;
+  readonly finishAt: number;
+  /** The length of the walking lines of all its legs, in metres. */
+  readonly walkMeters: number;
+  readonly stops: readonly ShownStop[];
+  readonly legLines: OfferedRoute['legLines'];
+}
+
+export function shownOptions(offer: Offer, locale: string): readonly ShownOption[] {
+  return offer.routes.map(({ route, legLines }) => ({
+    optionNumber: route.optionNumber,
+    character: route.character,
+    startAt: route.startAt,
+    finishAt: route.finishAt,
+    walkMeters: legLines.reduce((sum, line) => sum + lineLengthMeters(line), 0),
+    legLines,
+    stops: route.stops.map((stop, index): ShownStop => {
+      const id = stop.type === 'place' ? stop.placeId : stop.breakId;
+      const placeId = stop.type === 'place' ? stop.placeId : offer.breakPlaces.get(stop.breakId);
+      const place = (placeId === undefined ? undefined : offer.places.get(placeId)) ?? null;
+      const named = place === null ? { name: id, lang: locale } : nameOf(place, locale);
+      return {
+        id,
+        order: index + 1,
+        type: stop.type,
+        place,
+        ...named,
+        arriveAt: stop.arriveAt,
+        visitSeconds: stop.departAt - stop.visitStartAt,
+        why: stop.type === 'place' ? stop.why : [],
+        warnings: stop.type === 'place' ? stop.warnings : [],
+      };
+    }),
+  }));
+}
+
+/** The identifier of an option as a Route of the map. */
+export function mapRouteId(optionNumber: number): string {
+  return `option-${optionNumber}`;
+}
+
+/** The option a Route of the map is, or `null` for an identifier that is none. */
+export function optionOfMapRoute(routeId: string): number | null {
+  const match = /^option-(\d+)$/.exec(routeId);
+  return match?.[1] === undefined ? null : Number(match[1]);
+}
+
+/**
+ * The options as Routes of the map (`RTE-19`): each as its stops in order
+ * with the walking line of every leg. The chosen one is drawn in full and
+ * comes last, so that it lies over the others.
+ */
+export function mapRoutesOf(options: readonly ShownOption[], chosen: number): readonly MapRoute[] {
+  const routes = options.map((option): MapRoute => ({
+    id: mapRouteId(option.optionNumber),
+    legLines: option.legLines,
+    emphasis: option.optionNumber === chosen ? 'chosen' : 'other',
+    stops: option.stops.flatMap((stop): MapStop[] =>
+      stop.place === null
+        ? []
+        : [
+            {
+              id: stop.id,
+              order: stop.order,
+              position: [stop.place.location.longitude, stop.place.location.latitude],
+              kind: stop.type,
+              state: 'next',
+              label: stop.name,
+            },
+          ],
+    ),
+  }));
+  return [...routes].sort(
+    (a, b) => Number(a.emphasis === 'chosen') - Number(b.emphasis === 'chosen'),
+  );
+}
+
+/** Where an option starts and where it ends: the two ends of its walking line. */
+export function endsOf(option: ShownOption): {
+  readonly start: MapPosition | null;
+  readonly finish: MapPosition | null;
+} {
+  const first = option.legLines[0];
+  const last = option.legLines[option.legLines.length - 1];
+  return { start: first?.[0] ?? null, finish: last?.[last.length - 1] ?? null };
+}
+
+/** What the map shows for an option: its whole line and every stop, with room around them. */
+export function boundsOfOption(option: ShownOption): MapBounds | null {
+  const positions = [
+    ...option.legLines.flat(),
+    ...option.stops.flatMap((stop): MapPosition[] =>
+      stop.place === null ? [] : [[stop.place.location.longitude, stop.place.location.latitude]],
+    ),
+  ];
+  const bounds = boundsOfPositions(positions);
+  return bounds === null ? null : withMargin(bounds, 0.12);
+}

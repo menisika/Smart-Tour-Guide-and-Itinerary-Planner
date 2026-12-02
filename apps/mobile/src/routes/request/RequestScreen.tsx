@@ -1,0 +1,685 @@
+import type { CityListing, Relaxation, RequestMember, RouteRequest } from '@promenade/contracts';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { planningApi, type PlanningApi } from '../../api/planning';
+import { useTranslator } from '../../i18n/LocaleProvider';
+import { MapView, type MapPosition, type MapSource } from '../../map';
+import { Action } from '../../ui/controls/Action';
+import { RoundControl } from '../../ui/controls/RoundControl';
+import { Bar } from '../../ui/layout/Bar';
+import { SheetHead } from '../../ui/layout/SheetHead';
+import { useTheme } from '../../ui/theme/theme';
+import { EndsChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
+import { roundUpTo } from './city-clock';
+import {
+  boundsOfForm,
+  cityOfRequest,
+  publishedCities,
+  stageOfAnswer,
+  withAnotherOption,
+  type Stage,
+} from './flow';
+import { Frame } from './Frame';
+import { cityAt } from './geometry';
+import { barRoom, useWide } from './layout';
+import {
+  boundsOfOption,
+  endsOf,
+  mapRoutesOf,
+  nextOptionNumber,
+  optionOfMapRoute,
+  shownOptions,
+} from './offered';
+import {
+  Building,
+  Infeasible,
+  Nowhere,
+  Offline,
+  OpenedOption,
+  OptionsFoot,
+  OptionsList,
+  Refused,
+} from './OptionsBody';
+import { devicePosition, type PositionAnswer, type PositionSource } from './position';
+import { NoticeBand, RequestBody, type Notice } from './RequestBody';
+import {
+  buildRouteRequest,
+  DURATION_STEP_SECONDS,
+  firstForm,
+  relaxed,
+  withoutPosition,
+  withWhere,
+  type RequestForm,
+} from './request-form';
+import { setShellBarAside } from './shell-bar';
+
+/**
+ * The person as a member of a request until their Profile is wired in: the
+ * neutral Profile — every theme neutral, no Dealbreaker, normal pace.
+ */
+export const neutralMember: RequestMember = {
+  memberId: 'me',
+  interests: [],
+  dealbreakers: [],
+  pace: 'normal',
+};
+
+export interface RequestScreenProps {
+  /** The planning API; a test hands in its own. */
+  readonly api?: PlanningApi;
+  /** Where the position of the device comes from; a test hands in its own. */
+  readonly position?: PositionSource;
+  /** The person as a member of the Party: the mapping of their Profile. */
+  readonly member?: RequestMember;
+  /** The clock of the device, in seconds since the Unix epoch. */
+  readonly now?: () => number;
+}
+
+type Cities =
+  | { readonly state: 'loading' }
+  | { readonly state: 'ready'; readonly cities: readonly CityListing[] }
+  /** The list could not be read; it is asked for again by itself. */
+  | { readonly state: 'missing' };
+
+/** How soon the list of cities is asked for again, and the longest it waits. */
+const FIRST_RETRY_MS = 2_000;
+const LONGEST_RETRY_MS = 30_000;
+/** How often the time of "now" on the form is read again. */
+const CLOCK_TICK_MS = 20_000;
+
+/** The share of the height a phone leaves to the map above the sheet, by what the sheet holds. */
+const MAP_SHARE = {
+  form: 0.22,
+  picking: 0.68,
+  state: 0.42,
+  options: 0.35,
+  opened: 0.3,
+  expanded: 0.08,
+} as const;
+
+const deviceClock = () => Date.now() / 1000;
+
+/** The time zone of the device: the clock times are shown by it only while no city is known. */
+function deviceTimeZone(): string {
+  return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/**
+ * The Route request and the Routes offered (`RTE-1`, `RTE-7`, `RTE-9`,
+ * `RTE-10`, `RTE-13`, `RTE-19`; the approved screens `request` and
+ * `options`): one screen in steps — the form, the Routes being built, the
+ * options on the map with "another option", one of them opened, or the state
+ * in which there is nothing to offer and what to do about it.
+ *
+ * It keeps nothing: an option can be looked at and another asked for; saving
+ * one comes with the collection (S1.2-02). The Wish and "how we understood
+ * the request" come with S1.4-10.
+ */
+export function RequestScreen({
+  api = planningApi,
+  position = devicePosition,
+  member = neutralMember,
+  now = deviceClock,
+}: RequestScreenProps) {
+  const translator = useTranslator();
+  const { t } = translator;
+  const theme = useTheme();
+  const windowIsWide = useWide();
+  const wide = windowIsWide && theme.system === 'web';
+
+  const [cities, setCities] = useState<Cities>({ state: 'loading' });
+  const [form, setForm] = useState<RequestForm>(firstForm);
+  const [me, setMe] = useState<MapPosition | null>(null);
+  const [positionIssue, setPositionIssue] = useState<'denied' | 'unavailable' | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [picking, setPicking] = useState<'start' | 'finish' | null>(null);
+  const [choice, setChoice] = useState<'where' | 'ends' | 'mode' | null>(null);
+  const [stage, setStage] = useState<Stage>({ kind: 'form' });
+  const [sent, setSent] = useState<RouteRequest | null>(null);
+  const [askedForStart, setAskedForStart] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [sources, setSources] = useState<Readonly<Record<string, MapSource>>>({});
+  const [clock, setClock] = useState<number | null>(null);
+
+  /** Which asking of the API is the current one: an answer to an earlier one is dropped. */
+  const turn = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  // ── The cities, the clock, the map of the city ────────────────────────────
+
+  useEffect(() => {
+    const abort = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let wait = FIRST_RETRY_MS;
+    const ask = async () => {
+      const answer = await api.cities(abort.signal);
+      if (abort.signal.aborted) return;
+      if (answer.kind === 'ok') {
+        setCities({ state: 'ready', cities: answer.data.cities });
+        return;
+      }
+      setCities({ state: 'missing' });
+      timer = setTimeout(() => void ask(), wait);
+      wait = Math.min(wait * 2, LONGEST_RETRY_MS);
+    };
+    void ask();
+    return () => {
+      abort.abort();
+      clearTimeout(timer);
+    };
+  }, [api]);
+
+  useEffect(() => {
+    const read = () => {
+      setClock(Math.floor(now()));
+    };
+    read();
+    const timer = setInterval(read, CLOCK_TICK_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [now]);
+
+  const published = useMemo(
+    () => (cities.state === 'ready' ? publishedCities(cities.cities) : []),
+    [cities],
+  );
+  /** The city the form is about, as far as it can be told before the request is sent. */
+  const formCity = useMemo(() => cityOfRequest(form, published, me), [form, published, me]);
+  /** The city whose map is shown: the form's, the one the person is in, or the first there is. */
+  const shownCity =
+    formCity ?? (me === null ? null : cityAt(published, me)) ?? published[0] ?? null;
+  const sentCity =
+    sent === null ? null : (published.find((city) => city.cityId === sent.cityId) ?? null);
+
+  const shownCityId = shownCity?.cityId ?? null;
+  const hasSource = shownCityId !== null && sources[shownCityId] !== undefined;
+  useEffect(() => {
+    if (shownCityId === null || hasSource) return undefined;
+    const abort = new AbortController();
+    void api.cityMap(shownCityId, abort.signal).then((answer) => {
+      if (abort.signal.aborted || answer.kind !== 'ok') return;
+      const { archiveUrl, attribution } = answer.data;
+      setSources((known) => ({ ...known, [shownCityId]: { archiveUrl, attribution } }));
+    });
+    return () => {
+      abort.abort();
+    };
+  }, [api, shownCityId, hasSource]);
+
+  // ── The position of the device ────────────────────────────────────────────
+
+  const locate = useCallback(async (): Promise<PositionAnswer> => {
+    setLocating(true);
+    const answer = await position.locate();
+    if (!mounted.current) return answer;
+    setLocating(false);
+    if (answer.kind === 'position') {
+      setMe(answer.position);
+      setPositionIssue(null);
+    } else {
+      // Without the position an end that was to be taken from it is picked on the map.
+      setPositionIssue(answer.kind);
+      setForm(withoutPosition);
+    }
+    return answer;
+  }, [position]);
+
+  // A person who has already allowed the position sees where they are at
+  // once; nobody is asked for the permission before they do something that
+  // needs it.
+  useEffect(() => {
+    let current = true;
+    void position.allowed().then((allowed) => {
+      if (current && allowed) void locate();
+    });
+    return () => {
+      current = false;
+    };
+  }, [position, locate]);
+
+  // ── Asking for Routes ─────────────────────────────────────────────────────
+
+  const send = useCallback(
+    async (request: RouteRequest) => {
+      turn.current += 1;
+      const mine = turn.current;
+      setSent(request);
+      setExpanded(false);
+      setStage({ kind: 'building' });
+      const answer = await api.routes(request);
+      if (mounted.current && mine === turn.current) setStage(stageOfAnswer(answer));
+    },
+    [api],
+  );
+
+  /** Sends the form off, or says what it still needs. */
+  const build = async (wanted: RequestForm) => {
+    if (cities.state !== 'ready') return;
+    let current = wanted;
+    let at = me;
+    const needsPosition = current.start.kind === 'position' || current.finish.kind === 'position';
+    if (needsPosition && at === null) {
+      const answer = await locate();
+      if (!mounted.current) return;
+      if (answer.kind === 'position') at = answer.position;
+      else current = withoutPosition(current);
+    }
+    if (current.start.kind === 'unset') {
+      // "Near me" without the position, or a city with no start yet: the person picks a point.
+      setAskedForStart(true);
+      setStage({ kind: 'form' });
+      setPicking('start');
+      return;
+    }
+    const city = cityOfRequest(current, published, at);
+    if (city === null) {
+      setStage({ kind: 'nowhere' });
+      return;
+    }
+    const built = buildRouteRequest(current, {
+      cityId: city.cityId,
+      member,
+      position: at,
+      optionNumber: 0,
+    });
+    if (built.ok) await send(built.request);
+  };
+
+  const another = async () => {
+    if (stage.kind !== 'options' || sent === null || stage.more.kind === 'asking') return;
+    turn.current += 1;
+    const mine = turn.current;
+    setStage({ ...stage, more: { kind: 'asking' } });
+    const answer = await api.routes({ ...sent, optionNumber: nextOptionNumber(stage.offer) });
+    if (!mounted.current || mine !== turn.current) return;
+    setStage((held) => (held.kind === 'options' ? withAnotherOption(held, answer) : held));
+  };
+
+  const toForm = () => {
+    turn.current += 1;
+    setExpanded(false);
+    setStage({ kind: 'form' });
+  };
+
+  const relax = (relaxation: Relaxation) => {
+    if (stage.kind !== 'infeasible') return;
+    const next = relaxed(form, relaxation, stage.startAt);
+    setForm(next);
+    void build(next);
+  };
+
+  // ── What the person does on the form ──────────────────────────────────────
+
+  const startPicking = (end: 'start' | 'finish') => {
+    setChoice(null);
+    setExpanded(false);
+    setPicking(end);
+  };
+
+  const pick = (point: MapPosition) => {
+    if (picking === null) return;
+    setForm((held) =>
+      picking === 'start'
+        ? { ...held, start: { kind: 'picked', position: point } }
+        : { ...held, finish: { kind: 'picked', position: point } },
+    );
+    setAskedForStart(false);
+    setPicking(null);
+  };
+
+  const fromPosition = (end: 'start' | 'finish') => {
+    setChoice(null);
+    setForm((held) =>
+      end === 'start'
+        ? { ...held, start: { kind: 'position' } }
+        : { ...held, finish: { kind: 'position' } },
+    );
+    if (me === null) void locate();
+  };
+
+  const nearMe = () => {
+    setChoice(null);
+    setForm((held) => withWhere(held, { kind: 'near-me' }));
+    void locate();
+  };
+
+  // ── The bar of the sections stands aside while the screen is in a step of its own ──
+
+  const aside = stage.kind !== 'form' || picking !== null || choice !== null;
+  useEffect(() => {
+    setShellBarAside(aside);
+    return () => {
+      setShellBarAside(false);
+    };
+  }, [aside]);
+
+  // ── What the map shows ────────────────────────────────────────────────────
+
+  const offer = stage.kind === 'options' ? stage.offer : null;
+  const chosenNumber = stage.kind === 'options' ? stage.chosen : null;
+  const options = useMemo(
+    () => (offer === null ? [] : shownOptions(offer, translator.locale)),
+    [offer, translator.locale],
+  );
+  const chosen = options.find((option) => option.optionNumber === chosenNumber) ?? null;
+  const routes = useMemo(
+    () => (chosenNumber === null ? [] : mapRoutesOf(options, chosenNumber)),
+    [options, chosenNumber],
+  );
+  const ends = useMemo(() => (chosen === null ? null : endsOf(chosen)), [chosen]);
+
+  const { where } = form;
+  const formBounds = useMemo(
+    () => boundsOfForm(where, published, me, shownCity),
+    [where, published, me, shownCity],
+  );
+  const optionBounds = useMemo(() => (chosen === null ? null : boundsOfOption(chosen)), [chosen]);
+
+  // The map is put on the screen once there is something for it to show: it
+  // starts at its bounds, and until a city is known there are none.
+  const bounds = optionBounds ?? formBounds;
+  const map =
+    bounds === null ? null : (
+      <MapView
+        source={shownCityId === null ? null : (sources[shownCityId] ?? null)}
+        language={translator.locale}
+        bounds={bounds}
+        routes={routes}
+        start={
+          ends === null ? (form.start.kind === 'picked' ? form.start.position : null) : ends.start
+        }
+        finish={
+          ends === null
+            ? form.finish.kind === 'picked'
+              ? form.finish.position
+              : null
+            : ends.finish
+        }
+        me={me}
+        {...(picking === null ? {} : { onPick: pick })}
+        onStopPress={(routeId) => {
+          const optionNumber = optionOfMapRoute(routeId);
+          if (optionNumber === null) return;
+          setStage((held) =>
+            held.kind === 'options' ? { ...held, chosen: optionNumber, opened: true } : held,
+          );
+        }}
+        accessibilityLabel={t('map.label')}
+      />
+    );
+
+  // ── What the sheet holds ──────────────────────────────────────────────────
+
+  const timeZone = (stage.kind === 'form' ? shownCity : (sentCity ?? shownCity))?.timeZone;
+  const cityTime = timeZone ?? deviceTimeZone();
+  const budgetSeconds = sent?.durationSeconds ?? form.durationSeconds;
+  const overMap = theme.system === 'android';
+  const locateControl = (
+    <RoundControl
+      icon="locate"
+      label={t('request.locate')}
+      glass={overMap ? 'regular' : 'clear'}
+      onPress={nearMe}
+    />
+  );
+  const backLabel = t('options.back');
+
+  let controls: ReactNode;
+  let body: ReactNode;
+  let foot: ReactNode;
+  let mapShare: number = MAP_SHARE.state;
+
+  if (picking !== null) {
+    const issue: Notice | null =
+      positionIssue === 'denied'
+        ? 'no-permission'
+        : positionIssue === 'unavailable'
+          ? 'no-position'
+          : null;
+    mapShare = MAP_SHARE.picking;
+    controls = (
+      <Bar
+        lead="close"
+        leadLabel={t('request.pick.cancel')}
+        onLead={() => {
+          setPicking(null);
+        }}
+        overPhoto={overMap}
+        trailing={locateControl}
+      />
+    );
+    body = (
+      <>
+        <SheetHead
+          title={t(picking === 'start' ? 'request.pick.start' : 'request.pick.finish')}
+          note={t(picking === 'start' ? 'request.pick.start.note' : 'request.pick.finish.note')}
+        />
+        {picking === 'start' && issue !== null ? <NoticeBand notice={issue} /> : null}
+      </>
+    );
+    foot = (
+      <Action
+        kind="plain"
+        label={t('request.pick.cancel')}
+        onPress={() => {
+          setPicking(null);
+        }}
+      />
+    );
+  } else if (stage.kind === 'form') {
+    const offline = cities.state === 'missing';
+    const notice: Notice | null = offline
+      ? 'offline'
+      : cities.state === 'ready' && published.length === 0
+        ? 'no-cities'
+        : form.start.kind !== 'picked' && positionIssue === 'denied'
+          ? 'no-permission'
+          : form.start.kind !== 'picked' && positionIssue === 'unavailable'
+            ? 'no-position'
+            : askedForStart && form.start.kind === 'unset'
+              ? 'no-start'
+              : null;
+    mapShare = expanded ? MAP_SHARE.expanded : MAP_SHARE.form;
+    controls = <Bar lead="none" overPhoto={overMap} trailing={locateControl} />;
+    body = (
+      <RequestBody
+        form={form}
+        whereText={whereText(t, form.where)}
+        timeZone={cityTime}
+        now={clock}
+        notice={notice}
+        onOpen={setChoice}
+        onChange={setForm}
+      />
+    );
+    foot = offline ? (
+      <Action icon="noNetwork" label={t('request.needsNetwork')} disabled />
+    ) : (
+      <Action
+        icon="route"
+        label={t('request.build')}
+        busy={locating}
+        disabled={cities.state !== 'ready' || published.length === 0}
+        onPress={() => void build(form)}
+      />
+    );
+  } else if (stage.kind === 'building') {
+    controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;
+    body = <Building />;
+  } else if (stage.kind === 'options' && chosen !== null && stage.opened) {
+    mapShare = expanded ? MAP_SHARE.expanded : MAP_SHARE.opened;
+    controls = (
+      <Bar
+        lead="back"
+        leadLabel={backLabel}
+        onLead={() => {
+          setExpanded(false);
+          setStage({ ...stage, opened: false });
+        }}
+        overPhoto={overMap}
+      />
+    );
+    body = <OpenedOption option={chosen} budgetSeconds={budgetSeconds} timeZone={cityTime} />;
+  } else if (stage.kind === 'options') {
+    mapShare = expanded ? MAP_SHARE.expanded : MAP_SHARE.options;
+    controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;
+    body = (
+      <OptionsList
+        options={options}
+        chosen={stage.chosen}
+        budgetSeconds={budgetSeconds}
+        checkedAt={stage.offer.checkedAt}
+        timeZone={cityTime}
+        more={stage.more}
+        onChoose={(optionNumber) => {
+          setStage({ ...stage, chosen: optionNumber });
+        }}
+      />
+    );
+    foot = (
+      <OptionsFoot
+        more={stage.more}
+        onAnother={() => void another()}
+        onOpen={() => {
+          setStage({ ...stage, opened: true });
+        }}
+      />
+    );
+  } else if (stage.kind === 'infeasible') {
+    controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;
+    body = (
+      <Infeasible
+        reason={stage.reason}
+        relaxations={stage.relaxations}
+        budgetSeconds={budgetSeconds}
+        startAt={stage.startAt}
+        timeZone={cityTime}
+        places={stage.places}
+        onRelax={relax}
+        onStartElsewhere={() => {
+          toForm();
+          startPicking('start');
+        }}
+        onOtherTime={() => {
+          toForm();
+          setForm((held) =>
+            held.when.kind === 'at'
+              ? held
+              : {
+                  ...held,
+                  when: { kind: 'at', startAt: roundUpTo(stage.startAt, DURATION_STEP_SECONDS) },
+                },
+          );
+        }}
+        onChangeRequest={toForm}
+      />
+    );
+  } else if (stage.kind === 'nowhere') {
+    controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;
+    body = (
+      <Nowhere
+        onChooseCity={() => {
+          toForm();
+          setChoice('where');
+        }}
+        onChangeRequest={toForm}
+      />
+    );
+  } else if (stage.kind === 'offline') {
+    controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;
+    body = (
+      <Offline
+        onRetry={() => {
+          if (sent !== null) void send(sent);
+        }}
+        onChangeRequest={toForm}
+      />
+    );
+  } else {
+    controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;
+    body = (
+      <Refused
+        code={stage.code}
+        retryAfterSeconds={stage.retryAfterSeconds}
+        onRetry={() => {
+          if (sent !== null) void send(sent);
+        }}
+        onChangeRequest={toForm}
+      />
+    );
+  }
+
+  const over =
+    choice === 'where' ? (
+      <WhereChoice
+        where={form.where}
+        cities={published}
+        loading={cities.state === 'loading'}
+        onChoose={(next) => {
+          if (next.kind === 'near-me') {
+            nearMe();
+            return;
+          }
+          setChoice(null);
+          setForm((held) => withWhere(held, next));
+        }}
+        onClose={() => {
+          setChoice(null);
+        }}
+      />
+    ) : choice === 'ends' ? (
+      <EndsChoice
+        form={form}
+        onStart={(kind) => {
+          if (kind === 'position') fromPosition('start');
+          else startPicking('start');
+        }}
+        onFinish={(kind) => {
+          if (kind === 'same') {
+            setChoice(null);
+            setForm((held) => ({ ...held, finish: { kind: 'same' } }));
+          } else if (kind === 'position') fromPosition('finish');
+          else startPicking('finish');
+        }}
+        onClose={() => {
+          setChoice(null);
+        }}
+      />
+    ) : choice === 'mode' ? (
+      <TravelModeChoice
+        form={form}
+        onChoose={(travelMode) => {
+          setChoice(null);
+          setForm((held) => ({ ...held, travelMode }));
+        }}
+        onClose={() => {
+          setChoice(null);
+        }}
+      />
+    ) : undefined;
+
+  return (
+    <Frame
+      map={map}
+      controls={controls}
+      mapShare={mapShare}
+      below={wide && !aside ? barRoom(theme.system) : 0}
+      wide={wide}
+      grabberLabel={t(expanded ? 'request.sheet.collapse' : 'request.sheet.expand')}
+      onGrabber={() => {
+        setExpanded((held) => !held);
+      }}
+      foot={foot}
+      over={over}
+    >
+      {body}
+    </Frame>
+  );
+}
