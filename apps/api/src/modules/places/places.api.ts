@@ -14,6 +14,10 @@
  * answer. The published city versions (ADR-0010) and the operations on the
  * base give it substance.
  */
+import type { AccessRules, HoursConfidence, Price } from '@promenade/contracts';
+
+import type { Transaction } from '../../platform/database/index.ts';
+
 export type {
   AccessRules,
   Area,
@@ -35,6 +39,153 @@ export type {
   Region,
   TravelMode,
 } from '@promenade/contracts';
+
+// ── Territories, Access Rules down the tree, opening hours (S1.1-02) ────────
+//
+// Three parts of the module, each behind an interface of its own, so that one
+// can be built and tested against a double of another. They are bound in
+// `internal/places.module.ts`; `Transaction` is the unit of work the caller
+// opened (`platform/database`).
+
+/** One level of the tree that binds a Place: the Place itself, or a Territory above it. */
+export interface AccessLevel {
+  readonly placeId: string;
+  /** The level's own Access Rules, or `null` when it states none. */
+  readonly rules: AccessRules | null;
+}
+
+/**
+ * The Access Rules that bind a Place (`PLC-3`): its own, combined with those
+ * of every Territory above it. Hours are not combined here — they stay as
+ * each level writes them, for the hours part to resolve and intersect.
+ */
+export interface CombinedAccessRules {
+  readonly placeId: string;
+  /** The Place first, then each Territory above it, the nearest first. */
+  readonly levels: readonly AccessLevel[];
+  /**
+   * What a visit costs: the known prices of every level added up, one total
+   * per currency. Empty when no level has a known price.
+   */
+  readonly prices: readonly Price[];
+  /** False when at least one level has a price that is not known: the total is then a floor. */
+  readonly pricesComplete: boolean;
+  /** True when any level needs a ticket; `null` when none is known to and at least one is unknown. */
+  readonly ticketRequired: boolean | null;
+}
+
+/** The tree of Territories: who contains whom, and what that means for access. */
+export interface TerritoriesApi {
+  /**
+   * Gives every Place of the city its parent: the smallest Territory that
+   * contains it, ties broken by Place identifier (specification §3.2, §4.3).
+   * Returns how many Places changed their parent. Running it twice changes
+   * nothing the second time.
+   */
+  assignParents(tx: Transaction, cityId: string): Promise<number>;
+  /**
+   * The Territories of the city with no known Entrance: treated as open on all
+   * sides, and flagged for the Curator (§4.3, edge cases). In ascending order
+   * of Place identifier.
+   */
+  territoriesWithoutEntrance(cityId: string): Promise<readonly string[]>;
+  /** The combined Access Rules of a Place, or `null` when the base holds no such Place. */
+  combinedAccessRules(placeId: string): Promise<CombinedAccessRules | null>;
+  /**
+   * The nested Places of the city that are not stops of a Route: those marked
+   * manual, which positioning cannot be relied on to find (specification
+   * §3.2). They stay in the base as they are. In ascending order of Place
+   * identifier.
+   */
+  nestedPlacesRejectedAsStops(cityId: string): Promise<readonly string[]>;
+}
+export const TERRITORIES_API = Symbol('TerritoriesApi');
+
+/** A day of a holiday calendar (ADR-0029, point 1). */
+export interface HolidayCalendarDay {
+  /** A date of the calendar, `YYYY-MM-DD`. */
+  readonly day: string;
+  /** A public holiday, or a day that would be off and is worked instead. */
+  readonly kind: 'holiday' | 'working-day';
+}
+
+/** A span of days that hours are resolved for, in the time zone of the city. */
+export interface HoursHorizon {
+  /** The first day, `YYYY-MM-DD`, as the city's calendar counts it. */
+  readonly firstDay: string;
+  /** How many days from it; two weeks is the horizon of a city version (ADR-0029, point 2). */
+  readonly days: number;
+}
+
+/** A half-open span of instants, in whole seconds since the Unix epoch. */
+export interface ResolvedInterval {
+  readonly opensAt: number;
+  readonly closesAt: number;
+}
+
+/**
+ * The opening hours of one Place over a horizon (ADR-0029, point 2).
+ *
+ * `confidence` is that of the Place's own hours: `unknown` when it states
+ * none or the parser cannot read them — never guessed. `intervals` is when
+ * the Place and every Territory above it with known hours are all open, in
+ * ascending order and merged; `null` when no level has known hours, so
+ * nothing is known to bound a visit. A Place with unknown hours inside a
+ * Territory with known ones therefore has `unknown` and intervals: what is
+ * known of the Territory still binds it.
+ */
+export interface ResolvedHours {
+  readonly placeId: string;
+  readonly confidence: HoursConfidence;
+  readonly intervals: readonly ResolvedInterval[] | null;
+  /**
+   * True when the hours raise the warning of `RTE-13`: unknown, at a Place
+   * that is visited inside (ADR-0029, point 8).
+   */
+  readonly warnsOfUnknownHours: boolean;
+}
+
+/** A city's calendar, and its Places' hours as absolute intervals. */
+export interface HoursApi {
+  /** Replaces the days of a holiday calendar the base already knows. */
+  putHolidayCalendarDays(
+    tx: Transaction,
+    holidayCalendarId: string,
+    days: readonly HolidayCalendarDay[],
+  ): Promise<void>;
+  /** The days of a calendar, in ascending order. */
+  holidayCalendarDays(holidayCalendarId: string): Promise<readonly HolidayCalendarDay[]>;
+  /**
+   * The hours of every Place of the city over the horizon, in the city's time
+   * zone and calendar whatever the zone of the process, in ascending order of
+   * Place identifier.
+   */
+  resolveHoursOfCity(cityId: string, horizon: HoursHorizon): Promise<readonly ResolvedHours[]>;
+  /** The same for one Place; `null` when the base holds no such Place. */
+  resolveHours(placeId: string, horizon: HoursHorizon): Promise<ResolvedHours | null>;
+}
+export const HOURS_API = Symbol('HoursApi');
+
+/** What loading a seed wrote. */
+export interface SeedSummary {
+  readonly cityId: string;
+  readonly places: number;
+  readonly territories: number;
+  readonly entrances: number;
+  /** The identifier the base issued for each key of the seed. */
+  readonly placeIds: Readonly<Record<string, string>>;
+}
+
+/** Loads a town from a seed: files of data, in the format of `internal/seed-format.ts`. */
+export interface SeedApi {
+  /**
+   * Writes the seed in the folder into the base, in the given unit of work.
+   * It is refused when the base already holds the city of the seed: a seed
+   * is loaded into an empty place, never merged.
+   */
+  loadSeed(tx: Transaction, seedDir: string): Promise<SeedSummary>;
+}
+export const SEED_API = Symbol('SeedApi');
 
 export const PLACES_API = Symbol('PlacesApi');
 

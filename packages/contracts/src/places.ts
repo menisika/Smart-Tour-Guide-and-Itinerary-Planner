@@ -286,6 +286,13 @@ export const placeSchema = z
         (scores) => new Set(scores.map((score) => score.themeId)).size === scores.length,
         'A theme is scored once per Place.',
       ),
+    /**
+     * The tags of the Place as its source writes them, key and value; empty
+     * when it has none. They are what a source said, not what the base
+     * decided: the kind and the other attributes are. The fallback theme
+     * scores of a city version read them beside the kind (ADR-0015, point 1).
+     */
+    tags: z.record(z.string().min(1).max(255), z.string().max(1024)),
     /** Where the Place is: for a Territory, a point inside its boundary. */
     location: geoPointSchema,
     /** The boundary, when the Place is a Territory. */

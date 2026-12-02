@@ -1,0 +1,10 @@
+[
+  {
+    "regionId": "arkelia",
+    "parentRegionId": null
+  },
+  {
+    "regionId": "arkelia-north",
+    "parentRegionId": "arkelia"
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "areaId": "talverin-old-town",
+    "regionId": "arkelia-north",
+    "cityId": "talverin",
+    "boundary": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [2.002, 1.002],
+            [2.008, 1.002],
+            [2.008, 1.0064],
+            [2.002, 1.0064],
+            [2.002, 1.002]
+          ]
+        ]
+      ]
+    },
+    "openedToCurator": true
+  },
+  {
+    "areaId": "talverin-gardens",
+    "regionId": "arkelia-north",
+    "cityId": "talverin",
+    "boundary": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [2, 1.0064],
+            [2.012, 1.0064],
+            [2.012, 1.011],
+            [2, 1.011],
+            [2, 1.0064]
+          ]
+        ]
+      ]
+    },
+    "openedToCurator": false
+  },
+  {
+    "areaId": "arkelia-north-countryside",
+    "regionId": "arkelia-north",
+    "cityId": null,
+    "boundary": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [2, 1.011],
+            [2.012, 1.011],
+            [2.012, 1.016],
+            [2, 1.016],
+            [2, 1.011]
+          ]
+        ]
+      ]
+    },
+    "openedToCurator": false
+  }
+]

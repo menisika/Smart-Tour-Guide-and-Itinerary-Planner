@@ -1,0 +1,111 @@
+[
+  {
+    "holidayCalendarId": "arkelia-holidays",
+    "days": [
+      {
+        "day": "2026-01-01",
+        "kind": "holiday"
+      },
+      {
+        "day": "2026-01-02",
+        "kind": "holiday"
+      },
+      {
+        "day": "2026-03-21",
+        "kind": "holiday"
+      },
+      {
+        "day": "2026-06-24",
+        "kind": "holiday"
+      },
+      {
+        "day": "2026-09-12",
+        "kind": "holiday"
+      },
+      {
+        "day": "2026-10-31",
+        "kind": "working-day"
+      },
+      {
+        "day": "2026-11-05",
+        "kind": "holiday"
+      },
+      {
+        "day": "2026-11-06",
+        "kind": "holiday"
+      },
+      {
+        "day": "2027-01-01",
+        "kind": "holiday"
+      },
+      {
+        "day": "2027-01-02",
+        "kind": "holiday"
+      },
+      {
+        "day": "2027-03-21",
+        "kind": "holiday"
+      },
+      {
+        "day": "2027-06-19",
+        "kind": "working-day"
+      },
+      {
+        "day": "2027-06-24",
+        "kind": "holiday"
+      },
+      {
+        "day": "2027-06-25",
+        "kind": "holiday"
+      },
+      {
+        "day": "2027-09-12",
+        "kind": "holiday"
+      },
+      {
+        "day": "2027-11-05",
+        "kind": "holiday"
+      },
+      {
+        "day": "2028-01-01",
+        "kind": "holiday"
+      },
+      {
+        "day": "2028-01-02",
+        "kind": "holiday"
+      },
+      {
+        "day": "2028-03-20",
+        "kind": "holiday"
+      },
+      {
+        "day": "2028-03-21",
+        "kind": "holiday"
+      },
+      {
+        "day": "2028-03-25",
+        "kind": "working-day"
+      },
+      {
+        "day": "2028-06-24",
+        "kind": "holiday"
+      },
+      {
+        "day": "2028-09-11",
+        "kind": "holiday"
+      },
+      {
+        "day": "2028-09-12",
+        "kind": "holiday"
+      },
+      {
+        "day": "2028-09-16",
+        "kind": "working-day"
+      },
+      {
+        "day": "2028-11-05",
+        "kind": "holiday"
+      }
+    ]
+  }
+]

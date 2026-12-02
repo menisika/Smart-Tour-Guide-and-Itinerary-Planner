@@ -284,6 +284,7 @@ export function describePlacesBase(context: () => PlacesBaseContext): void {
           triggerRadiusMeters: 80,
           hidden: true,
           curatorSelected: true,
+          tags: { 'a-key': 'a value' },
           themeScores: [
             { themeId: 'theme-a', score: 700 },
             { themeId: 'theme-b', score: 0 },
@@ -338,6 +339,15 @@ export function describePlacesBase(context: () => PlacesBaseContext): void {
 
         expect(venue.curatorSelected).toBe(false);
         expect(selected.curatorSelected).toBe(true);
+      });
+
+      it('keeps the tags of its source as they were written, and has none unless given', async () => {
+        const tags = { 'a-key': 'a value', 'another:key': 'Значение — with ünïcode' };
+        const tagged = await create({ ...sight, tags });
+        const untagged = await create(sight);
+
+        expect(tagged.tags).toEqual(tags);
+        expect(untagged.tags).toEqual({});
       });
 
       it.each(placeStatuses)('can be %s', async (status) => {
