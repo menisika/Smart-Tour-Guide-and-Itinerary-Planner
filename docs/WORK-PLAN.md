@@ -1007,7 +1007,13 @@ flowchart LR
 
 **Outcome.** The fixed town exists as a seed in the `places` module — Places, Territories, Entrances and hours — and for every Place of it the parent Territory is computed and the opening hours inherited down the tree resolve into absolute intervals in the town's time zone and calendar.
 
-**Contract first.** Before the lanes start the session writes the migrations of this step (the days of a city's holiday calendar — S1.1-01 created the calendar itself; the tags of a Place as its source writes them, which the fallback theme scores of S1.1-06 read beside the kind; and whatever the Territory lane needs to flag a Territory) — migration files belong to no lane here; adds the signatures of the new operations to `places.api.ts`; fixes the type of the combined rule set that the Territory lane produces and the hours lane resolves into intervals; and fixes the file format of the seed (one file per table, invented names, coordinates of an invented town at a point no city occupies), so that the seed lane writes data the other two lanes can test on. The invented names of the town go into `apps/api/fixtures/names-kept-out-of-code.json`, the list that the test of S1.1-01 searches the sources for.
+**Contract first.** Before the lanes start the session:
+
+- writes the migration of this step — the days of a city's holiday calendar (S1.1-01 created the calendar itself) and the tags of a Place as its source writes them, which the fallback theme scores of S1.1-06 read beside the kind — and carries the tags through the contract and `PlacesBase`; migration files belong to no lane here. A Territory with no known Entrance needs no column: it is computed;
+- adds the signatures of the new operations to `places.api.ts`, one interface per lane with its token: `TerritoriesApi` (parents, Territories without an Entrance, the combined Access Rules), `HoursApi` (the days of a calendar, the hours of a Place or of a city over a horizon) and `SeedApi` (loading a seed);
+- fixes the type of the combined rule set that the Territory lane produces and the hours lane resolves into intervals (`CombinedAccessRules`: the levels from the Place up, each with its own rules as written), and of what the hours lane returns (`ResolvedHours`);
+- fixes the file format of the seed in `apps/api/src/modules/places/internal/seed-format.ts` — one JSON file per table, a Place named by a key of the seed since the base issues the identifiers, no parent stated — so that the seed lane writes data the other two lanes can test on. The invented names of the town go into `apps/api/fixtures/names-kept-out-of-code.json`, the list that the test of S1.1-01 searches the sources for;
+- adds the parser of opening hours that ADR-0029 calls the standard one, `opening_hours`, to the API.
 
 **Integration.** The session binds the lanes' providers in `places.module.ts`, loads the seed into an empty database, computes parents and resolves the hours over it.
 
