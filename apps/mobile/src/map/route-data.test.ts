@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+
+import { frame } from './camera';
+import type { MapRoute } from './map-view.types';
+import { routeCollection, stopMarks } from './route-data';
+
+const chosen: MapRoute = {
+  id: 'first',
+  emphasis: 'chosen',
+  legLines: [
+    [
+      [2.001, 1.001],
+      [2.002, 1.001],
+      [2.002, 1.002],
+    ],
+    [
+      [2.002, 1.002],
+      [2.004, 1.003],
+    ],
+  ],
+  stops: [
+    { id: 'gate', order: 1, position: [2.002, 1.002], kind: 'place', label: 'The Gate' },
+    { id: 'tea', order: 2, position: [2.004, 1.003], kind: 'break', label: 'Tea Room' },
+  ],
+};
+const other: MapRoute = {
+  id: 'second',
+  emphasis: 'other',
+  legLines: [
+    [
+      [2.001, 1.001],
+      [2.003, 1.004],
+    ],
+  ],
+  stops: [{ id: 'mill', order: 1, position: [2.003, 1.004], kind: 'place', label: 'The Mill' }],
+};
+
+const partsOf = (collection: ReturnType<typeof routeCollection>) =>
+  collection.features.map((feature) => feature.properties.part);
+
+describe('a Route as the data of the map (RTE-19)', () => {
+  it('draws the walking line of every leg, in the order of the legs', () => {
+    const { features } = routeCollection({ routes: [chosen] });
+
+    expect(features.map((feature) => feature.geometry)).toEqual([
+      {
+        type: 'LineString',
+        coordinates: [
+          [2.001, 1.001],
+          [2.002, 1.001],
+          [2.002, 1.002],
+        ],
+      },
+      {
+        type: 'LineString',
+        coordinates: [
+          [2.002, 1.002],
+          [2.004, 1.003],
+        ],
+      },
+    ]);
+    expect(features.every((feature) => feature.properties.route === 'first')).toBe(true);
+  });
+
+  it('draws the Route being looked at in full and over an option offered beside it', () => {
+    // Whatever order a screen gives them in.
+    expect(partsOf(routeCollection({ routes: [chosen, other] }))).toEqual([
+      'other',
+      'ahead',
+      'ahead',
+    ]);
+    expect(partsOf(routeCollection({ routes: [other, chosen] }))).toEqual([
+      'other',
+      'ahead',
+      'ahead',
+    ]);
+  });
+
+  it('leaves out a leg that has no line', () => {
+    const withGap: MapRoute = { ...chosen, legLines: [[], [[2.002, 1.002]], ...chosen.legLines] };
+
+    expect(routeCollection({ routes: [withGap] }).features).toHaveLength(2);
+  });
+
+  it('marks the start and the finish, once where they are one point', () => {
+    const start = [2.001, 1.001] as const;
+    const finish = [2.004, 1.003] as const;
+
+    expect(partsOf(routeCollection({ start, finish }))).toEqual(['terminus', 'terminus']);
+    expect(routeCollection({ start, finish: start }).features).toEqual([
+      {
+        type: 'Feature',
+        properties: { part: 'terminus' },
+        geometry: { type: 'Point', coordinates: [2.001, 1.001] },
+      },
+    ]);
+    expect(routeCollection({ start: null, finish }).features).toHaveLength(1);
+  });
+
+  it('is empty when there is nothing to draw', () => {
+    expect(routeCollection({})).toEqual({ type: 'FeatureCollection', features: [] });
+  });
+});
+
+describe('the stops of the Routes as marks on the map', () => {
+  it('stands every stop in its order, the stops of the Route being looked at over the others', () => {
+    const marks = stopMarks([chosen, other]);
+
+    expect(marks.map((mark) => [mark.routeId, mark.stop.order, mark.faint])).toEqual([
+      ['second', 1, true],
+      ['first', 1, false],
+      ['first', 2, false],
+    ]);
+    expect(new Set(marks.map((mark) => mark.key)).size).toBe(marks.length);
+  });
+
+  it('has none when no Route is shown', () => {
+    expect(stopMarks()).toEqual([]);
+    expect(stopMarks([])).toEqual([]);
+  });
+});
+
+describe('what the camera is fitted to', () => {
+  it('leaves the bounds of a city or of a Route as they are', () => {
+    expect(frame([2, 1.001, 2.012, 1.011])).toEqual([2, 1.001, 2.012, 1.011]);
+  });
+
+  it('gives a single point a street’s worth of ground around it', () => {
+    const [west, south, east, north] = frame([2.004, 1.003, 2.004, 1.003]);
+
+    expect(north - south).toBeCloseTo(0.002, 6);
+    expect(east - west).toBeGreaterThanOrEqual(0.002);
+    expect((west + east) / 2).toBeCloseTo(2.004, 9);
+    expect((south + north) / 2).toBeCloseTo(1.003, 9);
+  });
+
+  it('keeps the same ground in metres far from the equator, where a degree of longitude is short', () => {
+    const [west, , east] = frame([20, 60, 20, 60]);
+
+    // At 60° a degree of longitude is half as long as a degree of latitude.
+    expect(east - west).toBeCloseTo(0.004, 6);
+  });
+});
