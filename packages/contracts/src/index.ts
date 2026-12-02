@@ -5,6 +5,7 @@
  * The server validates against these schemas at its boundary and clients take
  * their types from them. Only the first few shapes exist so far.
  */
+export * from './city-version.ts';
 export * from './client-version.ts';
 export * from './compatibility.ts';
 export * from './endpoints.ts';

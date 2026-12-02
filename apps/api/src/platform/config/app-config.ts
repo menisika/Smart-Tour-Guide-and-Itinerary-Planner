@@ -39,6 +39,10 @@ const environmentSchema = z.object({
   MINIMUM_CLIENT_VERSION_MOBILE: versionSchema,
   MINIMUM_CLIENT_VERSION_WEB: versionSchema,
   MINIMUM_CLIENT_VERSION_CONSOLE: versionSchema,
+  CITY_MAP_SOURCE: z.string().min(1).optional(),
+  CITY_STREETS_SOURCE: z.string().min(1).optional(),
+  FIXED_CITY_SEED_DIR: z.string().min(1).optional(),
+  PMTILES_BIN: z.string().min(1).optional(),
   PLANNER_POOL_SIZE: z.coerce.number().int().min(1).max(64).default(2),
   PLANNER_POOL_QUEUE_LENGTH: z.coerce.number().int().min(0).max(1024).default(8),
   RECORDINGS_DIR: z.string().min(1).optional(),
@@ -86,6 +90,23 @@ export interface AppConfig {
    * test of `S1.7-03`.
    */
   readonly plannerPool: { readonly size: number; readonly queueLength: number };
+  /**
+   * What the build of a city version reads (S1.1-06). The API serves without
+   * any of it; a build without the value it needs fails and says which.
+   */
+  readonly cityData: {
+    /**
+     * The archive the base map of a city is cut from: an address or a path
+     * (ADR-0008). Replacing the source of the map is changing this value.
+     */
+    readonly mapSource: string | null;
+    /** The `pmtiles` tool, when it is not on the path. */
+    readonly mapTool: string | null;
+    /** The extract of streets the pedestrian graph is built from: a path. */
+    readonly streetsSource: string | null;
+    /** The folder of the seed of the fixed town, which the job `fixed-city` loads. */
+    readonly fixedCitySeedDir: string | null;
+  };
   /** Whether every answer is checked against its schema: everywhere but production. */
   readonly validateResponses: boolean;
   /** Where the replay adapters find recorded responses. */
@@ -142,6 +163,12 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
     plannerPool: {
       size: values.PLANNER_POOL_SIZE,
       queueLength: values.PLANNER_POOL_QUEUE_LENGTH,
+    },
+    cityData: {
+      mapSource: values.CITY_MAP_SOURCE ?? null,
+      mapTool: values.PMTILES_BIN ?? null,
+      streetsSource: values.CITY_STREETS_SOURCE ?? null,
+      fixedCitySeedDir: values.FIXED_CITY_SEED_DIR ?? null,
     },
     validateResponses: values.NODE_ENV !== 'production',
     recordingsDir: values.RECORDINGS_DIR ?? defaultRecordingsDir,

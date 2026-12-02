@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { placesErrorCodes } from './city-version.ts';
 import { planningErrorCodes } from './planning.ts';
 
 /**
@@ -65,7 +66,11 @@ export const platformErrorCodes = [
  * (`apps/api/src/platform/http/error-status.ts`), so a new code does not
  * compile until it has one.
  */
-export const errorCodes = [...platformErrorCodes, ...planningErrorCodes] as const;
+export const errorCodes = [
+  ...platformErrorCodes,
+  ...planningErrorCodes,
+  ...placesErrorCodes,
+] as const;
 
 export const errorCodeSchema = z.enum(errorCodes);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;

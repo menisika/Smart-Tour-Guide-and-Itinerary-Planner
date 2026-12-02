@@ -98,6 +98,11 @@ jobs:
       # The same environment a developer starts (ADR-0027, point 5).
       - name: Start the environment
         run: docker compose up --build --wait --wait-timeout 300
+      # The fixed town comes with the image: its seed, its streets and its map
+      # archive. The job loads the seed and publishes the city version, with
+      # the real pmtiles tool and no network (S1.1-06).
+      - name: Publish the fixed town
+        run: docker compose run --rm job fixed-city
       - name: Ask every service one question
         run: node scripts/smoke.mjs
       # What only a real service can show: transactions and migrations

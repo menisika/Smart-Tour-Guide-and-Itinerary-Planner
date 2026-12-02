@@ -23,7 +23,13 @@ The first run builds the application image and the emulator image and takes seve
 | Object storage, S3 interface                      | http://localhost:8333                                     |
 | Postgres with PostGIS                             | `localhost:5433`, user, password and database `promenade` |
 
-Check it with the smoke test, which asks every service one question:
+Publish the fixed town — an invented town that comes with the image, for every part of the product to work on before a real city is loaded. The job loads its seed and builds its city version, with no network, and may be run again at any time:
+
+```bash
+docker compose run --rm job fixed-city
+```
+
+Check it all with the smoke test, which asks every service one question:
 
 ```bash
 node scripts/smoke.mjs

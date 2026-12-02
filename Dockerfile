@@ -15,6 +15,43 @@
 ARG NODE_VERSION=26.13.1
 ARG PNPM_VERSION=12.15.0
 
+# The `pmtiles` tool, which cuts a city's base map out of a published build
+# when city data is built (ADR-0008, point 1). A release of
+# github.com/protomaps/go-pmtiles, pinned by version and by the SHA-256 of its
+# archive for each architecture the image is built for; to move to another
+# release, change the three values together.
+ARG PMTILES_VERSION=1.31.2
+ARG PMTILES_SHA256_AMD64=3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
+ARG PMTILES_SHA256_ARM64=f8bd47e7ea866863489cad588fbaf2f31f42e5821f7a03f009b3769f05801cb1
+
+# ── pmtiles ──────────────────────────────────────────────────────────────────
+# One stage per architecture, each fetching the release archive of its own and
+# refusing it unless the hash is the pinned one; the stage that follows takes
+# the one that matches the platform the image is built for.
+FROM scratch AS pmtiles-archive-amd64
+ARG PMTILES_VERSION
+ARG PMTILES_SHA256_AMD64
+ADD --checksum=sha256:${PMTILES_SHA256_AMD64} \
+    https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz \
+    /pmtiles.tar.gz
+
+FROM scratch AS pmtiles-archive-arm64
+ARG PMTILES_VERSION
+ARG PMTILES_SHA256_ARM64
+ADD --checksum=sha256:${PMTILES_SHA256_ARM64} \
+    https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_arm64.tar.gz \
+    /pmtiles.tar.gz
+
+FROM pmtiles-archive-${TARGETARCH} AS pmtiles-archive
+
+FROM node:${NODE_VERSION}-trixie-slim AS pmtiles
+ARG PMTILES_VERSION
+# Unpacked, and run once: a binary for another architecture, or another
+# version than the pinned one, fails the build here and not in a job.
+RUN --mount=type=bind,from=pmtiles-archive,source=/pmtiles.tar.gz,target=/tmp/pmtiles.tar.gz \
+    tar -xzf /tmp/pmtiles.tar.gz -C /usr/local/bin pmtiles \
+    && pmtiles version | grep -F "pmtiles ${PMTILES_VERSION},"
+
 # ── build ────────────────────────────────────────────────────────────────────
 FROM node:${NODE_VERSION}-trixie-slim AS build
 ARG PNPM_VERSION
@@ -57,6 +94,14 @@ ENV NODE_ENV=production \
     PORT=8080 \
     PUBLIC_WEB_DIR=/app/public-web \
     RECORDINGS_DIR=/app/recordings
+
+# The certificates of the authorities: `pmtiles` reads a published build over
+# HTTPS and, unlike Node.js, carries none of its own.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=pmtiles /usr/local/bin/pmtiles /usr/local/bin/pmtiles
 
 WORKDIR /app
 

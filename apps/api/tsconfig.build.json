@@ -15,6 +15,7 @@
   "references": [
     { "path": "../../packages/contracts/tsconfig.build.json" },
     { "path": "../../packages/planner/tsconfig.build.json" },
+    { "path": "../../packages/routing/tsconfig.build.json" },
     { "path": "../../packages/verifier/tsconfig.build.json" }
   ]
 }

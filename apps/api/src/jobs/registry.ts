@@ -1,13 +1,41 @@
+import type { INestApplicationContext } from '@nestjs/common';
+
+import {
+  CITY_BUILD_API,
+  type CityBuildApi,
+  SEED_API,
+  type SeedApi,
+} from '../modules/places/index.ts';
+import { APP_CONFIG, type AppConfig } from '../platform/config/app-config.ts';
+import { UnitOfWork } from '../platform/database/index.ts';
 import type { BatchJob } from './batch-job.ts';
+import { createCityBuildJob } from './city-build.job.ts';
 import { environmentReportJob } from './environment-report.job.ts';
+import { createFixedCityJob } from './fixed-city.job.ts';
+
+const cityBuildOf = (app: INestApplicationContext): CityBuildApi =>
+  app.get<CityBuildApi>(CITY_BUILD_API, { strict: false });
 
 /**
  * Every batch job the image can run. A new job is added to this list.
  *
- * The jobs the decision records name, none of which exists yet: the base of
+ * The jobs the decision records name that do not exist yet: the base of
  * Places — gather and match (ADR-0030); the Freshness Checks (ADR-0031); the
- * build of city data (ADR-0008, ADR-0009, ADR-0029); the export and
- * aggregation of product events (ADR-0021); the backup (ADR-0010). The hourly
- * trigger of ADR-0024 decides which of them is due and starts it.
+ * export and aggregation of product events (ADR-0021); the backup (ADR-0010).
+ * The hourly trigger of ADR-0024 decides which of them is due and starts it.
  */
-export const batchJobs: readonly BatchJob[] = [environmentReportJob];
+export const batchJobs: readonly BatchJob[] = [
+  environmentReportJob,
+  createCityBuildJob(cityBuildOf),
+  createFixedCityJob({
+    seedDirOf: (app) => app.get<AppConfig>(APP_CONFIG, { strict: false }).cityData.fixedCitySeedDir,
+    seedOf: (app) => {
+      const seed = app.get<SeedApi>(SEED_API, { strict: false });
+      const unitOfWork = app.get(UnitOfWork, { strict: false });
+      return {
+        ensureLoaded: (seedDir) => unitOfWork.run((tx) => seed.ensureSeedLoaded(tx, seedDir)),
+      };
+    },
+    builderOf: cityBuildOf,
+  }),
+];

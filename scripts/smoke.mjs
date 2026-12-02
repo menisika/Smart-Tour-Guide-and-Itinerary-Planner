@@ -123,6 +123,51 @@ const checks = [
     },
   },
   {
+    name: 'The fixed town: its city version is published, with its Places and its map',
+    async run() {
+      const headers = { 'x-promenade-client': 'console/0.0.0', 'content-type': 'application/json' };
+      const listed = await fetch(`${api}/api/cities`, { headers });
+      const list = await listed.json();
+      expect(listed.status === 200, `GET /api/cities: status ${listed.status}`);
+      const town = (list.cities ?? []).find(
+        (/** @type {{ versionId: string | null }} */ city) => city.versionId !== null,
+      );
+      expect(
+        town !== undefined,
+        'no city has a published version. Publish the fixed town first: docker compose run --rm job fixed-city',
+      );
+
+      // The middle of the first ring of the boundary: a point inside the town.
+      const ring = town.boundary.coordinates[0][0];
+      const middle = (/** @type {0 | 1} */ axis) =>
+        ring.reduce((/** @type {number} */ sum, /** @type {number[]} */ at) => sum + at[axis], 0) /
+        ring.length;
+      const near = await fetch(`${api}/api/cities/${town.cityId}/places/near`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          point: { latitude: middle(1), longitude: middle(0) },
+          radiusMeters: 5000,
+          limit: 200,
+        }),
+      });
+      const nearby = await near.json();
+      expect(near.status === 200, `places near: status ${near.status}: ${JSON.stringify(nearby)}`);
+      expect(nearby.places.length > 0, 'the published version holds no Place near the middle');
+
+      const mapAnswer = await fetch(`${api}/api/cities/${town.cityId}/map`, { headers });
+      const map = await mapAnswer.json();
+      expect(mapAnswer.status === 200, `map: status ${mapAnswer.status}: ${JSON.stringify(map)}`);
+      // The archive is read by range requests from the public bucket, with no tile server.
+      const head = await fetch(map.archiveUrl, { headers: { range: 'bytes=0-6' } });
+      expect(head.status === 206, `the map archive: expected 206 for a range, got ${head.status}`);
+      const magic = new TextDecoder().decode(await head.arrayBuffer());
+      expect(magic === 'PMTiles', `the map archive starts with "${magic}", not "PMTiles"`);
+
+      return `city ${town.cityId}, version ${town.versionId}, ${nearby.places.length} Places near its middle; map: ${map.attribution}`;
+    },
+  },
+  {
     name: 'Firebase Authentication emulator: an anonymous user (a Guest) can be created',
     async run() {
       const response = await fetch(
