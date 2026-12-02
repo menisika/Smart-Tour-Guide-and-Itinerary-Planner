@@ -281,12 +281,19 @@ describe('the map of the phone', () => {
       expect(given.fits.at(-1)?.bounds).toEqual([2.001, 1.001, 2.004, 1.003]);
     });
 
-    it('gives way with the room around the Route in a frame too small for it', () => {
+    it('spares a small frame the full room around what it shows', () => {
       show(<MapView {...props()} />);
 
-      laidOut(390, 100);
-      // Three quarters of a hundred points, shared between the top and the bottom.
-      expect(last(given.camera).padding).toEqual({ top: 37.5, right: 48, bottom: 37.5, left: 48 });
+      // The strip over a form: an eighth of its height at the top and at the bottom.
+      laidOut(390, 152);
+      expect(last(given.camera).padding).toEqual({ top: 19, right: 48, bottom: 19, left: 48 });
+
+      // The map takes the screen: the camera is told at once, with the room of a mark again.
+      laidOut(390, 560);
+      expect(given.fits.at(-1)?.options).toMatchObject({
+        duration: 0,
+        padding: { top: 48, right: 48, bottom: 48, left: 48 },
+      });
     });
 
     it('moves nothing while it has nothing to show', () => {

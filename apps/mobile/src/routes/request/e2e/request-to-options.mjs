@@ -52,6 +52,12 @@ const serverDir = join(exported, 'server');
 /** WCAG 2.2 level AA, as axe-core tags its rules. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/**
+ * The map with its streets on the screen: the base map of the city is in its
+ * style, and it has drawn since. A map that has only its ground says neither.
+ */
+const MAP_DRAWN = '[data-map-base="true"][data-map-drawn="true"]';
+
 /** How long a step may take: a cold planner answers within seconds. */
 const STEP_MS = 30_000;
 
@@ -310,6 +316,11 @@ async function openPage(browser, origin, run, town) {
 
   let step = 0;
   const shot = async (/** @type {string} */ name) => {
+    // A step with a map is looked at once its streets are on the screen, as a
+    // person looks at it — and a map that never draws them fails the walk here.
+    if ((await page.locator('[data-map-base]').count()) > 0) {
+      await page.waitForSelector(MAP_DRAWN, { timeout: STEP_MS });
+    }
     if (options.shots === undefined) return;
     mkdirSync(options.shots, { recursive: true });
     step += 1;
@@ -352,7 +363,7 @@ async function openPage(browser, origin, run, town) {
   };
   /** Taps the map at a share of its width and of its height. @param {number} across @param {number} down */
   const tapMap = async (across, down) => {
-    await page.waitForSelector('[data-map-drawn="true"]');
+    await page.waitForSelector(MAP_DRAWN);
     const box = await page.getByTestId('map').boundingBox();
     expect(box !== null, 'the map has no place on the page');
     await page.mouse.click(box.x + box.width * across, box.y + box.height * down);
@@ -560,7 +571,7 @@ async function toOptions(on, run, town, origin) {
 
   // 5. On the map: the stops of the chosen option in order — one mark for each —, the walking
   //    line of every leg, and the attribution the map of the city states.
-  await page.waitForSelector('[data-map-drawn="true"]');
+  await page.waitForSelector(MAP_DRAWN);
   const attribution = await page.getByTestId('map-attribution').textContent();
   expect(
     attribution === town.attribution,

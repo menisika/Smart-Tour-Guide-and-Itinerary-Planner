@@ -169,17 +169,31 @@ describe('the room the camera leaves around what it shows', () => {
     });
   });
 
-  it('gives way in proportion in a frame too small for it, and always leaves a quarter to show the Route in', () => {
-    // The strip of map over a form.
-    const strip = roomAround(coveredBy(undefined), { width: 390, height: 100 });
-    expect(strip.top + strip.bottom).toBe(75);
-    expect(strip.top).toBe(strip.bottom);
-    expect(strip.left).toBe(48);
+  it('spares a small frame the full room of a mark: an eighth of the side at each edge', () => {
+    // The strip of map over a form on a phone.
+    const strip = roomAround(coveredBy(undefined), { width: 390, height: 150 });
+    expect(strip).toEqual({ top: 18.75, right: 48, bottom: 18.75, left: 48 });
+    // What it is asked to show has three quarters of the strip.
+    expect(150 - strip.top - strip.bottom).toBe(112.5);
 
+    // The same map once it has taken the screen.
+    expect(roomAround(coveredBy(undefined), { width: 390, height: 560 })).toEqual({
+      top: 48,
+      right: 48,
+      bottom: 48,
+      left: 48,
+    });
+  });
+
+  it('gives way in proportion where what covers the frame leaves too little, and always leaves a quarter to show the Route in', () => {
     // A sheet over most of the map.
     const underSheet = roomAround(coveredBy({ bottom: 560 }), PHONE);
     expect(underSheet.top + underSheet.bottom).toBeCloseTo(480, 6);
     expect(underSheet.bottom).toBeGreaterThan(underSheet.top);
+
+    // A bar over a strip.
+    const underBar = roomAround(coveredBy({ top: 120 }), { width: 390, height: 150 });
+    expect(underBar.top + underBar.bottom).toBeCloseTo(112.5, 6);
   });
 
   it('does not cut the room down for a frame whose size is not known yet', () => {

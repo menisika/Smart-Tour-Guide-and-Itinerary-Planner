@@ -53,22 +53,33 @@ export function coveredBy(padding: MapPadding | undefined): Covered {
   };
 }
 
-/** The most of a side of the frame that the room around what is shown may take: a quarter is left to show it in. */
+/**
+ * The most of a side of the frame that the room for a mark may take at each
+ * of its two edges: an eighth. In the strip of map over a form on a phone —
+ * a hundred and fifty points high — the full room at the top and at the
+ * bottom would leave a city a third of the strip, so far away that its
+ * streets are too fine to be seen and the smaller ones are not in the tiles
+ * at all.
+ */
+const MARK_ROOM_SHARE = 1 / 8;
+
+/** The most of a side of the frame that the room around what is shown may take in all: a quarter is left to show it in. */
 const MOST_ROOM = 0.75;
 
 /**
  * The room the camera leaves around what it is fitted to, in a frame of a
  * size: what is covered, and beyond it the room a stop's mark needs to stand
- * clear of the edge. In a frame too small for all of it — the strip of map
- * over a form — the room gives way in proportion, so that there is always
- * somewhere left to show the Route.
+ * clear of the edge — as much of it as a small frame can spare. Where what
+ * covers the frame leaves too little, the room gives way in proportion, so
+ * that there is always somewhere left to show the Route.
  */
 export function roomAround(
   covered: Covered,
   size: { readonly width: number; readonly height: number },
 ): Covered {
   const within = (before: number, after: number, side: number): [number, number] => {
-    const wanted = [before + FRAME_PADDING, after + FRAME_PADDING] as const;
+    const forMark = Math.min(FRAME_PADDING, Math.max(0, side * MARK_ROOM_SHARE));
+    const wanted = [before + forMark, after + forMark] as const;
     const most = Math.max(0, side * MOST_ROOM);
     const all = wanted[0] + wanted[1];
     const share = all <= most ? 1 : most / all;

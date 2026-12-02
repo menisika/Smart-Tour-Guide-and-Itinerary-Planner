@@ -10,7 +10,7 @@ import { Protocol } from 'pmtiles';
 
 import { CLOSEST_ZOOM, frame, roomAround, sameCovered, type Covered } from './camera';
 import { WEB_MAP_FILES } from './map-files';
-import type { MapStyle } from './map-style';
+import { BASEMAP_SOURCE, type MapStyle } from './map-style';
 import type { MapBounds, MapPosition } from './map-view.types';
 
 /**
@@ -79,6 +79,14 @@ export const mapIn = (container: HTMLElement): WebMap | undefined => maps.get(co
  */
 export const DRAWN_ATTRIBUTE = 'data-map-drawn';
 
+/**
+ * Set beside it: `true` when the style the map was last given holds a base
+ * map — the archive of a city —, `false` while it is the ground alone. A map
+ * that has not been told its archive yet is "drawn" too, and draws no street;
+ * whoever wants to see streets waits for both to be `true`.
+ */
+export const BASE_ATTRIBUTE = 'data-map-base';
+
 /** One map on a page of the web. */
 export class WebMap {
   private readonly map: MapLibreMap;
@@ -118,7 +126,7 @@ export class WebMap {
     this.map.keyboard.disableRotation();
     maps.set(container, this);
 
-    container.setAttribute(DRAWN_ATTRIBUTE, 'false');
+    this.given(style);
     for (const busy of ['dataloading', 'movestart'] as const) {
       this.map.on(busy, () => {
         container.setAttribute(DRAWN_ATTRIBUTE, 'false');
@@ -182,11 +190,26 @@ export class WebMap {
    * the colours of a theme — without loading the base map again.
    */
   setStyle(style: MapStyle): void {
+    this.given(style);
     if (this.loading) {
       this.waiting = style;
       return;
     }
     this.map.setStyle(this.written(style));
+    // A style that changes nothing on the screen draws no frame; one is asked
+    // for, so that the map says it is drawn again either way.
+    this.map.triggerRepaint();
+  }
+
+  /**
+   * Says on the element what the map has just been given to draw: whether it
+   * holds a base map, and that it is not drawn yet. The map says "drawn"
+   * itself, once everything the style asks for is on the screen.
+   */
+  private given(style: MapStyle): void {
+    const container = this.map.getContainer();
+    container.setAttribute(BASE_ATTRIBUTE, String(BASEMAP_SOURCE in style.sources));
+    container.setAttribute(DRAWN_ATTRIBUTE, 'false');
   }
 
   show(bounds: MapBounds, glide: boolean): void {
@@ -273,6 +296,7 @@ export class WebMap {
     const container = this.map.getContainer();
     maps.delete(container);
     container.removeAttribute(DRAWN_ATTRIBUTE);
+    container.removeAttribute(BASE_ATTRIBUTE);
     this.map.remove();
   }
 }

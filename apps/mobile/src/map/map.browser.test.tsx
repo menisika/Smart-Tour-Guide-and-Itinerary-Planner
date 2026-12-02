@@ -11,7 +11,7 @@ import { fontNames } from '../ui/theme/fonts';
 import { ThemeProvider } from '../ui/theme/theme';
 import type { Scheme } from '../ui/tokens.generated';
 import { MapView, type MapBounds, type MapPadding, type MapPosition, type MapRoute } from './index';
-import { DRAWN_ATTRIBUTE, mapIn, type WebMap } from './web-engine';
+import { BASE_ATTRIBUTE, DRAWN_ATTRIBUTE, mapIn, type WebMap } from './web-engine';
 
 /**
  * The map in a real browser: MapLibre GL JS draws a test area of real
@@ -32,11 +32,18 @@ import { DRAWN_ATTRIBUTE, mapIn, type WebMap } from './web-engine';
  *     pnpm exec vitest run --project mobile-browser apps/mobile/src/map
  *
  * `VITE_MAP_TEST_SCREENSHOT` names a file to save a picture of the map to.
+ *
+ * The test of a small city in the frame of a phone can be run on a published
+ * city instead of a piece of the fixture: `VITE_MAP_TEST_CITY_ARCHIVE` is the
+ * address of its archive (`GET /api/cities/<city>/map`) and
+ * `VITE_MAP_TEST_CITY_BOUNDS` its bounds, `west,south,east,north`.
  */
 const ARCHIVE =
   (import.meta.env.VITE_MAP_TEST_ARCHIVE as string | undefined) ??
   new URL('../../scripts/map-test-area/fixture/test-area.pmtiles', import.meta.url).href;
 const SCREENSHOT = import.meta.env.VITE_MAP_TEST_SCREENSHOT as string | undefined;
+const CITY_ARCHIVE = import.meta.env.VITE_MAP_TEST_CITY_ARCHIVE as string | undefined;
+const CITY_BOUNDS = import.meta.env.VITE_MAP_TEST_CITY_BOUNDS as string | undefined;
 
 // The files that ship with the application, where the server of the tests
 // has them: the glyph ranges in the folder of the assets, and the worker of
@@ -99,6 +106,14 @@ interface Shown {
   readonly onPick?: (position: MapPosition) => void;
   readonly padding?: MapPadding;
   readonly routes?: readonly MapRoute[];
+  /** What the map is asked to show, and from which archive; the test area unless given. */
+  readonly bounds?: MapBounds;
+  /** `null` for a map that has not been told its archive yet. */
+  readonly archive?: string | null;
+  /** The base map alone: no Route, no start, nobody on it. */
+  readonly bare?: boolean;
+  /** The size of the frame the map is given; a wide one unless given. */
+  readonly size?: { readonly width: number; readonly height: number };
 }
 
 function view({
@@ -108,18 +123,20 @@ function view({
   onPick,
   padding,
   routes = [chosen, other],
+  bounds = BOUNDS,
+  archive = ARCHIVE,
+  bare = false,
 }: Shown) {
   return (
     <ThemeProvider scheme={scheme}>
       <LocaleProvider locale={language}>
         <MapView
-          source={{ archiveUrl: ARCHIVE, attribution: area.attribution }}
+          source={archive === null ? null : { archiveUrl: archive, attribution: area.attribution }}
           language={language}
-          bounds={BOUNDS}
-          routes={routes}
+          bounds={bounds}
+          routes={bare ? [] : routes}
           {...(padding === undefined ? {} : { padding })}
-          start={START}
-          me={at(0.26, 0.42)}
+          {...(bare ? {} : { start: START, me: at(0.26, 0.42) })}
           {...(onStopPress === undefined ? {} : { onStopPress })}
           {...(onPick === undefined ? {} : { onPick })}
           accessibilityLabel={translate(language, 'map.label')}
@@ -147,8 +164,9 @@ async function drawn(): Promise<{ map: WebMap; frame: HTMLElement }> {
 }
 
 async function show(shown: Shown) {
+  const { width, height } = shown.size ?? { width: 960, height: 640 };
   host = document.createElement('div');
-  host.style.cssText = 'display:flex;flex-direction:column;width:960px;height:640px';
+  host.style.cssText = `display:flex;flex-direction:column;width:${width}px;height:${height}px`;
   document.body.append(host);
   root = createRoot(host);
   root.render(view(shown));
@@ -455,6 +473,96 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
       ['crowded', 'hall'],
     ]);
     await picture('crowded');
+    expect(errors).toEqual([]);
+  });
+
+  it('draws the streets of a small city in the strip of map over a form on a phone, and again when the map takes the screen', async () => {
+    // A city a kilometre or so across in the frame of a phone: the inner half
+    // of the test area, or a published city named by the settings of the run.
+    const city: MapBounds =
+      CITY_BOUNDS === undefined
+        ? [...at(0.25, 0.25), ...at(0.75, 0.75)]
+        : (CITY_BOUNDS.split(',').map(Number) as unknown as MapBounds);
+    const [west, south, east, north] = city;
+    const streets = ['street-major', 'street-mid', 'street-minor', 'street-path'];
+    /** How many points of the frame the city is high, and whether all of it is in the frame. */
+    const cityIn = (map: WebMap, frame: HTMLElement) => {
+      const [low, high] = [map.placeOf([west, south]), map.placeOf([east, north])];
+      return {
+        high: low.y - high.y,
+        whole:
+          low.x >= 0 && high.x <= frame.clientWidth && high.y >= 0 && low.y <= frame.clientHeight,
+      };
+    };
+
+    // The form is up: the map is a strip above it.
+    const { map, frame } = await show({
+      language: 'en',
+      bounds: city,
+      ...(CITY_ARCHIVE === undefined ? {} : { archive: CITY_ARCHIVE }),
+      bare: true,
+      size: { width: 390, height: 150 },
+    });
+    if (host === undefined) throw new Error('No page.');
+    const strip = cityIn(map, frame);
+    expect(strip.whole).toBe(true);
+    // The city has most of the strip — not a corner of it, where its streets are too fine to see.
+    expect(strip.high).toBeGreaterThan(150 / 2);
+    const inStrip = map.drawn(streets).length;
+    expect(inStrip).toBeGreaterThan(4);
+    await picture('strip');
+
+    // A point is to be picked: the form goes down and the map takes the screen.
+    host.style.height = '560px';
+    await redrawnAt(map, frame, 390, 560);
+    const tall = cityIn(map, frame);
+    expect(tall.whole).toBe(true);
+    expect(tall.high).toBeGreaterThan(strip.high);
+    expect(map.drawn(streets).length).toBeGreaterThanOrEqual(inStrip);
+    expect(map.names('street-names').length).toBeGreaterThan(0);
+    await picture('pick');
+    expect(errors).toEqual([]);
+  });
+
+  it('says on its element when the streets are on the screen, for a map that learns its archive after it has started', async () => {
+    const streets = ['street-major', 'street-mid', 'street-minor', 'street-path'];
+    // The frame of a phone, and a map that knows where to look and not yet what to draw.
+    const { map, frame } = await show({
+      language: 'en',
+      archive: null,
+      bare: true,
+      size: { width: 390, height: 560 },
+    });
+    // It is drawn — the ground — and says that it has no base map.
+    expect(frame.getAttribute(DRAWN_ATTRIBUTE)).toBe('true');
+    expect(frame.getAttribute(BASE_ATTRIBUTE)).toBe('false');
+    expect(map.drawn(streets)).toHaveLength(0);
+
+    // The address of the archive arrives.
+    root?.render(view({ language: 'en', bare: true }));
+    await expect.poll(() => frame.getAttribute(BASE_ATTRIBUTE), { timeout: 30_000 }).toBe('true');
+    // From that moment it does not say "drawn" until the streets are.
+    expect(frame.getAttribute(DRAWN_ATTRIBUTE)).toBe('false');
+    await expect
+      .poll(() => host?.querySelector(`[${BASE_ATTRIBUTE}="true"][${DRAWN_ATTRIBUTE}="true"]`), {
+        timeout: 30_000,
+      })
+      .not.toBeNull();
+    // Read at once, with no further wait: what the two say together is true.
+    expect(map.drawn(streets).length).toBeGreaterThan(0);
+
+    // A style that changes nothing on the screen — the same map, given again —
+    // is taken as any other: "not drawn" for the moment it is being taken, and
+    // then "drawn" again, never left at "not drawn".
+    const said: (string | null)[] = [];
+    const listening = new MutationObserver(() => {
+      said.push(frame.getAttribute(DRAWN_ATTRIBUTE));
+    });
+    listening.observe(frame, { attributes: true, attributeFilter: [DRAWN_ATTRIBUTE] });
+    root?.render(view({ language: 'en', bare: true }));
+    await expect.poll(() => said.includes('false'), { timeout: 30_000 }).toBe(true);
+    await expect.poll(() => said.at(-1), { timeout: 30_000 }).toBe('true');
+    listening.disconnect();
     expect(errors).toEqual([]);
   });
 });
