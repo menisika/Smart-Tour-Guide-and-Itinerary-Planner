@@ -1,0 +1,23 @@
+{
+  "name": "@promenade/planner-suites",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The suites that gate every change of the planner: every Route accepted by the verifier over generated problems, the same answer on every repetition, and broken planners that the verifier must catch (ADR-0006, point 9; ADR-0027, points 1 and 2).",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@promenade/source": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@promenade/contracts": "workspace:*",
+    "@promenade/planner": "workspace:*",
+    "@promenade/verifier": "workspace:*",
+    "fast-check": "catalog:",
+    "typescript": "catalog:"
+  }
+}

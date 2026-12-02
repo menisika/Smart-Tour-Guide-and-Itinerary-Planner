@@ -12,6 +12,7 @@
   "devDependencies": {
     "@promenade/contracts": "workspace:*",
     "@promenade/planner": "workspace:*",
+    "@promenade/planner-suites": "workspace:*",
     "@promenade/routing": "workspace:*",
     "@promenade/verifier": "workspace:*",
     "@types/node": "catalog:",
