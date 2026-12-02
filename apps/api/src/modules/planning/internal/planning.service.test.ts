@@ -55,22 +55,11 @@ describe('PlanningService', () => {
 
     const outcome = await planning.plan('test-city', problem);
 
+    // Nothing to visit: the walk alone is no Route, and no single change gives one.
     expect(outcome).toEqual({
       kind: 'planned',
       cityVersion,
-      answer: {
-        outcome: 'route',
-        route: {
-          origin: 'planner',
-          travelMode: 'foot',
-          optionNumber: 0,
-          character: 'classic',
-          startAt: 1_000_000,
-          stops: [],
-          legs: [{ travelSeconds: 180 }],
-          finishAt: 1_000_180,
-        },
-      },
+      answer: { outcome: 'infeasible', reason: 'nothing-fits', relaxations: [] },
     });
   });
 

@@ -27,6 +27,7 @@
     "@promenade/contracts": "workspace:*"
   },
   "devDependencies": {
+    "@promenade/i18n": "workspace:*",
     "@promenade/verifier": "workspace:*",
     "fast-check": "catalog:",
     "typescript": "catalog:"

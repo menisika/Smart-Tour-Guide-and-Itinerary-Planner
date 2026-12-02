@@ -18,6 +18,7 @@ export const messageAreas = [
   'update',
   'count',
   'error',
+  'planning',
   'console',
 ] as const;
 
@@ -101,6 +102,60 @@ const messages = {
     'This point is outside every city Promenade knows. Pick a start inside one of them.',
   'error.planning.unknown-place':
     'A Place in this request is no longer in the data of the city. Remove it and try again.',
+
+  // Planning (`RTE-7`, `RTE-9`, `RTE-10`): what a person reads for each part of
+  // an answer of the planner. The key ends with the code the answer carries —
+  // the character of an option, the feature of a stop, the reason nothing
+  // fits, the relaxation — as `error.` ends with an error code.
+  'planning.character.classic': 'Classic',
+  'planning.character.unusual': 'Unusual',
+  'planning.character.relaxed': 'Relaxed',
+
+  // "Why it is here": one line per feature of a stop.
+  'planning.why.theme': 'Matches your interest: {theme}',
+  'planning.why.popular': 'One of the best-known Places around',
+  'planning.why.off-the-beaten-path': 'Off the beaten path: few people know this Place',
+  'planning.why.pinned': 'You put this Place on the Route yourself',
+
+  // Why nothing fits: what happened and what to do next.
+  'planning.infeasible.no-path':
+    'There is no way from the start to the finish. Pick another start or another finish.',
+  'planning.infeasible.budget-below-travel':
+    'The way from the start to the finish alone takes longer than the time you have. Add time, or pick a finish closer to the start.',
+  'planning.infeasible.all-closed':
+    'Every Place within reach is closed at this time. Start at another time.',
+  'planning.infeasible.pinned-do-not-fit':
+    'The Places you pinned do not fit into this Route. Give it more time, start at another time, or unpin one of them.',
+  'planning.infeasible.nothing-fits':
+    'No Route fits this request. Give it more time, or loosen one of its conditions.',
+
+  // What to relax: each is one change that gives a Route.
+  'planning.relax.time-budget': 'Add {minutes, plural, one {# minute} other {# minutes}}',
+  'planning.relax.start-later': 'Start later, at {time}',
+  'planning.relax.start-earlier': 'Start earlier, at {time}',
+  'planning.relax.allow-inside': 'Allow going inside',
+  'planning.relax.include-unknown-hours': 'Include Places whose opening hours are unknown',
+  'planning.relax.pinned-place': 'Unpin {place}',
+  'planning.relax.break': 'Plan without a Break',
+  'planning.relax.dealbreaker.no-alcohol': 'Lift your Dealbreaker “no alcohol” for this request',
+  'planning.relax.dealbreaker.no-inside':
+    'Lift your Dealbreaker “no going inside” for this request',
+  'planning.relax.dealbreaker.no-stairs': 'Lift your Dealbreaker “no stairs” for this request',
+  'planning.relax.dealbreaker.no-paid-entry':
+    'Lift your Dealbreaker “no paid entry” for this request',
+  'planning.relax.dealbreaker.no-religious':
+    'Lift your Dealbreaker “no religious sites” for this request',
+  'planning.relax.dealbreaker.no-cemeteries-or-memorials':
+    'Lift your Dealbreaker “no cemeteries or memorials” for this request',
+
+  'planning.no-further-option':
+    'There are no more Routes that differ enough from the ones you have seen.',
+
+  // The edge cases of a request that never reach the planner (specification §4.5).
+  'planning.notice.wish-not-understood':
+    'We could not understand this Wish, so the Route is built from your Profile alone. Rephrase the Wish, or go on without it.',
+  'planning.notice.location-permission-missing':
+    'Promenade may not use your location, so it cannot plan “near me”. Pick the start on the map.',
 
   'console.title': 'Promenade — internal console',
   'console.language': 'Language of the console',
