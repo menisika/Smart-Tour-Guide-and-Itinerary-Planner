@@ -231,6 +231,13 @@ describe('import boundaries fail on a deliberate violation', () => {
       );
     });
 
+    it('accepts the reader of a seed, and no other file beside it', () => {
+      const seed = 'apps/api/src/modules/places/internal/seed';
+
+      expect(reportedFrom(`${seed}/seed-files.ts`)).toEqual([]);
+      expect(reportedFrom(`${seed}/seed-loader.ts`)).toContain('api-modules-not-to-filesystem');
+    });
+
     it('accepts the port, and the S3 client inside the adapter', () => {
       expect(reportedFrom(`${knowledge}/uses-the-port.ts`)).toEqual([]);
       expect(
