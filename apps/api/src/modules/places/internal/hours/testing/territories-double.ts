@@ -11,6 +11,7 @@ export function territoriesFromParents(base: PlacesBase): TerritoriesApi {
   return {
     assignParents: () => Promise.resolve(0),
     territoriesWithoutEntrance: () => Promise.resolve([]),
+    nestedPlacesRejectedAsStops: () => Promise.resolve([]),
     async combinedAccessRules(placeId): Promise<CombinedAccessRules | null> {
       const levels: AccessLevel[] = [];
 

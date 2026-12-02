@@ -91,6 +91,13 @@ export interface TerritoriesApi {
   territoriesWithoutEntrance(cityId: string): Promise<readonly string[]>;
   /** The combined Access Rules of a Place, or `null` when the base holds no such Place. */
   combinedAccessRules(placeId: string): Promise<CombinedAccessRules | null>;
+  /**
+   * The nested Places of the city that are not stops of a Route: those marked
+   * manual, which positioning cannot be relied on to find (specification
+   * §3.2). They stay in the base as they are. In ascending order of Place
+   * identifier.
+   */
+  nestedPlacesRejectedAsStops(cityId: string): Promise<readonly string[]>;
 }
 export const TERRITORIES_API = Symbol('TerritoriesApi');
 

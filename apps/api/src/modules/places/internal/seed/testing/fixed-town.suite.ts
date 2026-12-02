@@ -139,6 +139,12 @@ export function describeFixedTown(context: () => FixedTownContext): void {
         expect(flagged.map(keyOf)).toEqual(expected.territoriesWithoutEntrance);
       });
 
+      it('keeps the nested Place marked manual out of the stops, and in the base', async () => {
+        const rejected = await territories.nestedPlacesRejectedAsStops(summary.cityId);
+
+        expect(rejected.map(keyOf)).toEqual(expected.nestedPlacesRejectedAsStops);
+      });
+
       it('binds the greenhouse by its own rules and the garden above it: two tickets, both prices', async () => {
         const combined = await territories.combinedAccessRules(idOf('greenhouse'));
         const own = rulesOf('greenhouse');
