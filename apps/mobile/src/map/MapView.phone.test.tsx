@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { translate } from '@promenade/i18n';
-import { cleanup, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { useImperativeHandle, type ReactNode, type Ref } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '../i18n/LocaleProvider';
@@ -28,6 +28,8 @@ const given = vi.hoisted(() => ({
   source: [] as Given[],
   layers: [] as Given[],
   markers: [] as Given[],
+  /** What the camera was told to fit, by the screen itself and not by its properties. */
+  fits: [] as { bounds: unknown; options: unknown }[],
 }));
 
 vi.mock('@maplibre/maplibre-react-native', () => {
@@ -37,9 +39,19 @@ vi.mock('@maplibre/maplibre-react-native', () => {
       list.push(rest);
       return <div data-double={name}>{children}</div>;
     };
+  /** The camera, which a component may also tell where to look at once. */
+  const Camera = ({ ref, ...rest }: Given & { ref?: Ref<unknown> }) => {
+    given.camera.push(rest);
+    useImperativeHandle(ref, () => ({
+      fitBounds: (bounds: unknown, options: unknown) => {
+        given.fits.push({ bounds, options });
+      },
+    }));
+    return <div data-double="camera" />;
+  };
   return {
     Map: keeping(given.map, 'map'),
-    Camera: keeping(given.camera, 'camera'),
+    Camera,
     GeoJSONSource: keeping(given.source, 'source'),
     Layer: keeping(given.layers, 'layer'),
     Marker: keeping(given.markers, 'marker'),
@@ -214,5 +226,149 @@ describe('the map of the phone', () => {
     expect(styleGiven().layers.map((layer) => layer.id)).toEqual(['ground']);
     expect(given.layers.every((layer) => layer.beforeId === undefined)).toBe(true);
     expect(screen.queryByTestId('map-attribution')).toBeNull();
+  });
+
+  it('shows bounds that arrive after it was put on the screen with none', () => {
+    const { rerender } = show(<MapView {...props({ bounds: null })} />);
+    expect(last(given.camera).initialViewState).toBeUndefined();
+    expect(last(given.camera).bounds).toBeUndefined();
+
+    rerender(<MapView {...props({ bounds: [2.001, 1.001, 2.004, 1.003] })} />);
+    expect(last(given.camera).bounds).toEqual([2.001, 1.001, 2.004, 1.003]);
+
+    // And the last of two that follow at once.
+    rerender(<MapView {...props({ bounds: [2.002, 1.002, 2.003, 1.003] })} />);
+    rerender(<MapView {...props({ bounds: [2, 1.001, 2.012, 1.011] })} />);
+    expect(last(given.camera).bounds).toEqual([2, 1.001, 2.012, 1.011]);
+  });
+
+  describe('when its frame changes size', () => {
+    /** The frame is laid out so: what the system tells a view of its size. */
+    const laidOut = (width: number, height: number) => {
+      // The web's view keeps the listener of its layout on its element, under this name.
+      const frame: HTMLElement & { __reactLayoutHandler?: (event: unknown) => void } =
+        screen.getByTestId('map');
+      act(() => {
+        frame.__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width, height } } });
+      });
+    };
+
+    it('fits what it shows into the new frame at once, and leaves the first frame to the start of the camera', () => {
+      show(<MapView {...props()} />);
+
+      laidOut(390, 180);
+      expect(given.fits).toEqual([]);
+
+      laidOut(390, 640);
+      expect(given.fits).toHaveLength(1);
+      expect(given.fits[0]?.bounds).toEqual([2, 1.001, 2.012, 1.011]);
+      expect(given.fits[0]?.options).toMatchObject({
+        duration: 0,
+        padding: { top: 48, right: 48, bottom: 48, left: 48 },
+      });
+
+      // The same size told again moves nothing.
+      laidOut(390, 640);
+      expect(given.fits).toHaveLength(1);
+    });
+
+    it('fits the bounds it is showing now, not those it started with', () => {
+      const { rerender } = show(<MapView {...props()} />);
+      laidOut(390, 180);
+      rerender(<MapView {...props({ bounds: [2.001, 1.001, 2.004, 1.003] })} />);
+
+      laidOut(390, 640);
+      expect(given.fits.at(-1)?.bounds).toEqual([2.001, 1.001, 2.004, 1.003]);
+    });
+
+    it('gives way with the room around the Route in a frame too small for it', () => {
+      show(<MapView {...props()} />);
+
+      laidOut(390, 100);
+      // Three quarters of a hundred points, shared between the top and the bottom.
+      expect(last(given.camera).padding).toEqual({ top: 37.5, right: 48, bottom: 37.5, left: 48 });
+    });
+
+    it('moves nothing while it has nothing to show', () => {
+      show(<MapView {...props({ bounds: null })} />);
+
+      laidOut(390, 180);
+      laidOut(390, 640);
+      expect(given.fits).toEqual([]);
+    });
+  });
+
+  describe('under a sheet or a bar', () => {
+    it('fits what it shows into the part of the frame that is left', () => {
+      const { rerender } = show(<MapView {...props({ padding: { bottom: 220, top: 56 } })} />);
+
+      expect(last(given.camera).padding).toEqual({ top: 104, right: 48, bottom: 268, left: 48 });
+      expect((last(given.camera).initialViewState as Given).padding).toEqual({
+        top: 104,
+        right: 48,
+        bottom: 268,
+        left: 48,
+      });
+
+      rerender(<MapView {...props({ padding: { bottom: 400 } })} />);
+      expect(last(given.camera).padding).toEqual({ top: 48, right: 48, bottom: 448, left: 48 });
+    });
+
+    it('stands who the data is by above the covered bottom', () => {
+      const { rerender } = show(<MapView {...props()} />);
+      const bare = parseFloat(screen.getByTestId('map-attribution').style.bottom);
+
+      rerender(<MapView {...props({ padding: { bottom: 220 } })} />);
+      expect(parseFloat(screen.getByTestId('map-attribution').style.bottom)).toBe(bare + 220);
+    });
+  });
+
+  describe('with stops that stand a few metres apart', () => {
+    /** Two stops four metres apart, and one far from both. */
+    const crowded: MapRoute = {
+      ...first,
+      stops: [
+        { id: 'cafe', order: 1, position: [2.002, 1.002], kind: 'break', label: 'The Café' },
+        { id: 'hall', order: 2, position: [2.002036, 1.002], kind: 'place', label: 'The Hall' },
+        { id: 'mill', order: 3, position: [2.006, 1.004], kind: 'place', label: 'The Mill' },
+      ],
+    };
+    /** The camera came to rest so close. */
+    const zoomed = (zoom: number) => {
+      act(() => {
+        (last(given.map).onRegionDidChange as (event: unknown) => void)({ nativeEvent: { zoom } });
+      });
+    };
+    const stops = () => given.markers.slice(-crowded.stops.length);
+
+    it('moves them apart on the screen once the camera says how close it looks, and keeps their true places', () => {
+      show(<MapView {...props({ routes: [crowded] })} />);
+      expect(stops().map((marker) => marker.offset)).toEqual([
+        [0, 0],
+        [0, 0],
+        [0, 0],
+      ]);
+
+      zoomed(16);
+      const [cafe, hall, mill] = stops().map((marker) => marker.offset as number[]);
+      expect(cafe?.[0]).toBeLessThan(0);
+      expect(hall?.[0]).toBeGreaterThan(0);
+      expect(mill).toEqual([0, 0]);
+      expect(stops().map((marker) => marker.lngLat)).toEqual(
+        crowded.stops.map((stop) => [...stop.position]),
+      );
+    });
+
+    it('lets them back to their places as the camera comes closer', () => {
+      show(<MapView {...props({ routes: [crowded] })} />);
+      zoomed(16);
+      zoomed(21);
+
+      expect(stops().map((marker) => marker.offset)).toEqual([
+        [0, 0],
+        [0, 0],
+        [0, 0],
+      ]);
+    });
   });
 });

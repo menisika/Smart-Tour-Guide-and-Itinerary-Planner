@@ -2,6 +2,7 @@
 export { MapView } from './MapView';
 export type {
   MapBounds,
+  MapPadding,
   MapPosition,
   MapRoute,
   MapSource,

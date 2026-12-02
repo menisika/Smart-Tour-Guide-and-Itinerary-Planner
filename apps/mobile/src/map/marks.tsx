@@ -23,16 +23,17 @@ export function stopLabel(t: Translator['t'], stop: MapStop): string {
 }
 
 /**
- * The disc of a stop, with as much room around it as a finger needs: the mark
- * is 24 points across and a target is 44 or 48.
+ * The disc of a stop in the square a finger or a pointer reaches it by. The
+ * mark is 24 points across; the square is the target of any control where
+ * the stops around leave room for it, and smaller — never under the least a
+ * pointer needs — where they stand close (`spread.ts`).
  */
-export function StopFace({ mark }: { readonly mark: StopMark }) {
-  const theme = useTheme();
+export function StopFace({ mark, side }: { readonly mark: StopMark; readonly side: number }) {
   return (
     <View
       style={{
-        width: theme.size.target,
-        height: theme.size.target,
+        width: side,
+        height: side,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: mark.faint ? FAINT : 1,
@@ -50,30 +51,38 @@ export function StopFace({ mark }: { readonly mark: StopMark }) {
  */
 export function StopOnMap({
   mark,
+  side,
   onPress,
 }: {
   readonly mark: StopMark;
+  /** The side of its target, in points: what the arrangement of the marks leaves it. */
+  readonly side: number;
   readonly onPress?: ((routeId: string, stopId: string) => void) | undefined;
 }) {
   const { t } = useTranslator();
+  const theme = useTheme();
   const label = stopLabel(t, mark.stop);
 
   if (onPress === undefined) {
     return (
       <View accessible role="img" aria-label={label} testID="map-stop">
-        <StopFace mark={mark} />
+        <StopFace mark={mark} side={side} />
       </View>
     );
   }
   return (
     <Touch
       accessibilityLabel={label}
+      // Its target is the square the arrangement gives it, not the least of the system.
+      fullTarget={false}
       onPress={() => {
         onPress(mark.routeId, mark.stop.id);
       }}
+      // Round, as the mark is: the ring of the keyboard's focus follows it.
+      style={{ width: side, height: side, borderRadius: theme.radius.full }}
       testID="map-stop"
     >
-      <StopFace mark={mark} />
+      <StopFace mark={mark} side={side} />
     </Touch>
   );
 }

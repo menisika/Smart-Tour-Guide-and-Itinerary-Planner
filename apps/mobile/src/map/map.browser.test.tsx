@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { translate } from '@promenade/i18n';
+import axe from 'axe-core';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -9,7 +10,7 @@ import { LocaleProvider } from '../i18n/LocaleProvider';
 import { fontNames } from '../ui/theme/fonts';
 import { ThemeProvider } from '../ui/theme/theme';
 import type { Scheme } from '../ui/tokens.generated';
-import { MapView, type MapBounds, type MapPosition, type MapRoute } from './index';
+import { MapView, type MapBounds, type MapPadding, type MapPosition, type MapRoute } from './index';
 import { DRAWN_ATTRIBUTE, mapIn, type WebMap } from './web-engine';
 
 /**
@@ -96,9 +97,18 @@ interface Shown {
   readonly scheme?: Scheme;
   readonly onStopPress?: (routeId: string, stopId: string) => void;
   readonly onPick?: (position: MapPosition) => void;
+  readonly padding?: MapPadding;
+  readonly routes?: readonly MapRoute[];
 }
 
-function view({ language, scheme = 'light', onStopPress, onPick }: Shown) {
+function view({
+  language,
+  scheme = 'light',
+  onStopPress,
+  onPick,
+  padding,
+  routes = [chosen, other],
+}: Shown) {
   return (
     <ThemeProvider scheme={scheme}>
       <LocaleProvider locale={language}>
@@ -106,7 +116,8 @@ function view({ language, scheme = 'light', onStopPress, onPick }: Shown) {
           source={{ archiveUrl: ARCHIVE, attribution: area.attribution }}
           language={language}
           bounds={BOUNDS}
-          routes={[chosen, other]}
+          routes={routes}
+          {...(padding === undefined ? {} : { padding })}
           start={START}
           me={at(0.26, 0.42)}
           {...(onStopPress === undefined ? {} : { onStopPress })}
@@ -143,6 +154,36 @@ async function show(shown: Shown) {
   root.render(view(shown));
   return drawn();
 }
+
+/** The map again, once it is drawn for a frame of this size. */
+async function redrawnAt(map: WebMap, frame: HTMLElement, width: number, height: number) {
+  await expect
+    .poll(
+      () => {
+        const canvas = frame.querySelector('canvas');
+        return [canvas?.clientWidth, canvas?.clientHeight];
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual([width, height]);
+  await map.settled();
+  await expect.poll(() => frame.getAttribute(DRAWN_ATTRIBUTE), { timeout: 30_000 }).toBe('true');
+}
+
+/** Whether the whole of the test area lies in the frame, clear of what covers it. */
+function areaInFrame(map: WebMap, frame: HTMLElement, covered: MapPadding = {}) {
+  const corners = [at(0, 0), at(1, 0), at(0, 1), at(1, 1)].map((corner) => map.placeOf(corner));
+  return corners.every(
+    (corner) =>
+      corner.x >= (covered.left ?? 0) &&
+      corner.x <= frame.clientWidth - (covered.right ?? 0) &&
+      corner.y >= (covered.top ?? 0) &&
+      corner.y <= frame.clientHeight - (covered.bottom ?? 0),
+  );
+}
+
+/** How many points of the frame the test area is wide. */
+const areaAcross = (map: WebMap) => map.placeOf(at(1, 0)).x - map.placeOf(at(0, 0)).x;
 
 /** The files the page has asked for whose address ends this way. */
 const asked = (ending: string) =>
@@ -291,5 +332,129 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     expect(map.drawn(['line']).length).toBeGreaterThan(0);
     expect(errors).toEqual([]);
     await picture(scheme);
+  });
+
+  it('fits what it shows into its frame again whenever the frame changes size', async () => {
+    const { map, frame } = await show({ language: 'en' });
+    if (host === undefined) throw new Error('No page.');
+    expect(areaInFrame(map, frame)).toBe(true);
+    const across = areaAcross(map);
+
+    // A form comes up and leaves the map a strip.
+    host.style.height = '200px';
+    await redrawnAt(map, frame, 960, 200);
+    expect(areaInFrame(map, frame)).toBe(true);
+    expect(areaAcross(map)).toBeLessThan(across);
+
+    // The map takes the page: the area fills the frame again, as large as it was.
+    host.style.height = '640px';
+    await redrawnAt(map, frame, 960, 640);
+    expect(areaInFrame(map, frame)).toBe(true);
+    expect(areaAcross(map)).toBeCloseTo(across, 0);
+
+    // A narrow phone.
+    host.style.width = '390px';
+    await redrawnAt(map, frame, 390, 640);
+    expect(areaInFrame(map, frame)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  it('fits what it shows into the part of the frame that nothing covers, and credits the data above the covered bottom', async () => {
+    const covered = { bottom: 300, top: 40 };
+    const { map, frame } = await show({ language: 'en', padding: covered });
+
+    expect(areaInFrame(map, frame, covered)).toBe(true);
+    // Every stop of the Route stands in what is left of the frame.
+    const within = frame.getBoundingClientRect();
+    for (const stop of frame.querySelectorAll<HTMLElement>('[data-testid="map-stop"]')) {
+      const box = stop.getBoundingClientRect();
+      expect(box.bottom).toBeLessThanOrEqual(within.bottom - covered.bottom);
+      expect(box.top).toBeGreaterThanOrEqual(within.top + covered.top);
+    }
+    const credit = host?.querySelector<HTMLElement>('[data-testid="map-attribution"]');
+    expect(credit?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      within.bottom - covered.bottom,
+    );
+    await picture('covered');
+
+    // The sheet goes down: the area takes the whole frame.
+    const across = areaAcross(map);
+    root?.render(view({ language: 'en' }));
+    await expect.poll(() => areaAcross(map), { timeout: 30_000 }).toBeGreaterThan(across * 1.2);
+    await map.settled();
+    expect(areaInFrame(map, frame)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  it('keeps stops a few metres apart from standing on one another: each is seen, reached and large enough to press', async () => {
+    // A café, the hall above it and the shop next door, and one stop far from the three.
+    const door = at(0.5, 0.5);
+    const crowded: MapRoute = {
+      id: 'crowded',
+      emphasis: 'chosen',
+      legLines: [[START, door, at(0.8, 0.7)]],
+      stops: [
+        { id: 'cafe', order: 1, position: door, kind: 'break', label: 'The café' },
+        { id: 'hall', order: 2, position: door, kind: 'place', label: 'The hall' },
+        {
+          id: 'shop',
+          order: 3,
+          position: [door[0] + 0.00004, door[1]],
+          kind: 'place',
+          label: 'The shop',
+        },
+        { id: 'mill', order: 4, position: at(0.8, 0.7), kind: 'place', label: 'The mill' },
+      ],
+    };
+    const onStopPress = vi.fn();
+    const { frame } = await show({ language: 'en', routes: [crowded], onStopPress });
+    const stops = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-stop"]')];
+    expect(stops).toHaveLength(4);
+
+    // What the accessibility check of the pages measures (WCAG 2.2, 2.5.8).
+    const results = await axe.run(frame, {
+      runOnly: { type: 'rule', values: ['target-size'] },
+      resultTypes: ['violations', 'incomplete'],
+    });
+    expect(results.violations.flatMap((found) => found.nodes.map((node) => node.target))).toEqual(
+      [],
+    );
+    expect(results.incomplete.flatMap((found) => found.nodes.map((node) => node.target))).toEqual(
+      [],
+    );
+
+    const boxes = stops.map((stop) => stop.getBoundingClientRect());
+    for (const [index, stop] of stops.entries()) {
+      const box = boxes[index];
+      if (box === undefined) throw new Error('A stop has no box.');
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.height).toBeGreaterThanOrEqual(24);
+      // No other stop lies over any of it.
+      for (const other of boxes.slice(index + 1)) {
+        const apart =
+          other.left >= box.right - 0.5 ||
+          other.right <= box.left + 0.5 ||
+          other.top >= box.bottom - 0.5 ||
+          other.bottom <= box.top + 0.5;
+        expect(apart).toBe(true);
+      }
+      // A pointer at its middle reaches it, and a press there is its own.
+      const reached = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      expect(reached?.closest('[data-testid="map-stop"]')).toBe(stop);
+      // The keyboard reaches it too.
+      stop.focus();
+      expect(document.activeElement).toBe(stop);
+    }
+    // The stop with room around it is as large as any control.
+    expect(boxes[3]?.width).toBe(44);
+
+    stops[0]?.click();
+    stops[1]?.click();
+    expect(onStopPress.mock.calls).toEqual([
+      ['crowded', 'cafe'],
+      ['crowded', 'hall'],
+    ]);
+    await picture('crowded');
+    expect(errors).toEqual([]);
   });
 });

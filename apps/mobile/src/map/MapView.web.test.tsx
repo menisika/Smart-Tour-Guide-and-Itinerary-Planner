@@ -11,7 +11,7 @@ import { MapView, type MapRoute, type MapViewProps } from './index';
 import { BASEMAP_SOURCE, ROUTE_SOURCE, type MapStyle } from './map-style';
 import type { RouteCollection } from './route-data';
 import { TestAreaScreen } from './TestAreaScreen';
-import type { WebMapOptions } from './web-engine';
+import type { MapCovered, WebMapOptions } from './web-engine';
 
 /**
  * The map of the web with a double in place of the renderer: what the
@@ -22,11 +22,20 @@ interface EngineDouble {
   readonly options: WebMapOptions;
   readonly styles: MapStyle[];
   readonly shown: { bounds: readonly number[]; glide: boolean }[];
+  readonly covered: { covered: MapCovered; glide: boolean }[];
   readonly labels: string[];
+  /** Where each mark stands, by its element. */
   readonly standing: Map<HTMLElement, readonly number[]>;
+  /** How far from its place each mark was last moved on the screen. */
+  readonly offsets: Map<HTMLElement, readonly number[]>;
   removed: boolean;
 }
 const engines: EngineDouble[] = [];
+/**
+ * Run while the renderer is being started, before the component hears that
+ * it has: where a screen changes its mind at the worst moment.
+ */
+const meanwhile: { run: (() => void) | null } = { run: null };
 
 vi.mock('./web-engine', () => ({
   WebMap: class {
@@ -36,17 +45,23 @@ vi.mock('./web-engine', () => ({
         options,
         styles: [],
         shown: [],
+        covered: [],
         labels: [],
         standing: new Map(),
+        offsets: new Map(),
         removed: false,
       };
       engines.push(this.double);
+      meanwhile.run?.();
     }
     setStyle(style: MapStyle) {
       this.double.styles.push(style);
     }
     show(bounds: readonly number[], glide: boolean) {
       this.double.shown.push({ bounds, glide });
+    }
+    setCovered(covered: MapCovered, glide: boolean) {
+      this.double.covered.push({ covered, glide });
     }
     setLabel(label: string) {
       this.double.labels.push(label);
@@ -57,8 +72,10 @@ vi.mock('./web-engine', () => ({
       this.double.standing.set(element, position);
       return {
         moveTo: (next: readonly number[]) => this.double.standing.set(element, next),
+        offsetBy: (offset: readonly number[]) => this.double.offsets.set(element, offset),
         remove: () => {
           this.double.standing.delete(element);
+          this.double.offsets.delete(element);
           element.remove();
         },
       };
@@ -132,6 +149,7 @@ const routeOf = (style: MapStyle) =>
 
 beforeEach(() => {
   engines.length = 0;
+  meanwhile.run = null;
 });
 afterEach(() => {
   cleanup();
@@ -306,6 +324,219 @@ describe('the map of the web', () => {
 
     expect(engine.removed).toBe(true);
     expect(engine.standing.size).toBe(0);
+  });
+});
+
+describe('the map of the web, asked to show something while it is being started', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebGL2RenderingContext', function WebGL2RenderingContext() {
+      // Only its presence is read.
+    });
+  });
+
+  const TOWN = [2, 1.001, 2.012, 1.011] as const;
+  const ROUTE = [2.001, 1.001, 2.004, 1.003] as const;
+  const STOP = [2.002, 1.002, 2.002, 1.002] as const;
+
+  /** What the map shows in the end: what it was started at, or what it was last asked to show. */
+  const showing = (engine: EngineDouble) => engine.shown.at(-1)?.bounds ?? engine.options.bounds;
+
+  it('shows bounds that arrive after it was started with none and before the component hears of the start', async () => {
+    const rendered = render(<MapView {...props({ bounds: null })} />, { wrapper: inEnglish });
+    meanwhile.run = () => {
+      rendered.rerender(<MapView {...props({ bounds: TOWN })} />);
+    };
+    await waitFor(() => {
+      expect(engines).toHaveLength(1);
+    });
+    await act(() => Promise.resolve());
+    const [engine] = engines;
+    if (engine === undefined) throw new Error('No map was started.');
+
+    expect(engine.options.bounds).toBeNull();
+    // It is simply there: a map that showed nothing has nowhere to glide from.
+    expect(engine.shown).toEqual([{ bounds: TOWN, glide: false }]);
+  });
+
+  it('shows bounds that change in that same moment', async () => {
+    const rendered = render(<MapView {...props({ bounds: TOWN })} />, { wrapper: inEnglish });
+    meanwhile.run = () => {
+      rendered.rerender(<MapView {...props({ bounds: ROUTE })} />);
+    };
+    await waitFor(() => {
+      expect(engines).toHaveLength(1);
+    });
+    await act(() => Promise.resolve());
+    const [engine] = engines;
+    if (engine === undefined) throw new Error('No map was started.');
+
+    expect(engine.options.bounds).toEqual(TOWN);
+    expect(showing(engine)).toEqual(ROUTE);
+  });
+
+  it('ends at the last of bounds that change twice in that moment, and twice right after it', async () => {
+    const rendered = render(<MapView {...props({ bounds: null })} />, { wrapper: inEnglish });
+    meanwhile.run = () => {
+      rendered.rerender(<MapView {...props({ bounds: TOWN })} />);
+      rendered.rerender(<MapView {...props({ bounds: ROUTE })} />);
+    };
+    await waitFor(() => {
+      expect(engines).toHaveLength(1);
+    });
+    await act(() => Promise.resolve());
+    const [engine] = engines;
+    if (engine === undefined) throw new Error('No map was started.');
+    expect(showing(engine)).toEqual(ROUTE);
+
+    rendered.rerender(<MapView {...props({ bounds: STOP })} />);
+    rendered.rerender(<MapView {...props({ bounds: TOWN })} />);
+    expect(showing(engine)).toEqual(TOWN);
+    expect(engine.shown.map((asked) => asked.bounds)).toEqual([ROUTE, STOP, TOWN]);
+  });
+
+  it('shows bounds that arrive while the renderer is still being loaded, from the start', async () => {
+    const rendered = render(<MapView {...props({ bounds: null })} />, { wrapper: inEnglish });
+    rendered.rerender(<MapView {...props({ bounds: TOWN })} />);
+    await waitFor(() => {
+      expect(engines).toHaveLength(1);
+    });
+    await act(() => Promise.resolve());
+
+    expect(engines[0]?.options.bounds).toEqual(TOWN);
+    expect(engines[0]?.shown).toEqual([]);
+  });
+
+  it('shows the first bounds of a map that was started with none', async () => {
+    const { engine, rerender } = await started(<MapView {...props({ bounds: null })} />);
+    expect(engine.shown).toEqual([]);
+
+    rerender(<MapView {...props({ bounds: TOWN })} />);
+    expect(engine.shown).toEqual([{ bounds: TOWN, glide: false }]);
+
+    rerender(<MapView {...props({ bounds: ROUTE })} />);
+    expect(engine.shown.at(-1)).toEqual({ bounds: ROUTE, glide: true });
+  });
+});
+
+describe('the map of the web under a sheet or a bar', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebGL2RenderingContext', function WebGL2RenderingContext() {
+      // Only its presence is read.
+    });
+  });
+
+  it('is started knowing which parts of its frame are covered, and nothing covered when a screen says nothing', async () => {
+    const { engine } = await started(<MapView {...props({ padding: { bottom: 220, top: 56 } })} />);
+    expect(engine.options.covered).toEqual({ top: 56, right: 0, bottom: 220, left: 0 });
+    cleanup();
+    engines.length = 0;
+
+    const bare = await started(<MapView {...props()} />);
+    expect(bare.engine.options.covered).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+  });
+
+  it('tells the renderer when what covers it changes, and not when only the object does', async () => {
+    const { engine, rerender } = await started(
+      <MapView {...props({ padding: { bottom: 220 } })} />,
+    );
+    const told = engine.covered.length;
+
+    rerender(<MapView {...props({ padding: { bottom: 220 } })} />);
+    expect(engine.covered).toHaveLength(told);
+
+    rerender(<MapView {...props({ padding: { bottom: 400 } })} />);
+    expect(engine.covered.at(-1)).toEqual({
+      covered: { top: 0, right: 0, bottom: 400, left: 0 },
+      glide: true,
+    });
+  });
+
+  it('stands who the data is by above the covered bottom and clear of a covered side', async () => {
+    const { rerender } = await started(<MapView {...props()} />);
+    const bare = screen.getByTestId('map-attribution');
+    const [bottom, right] = [parseFloat(bare.style.bottom), parseFloat(bare.style.right)];
+
+    rerender(<MapView {...props({ padding: { bottom: 220, right: 16 } })} />);
+    const raised = screen.getByTestId('map-attribution');
+    expect(parseFloat(raised.style.bottom)).toBe(bottom + 220);
+    expect(parseFloat(raised.style.right)).toBe(right + 16);
+  });
+});
+
+describe('stops of the web map that stand a few metres apart', () => {
+  beforeEach(() => {
+    vi.stubGlobal('WebGL2RenderingContext', function WebGL2RenderingContext() {
+      // Only its presence is read.
+    });
+  });
+
+  /** Two stops four metres apart, and one far from both. */
+  const crowded: MapRoute = {
+    ...first,
+    stops: [
+      { id: 'cafe', order: 1, position: [2.002, 1.002], kind: 'break', label: 'The Café' },
+      { id: 'hall', order: 2, position: [2.002036, 1.002], kind: 'place', label: 'The Hall' },
+      { id: 'mill', order: 3, position: [2.006, 1.004], kind: 'place', label: 'The Mill' },
+    ],
+  };
+  const sideOf = (stop: HTMLElement) => parseFloat(stop.style.width || stop.style.minWidth);
+
+  it('moves them apart on the screen once the zoom of the map is known, and leaves a lone stop alone', async () => {
+    const { engine } = await started(
+      <MapView {...props({ routes: [crowded], onStopPress: () => undefined })} />,
+    );
+    act(() => {
+      engine.options.onZoom(16);
+    });
+
+    const [cafe, hall, mill] = [...engine.offsets.values()];
+    expect(cafe?.[0]).toBeLessThan(0);
+    expect(hall?.[0]).toBeGreaterThan(0);
+    expect(mill).toEqual([0, 0]);
+    // Where they truly are is not touched: the line runs there.
+    expect([...engine.standing.values()]).toEqual(crowded.stops.map((stop) => stop.position));
+  });
+
+  it('gives each a target of its own, as large as there is room for and never under 24 points', async () => {
+    const { engine } = await started(
+      <MapView {...props({ routes: [crowded], onStopPress: () => undefined })} />,
+    );
+    act(() => {
+      engine.options.onZoom(16);
+    });
+
+    const [cafe, hall, mill] = screen.getAllByTestId('map-stop');
+    if (cafe === undefined || hall === undefined || mill === undefined) {
+      throw new Error('A stop is missing.');
+    }
+    expect(sideOf(cafe)).toBe(24);
+    expect(sideOf(hall)).toBe(24);
+    expect(sideOf(mill)).toBe(44);
+    // Every one is still a button with its name, in the order of the Route.
+    expect(screen.getAllByRole('button').map((stop) => stop.getAttribute('aria-label'))).toEqual([
+      translate('en', 'map.stop', { order: 1, name: 'The Café' }),
+      translate('en', 'map.stop', { order: 2, name: 'The Hall' }),
+      translate('en', 'map.stop', { order: 3, name: 'The Mill' }),
+    ]);
+  });
+
+  it('lets them back to their places as the map comes closer', async () => {
+    const { engine } = await started(
+      <MapView {...props({ routes: [crowded], onStopPress: () => undefined })} />,
+    );
+    act(() => {
+      engine.options.onZoom(16);
+    });
+    act(() => {
+      engine.options.onZoom(21);
+    });
+
+    expect([...engine.offsets.values()]).toEqual([
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(screen.getAllByTestId('map-stop').map(sideOf)).toEqual([44, 44, 44]);
   });
 });
 

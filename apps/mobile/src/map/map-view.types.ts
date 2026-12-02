@@ -56,6 +56,17 @@ export interface MapRoute {
   readonly emphasis: 'chosen' | 'other';
 }
 
+/**
+ * The parts of the frame of the map that something lies over — a sheet over
+ * the bottom, a bar over the top —, in points from each edge.
+ */
+export interface MapPadding {
+  readonly top?: number;
+  readonly right?: number;
+  readonly bottom?: number;
+  readonly left?: number;
+}
+
 export interface MapViewProps {
   /** The base map, or `null` while its address is not known: the map then shows its ground only. */
   readonly source: MapSource | null;
@@ -64,6 +75,12 @@ export interface MapViewProps {
   /** What to show at first, and again whenever it changes: the city, or a Route. */
   readonly bounds: MapBounds | null;
   readonly routes?: readonly MapRoute[];
+  /**
+   * What covers the map: what it is asked to show is fitted into the part of
+   * the frame that is left, and the attribution stands above the covered
+   * bottom, where it stays in sight (`NFR-19`).
+   */
+  readonly padding?: MapPadding;
   /** The start and the finish of a request or of a Route, when they are set. */
   readonly start?: MapPosition | null;
   readonly finish?: MapPosition | null;

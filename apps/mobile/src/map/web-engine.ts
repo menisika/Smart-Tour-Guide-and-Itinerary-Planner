@@ -8,7 +8,7 @@ import {
 } from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
 
-import { CLOSEST_ZOOM, FRAME_PADDING, frame } from './camera';
+import { CLOSEST_ZOOM, frame, roomAround, sameCovered, type Covered } from './camera';
 import { WEB_MAP_FILES } from './map-files';
 import type { MapStyle } from './map-style';
 import type { MapBounds, MapPosition } from './map-view.types';
@@ -40,19 +40,28 @@ const corners = ([west, south, east, north]: MapBounds): [[number, number], [num
   [east, north],
 ];
 
+/** What covers the frame of the map, a number of points for every edge. */
+export type MapCovered = Covered;
+
 export interface WebMapOptions {
   readonly container: HTMLElement;
   readonly style: MapStyle;
   readonly bounds: MapBounds | null;
+  /** The parts of the frame that something lies over: what is shown is fitted into the rest. */
+  readonly covered: MapCovered;
   /** What a screen reader calls the map. */
   readonly label: string;
   /** A tap on the map itself, where no mark stands. */
   readonly onPick: (position: MapPosition) => void;
+  /** How close the map looks, told at the start and whenever it changes: marks are arranged by it. */
+  readonly onZoom: (zoom: number) => void;
 }
 
 /** A mark standing on the map: the element the component draws into, held at a position. */
 export interface StandingMark {
   moveTo(position: MapPosition): void;
+  /** Draws the mark so many points to the right of its position and below it; the position is kept. */
+  offsetBy(offset: readonly [x: number, y: number]): void;
   remove(): void;
 }
 
@@ -76,15 +85,26 @@ export class WebMap {
   /** The style is being read for the first time; a change waits for it. */
   private loading = true;
   private waiting: MapStyle | null = null;
+  /** What the map was last asked to show: it is shown again whenever the frame or what covers it changes. */
+  private showing: MapBounds | null;
+  private covered: MapCovered;
+  /** The size of the frame the map was last drawn for, in points. */
+  private size: { width: number; height: number };
+  private readonly watcher: ResizeObserver;
 
-  constructor({ container, style, bounds, label, onPick }: WebMapOptions) {
+  constructor({ container, style, bounds, covered, label, onPick, onZoom }: WebMapOptions) {
     prepare();
+    this.showing = bounds;
+    this.covered = covered;
+    this.size = { width: container.clientWidth, height: container.clientHeight };
     this.map = new MapLibreMap({
       container,
       style: this.written(style),
       ...(bounds === null
         ? {}
-        : { bounds: corners(frame(bounds)), fitBoundsOptions: { padding: FRAME_PADDING } }),
+        : { bounds: corners(frame(bounds)), fitBoundsOptions: { padding: this.room() } }),
+      // The frame is watched here, so that what is shown is fitted to it again.
+      trackResize: false,
       maxZoom: CLOSEST_ZOOM,
       // The plan is seen from above, north up.
       dragRotate: false,
@@ -118,6 +138,37 @@ export class WebMap {
       if (event.originalEvent.target !== this.map.getCanvas()) return;
       onPick([event.lngLat.lng, event.lngLat.lat]);
     });
+
+    this.map.on('zoom', () => {
+      onZoom(this.map.getZoom());
+    });
+    onZoom(this.map.getZoom());
+
+    // A screen changes the size of the map — a form gives way to the map, a
+    // sheet comes up. MapLibre would keep its centre and its zoom, and what
+    // the screen asked to see would no longer be in the frame; so the map is
+    // drawn for the new frame and what is shown is fitted to it again. The
+    // first report is the size the map already has, unless the page was laid
+    // out anew while the map was being made, which is then caught here too.
+    this.watcher = new ResizeObserver(() => {
+      const size = { width: container.clientWidth, height: container.clientHeight };
+      if (size.width === this.size.width && size.height === this.size.height) return;
+      this.size = size;
+      this.map.resize();
+      this.fit(false);
+    });
+    this.watcher.observe(container);
+  }
+
+  /** The room around what is shown, in the frame as it is now. */
+  private room(): MapCovered {
+    return roomAround(this.covered, this.size);
+  }
+
+  /** Fits the camera to what the map was last asked to show. */
+  private fit(glide: boolean): void {
+    if (this.showing === null) return;
+    this.map.fitBounds(corners(frame(this.showing)), { padding: this.room(), animate: glide });
   }
 
   /** The style as MapLibre GL JS takes it, with the glyphs at their full address. */
@@ -139,7 +190,15 @@ export class WebMap {
   }
 
   show(bounds: MapBounds, glide: boolean): void {
-    this.map.fitBounds(corners(frame(bounds)), { padding: FRAME_PADDING, animate: glide });
+    this.showing = bounds;
+    this.fit(glide);
+  }
+
+  /** Says which parts of the frame are covered now; what is shown is fitted into the rest. */
+  setCovered(covered: MapCovered, glide: boolean): void {
+    if (sameCovered(covered, this.covered)) return;
+    this.covered = covered;
+    this.fit(glide);
   }
 
   setLabel(label: string): void {
@@ -154,6 +213,9 @@ export class WebMap {
     return {
       moveTo: (next) => {
         marker.setLngLat([next[0], next[1]]);
+      },
+      offsetBy: ([x, y]) => {
+        marker.setOffset([x, y]);
       },
       remove: () => {
         marker.remove();
@@ -194,7 +256,20 @@ export class WebMap {
     });
   }
 
+  /** What the camera shows: west, south, east, north. For a test. */
+  view(): MapBounds {
+    const bounds = this.map.getBounds();
+    return [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+  }
+
+  /** Where a position lies in the frame, in points from its top-left corner. For a test. */
+  placeOf(position: MapPosition): { readonly x: number; readonly y: number } {
+    const point = this.map.project([position[0], position[1]]);
+    return { x: point.x, y: point.y };
+  }
+
   remove(): void {
+    this.watcher.disconnect();
     const container = this.map.getContainer();
     maps.delete(container);
     container.removeAttribute(DRAWN_ATTRIBUTE);

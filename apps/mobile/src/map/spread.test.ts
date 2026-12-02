@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+
+import type { MapPosition } from './map-view.types';
+import { arrange, LEAST_TARGET, onScreen } from './spread';
+
+/** The target of a control on the web and on an iPhone, in points. */
+const TARGET = 44;
+/** A zoom at which a street fills the screen. */
+const ZOOM = 16;
+
+/** A point so many metres east and north of a corner of an invented town, near the equator. */
+const metres = (east: number, north: number): MapPosition => [
+  2.004 + east / 111_320,
+  1.003 + north / 110_574,
+];
+
+/** Where the marks stand on the screen once they are arranged, in points. */
+function standing(positions: readonly MapPosition[], zoom = ZOOM) {
+  const placed = arrange(positions, zoom, TARGET);
+  return positions.map((position, index) => {
+    const at = onScreen(position, zoom);
+    const mark = placed[index];
+    if (mark === undefined) throw new Error('A mark was left out.');
+    return { x: at.x + mark.offset[0], y: at.y + mark.offset[1], side: mark.side };
+  });
+}
+
+/** Whether two square targets, each centred on its mark, share any ground. */
+const overlap = (a: { x: number; y: number; side: number }, b: typeof a) =>
+  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) < (a.side + b.side) / 2 - 0.01;
+
+describe('a point of the map on the screen', () => {
+  it('lies east to the right and north upwards, twice as far at the next zoom', () => {
+    const here = onScreen(metres(0, 0), ZOOM);
+    const east = onScreen(metres(100, 0), ZOOM);
+    const north = onScreen(metres(0, 100), ZOOM);
+
+    expect(east.x).toBeGreaterThan(here.x);
+    expect(east.y).toBeCloseTo(here.y, 6);
+    expect(north.y).toBeLessThan(here.y);
+    const closer = onScreen(metres(100, 0), ZOOM + 1).x - onScreen(metres(0, 0), ZOOM + 1).x;
+    expect(closer).toBeCloseTo(2 * (east.x - here.x), 6);
+  });
+});
+
+describe('marks that would overlap', () => {
+  it('leaves marks with room between them where they are, each as large as any control', () => {
+    const placed = arrange([metres(0, 0), metres(300, 0), metres(0, 300)], ZOOM, TARGET);
+
+    expect(placed).toEqual([
+      { offset: [0, 0], side: TARGET },
+      { offset: [0, 0], side: TARGET },
+      { offset: [0, 0], side: TARGET },
+    ]);
+  });
+
+  it('moves two stops a few metres apart away from each other, equally, along the line between them', () => {
+    const [first, second] = arrange([metres(0, 0), metres(4, 0)], ZOOM, TARGET);
+    if (first === undefined || second === undefined) throw new Error('A mark was left out.');
+
+    expect(first.offset[0]).toBeLessThan(0);
+    expect(second.offset[0]).toBeCloseTo(-first.offset[0], 6);
+    expect(first.offset[1]).toBeCloseTo(0, 6);
+    expect(second.offset[1]).toBeCloseTo(0, 6);
+  });
+
+  it.each([
+    ['side by side', [metres(0, 0), metres(4, 0)]],
+    ['on a diagonal', [metres(0, 0), metres(3, 3)]],
+    ['at one point', [metres(0, 0), metres(0, 0)]],
+    ['three at one door', [metres(0, 0), metres(0, 0), metres(1, 0)]],
+    ['a row of five', [0, 3, 6, 9, 12].map((east) => metres(east, east / 3))],
+    ['a cluster beside a lone stop', [metres(0, 0), metres(2, 1), metres(1, 3), metres(400, 0)]],
+  ] as const)('gives every mark a target of its own, none smaller than 24 points: %s', (_, at) => {
+    const marks = standing(at);
+
+    for (const mark of marks) {
+      expect(mark.side).toBeGreaterThanOrEqual(LEAST_TARGET);
+      expect(mark.side).toBeLessThanOrEqual(TARGET);
+    }
+    for (const [index, mark] of marks.entries()) {
+      for (const other of marks.slice(index + 1)) {
+        expect(overlap(mark, other), JSON.stringify([mark, other])).toBe(false);
+      }
+    }
+  });
+
+  it('keeps a mark as large as the room around it allows', () => {
+    const [near, , far] = standing([metres(0, 0), metres(4, 0), metres(400, 0)]);
+
+    expect(near?.side).toBe(LEAST_TARGET);
+    expect(far?.side).toBe(TARGET);
+  });
+
+  it('lets them back to their places as the map comes closer', () => {
+    const at = [metres(0, 0), metres(12, 0)];
+
+    expect(arrange(at, 14, TARGET).every((mark) => mark.offset[0] !== 0)).toBe(true);
+    expect(arrange(at, 19, TARGET)).toEqual([
+      { offset: [0, 0], side: TARGET },
+      { offset: [0, 0], side: TARGET },
+    ]);
+  });
+
+  it('moves nothing while the zoom of the map is not known, and nothing when there is one mark or none', () => {
+    expect(arrange([metres(0, 0), metres(1, 0)], null, TARGET)).toEqual([
+      { offset: [0, 0], side: TARGET },
+      { offset: [0, 0], side: TARGET },
+    ]);
+    expect(arrange([metres(0, 0)], ZOOM, TARGET)).toEqual([{ offset: [0, 0], side: TARGET }]);
+    expect(arrange([], ZOOM, TARGET)).toEqual([]);
+  });
+
+  it('arranges the same marks the same way every time', () => {
+    const at = [metres(0, 0), metres(0, 0), metres(2, 1), metres(1, 3)];
+
+    expect(arrange(at, ZOOM, TARGET)).toEqual(arrange(at, ZOOM, TARGET));
+  });
+});

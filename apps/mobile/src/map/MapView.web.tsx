@@ -17,11 +17,13 @@ import { Txt } from '../ui/base/Txt';
 import { useTheme } from '../ui/theme/theme';
 import { approvedStyles } from './approved-styles';
 import { Attribution } from './Attribution';
+import { coveredBy, sameBounds } from './camera';
 import { WEB_MAP_FILES } from './map-files';
 import { composeStyle } from './map-style';
-import type { MapPosition, MapViewProps } from './map-view.types';
+import type { MapBounds, MapPosition, MapViewProps } from './map-view.types';
 import { MeOnMap, StopOnMap } from './marks';
 import { routeCollection, stopMarks } from './route-data';
+import { arrange } from './spread';
 import type { WebMap } from './web-engine';
 
 /**
@@ -45,19 +47,33 @@ const never = () => () => undefined;
 /** The server cannot know: it renders the frame of a map that will be drawn. */
 const assumed = () => true;
 
-/** A mark of the design system standing on the map: drawn by React into an element MapLibre holds in place. */
+/** A sixteenth of a zoom level: marks are arranged anew this often while the map comes closer, and no oftener. */
+const ZOOM_STEP = 16;
+
+const AT_ITS_PLACE = [0, 0] as const;
+
+/**
+ * A mark of the design system standing on the map: drawn by React into an
+ * element MapLibre holds in place. `offset` moves it on the screen from its
+ * position, which stays where it is — how marks that would overlap stand
+ * apart (`spread.ts`).
+ */
 function Standing({
   map,
   position,
+  offset = AT_ITS_PLACE,
   children,
 }: {
   readonly map: WebMap;
   readonly position: MapPosition;
+  readonly offset?: readonly [x: number, y: number] | undefined;
   readonly children: ReactNode;
 }) {
   const [element] = useState(() => document.createElement('div'));
   const [longitude, latitude] = position;
+  const [right, down] = offset;
   const at = useRef<MapPosition>([longitude, latitude]);
+  const by = useRef<readonly [number, number]>([right, down]);
   const standing = useRef<ReturnType<WebMap['stand']> | null>(null);
 
   useEffect(() => {
@@ -66,7 +82,13 @@ function Standing({
   }, [longitude, latitude]);
 
   useEffect(() => {
+    by.current = [right, down];
+    standing.current?.offsetBy(by.current);
+  }, [right, down]);
+
+  useEffect(() => {
     const mark = map.stand(element, at.current);
+    mark.offsetBy(by.current);
     standing.current = mark;
     return () => {
       standing.current = null;
@@ -81,6 +103,7 @@ export function MapView({
   source,
   language,
   bounds,
+  padding,
   routes,
   start,
   finish,
@@ -94,6 +117,8 @@ export function MapView({
   const frame = useRef<ComponentRef<typeof View>>(null);
   const [map, setMap] = useState<WebMap | null>(null);
   const [failed, setFailed] = useState(false);
+  /** How close the map looks, in sixteenths of a level; not known until it is started. */
+  const [zoom, setZoom] = useState<number | null>(null);
   const drawable = useSyncExternalStore(never, canDraw, assumed);
 
   const archiveUrl = source?.archiveUrl ?? null;
@@ -116,11 +141,21 @@ export function MapView({
     [west, south, east, north],
   );
 
+  const { top, right, bottom, left } = coveredBy(padding);
+  const covered = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
+
   // What the map is started with, and whom a tap is told to: read when they are needed.
-  const latest = useRef({ style, shown, accessibilityLabel, onPick });
+  const latest = useRef({ style, shown, covered, accessibilityLabel, onPick });
   useEffect(() => {
-    latest.current = { style, shown, accessibilityLabel, onPick };
+    latest.current = { style, shown, covered, accessibilityLabel, onPick };
   });
+  /**
+   * What the renderer was last asked to show. The renderer is started a
+   * moment after the frame is on the page, and a screen may ask for something
+   * else in that moment — so what to show next is told by this, never by
+   * whether the renderer has been started.
+   */
+  const asked = useRef<MapBounds | null>(null);
 
   useEffect(() => {
     // On the web a view is its element.
@@ -132,13 +167,19 @@ export function MapView({
     void import('./web-engine')
       .then(({ WebMap: Engine }) => {
         if (gone) return;
+        const first = latest.current.shown;
         started = new Engine({
           container,
           style: latest.current.style,
-          bounds: latest.current.shown,
+          bounds: first,
+          covered: latest.current.covered,
           label: latest.current.accessibilityLabel,
           onPick: (position) => latest.current.onPick?.(position),
+          onZoom: (level) => {
+            setZoom(Math.round(level * ZOOM_STEP) / ZOOM_STEP);
+          },
         });
+        asked.current = first;
         setMap(started);
       })
       .catch((error: unknown) => {
@@ -149,6 +190,7 @@ export function MapView({
     return () => {
       gone = true;
       started?.remove();
+      asked.current = null;
     };
   }, [drawable]);
 
@@ -156,22 +198,37 @@ export function MapView({
     map?.setStyle(style);
   }, [map, style]);
 
-  const framed = useRef(false);
   useEffect(() => {
-    if (map === null) {
-      framed.current = false;
-      return;
-    }
-    // The map starts at what it is asked to show; it glides only to what is asked next.
-    if (shown !== null && framed.current) map.show(shown, !theme.still);
-    framed.current = true;
+    if (map === null || shown === null) return;
+    const before = asked.current;
+    if (before !== null && sameBounds(before, shown)) return;
+    asked.current = shown;
+    // A map that showed nothing is simply there; it glides only from what it showed before.
+    map.show(shown, before !== null && !theme.still);
   }, [map, shown, theme.still]);
+
+  useEffect(() => {
+    // The renderer knows what covers it and moves only when that changes.
+    map?.setCovered(covered, !theme.still);
+  }, [map, covered, theme.still]);
 
   useEffect(() => {
     map?.setLabel(accessibilityLabel);
   }, [map, accessibilityLabel]);
 
   const unavailable = failed || !drawable;
+
+  const marks = useMemo(() => stopMarks(routes), [routes]);
+  // Stops that would stand on one another are moved apart on the screen; the line stays where it runs.
+  const arranged = useMemo(
+    () =>
+      arrange(
+        marks.map((mark) => mark.stop.position),
+        zoom,
+        theme.size.target,
+      ),
+    [marks, zoom, theme.size.target],
+  );
 
   return (
     <View
@@ -189,9 +246,18 @@ export function MapView({
                 <MeOnMap />
               </Standing>
             ),
-            ...stopMarks(routes).map((mark) => (
-              <Standing key={mark.key} map={map} position={mark.stop.position}>
-                <StopOnMap mark={mark} onPress={onStopPress} />
+            ...marks.map((mark, index) => (
+              <Standing
+                key={mark.key}
+                map={map}
+                position={mark.stop.position}
+                offset={arranged[index]?.offset}
+              >
+                <StopOnMap
+                  mark={mark}
+                  side={arranged[index]?.side ?? theme.size.target}
+                  onPress={onStopPress}
+                />
               </Standing>
             )),
           ]}
@@ -209,7 +275,7 @@ export function MapView({
           </Txt>
         </View>
       ) : null}
-      {source == null ? null : <Attribution text={source.attribution} />}
+      {source == null ? null : <Attribution text={source.attribution} covered={covered} />}
     </View>
   );
 }

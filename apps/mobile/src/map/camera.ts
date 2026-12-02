@@ -1,4 +1,4 @@
-import type { MapBounds } from './map-view.types';
+import type { MapBounds, MapPadding } from './map-view.types';
 
 /**
  * How the map looks at what a screen asks it to show: from above, north up —
@@ -30,3 +30,57 @@ export function frame([west, south, east, north]: MapBounds): MapBounds {
   const across = Math.max(0, leastAcross - (east - west)) / 2;
   return [west - across, south - up, east + across, north + up];
 }
+
+/** What covers the frame of the map, a number for every edge. */
+export interface Covered {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+export const UNCOVERED: Covered = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** What a screen says covers the map, with nothing for the edges it does not name, and never less than nothing. */
+export function coveredBy(padding: MapPadding | undefined): Covered {
+  const points = (value: number | undefined) =>
+    value === undefined || !Number.isFinite(value) ? 0 : Math.max(0, value);
+  return {
+    top: points(padding?.top),
+    right: points(padding?.right),
+    bottom: points(padding?.bottom),
+    left: points(padding?.left),
+  };
+}
+
+/** The most of a side of the frame that the room around what is shown may take: a quarter is left to show it in. */
+const MOST_ROOM = 0.75;
+
+/**
+ * The room the camera leaves around what it is fitted to, in a frame of a
+ * size: what is covered, and beyond it the room a stop's mark needs to stand
+ * clear of the edge. In a frame too small for all of it — the strip of map
+ * over a form — the room gives way in proportion, so that there is always
+ * somewhere left to show the Route.
+ */
+export function roomAround(
+  covered: Covered,
+  size: { readonly width: number; readonly height: number },
+): Covered {
+  const within = (before: number, after: number, side: number): [number, number] => {
+    const wanted = [before + FRAME_PADDING, after + FRAME_PADDING] as const;
+    const most = Math.max(0, side * MOST_ROOM);
+    const all = wanted[0] + wanted[1];
+    const share = all <= most ? 1 : most / all;
+    return [wanted[0] * share, wanted[1] * share];
+  };
+  const [left, right] = within(covered.left, covered.right, size.width);
+  const [top, bottom] = within(covered.top, covered.bottom, size.height);
+  return { top, right, bottom, left };
+}
+
+export const sameCovered = (a: Covered, b: Covered) =>
+  a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
+
+export const sameBounds = (a: MapBounds, b: MapBounds) =>
+  a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];

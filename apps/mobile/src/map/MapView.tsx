@@ -4,22 +4,24 @@ import {
   Layer,
   Map,
   Marker,
+  type CameraRef,
   type LayerProps,
   type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useTranslator } from '../i18n/LocaleProvider';
 import { useTheme } from '../ui/theme/theme';
 import { approvedStyles } from './approved-styles';
 import { Attribution } from './Attribution';
-import { CLOSEST_ZOOM, FRAME_PADDING, frame } from './camera';
+import { CLOSEST_ZOOM, coveredBy, frame, roomAround } from './camera';
 import { PHONE_MAP_FILES } from './map-files';
 import { composeStyle, phoneStyle, ROUTE_SOURCE } from './map-style';
 import type { MapViewProps } from './map-view.types';
 import { MeOnMap, StopFace, stopLabel } from './marks';
 import { routeCollection, stopMarks, type RouteCollection } from './route-data';
+import { arrange } from './spread';
 
 /**
  * The map on the phone: MapLibre Native over the city's archive in the public
@@ -33,10 +35,17 @@ import { routeCollection, stopMarks, type RouteCollection } from './route-data';
 
 const NO_ROUTE: RouteCollection = { type: 'FeatureCollection', features: [] };
 
+/** A frame whose size is not known yet: the room around what is shown is not cut down for it. */
+const NOT_LAID_OUT = { width: Infinity, height: Infinity };
+
+/** A sixteenth of a zoom level: marks are arranged anew this often while the camera comes closer, and no oftener. */
+const ZOOM_STEP = 16;
+
 export function MapView({
   source,
   language,
   bounds,
+  padding,
   routes,
   start,
   finish,
@@ -66,24 +75,66 @@ export function MapView({
   const route = useMemo(() => routeCollection({ routes, start, finish }), [routes, start, finish]);
 
   const [west, south, east, north] = bounds ?? [];
-  const shown = useMemo(() => {
+  /** What the camera is fitted to: the bounds a screen asks for, never less than a street's worth of ground. */
+  const fitted = useMemo((): [number, number, number, number] | null => {
     if (west === undefined || south === undefined || east === undefined || north === undefined) {
       return null;
     }
     const [w, s, e, n] = frame([west, south, east, north]);
-    return {
-      bounds: [w, s, e, n] as [number, number, number, number],
-      padding: {
-        top: FRAME_PADDING,
-        right: FRAME_PADDING,
-        bottom: FRAME_PADDING,
-        left: FRAME_PADDING,
-      },
-    };
+    return [w, s, e, n];
   }, [west, south, east, north]);
 
+  const { top, right, bottom, left } = coveredBy(padding);
+  const covered = useMemo(() => ({ top, right, bottom, left }), [top, right, bottom, left]);
+  /** The size of the frame, once the system has laid it out. */
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const room = useMemo(() => roomAround(covered, size ?? NOT_LAID_OUT), [covered, size]);
+
+  const camera = useRef<CameraRef>(null);
+  /**
+   * A screen changes the size of the map — a form gives way to the map, a
+   * sheet comes up. MapLibre Native keeps its centre and its zoom, and what
+   * the screen asked to see would no longer be in the frame; so what is shown
+   * is fitted into the new frame, at once. The first frame is where the
+   * camera starts, and needs no telling.
+   */
+  const laidOut = (next: { width: number; height: number }) => {
+    if (size?.width === next.width && size.height === next.height) return;
+    setSize(next);
+    if (size === null || fitted === null) return;
+    try {
+      camera.current?.fitBounds(fitted, { padding: roomAround(covered, next), duration: 0 });
+    } catch {
+      // The native map is not up yet: it starts in this frame, with nothing to correct.
+    }
+  };
+
+  /** How close the camera looks, in sixteenths of a level; not known until it has moved once. */
+  const [zoom, setZoom] = useState<number | null>(null);
+  const looking = (level: number) => {
+    setZoom(Math.round(level * ZOOM_STEP) / ZOOM_STEP);
+  };
+  const marks = useMemo(() => stopMarks(routes), [routes]);
+  // Stops that would stand on one another are moved apart on the screen; the line stays where it runs.
+  const arranged = useMemo(
+    () =>
+      arrange(
+        marks.map((mark) => mark.stop.position),
+        zoom,
+        theme.size.target,
+      ),
+    [marks, zoom, theme.size.target],
+  );
+
   return (
-    <View style={{ flex: 1, backgroundColor: theme.color.mGround }} testID="map">
+    <View
+      style={{ flex: 1, backgroundColor: theme.color.mGround }}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        laidOut({ width, height });
+      }}
+      testID="map"
+    >
       <Map
         accessibilityLabel={accessibilityLabel}
         mapStyle={base as unknown as StyleSpecification}
@@ -95,14 +146,27 @@ export function MapView({
         attribution={false}
         logo={false}
         onPress={(event) => onPick?.(event.nativeEvent.lngLat)}
+        onRegionIsChanging={(event) => {
+          looking(event.nativeEvent.zoom);
+        }}
+        onRegionDidChange={(event) => {
+          looking(event.nativeEvent.zoom);
+        }}
       >
+        {/*
+          The camera is told what to show by its properties, whenever they
+          change — also when the first bounds come after the map is on the
+          screen: nothing here remembers whether the map has been started.
+        */}
         <Camera
+          ref={camera}
           maxZoom={CLOSEST_ZOOM}
-          {...(shown === null
+          {...(fitted === null
             ? {}
             : {
-                initialViewState: shown,
-                ...shown,
+                initialViewState: { bounds: fitted, padding: room },
+                bounds: fitted,
+                padding: room,
                 duration: theme.still ? 0 : theme.motion.duration.move,
                 easing: 'ease' as const,
               })}
@@ -128,12 +192,13 @@ export function MapView({
             <MeOnMap />
           </Marker>
         )}
-        {stopMarks(routes).map((mark) => (
+        {marks.map((mark, index) => (
           <Marker
             key={mark.key}
             id={mark.key}
             lngLat={[mark.stop.position[0], mark.stop.position[1]]}
             anchor="center"
+            offset={[arranged[index]?.offset[0] ?? 0, arranged[index]?.offset[1] ?? 0]}
             accessible
             accessibilityRole={onStopPress === undefined ? 'image' : 'button'}
             accessibilityLabel={stopLabel(t, mark.stop)}
@@ -145,11 +210,11 @@ export function MapView({
                   },
                 })}
           >
-            <StopFace mark={mark} />
+            <StopFace mark={mark} side={arranged[index]?.side ?? theme.size.target} />
           </Marker>
         ))}
       </Map>
-      {source == null ? null : <Attribution text={source.attribution} />}
+      {source == null ? null : <Attribution text={source.attribution} covered={covered} />}
     </View>
   );
 }

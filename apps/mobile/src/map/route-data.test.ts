@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { frame } from './camera';
+import { coveredBy, frame, roomAround, sameBounds } from './camera';
 import type { MapRoute } from './map-view.types';
 import { routeCollection, stopMarks } from './route-data';
 
@@ -139,5 +139,57 @@ describe('what the camera is fitted to', () => {
 
     // At 60° a degree of longitude is half as long as a degree of latitude.
     expect(east - west).toBeCloseTo(0.004, 6);
+  });
+});
+
+describe('the room the camera leaves around what it shows', () => {
+  const PHONE = { width: 390, height: 640 };
+
+  it('is the room a mark needs at every edge, in a frame that nothing covers', () => {
+    expect(roomAround(coveredBy(undefined), PHONE)).toEqual({
+      top: 48,
+      right: 48,
+      bottom: 48,
+      left: 48,
+    });
+  });
+
+  it('adds what a screen says covers the frame, edge by edge, and takes nothing for a nonsense value', () => {
+    expect(roomAround(coveredBy({ bottom: 220, top: 56 }), PHONE)).toEqual({
+      top: 104,
+      right: 48,
+      bottom: 268,
+      left: 48,
+    });
+    expect(coveredBy({ bottom: -20, left: Number.NaN, right: 8 })).toEqual({
+      top: 0,
+      right: 8,
+      bottom: 0,
+      left: 0,
+    });
+  });
+
+  it('gives way in proportion in a frame too small for it, and always leaves a quarter to show the Route in', () => {
+    // The strip of map over a form.
+    const strip = roomAround(coveredBy(undefined), { width: 390, height: 100 });
+    expect(strip.top + strip.bottom).toBe(75);
+    expect(strip.top).toBe(strip.bottom);
+    expect(strip.left).toBe(48);
+
+    // A sheet over most of the map.
+    const underSheet = roomAround(coveredBy({ bottom: 560 }), PHONE);
+    expect(underSheet.top + underSheet.bottom).toBeCloseTo(480, 6);
+    expect(underSheet.bottom).toBeGreaterThan(underSheet.top);
+  });
+
+  it('does not cut the room down for a frame whose size is not known yet', () => {
+    expect(
+      roomAround(coveredBy({ bottom: 220 }), { width: Infinity, height: Infinity }).bottom,
+    ).toBe(268);
+  });
+
+  it('tells bounds apart by their numbers, not by the array they come in', () => {
+    expect(sameBounds([2, 1, 2.01, 1.01], [2, 1, 2.01, 1.01])).toBe(true);
+    expect(sameBounds([2, 1, 2.01, 1.01], [2, 1, 2.01, 1.011])).toBe(false);
   });
 });
