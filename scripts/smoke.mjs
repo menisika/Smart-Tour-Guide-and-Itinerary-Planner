@@ -12,6 +12,10 @@
  * limit of this machine's network address.
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 const port = (/** @type {string} */ name, /** @type {number} */ fallback) =>
   process.env[name] ?? String(fallback);
 
@@ -121,6 +125,32 @@ const checks = [
         );
       }
       return `${sections.length} pages, each with its heading`;
+    },
+  },
+  {
+    name: 'Public web: the files of the map are served',
+    async run() {
+      // The map asks for its worker and its glyph ranges once it is drawn: no
+      // page names them, so the check above cannot see them.
+      const mobile = fileURLToPath(new URL('../apps/mobile/', import.meta.url));
+      const shipped = JSON.parse(
+        readFileSync(join(mobile, 'src/map/shipping/map-files.json'), 'utf8'),
+      );
+      const glyphs = shipped.glyphs.split('/{')[0];
+      const files = [`/${shipped.folder}/${shipped.worker}`];
+      for (const face of readdirSync(join(mobile, shipped.source, glyphs))) {
+        for (const file of readdirSync(join(mobile, shipped.source, glyphs, face))) {
+          files.push(`/${shipped.folder}/${glyphs}/${encodeURIComponent(face)}/${file}`);
+        }
+      }
+      for (const file of files) {
+        const response = await fetch(`${api}${file}`);
+        expect(response.status === 200, `${file}: status ${response.status}`);
+        expect((await response.arrayBuffer()).byteLength > 0, `${file}: empty`);
+      }
+      const ranges = files.filter((file) => file.endsWith('.pbf')).length;
+      expect(ranges >= 2, 'the application ships fewer than two glyph ranges');
+      return `${files.length} files, ${ranges} of them glyph ranges`;
     },
   },
   {

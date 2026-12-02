@@ -5,9 +5,9 @@
   "description": "The Expo application: iOS, Android, and the public web (ADR-0005, ADR-0007).",
   "main": "expo-router/entry",
   "scripts": {
-    "start": "expo start",
-    "web": "expo start --web",
-    "export:web": "expo export --platform web && node scripts/mark-server-build.mjs",
+    "start": "node src/map/shipping/copy-web-files.mjs && expo start",
+    "web": "node src/map/shipping/copy-web-files.mjs && expo start --web",
+    "export:web": "node src/map/shipping/copy-web-files.mjs && expo export --platform web && node scripts/mark-server-build.mjs",
     "prebuild:android": "expo prebuild --platform android --no-install",
     "build:android:dev": "pnpm prebuild:android && cd android && ./gradlew assembleDebug",
     "build:ios:dev": "expo run:ios --device",

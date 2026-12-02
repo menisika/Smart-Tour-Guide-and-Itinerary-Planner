@@ -26,6 +26,8 @@ export default defineConfig(
     '**/coverage/**',
     '**/.expo/**',
     '**/expo-env.d.ts',
+    // Generated copies of the map's files, the renderer's minified worker among them.
+    'apps/mobile/public/map-files/**',
     // Deliberately wrong code that the architecture tests feed to the checks.
     'tools/architecture-tests/fixtures/**',
     // Not part of the workspace, and not ours to lint.

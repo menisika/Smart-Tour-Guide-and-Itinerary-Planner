@@ -15,6 +15,9 @@ on:
     paths:
       - apps/mobile/app.json
       - apps/mobile/package.json
+      # The glyph ranges of the map are copied into the native project.
+      - apps/mobile/assets/map/**
+      - apps/mobile/src/map/shipping/**
       - .github/workflows/android-dev-build.yml
 
 permissions:

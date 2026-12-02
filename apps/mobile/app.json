@@ -23,6 +23,7 @@
       "expo-dev-client",
       "expo-font",
       "@maplibre/maplibre-react-native",
+      "./src/map/shipping/with-map-files.cjs",
       [
         "expo-location",
         {

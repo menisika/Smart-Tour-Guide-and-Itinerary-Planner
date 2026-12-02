@@ -43,3 +43,7 @@ spikes/*/node_modules/
 .vscode/*
 !.vscode/extensions.json
 *.swp
+
+# The files of the map as the web serves them: copies made before the
+# development server and the web export (apps/mobile/src/map/shipping).
+apps/mobile/public/map-files/
