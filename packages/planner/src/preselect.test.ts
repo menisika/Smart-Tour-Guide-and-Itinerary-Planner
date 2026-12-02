@@ -10,11 +10,11 @@ import {
   SCORE_SCALE,
 } from '@promenade/contracts';
 import { planningProblemArbitrary } from '@promenade/contracts/testing';
+import { verifyRoute } from '@promenade/verifier';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { currentPlannerConfig, type PlannerConfig } from './config.ts';
-import { planRoute } from './plan-route.ts';
 import { preselectCandidates, type Preselection } from './preselect.ts';
 import {
   breakOf,
@@ -29,6 +29,7 @@ import {
   shuffledOrder,
   START_AT,
 } from './testing/problems.ts';
+import { singleStopRoutes } from './testing/single-stop.ts';
 
 const config = currentPlannerConfig;
 
@@ -475,9 +476,12 @@ describe('preselection, whatever the problem', () => {
 
     fc.assert(
       fc.property(reorderedProblems, ({ problem }) => {
-        // The placeholder planner knows no kind left out by default, so every kind is asked for.
+        // The verifier knows no kind left out by default, so every kind is asked for;
+        // and a Place is judged alone, so nothing is pinned and no Break is due.
         const asking: PlanningProblem = {
           ...problem,
+          pinnedPlaceIds: [],
+          break: { required: false },
           requestedKindIds: [
             ...new Set(
               problem.candidates.flatMap((candidate) =>
@@ -486,15 +490,17 @@ describe('preselection, whatever the problem', () => {
             ),
           ],
         };
-        const answer = planRoute(asking);
-        if (answer.outcome !== 'route') return;
+        const places = new Set(idsOf(preselectCandidates(asking, roomy)));
 
-        const preselection = preselectCandidates(asking, roomy);
-        const places = new Set(idsOf(preselection));
-        const breaks = new Set(preselection.breaks.map((entry) => entry.option.breakId));
-        for (const stop of answer.route.stops) {
-          if (stop.type === 'place') expect(places.has(stop.placeId)).toBe(true);
-          else expect(breaks.has(stop.breakId)).toBe(true);
+        // The Routes of one stop are written by hand and judged by the
+        // verifier: neither knows a rule of the preselection.
+        for (const candidate of asking.candidates) {
+          if (candidate.type !== 'place') continue;
+          const heldByARoute = singleStopRoutes(asking, candidate.placeId).some(
+            (route) => verifyRoute(asking, route).length === 0,
+          );
+
+          if (heldByARoute) expect(places.has(candidate.placeId)).toBe(true);
         }
       }),
       { numRuns: 1000 },
