@@ -172,7 +172,8 @@ describe('the record of a person, against the compose database and Authenticatio
     await unitOfWork.run((tx) => identity.ensurePerson(tx, second.personId));
     await unitOfWork.run((tx) => identity.ensurePerson(tx, first.personId));
 
-    expect((await persons()).map((person) => person.person_id)).toEqual(
+    // Compared as sets: the database and JavaScript order letters of two cases differently.
+    expect((await persons()).map((person) => person.person_id).sort()).toEqual(
       [first.personId, second.personId].sort(),
     );
   });

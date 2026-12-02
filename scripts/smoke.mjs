@@ -7,8 +7,9 @@
  *
  * It asks every service one question whose answer shows that the service is
  * the one we expect and is wired as decided. It changes nothing that matters:
- * the one thing it creates is an anonymous user in the Authentication
- * emulator, which lives in memory.
+ * what it creates is an anonymous user in the Authentication emulator, which
+ * lives in memory, and one stored Route request, which counts towards the
+ * limit of this machine's network address.
  */
 
 const port = (/** @type {string} */ name, /** @type {number} */ fallback) =>
@@ -165,6 +166,67 @@ const checks = [
       expect(magic === 'PMTiles', `the map archive starts with "${magic}", not "PMTiles"`);
 
       return `city ${town.cityId}, version ${town.versionId}, ${nearby.places.length} Places near its middle; map: ${map.attribution}`;
+    },
+  },
+  {
+    name: 'A Route request with no token: verified options, a walking line for every leg',
+    async run() {
+      const headers = { 'x-promenade-client': 'web/0.0.0', 'content-type': 'application/json' };
+      const list = await (await fetch(`${api}/api/cities`, { headers })).json();
+      const town = (list.cities ?? []).find(
+        (/** @type {{ versionId: string | null }} */ city) => city.versionId !== null,
+      );
+      expect(town !== undefined, 'no city has a published version');
+
+      const ring = town.boundary.coordinates[0][0];
+      const middle = (/** @type {0 | 1} */ axis) =>
+        ring.reduce((/** @type {number} */ sum, /** @type {number[]} */ at) => sum + at[axis], 0) /
+        ring.length;
+      const door = { kind: 'point', latitude: middle(1), longitude: middle(0) };
+      // Tomorrow at nine in the morning by the clock of Greenwich: a time of day at which a town is open.
+      const tomorrow = new Date();
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+      tomorrow.setUTCHours(9, 0, 0, 0);
+
+      const response = await fetch(`${api}/api/routes/requests`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          cityId: town.cityId,
+          travelMode: 'foot',
+          members: [{ memberId: 'guest', interests: [], dealbreakers: [], pace: 'normal' }],
+          start: door,
+          finish: door,
+          when: { kind: 'at', startAt: tomorrow.getTime() / 1000 },
+          durationSeconds: 3 * 3600,
+          goInside: true,
+          unusualPercent: 50,
+          excludeUnknownHours: false,
+          pinnedPlaceIds: [],
+          requestedKindIds: [],
+          break: 'auto',
+          optionNumber: 0,
+        }),
+      });
+      const body = await response.json();
+      expect(response.status === 201, `status ${response.status}: ${JSON.stringify(body)}`);
+      expect(
+        body.answer.outcome === 'options',
+        `no Route was offered: ${JSON.stringify(body.answer)}`,
+      );
+      const routes = body.answer.routes;
+      expect(routes.length >= 2, `${routes.length} option, where two or three are expected`);
+      for (const offered of routes) {
+        expect(
+          offered.legLines.length === offered.route.legs.length &&
+            offered.legLines.every((/** @type {unknown[]} */ line) => line.length >= 2),
+          `option ${offered.route.optionNumber} has a leg without its walking line`,
+        );
+      }
+      const stops = routes.map(
+        (/** @type {{ route: { stops: unknown[] } }} */ offered) => offered.route.stops.length,
+      );
+      return `${routes.length} options of ${stops.join(', ')} stops on version ${body.versions.cityVersion.versionId.slice(0, 12)}…, request ${body.requestId}`;
     },
   },
   {
