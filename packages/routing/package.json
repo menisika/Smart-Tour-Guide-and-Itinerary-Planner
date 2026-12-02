@@ -2,7 +2,7 @@
   "name": "@promenade/routing",
   "version": "0.0.0",
   "private": true,
-  "description": "Travel times as precomputed integer costs (ADR-0009). Integer arithmetic only.",
+  "description": "Travel times and paths over a city's graph, as integers (ADR-0009). Integer arithmetic only.",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -16,10 +16,14 @@
     "dist"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "benchmark": "node --conditions=@promenade/source scripts/benchmark.mjs"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@promenade/contracts": "workspace:*"
+  },
   "devDependencies": {
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   }
 }

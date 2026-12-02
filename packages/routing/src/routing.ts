@@ -1,0 +1,183 @@
+/**
+ * The two ports over the data of one city version: its graph and its sparse
+ * matrix, of one Travel Mode.
+ */
+import { candidateNode, FINISH_NODE, START_NODE, type TravelMode } from '@promenade/contracts';
+
+import { type PedestrianGraph, reverseGraph } from './graph.ts';
+import type {
+  Endpoint,
+  ModeNotAvailable,
+  PathsPort,
+  ProblemNodesQuery,
+  TravelTimesPort,
+} from './ports.ts';
+import { PathSearch, type SearchOptions } from './search.ts';
+import { type SparseMatrix, storedSeconds } from './sparse-matrix.ts';
+
+export interface Routing {
+  readonly travelTimes: TravelTimesPort;
+  readonly paths: PathsPort;
+}
+
+function isIndexBelow(value: number, count: number): boolean {
+  return Number.isInteger(value) && value >= 0 && value < count;
+}
+
+/**
+ * Serves the Travel Mode the graph and the matrix were built for; a question
+ * about any other gets "mode not available". Before S4 the data is of the walk
+ * alone, so `bicycle` and `car` are answered that way.
+ *
+ * The searchers are created when first needed and reused; the graph turned
+ * round — for walks towards a node — is built when first needed too. The
+ * result holds them, so it belongs to one thread.
+ */
+export function createRouting(city: {
+  readonly graph: PedestrianGraph;
+  readonly matrix: SparseMatrix;
+}): Routing {
+  const { graph, matrix } = city;
+  if (graph.travelMode !== matrix.travelMode) {
+    throw new RangeError(
+      `The graph is of the Travel Mode ${graph.travelMode} and the matrix of ${matrix.travelMode}.`,
+    );
+  }
+  for (let place = 0; place < matrix.placeCount; place += 1) {
+    if ((matrix.placeNode[place] ?? graph.nodeCount) >= graph.nodeCount) {
+      throw new RangeError(
+        `Place ${place} of the matrix stands at a node the graph of ${graph.nodeCount} nodes does not have.`,
+      );
+    }
+  }
+
+  let forward: PathSearch | null = null;
+  let backward: PathSearch | null = null;
+  /** Searches along the streets: times and paths **from** a node. */
+  const searchFrom = (node: number, options: SearchOptions): PathSearch => {
+    forward ??= new PathSearch(graph);
+    forward.run(node, options);
+    return forward;
+  };
+  /** Searches against the streets: times **towards** a node. */
+  const searchTowards = (node: number, options: SearchOptions): PathSearch => {
+    backward ??= new PathSearch(reverseGraph(graph));
+    backward.run(node, options);
+    return backward;
+  };
+
+  const notAvailable = (travelMode: TravelMode): ModeNotAvailable | null =>
+    travelMode === graph.travelMode ? null : { outcome: 'mode-not-available', travelMode };
+
+  /** The node a point is at; a point that is not of this city is a mistake of the caller. */
+  const nodeOf = (point: Endpoint): number => {
+    if (point.type === 'node') {
+      if (!isIndexBelow(point.node, graph.nodeCount)) {
+        throw new RangeError(`${point.node} is no node of a graph of ${graph.nodeCount} nodes.`);
+      }
+      return point.node;
+    }
+    if (!isIndexBelow(point.place, matrix.placeCount)) {
+      throw new RangeError(
+        `${point.place} is no Place of a matrix of ${matrix.placeCount} Places.`,
+      );
+    }
+    return matrix.placeNode[point.place] ?? 0;
+  };
+
+  const within = (avoidStairs: boolean, until: number | null): SearchOptions => ({
+    avoidStairs,
+    cutOffSeconds: matrix.cutOffSeconds,
+    until,
+  });
+
+  const amongProblemNodes = (query: ProblemNodesQuery): (number | null)[][] => {
+    const points: Endpoint[] = [];
+    points[START_NODE] = query.start;
+    points[FINISH_NODE] = query.finish;
+    query.candidates.forEach((candidate, index) => {
+      points[candidateNode(index)] = candidate;
+    });
+    const nodes = points.map(nodeOf);
+    const seconds: (number | null)[][] = points.map(() => points.map(() => null));
+    const set = (from: number, to: number, time: number | null): void => {
+      const row = seconds[from];
+      if (row !== undefined) row[to] = time;
+    };
+    const everywhere = within(query.avoidStairs, null);
+
+    points.forEach((point, index) => {
+      if (point.type === 'place') {
+        points.forEach((other, otherIndex) => {
+          if (other.type !== 'place') return;
+          set(
+            index,
+            otherIndex,
+            storedSeconds(matrix, point.place, other.place, query.avoidStairs),
+          );
+        });
+        return;
+      }
+
+      // A point that is a node: one search for the walks from it, one for the walks to it.
+      const from = searchFrom(point.node, everywhere);
+      nodes.forEach((node, otherIndex) => {
+        set(index, otherIndex, from.secondsTo(node));
+      });
+      const towards = searchTowards(point.node, everywhere);
+      nodes.forEach((node, otherIndex) => {
+        set(otherIndex, index, towards.secondsTo(node));
+      });
+    });
+
+    // A point takes no time to reach from itself, wherever the streets lead.
+    points.forEach((_, index) => {
+      set(index, index, 0);
+    });
+    return seconds;
+  };
+
+  return {
+    travelTimes: {
+      between(query) {
+        const refusal = notAvailable(query.travelMode);
+        if (refusal !== null) return refusal;
+
+        const { from, to, avoidStairs } = query;
+        const [fromNode, toNode] = [nodeOf(from), nodeOf(to)];
+        const seconds =
+          from.type === 'place' && to.type === 'place'
+            ? storedSeconds(matrix, from.place, to.place, avoidStairs)
+            : searchFrom(fromNode, within(avoidStairs, toNode)).secondsTo(toNode);
+
+        return seconds === null ? { outcome: 'no-path' } : { outcome: 'time', seconds };
+      },
+
+      amongProblemNodes(query) {
+        const refusal = notAvailable(query.travelMode);
+        if (refusal !== null) return refusal;
+
+        return {
+          outcome: 'matrix',
+          travel: { avoidsStairs: query.avoidStairs, seconds: amongProblemNodes(query) },
+        };
+      },
+    },
+
+    paths: {
+      path(query) {
+        const refusal = notAvailable(query.travelMode);
+        if (refusal !== null) return refusal;
+
+        const [fromNode, toNode] = [nodeOf(query.from), nodeOf(query.to)];
+        const search = searchFrom(fromNode, within(query.avoidStairs, toNode));
+        const seconds = search.secondsTo(toNode);
+        const nodes = search.pathTo(toNode);
+
+        return seconds === null || nodes === null
+          ? { outcome: 'no-path' }
+          : { outcome: 'path', seconds, nodes };
+      },
+    },
+  };
+}
