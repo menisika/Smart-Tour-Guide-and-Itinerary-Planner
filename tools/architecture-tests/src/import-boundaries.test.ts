@@ -239,6 +239,39 @@ describe('import boundaries fail on a deliberate violation', () => {
     });
   });
 
+  describe('the planner runs only in the thread of the pool (ADR-0003, point 4)', () => {
+    const knowledge = 'apps/api/src/modules/knowledge/internal';
+    const pool = 'apps/api/src/platform/planner-pool';
+
+    it('catches a module that imports the planner, by path and by name', () => {
+      expect(
+        reported(
+          'api-planner-only-in-pool-thread',
+          `${knowledge}/calls-the-planner.ts`,
+          'packages/planner/src/index.ts',
+        ),
+      ).toBe(true);
+      expect(
+        reported(
+          'api-planner-only-in-pool-thread',
+          `${knowledge}/calls-the-planner-by-name.ts`,
+          '@promenade/planner',
+        ),
+      ).toBe(true);
+    });
+
+    it('catches another file of the pool that imports the planner', () => {
+      expect(reportedFrom(`${pool}/reaching.worker.ts`)).toContain(
+        'api-planner-only-in-pool-thread',
+      );
+    });
+
+    it("accepts the pool's thread, and anyone who reads the configuration", () => {
+      expect(reportedFrom(`${pool}/planner.worker.ts`)).toEqual([]);
+      expect(reportedFrom(`${knowledge}/reads-the-planner-configuration.ts`)).toEqual([]);
+    });
+  });
+
   it('catches a shared package that imports an application (ADR-0005)', () => {
     expect(
       reported(

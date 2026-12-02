@@ -39,6 +39,8 @@ const environmentSchema = z.object({
   MINIMUM_CLIENT_VERSION_MOBILE: versionSchema,
   MINIMUM_CLIENT_VERSION_WEB: versionSchema,
   MINIMUM_CLIENT_VERSION_CONSOLE: versionSchema,
+  PLANNER_POOL_SIZE: z.coerce.number().int().min(1).max(64).default(2),
+  PLANNER_POOL_QUEUE_LENGTH: z.coerce.number().int().min(0).max(1024).default(8),
   RECORDINGS_DIR: z.string().min(1).optional(),
   PUBLIC_WEB_DIR: z.string().min(1).optional(),
 });
@@ -77,6 +79,13 @@ export interface AppConfig {
     readonly web: string;
     readonly console: string;
   };
+  /**
+   * The pool of planner threads (ADR-0003, point 4): how many plans run at
+   * once, and how many more wait before the next is refused with
+   * `server.busy`. Two and eight are starting values, to be set from the load
+   * test of `S1.7-03`.
+   */
+  readonly plannerPool: { readonly size: number; readonly queueLength: number };
   /** Whether every answer is checked against its schema: everywhere but production. */
   readonly validateResponses: boolean;
   /** Where the replay adapters find recorded responses. */
@@ -129,6 +138,10 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       mobile: values.MINIMUM_CLIENT_VERSION_MOBILE,
       web: values.MINIMUM_CLIENT_VERSION_WEB,
       console: values.MINIMUM_CLIENT_VERSION_CONSOLE,
+    },
+    plannerPool: {
+      size: values.PLANNER_POOL_SIZE,
+      queueLength: values.PLANNER_POOL_QUEUE_LENGTH,
     },
     validateResponses: values.NODE_ENV !== 'production',
     recordingsDir: values.RECORDINGS_DIR ?? defaultRecordingsDir,

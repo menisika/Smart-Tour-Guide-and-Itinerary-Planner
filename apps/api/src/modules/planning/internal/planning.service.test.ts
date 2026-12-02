@@ -1,6 +1,8 @@
 import type { PlanningProblem } from '@promenade/contracts';
-import { describe, expect, it } from 'vitest';
+import { currentPlannerConfig } from '@promenade/planner/config';
+import { afterAll, describe, expect, it } from 'vitest';
 
+import { PlannerPool } from '../../../platform/planner-pool/index.ts';
 import type { CityVersionRef, PlacesApi } from '../../places/index.ts';
 import { PlanningService } from './planning.service.ts';
 
@@ -28,7 +30,7 @@ const problem: PlanningProblem = {
   versions: {
     cityVersion: { cityId: 'test-city', versionId: 'test-version' },
     scoreVersions: [],
-    plannerConfigId: 'test-config',
+    plannerConfigId: currentPlannerConfig.id,
   },
   candidates: [],
   travel: {
@@ -40,10 +42,16 @@ const problem: PlanningProblem = {
   },
 };
 
-describe('PlanningService (placeholder)', () => {
+describe('PlanningService', () => {
+  const pool = new PlannerPool({ size: 1, queueLength: 0 });
+
+  afterAll(async () => {
+    await pool.close();
+  });
+
   it('plans against the published version of the city and names it in the outcome', async () => {
     const cityVersion = { cityId: 'test-city', versionId: 'test-version' };
-    const planning = new PlanningService(placesAnswering(cityVersion));
+    const planning = new PlanningService(placesAnswering(cityVersion), pool);
 
     const outcome = await planning.plan('test-city', problem);
 
@@ -67,7 +75,7 @@ describe('PlanningService (placeholder)', () => {
   });
 
   it('does not plan for a city that has no published version', async () => {
-    const planning = new PlanningService(placesAnswering(null));
+    const planning = new PlanningService(placesAnswering(null), pool);
 
     await expect(planning.plan('test-city', problem)).resolves.toEqual({
       kind: 'city-not-published',

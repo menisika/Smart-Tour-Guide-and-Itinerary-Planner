@@ -106,6 +106,32 @@ module.exports = {
       from: { path: '^apps/api/', pathNot: '^apps/api/src/ports/object-store/' },
       to: { path: ['(^|/)node_modules/@aws-sdk/', '^@aws-sdk/'] },
     },
+    // ── ADR-0003, point 4; ADR-0006, point 10 ────────────────────────────
+    {
+      name: 'api-planner-only-in-pool-thread',
+      comment:
+        "On the server every planning run executes in a worker thread of the planner pool: only the pool's thread, `platform/planner-pool/planner.worker.ts`, imports the planner, and the rest of the API asks `PlannerPool`. The configuration of the planner — numbers, no search — may be read anywhere, through `@promenade/planner/config`. The tests of the pool import the planner to compare a thread with the main thread (ADR-0003, point 4; ADR-0006, point 10).",
+      severity: 'error',
+      from: {
+        path: '^apps/api/',
+        pathNot: [
+          '^apps/api/src/platform/planner-pool/planner\\.worker\\.ts$',
+          '^apps/api/src/platform/planner-pool/[^/]+\\.test\\.ts$',
+        ],
+      },
+      to: {
+        path: ['^packages/planner/', '^@promenade/planner($|/)'],
+        pathNot: ['^packages/planner/src/config\\.ts$', '^@promenade/planner/config$'],
+      },
+    },
+    {
+      name: 'api-planner-thread-stands-alone',
+      comment:
+        'The thread of the planner pool is a file a thread loads by itself: it imports the planner, the verifier and `contracts`, and nothing of the API (S1.1-04).',
+      severity: 'error',
+      from: { path: '^apps/api/src/platform/planner-pool/planner\\.worker\\.ts$' },
+      to: { path: '^apps/api/' },
+    },
     {
       name: 'api-object-store-through-index',
       comment:
