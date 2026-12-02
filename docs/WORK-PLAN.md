@@ -1302,7 +1302,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 - **Requirements:** `NFR-37`, `NFR-23`, `NFR-19`, `PLC-8`, `PLC-5`, `NFR-21`, `RTE-19`
 - **Decisions:** ADR-0009 (points 1–4, 9, 10), ADR-0006 (points 2, 12), ADR-0008 (points 1, 3, 6, 7), ADR-0010 (points 4, 5), ADR-0015 (points 1, 2, 7), ADR-0029 (points 2, 4), ADR-0030 (point 13), ADR-0027 (points 5, 11), ADR-0002
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: a walk is counted at 4.5 km/h, the speed research report 06 assumed, and the cut-off of the matrix is 45 minutes — both settings; a Place closed for good is left out of a version (specification §4.3: "never offered"); the Places near a point are asked for by `POST`, so that no coordinate is left in a log; the streets of the fixed town are drawn by hand in the JSON form of OpenStreetMap, a real extract being binary; the numbers of the fallback theme scores are starting values
 - **Was:** `S1-PLC-13`, `S1-PLC-14`, `S1-PLC-15`, `S1-PLC-18`
 
 **Outcome.** `docker compose up` followed by one job publishes the fixed town's immutable city version — Places with resolved intervals and fallback theme scores, the pedestrian graph, the matrix and the base map — from the seed of S1.1-02, and `PlacesApi.publishedCityVersion` returns it. Until S1.3-09 the seed, not the Sources, supplies the Places and their names.
@@ -1315,11 +1315,11 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 - what `PlacesApi` gives of a published version: `publishedCity(cityId, travelMode)` — the manifest, the Places and the bytes of the network — beside `publishedCityVersion`;
 - the three public endpoints of the api lane with their shapes — `citiesEndpoint`, `cityMapEndpoint`, `placesNearEndpoint` in `packages/contracts/src/endpoints.ts` — and the two error codes they answer with, with their messages in `packages/i18n`. The endpoints join the list `endpoints` at integration, when their handlers exist: the test that every route is an endpoint and every endpoint a route would fail before.
 
-**Integration.** The session wires `city-build` to the two lanes, adds the fixture folder to `files` in `apps/api/package.json`, and does the rest of the fixed town's work:
+**Integration.** The session wires `city-build` to the two lanes in `places.module.ts` and in the worker's module, writes the migration of the two tables of a version, adds the three endpoints to the list of `contracts`, names what the build reads in the configuration and in `compose.yaml`, lets the reader of the streets and the runner of the map tool touch the disk (`.dependency-cruiser.cjs`), makes the API depend on `routing`, adds the fixture folder to `files` in `apps/api/package.json`, has the pipeline publish the fixed town before the smoke test, and does the rest of the fixed town's work:
 
-- [ ] Add a job `fixed-city` that loads the seed of S1.1-02 and runs city-build, with no network.
-- [ ] Extend `scripts/smoke.mjs` to check that a published version of the fixed town exists.
-- [ ] Document the fixed town's Places and their purpose for other tracks' tests in `docs/development.md`.
+- [x] Add a job `fixed-city` that loads the seed of S1.1-02 and runs city-build, with no network.
+- [x] Extend `scripts/smoke.mjs` to check that a published version of the fixed town exists.
+- [x] Document the fixed town's Places and their purpose for other tracks' tests in `docs/development.md`.
 
 **Done when**
 
@@ -1336,13 +1336,13 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Read the streets from a fixture extract of the map around the fixed town's seeded Places, kept in the fixture folder; S1.3-03 feeds the build from the snapshot of the map Source instead. The town is invented, so its streets are too: the extract is drawn by hand as data, in the format of a real one, with enough streets, a stairway and a wide road to cross for the walkability rules to have something to decide.
-- [ ] Port the walkability rules of the spike into the city-data build. Edges carry integer costs and the stairs attribute.
-- [ ] Cut the graph with the margin stored on the city, and check that every Place of the city reaches the rest.
-- [ ] Write the graph's binary format, versioned, with Travel Mode in its header (only "on foot" is built).
-- [ ] Write the coordinates of the graph's nodes in a file of their own beside the graph, outside `routing`: the snapping of a point to a node and the walking line of each leg (`RTE-19`) read it.
-- [ ] Compute the sparse matrix between Places with the walking cut-off as a setting, using the `routing` search, in integers only.
-- [ ] Declare the travel-time and path interfaces with Travel Mode as a parameter, so that bicycle and car slot in behind them in S4.
+- [x] Read the streets from a fixture extract of the map around the fixed town's seeded Places, kept in the fixture folder; S1.3-03 feeds the build from the snapshot of the map Source instead. The town is invented, so its streets are too: the extract is drawn by hand as data, in the format of a real one, with enough streets, a stairway and a wide road to cross for the walkability rules to have something to decide.
+- [x] Port the walkability rules of the spike into the city-data build. Edges carry integer costs and the stairs attribute.
+- [x] Cut the graph with the margin stored on the city, and check that every Place of the city reaches the rest.
+- [x] Write the graph's binary format, versioned, with Travel Mode in its header (only "on foot" is built).
+- [x] Write the coordinates of the graph's nodes in a file of their own beside the graph, outside `routing`: the snapping of a point to a node and the walking line of each leg (`RTE-19`) read it.
+- [x] Compute the sparse matrix between Places with the walking cut-off as a setting, using the `routing` search, in integers only.
+- [x] Declare the travel-time and path interfaces with Travel Mode as a parameter, so that bicycle and car slot in behind them in S4.
 
 **Lane done when**
 
@@ -1362,12 +1362,12 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Compute the deterministic fallback theme score of each Place from its kind and tags, as integers. Store the popularity value as it is: the planner itself tells the most viewed quarter apart, among the Places of a problem (`packages/planner/src/score.ts`), so a value already cut to a quarter here would be cut twice.
-- [ ] Assemble the version from what S1.1-02 left: `HoursApi.resolveHoursOfCity` gives a Place its own confidence and, apart from it, the intervals that the Territories above it allow — a Place with unknown hours inside a garden with known ones has both, and the version must keep the bound; `TerritoriesApi.nestedPlacesRejectedAsStops` names the nested Places that are no stops; a level with no Access Rules makes a price "not known", which most Places will be. It holds routable Places only (no hidden Places, no unselected Venues, plaques flagged excluded by default, lodging as start or finish only, entertainment by sessions as "near a Route"), with resolved intervals, outside or inside, status and the date each was last checked.
-- [ ] Write the manifest listing blobs by hash, and give the version an identifier that changes whenever any input changes.
-- [ ] Register the job `city-build` for one city: resolve hours, build graph and matrix, cut the map, publish.
-- [ ] Replace the placeholder in `places.service.ts` with the real lookup of the latest published version of a city.
-- [ ] Serve what a client reads of a published city, as public endpoints of the `places` module defined in `contracts`: the cities with their areas, the address of a city's map archive in the public bucket, and the Places near a point with what a map and a list show of them. The request screen and the map of S1.1-09 and adding a Place from the map (S1.2-03) read them.
+- [x] Compute the deterministic fallback theme score of each Place from its kind and tags, as integers. Store the popularity value as it is: the planner itself tells the most viewed quarter apart, among the Places of a problem (`packages/planner/src/score.ts`), so a value already cut to a quarter here would be cut twice.
+- [x] Assemble the version from what S1.1-02 left: `HoursApi.resolveHoursOfCity` gives a Place its own confidence and, apart from it, the intervals that the Territories above it allow — a Place with unknown hours inside a garden with known ones has both, and the version must keep the bound; `TerritoriesApi.nestedPlacesRejectedAsStops` names the nested Places that are no stops; a level with no Access Rules makes a price "not known", which most Places will be. It holds routable Places only (no hidden Places, no unselected Venues, plaques flagged excluded by default, lodging as start or finish only, entertainment by sessions as "near a Route"), with resolved intervals, outside or inside, status and the date each was last checked.
+- [x] Write the manifest listing blobs by hash, and give the version an identifier that changes whenever any input changes.
+- [x] Register the job `city-build` for one city: resolve hours, build graph and matrix, cut the map, publish.
+- [x] Replace the placeholder in `places.service.ts` with the real lookup of the latest published version of a city.
+- [x] Serve what a client reads of a published city, as public endpoints of the `places` module defined in `contracts`: the cities with their areas, the address of a city's map archive in the public bucket, and the Places near a point with what a map and a list show of them. The request screen and the map of S1.1-09 and adding a Place from the map (S1.2-03) read them.
 
 **Lane done when**
 
@@ -1385,10 +1385,10 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Add the `pmtiles` command-line tool to the image at a pinned version with a checked hash.
-- [ ] Cut the city's area plus its margin from the pinned daily build, and fall back to an error that names Planetiler when the build is unavailable. For the fixed town the source is a small fixture archive made from its invented streets, so that the map behind its Routes is not blank; real streets come with S1.1-10.
-- [ ] Copy the extract content-addressed into the public bucket, with the OpenStreetMap attribution as metadata.
-- [ ] Keep the map source behind one configuration value, so replacing it touches nothing else.
+- [x] Add the `pmtiles` command-line tool to the image at a pinned version with a checked hash.
+- [x] Cut the city's area plus its margin from the pinned daily build, and fall back to an error that names Planetiler when the build is unavailable. For the fixed town the source is a small fixture archive made from its invented streets, so that the map behind its Routes is not blank; real streets come with S1.1-10.
+- [x] Copy the extract content-addressed into the public bucket, with the OpenStreetMap attribution as metadata.
+- [x] Keep the map source behind one configuration value, so replacing it touches nothing else.
 
 **Lane done when**
 
@@ -1501,6 +1501,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 - [ ] Build the planning problem from the published city version through the places module's interface: candidates, intervals for the requested time, the problem's travel-time matrix (S1.1-01).
 - [ ] Name the planner's current configuration in the problem (`currentPlannerConfig.id`, read through `@promenade/planner/config`, which the import rule of S1.1-04 allows), take the buffer from it (`bufferSecondsOf`), and set `break.required` only when the person asked for a Break — the planner adds the Break of a long Outing itself.
 - [ ] Run the planner in the worker-thread pool (`PlannerPool.plan`, which verifies in the same thread), then check the verifier's answer for every option. Never return an option the verifier rejects: log it as an incident and return the remaining options or the infeasible answer.
+- [ ] Read where the nodes are from the `PGN` file of the version (`PublishedCity.nodes`): its reader, `readNodeCoordinates` of the places module, moves into `packages/geo` with this step, since another module cannot import it from there. A node with no edge is a Place off the streets: snapping a point skips such nodes. A start farther than the cut-off of the matrix from the finish has no time to it — answer that as `no-path`, not as an error.
 - [ ] Compute the walking line of each leg of every option with the paths port of `routing` — a sequence of graph nodes — and turn it into coordinates outside `routing`, from the node coordinates of the city version. Store the line with the Route offered and return it in the answer (`RTE-19`).
 - [ ] Re-check the status and hours of the chosen Places when the Route is built, and store the check date (`RTE-12`).
 - [ ] Store the request parameters, the city version, the score versions, the planner configuration version and the option number with each Route offered (§3.4).
@@ -8109,6 +8110,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-05 | The broken planners cover all 17 violation codes and all six Dealbreakers, not only the five defects of the plan, and a test demands one for any new code; the suite cannot pass empty — a planner that gives up on every request fails it                                                                                                                                                        | #30          |
 | S1.1-05 | A failing acceptance run reduces the problem and prints it as a constant to paste into a test (the step's "Room to improve"); edge-to-the-second problems — a door that closes as the visit ends, a budget that ends at the finish — are part of the generated set                                                                                                                                | #30          |
 | S1.1-05 | The first three options are planned once each (`planFirstOptions`), and an option number far beyond the last costs one plan, however large the number                                                                                                                                                                                                                                             | #30          |
+| S1.1-06 | A Place stands at a node of its own, joined to the nearest street, so the time between two Places counts the way from the street to the door and the line of a leg ends at the Place; a stretch too long for the format is divided, never shortened; a Place with no street near it is listed as unreachable, not moved onto a far street                                                         | PRNUM        |
+| S1.1-06 | The cutter refuses to publish a blank map — the tool exits cleanly for an area the source does not draw — and the archive of the fixed town is redrawn from its streets and compared byte for byte on every test run, so the map cannot drift from the graph                                                                                                                                      | PRNUM        |
+| S1.1-06 | Publishing is a pointer over version rows that never change: building earlier inputs again publishes the earlier identifier, an old manifest stays readable, and every blob read back is checked against its hash and size                                                                                                                                                                        | PRNUM        |
+| S1.1-06 | `job fixed-city` may be run at any time: a town that is loaded is left as it is, and a build of unchanged inputs changes nothing; the smoke test asks for the published town, its Places and the first bytes of its map                                                                                                                                                                           | PRNUM        |
 
 ## Proposals for the owner
 
@@ -8141,6 +8146,11 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-05                                 | Say in the infeasible answer what is in the way when no single change helps                                                                                                                                                                              | Two pinned Places that the request itself forbids give an empty list of relaxations today, and the person is not told which; the same for a budget that is too short together with a second obstacle                                                                                          |
 | S1.1-05                                 | Look at the profiles of the options on real Routes: "classic" moves the familiar ↔ unusual setting by 50 towards the familiar, so option 0 is not the request exactly as the person set it                                                               | The numbers are starting values in the planner's configuration; the ten Routes of `S1.1-10` are the place to judge them                                                                                                                                                                       |
 | S1.1-05                                 | Bundle the driver of the engine comparison once and run the same file on both engines; let the verifier or the suites check the character and the reasons of a Route                                                                                     | Today the driver is bundled twice, and only the planner's own tests look at `character` and `why`                                                                                                                                                                                             |
+| S1.1-06                                 | Say what speed a walk is counted at                                                                                                                                                                                                                      | Every travel time rests on it. The build takes 4.5 km/h, the speed research report 06 assumed, as a setting; the specification gives the three paces no speed                                                                                                                                 |
+| S1.1-06                                 | Popularity and the day a Place was last checked, as fields of the seed, before the ten real Routes of `S1.1-10` are judged                                                                                                                               | The base holds neither before the Sources of `S1.3`, so every Place of a version has popularity 0 and no check date: the familiar ↔ unusual setting and the options that lean on it change nothing yet                                                                                        |
+| S1.1-06                                 | Install the `pmtiles` tool in the pipeline's test jobs                                                                                                                                                                                                   | Without it the tests that run the real tool are skipped there, and the tool is exercised only inside the image, by `job fixed-city` before the smoke test. On a developer's machine `PMTILES_BIN` runs them                                                                                   |
+| S1.1-06                                 | Decide how the pin on the map source moves once versions are rebuilt daily (`S1.3-09`)                                                                                                                                                                   | A published build of the map is kept for about a week, so a pinned address goes stale weekly                                                                                                                                                                                                  |
+| S1.1-06                                 | Join a Place to the nearest point of a street, not to its nearest node; a waiting cost for crossing a wide road and a slower pace on stairs                                                                                                              | With few nodes on a long straight street the nearest node can be on the wrong street; ADR-0009 names how a wide street is crossed as ours to maintain. To be judged on the real city                                                                                                          |
 
 ## Plan change log
 
