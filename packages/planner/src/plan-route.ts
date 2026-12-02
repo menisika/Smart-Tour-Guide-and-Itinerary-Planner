@@ -137,13 +137,14 @@ export function planRoute(problem: PlanningProblem): PlanningAnswer {
   if (config === undefined) throw new UnknownPlannerConfigError(problem.versions.plannerConfigId);
 
   const direct = problem.travel.seconds[START_NODE]?.[FINISH_NODE] ?? null;
-  if (direct === null) return { outcome: 'infeasible', relaxations: [] };
+  if (direct === null) return { outcome: 'infeasible', reason: 'no-path', relaxations: [] };
 
   const walkEndsAt = problem.startAt + secondsAtPace(direct, partyPacePercent(problem.party));
   const deadline = latestFinishAt(problem);
   if (walkEndsAt > deadline) {
     return {
       outcome: 'infeasible',
+      reason: 'budget-below-travel',
       relaxations: [{ relax: 'time-budget', addSeconds: walkEndsAt - deadline }],
     };
   }
@@ -152,6 +153,7 @@ export function planRoute(problem: PlanningProblem): PlanningAnswer {
   if (preselection.blockedPins.length > 0) {
     return {
       outcome: 'infeasible',
+      reason: 'pinned-do-not-fit',
       relaxations: preselection.blockedPins.map((pin) => ({
         relax: 'pinned-place',
         placeId: pin.placeId,
@@ -169,7 +171,13 @@ export function planRoute(problem: PlanningProblem): PlanningAnswer {
     );
 
   const first = search(problem.break.required);
-  if (!first.found) return { outcome: 'infeasible', relaxations: relaxationsOf(ground, first) };
+  if (!first.found) {
+    return {
+      outcome: 'infeasible',
+      reason: first.missing === 'break' ? 'nothing-fits' : 'pinned-do-not-fit',
+      relaxations: relaxationsOf(ground, first),
+    };
+  }
 
   let timetable = timetableOf(ground, first.order);
   if (timetable === null) throw new Error('The search answered with an order that is no Route.');

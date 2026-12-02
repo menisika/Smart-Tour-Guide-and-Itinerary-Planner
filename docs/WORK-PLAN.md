@@ -1222,7 +1222,13 @@ flowchart LR
 
 **Outcome.** One request returns two or three verified options of distinct character with a reason for every stop, an infeasible request names what to relax, and the pipeline refuses any change that lets the planner produce a Route the verifier rejects, that makes results vary, or that blinds the verifier.
 
-**Contract first.** The session fixes in `packages/contracts` what the suites run against: the answer with several options and their character, the structured "why" features, and the infeasible answer with its relaxations and the stable codes of the edge cases of §4.5. The tools lane writes its suites against these shapes and the existing `planRoute` signature, and calls the planner only through it.
+**Contract first.** The session fixes in `packages/contracts` what the suites run against, and the tools lane writes its suites against these shapes and the existing `planRoute` signature, calling the planner only through it:
+
+- the answer to a problem, which asks for one option by its number: a Route, `infeasible` with its reason and its relaxations, or `no-further-option` when no Route differs enough from the options with lower numbers; and `planningOptionsSchema`, what a request is first answered with — the options numbered 0 to `FIRST_OPTIONS - 1` that exist, or the infeasible answer;
+- the structured "why" features of a stop: a theme with its contribution, `popular`, `off-the-beaten-path`, `pinned`;
+- the stable codes of the edge cases of §4.5 that the planner can see, as the reasons of an infeasible answer: `no-path`, `budget-below-travel` (the first relaxation states how much to add), `all-closed`, `pinned-do-not-fit`, `nothing-fits`. "Outside any city with data" is the error code `planning.outside-any-city` of S1.0-08; "the Wish was not understood" and "near me without permission" never reach the planner — their messages are texts of `i18n`, keyed like the others, for S1.4-10 and S1.1-09 to show.
+
+The contract commit leaves nine expectations of the planner's own tests and the hashes of the corpus behind: bringing the first in line opens the core lane, and the session updates the second at integration.
 
 **Integration.** The session adds the texts of the "why" features and of the relaxation messages, in Russian and English, to `packages/i18n` from the core lane's list of keys; runs the suites over the merged planner; computes the hashes of the extended corpus; and makes the suites part of `pnpm test`.
 

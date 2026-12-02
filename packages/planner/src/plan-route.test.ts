@@ -408,7 +408,7 @@ describe('every Route the planner builds', () => {
           for (const placeId of problem.pinnedPlaceIds) {
             expect(placeIdsOf(answer.route)).toContain(placeId);
           }
-        } else if (problem.travel.seconds[0]?.[1] !== null) {
+        } else if (answer.outcome === 'infeasible' && problem.travel.seconds[0]?.[1] !== null) {
           // Only a start with no path to the finish leaves nothing to relax.
           expect(answer.relaxations.length).toBeGreaterThan(0);
         }

@@ -17,6 +17,12 @@ export const SCORE_SCALE = 1000;
 /** The pace at which visit and travel seconds are stated, in per cent. */
 export const NORMAL_PACE_PERCENT = 100;
 
+/**
+ * How many options a request is first answered with (`RTE-7`): the option
+ * numbers below this. "Another option" is the next number (`RTE-8`).
+ */
+export const FIRST_OPTIONS = 3;
+
 /** The most members a Party has (`PTY-6`). */
 export const MAX_PARTY_MEMBERS = 10;
 

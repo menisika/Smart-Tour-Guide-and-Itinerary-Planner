@@ -4,7 +4,7 @@ import {
   type PlanningCandidate,
   type PlanningProblem,
   SCORE_SCALE,
-  type StopReason,
+  type ThemeReason,
 } from '@promenade/contracts';
 
 import { FULL_LEAN_PERCENT, type PlannerConfig } from './config.ts';
@@ -142,8 +142,8 @@ export function themeContributions(
   party: Party,
   place: PlaceCandidate,
   config: PlannerConfig,
-): StopReason[] {
-  const reasons: StopReason[] = [];
+): ThemeReason[] {
+  const reasons: ThemeReason[] = [];
 
   for (const theme of place.themeScores) {
     let contribution = 0;
@@ -154,7 +154,9 @@ export function themeContributions(
         }
       }
     }
-    if (contribution !== 0) reasons.push({ themeId: theme.themeId, contribution });
+    if (contribution !== 0) {
+      reasons.push({ feature: 'theme', themeId: theme.themeId, contribution });
+    }
   }
 
   return reasons.sort(
