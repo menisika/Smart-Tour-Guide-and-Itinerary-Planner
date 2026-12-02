@@ -39,10 +39,6 @@ const messages = {
   // The name of this language, in this language: what a person looks for in
   // a list of languages, whatever language the list is shown in.
   'language.name': 'English',
-  // The same names by code, from before a language named itself. Nothing new
-  // reads them: a language added later has no key here.
-  'language.ru': 'Русский',
-  'language.en': 'English',
 
   // The shell of the application: its sections and what each says when empty.
   'shell.navigation': 'Sections of the application',

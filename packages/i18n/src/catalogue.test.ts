@@ -62,8 +62,6 @@ describe('the catalogue is whole', () => {
       { code: 'ru', name: 'Русский' },
       { code: 'en', name: 'English' },
     ]);
-    expect(translate('en', 'language.ru')).toBe(translate('ru', 'language.name'));
-    expect(translate('ru', 'language.en')).toBe(translate('en', 'language.name'));
   });
 
   it.each(languages)(

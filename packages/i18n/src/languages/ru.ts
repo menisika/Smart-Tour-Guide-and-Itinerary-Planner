@@ -13,8 +13,6 @@ export const russian: Language = {
     'skeleton.notice': 'Это пустой каркас продукта. Здесь пока ничего не построено.',
 
     'language.name': 'Русский',
-    'language.ru': 'Русский',
-    'language.en': 'English',
 
     'shell.navigation': 'Разделы приложения',
     'shell.tab.routes': 'Маршруты',

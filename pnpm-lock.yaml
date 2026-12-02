@@ -462,6 +462,9 @@ importers:
       expo-router:
         specifier: ~58.0.32
         version: 58.0.32(91e1528ced2f410a5a767ded3071cfc5)
+      expo-server:
+        specifier: ~58.1.0
+        version: 58.1.0
       expo-sqlite:
         specifier: ~58.0.18
         version: 58.0.18(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
