@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>3 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>4 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 117 todo · 1 in progress · 0 blocked · 20 done · 0 dropped.
+138 steps in 19 increments: 117 todo · 0 in progress · 0 blocked · 21 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -141,7 +141,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-01 | The Place model ‖ walking times | build | **done** | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | todo | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
-| S1.1-04 | One feasible Route, planned off the request thread | build | **in progress** | core ‖ api | S1.1-03, S1.0-03 |
+| S1.1-04 | One feasible Route, planned off the request thread | build | **done** | core ‖ api | S1.1-03, S1.0-03 |
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | todo | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | todo | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | todo | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
@@ -856,7 +856,7 @@ flowchart LR
   S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::done
   S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::todo
   S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
-  S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::progress
+  S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::done
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::todo
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::todo
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::todo
@@ -1138,12 +1138,12 @@ flowchart LR
 
 ### S1.1-04 · One feasible Route, planned off the request thread
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-03, S1.0-03
 - **Requirements:** `RTE-3`, `RTE-4`, `RTE-5`, `RTE-11`, `RTE-15`, `NFR-2`, `NFR-4`, `NFR-13`
 - **Decisions:** ADR-0006 (points 1–3, 10, 12), ADR-0003 (point 4)
-- **Review:** —
+- **Review:** 3 findings and 2 suspicions — 3 corrected, 1 of them blocking (tests that timed out beside the other projects), 2 answered — #28
 - **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct — the step's "Owner only": the buffer is a tenth of the time budget, an Outing longer than three hours gets a Break, and a fourth Place of one kind in a row counts as monotony; the pool runs two plans at once and lets eight wait, until the load test of S1.7-03 sets the numbers. All are in configuration, none in code
 - **Was:** `S1-RTE-05`, `F-06`
 
@@ -8078,11 +8078,11 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-08 | The plural rule of a language is text in CLDR notation, read by the package itself: a third language is texts alone, and a phone's engine without plural data cannot break it; the two rules are tested against the engine's own for 0 to 1 000                                                  | #27          |
 | S1.1-08 | The completeness check catches a renamed placeholder, a missing plural form and a form the language never uses, beside a missing key; an unknown error code shows the general message, never a blank                                                                                             | #27          |
 | S1.1-08 | The page rendered by the server is in the person's language and says so — by the cookie, then by `Accept-Language` — and the browser takes over in that language with no flicker; on a phone nothing is drawn before the stored choice is read                                                   | #27          |
-| S1.1-04 | A Route is compared by an order — less monotony, then a Place over none, then score, then more Places, then an earlier finish — so no penalty weight has to be tuned; an exhaustive check on 200 small problems finds the search at the best Route in all of them                                | PRNUM        |
-| S1.1-04 | When seating the pinned Places one by one fails, an exact search over their orders decides, so "unpin this" is not said while an order exists; a Break is moved to the middle of the Outing, and one added only for length never costs the Route its last Place                                  | PRNUM        |
-| S1.1-04 | A thread of the pool that crashes or cannot be loaded fails only its own request and is replaced; threads start on first need, hold no timer and report their load, ready for the metric of S1.7-01                                                                                              | PRNUM        |
-| S1.1-04 | The planner refuses a configuration it does not know, and its configuration is a subpath any code may read (`@promenade/planner/config`), so the import rule can keep the search itself out of the API without hiding its numbers                                                                | PRNUM        |
-| S1.1-04 | A generator of whole towns for the planner's suites — 12 to 45 Places, missing paths, one-way detours, hours in two intervals — where the shared generator gives at most ten candidates                                                                                                          | PRNUM        |
+| S1.1-04 | A Route is compared by an order — less monotony, then a Place over none, then score, then more Places, then an earlier finish — so no penalty weight has to be tuned; an exhaustive check on 200 small problems finds the search at the best Route in all of them                                | #28          |
+| S1.1-04 | When seating the pinned Places one by one fails, an exact search over their orders decides, so "unpin this" is not said while an order exists; a Break is moved to the middle of the Outing, and one added only for length never costs the Route its last Place                                  | #28          |
+| S1.1-04 | A thread of the pool that crashes or cannot be loaded fails only its own request and is replaced; threads start on first need, hold no timer and report their load, ready for the metric of S1.7-01                                                                                              | #28          |
+| S1.1-04 | The planner refuses a configuration it does not know, and its configuration is a subpath any code may read (`@promenade/planner/config`), so the import rule can keep the search itself out of the API without hiding its numbers                                                                | #28          |
+| S1.1-04 | A generator of whole towns for the planner's suites — 12 to 45 Places, missing paths, one-way detours, hours in two intervals — where the shared generator gives at most ten candidates                                                                                                          | #28          |
 
 ## Proposals for the owner
 
