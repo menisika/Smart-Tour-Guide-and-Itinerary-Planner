@@ -103,8 +103,9 @@ function leftOutReason(
  * - **Hours.** The confidence is that of the Place's own hours; the intervals
  *   are what binds a visit, which a Territory above may do while the Place
  *   itself states nothing. Both are kept, as they are.
- * - **Status.** A closed Place stays, with its status: whoever reads the
- *   version decides what a closure means for a Route and for a map.
+ * - **Status.** A Place closed for a time stays, with its status: whoever
+ *   reads the version decides what that means for a Route and for a map. A
+ *   Place closed for good is left out — it is never offered (§4.3).
  *
  * A pure function: the same Places, kinds and table give the same list.
  */
