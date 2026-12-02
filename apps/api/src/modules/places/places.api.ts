@@ -10,9 +10,9 @@
  * them: which exist is data (`PLC-8`, `NFR-21`, `NFR-26`), and a Travel Mode
  * is one of three values wherever a field depends on it (`NFR-37`).
  *
- * PLACEHOLDER: the interface itself still asks one question, with a fixed
- * answer. The published city versions (ADR-0010) and the operations on the
- * base give it substance.
+ * `PlacesApi` is what planning reads: the published version of a city
+ * (ADR-0010, point 4). The parts of the base stand behind interfaces of their
+ * own, below.
  */
 import type {
   AccessRules,
@@ -191,6 +191,15 @@ export interface SeedApi {
    * is loaded into an empty place, never merged.
    */
   loadSeed(tx: Transaction, seedDir: string): Promise<SeedSummary>;
+  /**
+   * Loads the seed unless the base already holds its city, and says which
+   * city that is. A city that is there is left exactly as it is: a seed is
+   * never merged. This is what a job that may run twice calls.
+   */
+  ensureSeedLoaded(
+    tx: Transaction,
+    seedDir: string,
+  ): Promise<{ readonly cityId: string; readonly loaded: boolean }>;
 }
 export const SEED_API = Symbol('SeedApi');
 

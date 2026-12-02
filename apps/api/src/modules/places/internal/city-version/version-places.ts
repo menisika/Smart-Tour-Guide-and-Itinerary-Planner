@@ -29,6 +29,8 @@ export interface PlaceOfBase {
 export type LeftOutReason =
   /** Kept in the base and shown to nobody. */
   | 'hidden'
+  /** Closed for good: such a Place is never offered (specification §4.3). */
+  | 'permanently-closed'
   /** A Venue no Curator has selected: an option of a Break, never a stop (`PLC-6`). */
   | 'venue-not-selected'
   /** Nested and manual: positioning cannot find it inside its Territory (§3.2). */
@@ -80,6 +82,7 @@ function leftOutReason(
 ): LeftOutReason | null {
   const { place } = one;
   if (place.hidden) return 'hidden';
+  if (place.status === 'permanently-closed') return 'permanently-closed';
   if (place.kindId === KIND_SELECTED_BY_CURATOR && !place.curatorSelected) {
     return 'venue-not-selected';
   }

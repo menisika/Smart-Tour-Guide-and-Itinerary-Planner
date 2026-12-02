@@ -217,15 +217,20 @@ export function describeCityVersion(context: () => CityVersionContext): void {
         );
       });
 
-      it('leave out the Venue nobody selected and the nested Place that is no stop, and say so', () => {
+      it('leave out the Venue nobody selected, the Place closed for good and the nested Place that is no stop, and say so', () => {
         const venuesNotSelected = town.places
           .filter((place) => place.kindId === KIND_SELECTED_BY_CURATOR && !place.curatorSelected)
           .map((place) => place.key);
+        const closedForGood = town.places
+          .filter((place) => place.status === 'permanently-closed')
+          .map((place) => place.key);
 
         expect(venuesNotSelected.length).toBeGreaterThan(0);
+        expect(closedForGood.length).toBeGreaterThan(0);
         expect(first.leftOut.map((one) => [keyOf(one.placeId), one.reason]).sort()).toEqual(
           [
             ...venuesNotSelected.map((key) => [key, 'venue-not-selected']),
+            ...closedForGood.map((key) => [key, 'permanently-closed']),
             ...expected.nestedPlacesRejectedAsStops.map((key) => [key, 'nested-and-manual']),
           ].sort(),
         );
@@ -261,9 +266,9 @@ export function describeCityVersion(context: () => CityVersionContext): void {
         expect(inVersion('park-cafe')).toMatchObject({ role: 'stop', excludedByDefault: false });
       });
 
-      it('keep a closed Place, with its status', () => {
+      it('keep a Place that is closed for a time, with its status, and none that is closed for good', () => {
         expect(inVersion('watchtower').status).toBe('temporarily-closed');
-        expect(inVersion('old-bathhouse').status).toBe('permanently-closed');
+        expect(version.some((place) => place.status === 'permanently-closed')).toBe(false);
       });
 
       it('carry the names of the seed, the local one first, and where each Place stands', () => {

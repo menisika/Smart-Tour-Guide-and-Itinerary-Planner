@@ -156,18 +156,26 @@ describe('a version holds routable Places only', () => {
     ]);
   });
 
-  it('keeps a closed Place, with its status', () => {
+  it('keeps a Place that is closed for a time or of unknown status, with its status', () => {
     const assembled = assemble([
       placeOfBase('7', { status: 'temporarily-closed' }),
-      placeOfBase('8', { status: 'permanently-closed' }),
       placeOfBase('9', { status: 'unknown' }),
     ]);
 
     expect(assembled.places.map((place) => place.status)).toEqual([
       'temporarily-closed',
-      'permanently-closed',
       'unknown',
     ]);
+  });
+
+  it('leaves out a Place that is closed for good: it is never offered (§4.3)', () => {
+    const assembled = assemble([
+      placeOfBase('7'),
+      placeOfBase('8', { status: 'permanently-closed' }),
+    ]);
+
+    expect(assembled.places.map((place) => place.placeId)).toEqual(['7']);
+    expect(assembled.leftOut).toEqual([{ placeId: '8', reason: 'permanently-closed' }]);
   });
 
   it('keeps the order it was given, which numbers the Places in a matrix', () => {

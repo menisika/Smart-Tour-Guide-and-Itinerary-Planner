@@ -197,4 +197,7 @@ export const endpoints: readonly Endpoint[] = [
   healthEndpoint,
   livenessEndpoint,
   compatibilityEndpoint,
+  citiesEndpoint,
+  cityMapEndpoint,
+  placesNearEndpoint,
 ];

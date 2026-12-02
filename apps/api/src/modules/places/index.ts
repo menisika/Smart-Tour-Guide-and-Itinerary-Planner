@@ -25,6 +25,12 @@ export {
   type TravelMode,
 } from './places.api.ts';
 export {
+  CITY_BUILD_API,
+  type CityBuildApi,
+  type CityBuildReport,
+  type CityBuildRequest,
+} from './internal/city-version/city-build.ts';
+export {
   HOURS_API,
   SEED_API,
   TERRITORIES_API,

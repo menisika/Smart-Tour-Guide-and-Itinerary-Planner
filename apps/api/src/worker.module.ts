@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { PlacesModule } from './modules/places/index.ts';
 import { ConfigModule } from './platform/config/config.module.ts';
 import { DatabaseModule } from './platform/database/database.module.ts';
 import { DomainEventsModule } from './platform/events/index.ts';
@@ -17,6 +18,8 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     DomainEventsModule,
     ModelPortsModule,
     ObjectStoreModule,
+    // The build of a city version is a job, and it lives in the places module.
+    PlacesModule,
   ],
 })
 export class WorkerModule {}

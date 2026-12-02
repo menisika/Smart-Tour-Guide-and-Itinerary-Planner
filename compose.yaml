@@ -42,6 +42,13 @@ x-app: &app
     # so that the first module that needs one finds it under a known name.
     FIREBASE_PROJECT_ID: demo-promenade
     FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
+    # What the build of a city version reads (S1.1-06). Paths are read from the
+    # working directory, which is the application's folder in the image. The
+    # fixed town comes with the image: `docker compose run --rm job fixed-city`
+    # loads its seed and publishes its version, with no network.
+    FIXED_CITY_SEED_DIR: fixtures/small-fixed-city/seed
+    CITY_STREETS_SOURCE: fixtures/small-fixed-city/streets/streets.osm.json
+    CITY_MAP_SOURCE: fixtures/map-archives/small-fixed-city.pmtiles
     SMTP_URL: smtp://mail:1025
 
 services:

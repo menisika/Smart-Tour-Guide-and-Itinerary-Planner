@@ -78,6 +78,21 @@ export class SeedLoader implements SeedApi {
     @Inject(HOURS_API) private readonly calendars: SeedCalendars,
   ) {}
 
+  async ensureSeedLoaded(
+    tx: Transaction,
+    seedDir: string,
+  ): Promise<{ readonly cityId: string; readonly loaded: boolean }> {
+    const seed = await readSeed(seedDir);
+    const [city] = seed.cities;
+    if (city === undefined) throw new InconsistentSeedError(seedDir, seedProblems(seed));
+    if ((await this.base.findCity(city.cityId)) !== null) {
+      return { cityId: city.cityId, loaded: false };
+    }
+
+    const summary = await this.loadSeed(tx, seedDir);
+    return { cityId: summary.cityId, loaded: true };
+  }
+
   async loadSeed(tx: Transaction, seedDir: string): Promise<SeedSummary> {
     const seed = await readSeed(seedDir);
     const [city] = seed.cities;
