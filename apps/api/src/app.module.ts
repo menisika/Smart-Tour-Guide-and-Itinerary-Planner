@@ -8,6 +8,7 @@ import { DatabaseModule } from './platform/database/database.module.ts';
 import { DomainEventsModule } from './platform/events/index.ts';
 import { HealthModule } from './platform/health/health.module.ts';
 import { HttpBoundaryModule } from './platform/http/http.module.ts';
+import { PlannerPoolModule } from './platform/planner-pool/index.ts';
 import { ModelPortsModule } from './ports/model-ports.module.ts';
 import { ObjectStoreModule } from './ports/object-store/index.ts';
 
@@ -20,6 +21,7 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     ModelPortsModule,
     ObjectStoreModule,
     HttpBoundaryModule,
+    PlannerPoolModule,
     HealthModule,
     CompatibilityModule,
     PlacesModule,

@@ -7,16 +7,14 @@
  *   `Math` function outside a short integer-safe list (`promenade/no-floating-point`);
  * - no clock, no randomness that is not seeded, explicit tie-breaking.
  *
- * What comes before the search is real: the versioned configuration, the
- * scores of the Places for a request, and the fixed rule that reduces any
- * number of candidates to what the search works on (ADR-0006, point 12).
- *
- * PLACEHOLDER: `planRoute` is a stub, not the iterated local search, and does
- * not use the preselection yet. It is written against the real description of
- * a planning problem in `contracts`, so the suites and the pipeline around it
- * are already the real ones.
+ * `planRoute` plans one Route in four steps: it looks up the versioned
+ * configuration the problem names, reduces the candidates by the fixed rule of
+ * the preselection (ADR-0006, point 12), scores what is left for the request,
+ * and builds the Route by a seeded iterated local search with a budget counted
+ * in iterations (ADR-0006, points 1–3).
  */
 export {
+  bufferSecondsOf,
   currentPlannerConfig,
   type PlannerConfig,
   plannerConfigById,
@@ -24,7 +22,7 @@ export {
   plannerConfigs,
 } from './config.ts';
 export { type Exclusion, exclusionRule } from './exclude.ts';
-export { planRoute } from './plan-route.ts';
+export { planRoute, UnknownPlannerConfigError } from './plan-route.ts';
 export {
   type BlockedPin,
   type LeftOut,

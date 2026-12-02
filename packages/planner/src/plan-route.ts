@@ -1,67 +1,44 @@
 import {
-  candidateId,
-  candidateNode,
-  dealbreakerFlags,
   FINISH_NODE,
   latestFinishAt,
   partyPacePercent,
   type PlaceCandidate,
   type PlanningAnswer,
-  type PlanningCandidate,
   type PlanningProblem,
-  type RouteLeg,
+  type Relaxation,
   type RouteStop,
-  SCORE_SCALE,
   secondsAtPace,
   START_NODE,
   type StopReason,
   type StopWarning,
 } from '@promenade/contracts';
 
-import { compareIds } from './order.ts';
+import { type PlannerConfig, plannerConfigById } from './config.ts';
+import { preselectCandidates } from './preselect.ts';
+import { seededGenerator } from './random.ts';
+import { requestHash } from './request-hash.ts';
+import { type Ground, groundOf, type Timetable, timetableOf } from './schedule.ts';
+import { themeContributions } from './score.ts';
+import { type SearchOutcome, searchRoute } from './search.ts';
 
-interface Indexed {
-  readonly candidate: PlanningCandidate;
-  readonly node: number;
-}
+/**
+ * A problem names a planner configuration this build does not hold. Nothing
+ * is planned with another one in its place: a Route is a function of the
+ * numbers it was planned with (`NFR-2`), so the caller has to name a
+ * configuration that exists.
+ */
+export class UnknownPlannerConfigError extends Error {
+  readonly plannerConfigId: string;
 
-/** Where the Route stands while it is being built. */
-interface Progress {
-  node: number;
-  at: number;
-}
-
-/** The earliest start of a visit of `duration` seconds for a Party arriving at `arriveAt`. */
-function earliestVisitStart(
-  candidate: PlanningCandidate,
-  arriveAt: number,
-  duration: number,
-): number | null {
-  if (candidate.hours.confidence === 'unknown') return arriveAt;
-
-  let earliest: number | null = null;
-  for (const interval of candidate.hours.intervals) {
-    const start = Math.max(arriveAt, interval.opensAt);
-    if (start + duration > interval.closesAt) continue;
-    if (earliest === null || start < earliest) earliest = start;
+  constructor(plannerConfigId: string) {
+    super(`No planner configuration is called "${plannerConfigId}".`);
+    this.name = 'UnknownPlannerConfigError';
+    this.plannerConfigId = plannerConfigId;
   }
-  return earliest;
 }
 
-function mayBeVisited(problem: PlanningProblem, place: PlaceCandidate): boolean {
-  if (place.status === 'permanently-closed') return false;
-  if (place.experience === 'inside') {
-    if (!problem.allowInside) return false;
-    if (place.status === 'temporarily-closed') return false;
-    if (problem.excludeUnknownHours && place.hours.confidence === 'unknown') return false;
-  }
-  for (const member of problem.party.members) {
-    for (const dealbreaker of member.dealbreakers) {
-      if (place.flags[dealbreakerFlags[dealbreaker]]) return false;
-    }
-  }
-  return true;
-}
+/** How many themes "why it is here" names. */
+const LEADING_THEMES = 2;
 
 function warningsOf(place: PlaceCandidate): StopWarning[] {
   const warnings: StopWarning[] = [];
@@ -72,122 +49,140 @@ function warningsOf(place: PlaceCandidate): StopWarning[] {
   return warnings;
 }
 
-/** The two themes that speak most for the Place, for this Party. */
-function reasonsOf(problem: PlanningProblem, place: PlaceCandidate): StopReason[] {
-  const reasons: StopReason[] = [];
-  for (const score of place.themeScores) {
-    let weight = 0;
-    for (const member of problem.party.members) {
-      for (const themeWeight of member.themeWeights) {
-        if (themeWeight.themeId === score.themeId) weight += themeWeight.value;
-      }
-    }
-    const contribution = Math.trunc((weight * score.value) / SCORE_SCALE);
-    if (contribution > 0) reasons.push({ themeId: score.themeId, contribution });
-  }
-  reasons.sort((a, b) => b.contribution - a.contribution || compareIds(a.themeId, b.themeId));
-  return reasons.slice(0, 2);
+/** The themes that speak most for the Place, for this Party, by the numbers of its score. */
+function reasonsOf(
+  problem: PlanningProblem,
+  place: PlaceCandidate,
+  config: PlannerConfig,
+): StopReason[] {
+  return themeContributions(problem.party, place, config)
+    .filter((reason) => reason.contribution > 0)
+    .slice(0, LEADING_THEMES);
+}
+
+function stopsOf(
+  problem: PlanningProblem,
+  config: PlannerConfig,
+  ground: Ground,
+  timetable: Timetable,
+): RouteStop[] {
+  return timetable.stops.flatMap((timed): RouteStop[] => {
+    const source = ground.stops[timed.stopIndex]?.source;
+    if (source === undefined) return [];
+
+    const times = {
+      arriveAt: timed.arriveAt,
+      visitStartAt: timed.visitStartAt,
+      departAt: timed.departAt,
+    };
+    // A Break is reserved time at one of the options: it carries no reason,
+    // because nothing is recommended there (specification §3.2).
+    if ('option' in source) return [{ type: 'break', breakId: source.option.breakId, ...times }];
+
+    return [
+      {
+        type: 'place',
+        placeId: source.place.placeId,
+        ...times,
+        warnings: warningsOf(source.place),
+        why: reasonsOf(problem, source.place, config),
+      },
+    ];
+  });
+}
+
+function holdsPlace(ground: Ground, timetable: Timetable): boolean {
+  return timetable.stops.some((timed) => ground.stops[timed.stopIndex]?.isBreak === false);
+}
+
+/** A search that found no Route, as what the person may relax (`RTE-10`). */
+function relaxationsOf(
+  ground: Ground,
+  outcome: Exclude<SearchOutcome, { found: true }>,
+): Relaxation[] {
+  if (outcome.missing === 'break') return [{ relax: 'break' }];
+
+  return outcome.stopIndexes.flatMap((stopIndex): Relaxation[] => {
+    const source = ground.stops[stopIndex]?.source;
+    return source !== undefined && 'place' in source
+      ? [{ relax: 'pinned-place', placeId: source.place.placeId }]
+      : [];
+  });
 }
 
 /**
- * PLACEHOLDER planner: walks from the start, takes the pinned Places and then
- * the others in the order of their identifiers, and keeps each one that can be
- * visited and still leaves time to reach the finish.
+ * Plans one Route for a problem (`RTE-3`): the deterministic planner of
+ * ADR-0006, the same on the server, on the phone and in the browser.
  *
- * It is deliberately trivial — no search, no scoring — but it already has the
- * properties the real planner must keep: the same problem gives the same
- * answer, the order of the candidates does not matter, and nothing but
- * integers is involved.
+ * 1. The problem names its configuration; an identifier that names none is
+ *    refused with {@link UnknownPlannerConfigError}.
+ * 2. The candidates are reduced by the fixed rule of the preselection. A
+ *    pinned Place the request itself forbids ends the planning there.
+ * 3. The iterated local search builds the Route over what is left, seeded
+ *    from the hash of the request and the option number.
+ * 4. A Route that lasts longer than the configured length gets a Break even
+ *    when none was asked for (`RTE-5`): the search runs once more with a Break
+ *    that must be on the Route. Where no Break option fits, or the Break
+ *    would leave the Route without a single Place, the Route without one
+ *    stands — only a Break the request asks for can make a problem infeasible.
+ *
+ * The answer is a Route — of many Places, of one (`RTE-11`), or the walk from
+ * the start to the finish alone when no Place fits — or the statement that
+ * nothing fits, with what is in the way: the time the walk itself lacks, the
+ * pinned Places, the Break. The same problem always gives the same answer,
+ * however it lists its candidates (`NFR-2`).
  */
 export function planRoute(problem: PlanningProblem): PlanningAnswer {
-  const pace = partyPacePercent(problem.party);
-  const deadline = latestFinishAt(problem);
+  const config = plannerConfigById(problem.versions.plannerConfigId);
+  if (config === undefined) throw new UnknownPlannerConfigError(problem.versions.plannerConfigId);
 
-  const travel = (from: number, to: number): number | null => {
-    const seconds = problem.travel.seconds[from]?.[to];
-    return seconds === undefined || seconds === null ? null : secondsAtPace(seconds, pace);
-  };
-
-  const direct = travel(START_NODE, FINISH_NODE);
+  const direct = problem.travel.seconds[START_NODE]?.[FINISH_NODE] ?? null;
   if (direct === null) return { outcome: 'infeasible', relaxations: [] };
-  if (problem.startAt + direct > deadline) {
+
+  const walkEndsAt = problem.startAt + secondsAtPace(direct, partyPacePercent(problem.party));
+  const deadline = latestFinishAt(problem);
+  if (walkEndsAt > deadline) {
     return {
       outcome: 'infeasible',
-      relaxations: [{ relax: 'time-budget', addSeconds: problem.startAt + direct - deadline }],
+      relaxations: [{ relax: 'time-budget', addSeconds: walkEndsAt - deadline }],
     };
   }
 
-  const stops: RouteStop[] = [];
-  const legs: RouteLeg[] = [];
-  const progress: Progress = { node: START_NODE, at: problem.startAt };
+  const preselection = preselectCandidates(problem, config);
+  if (preselection.blockedPins.length > 0) {
+    return {
+      outcome: 'infeasible',
+      relaxations: preselection.blockedPins.map((pin) => ({
+        relax: 'pinned-place',
+        placeId: pin.placeId,
+      })),
+    };
+  }
 
-  /** Appends the candidate to the Route when it fits; says whether it did. */
-  const append = ({ candidate, node }: Indexed): boolean => {
-    const there = travel(progress.node, node);
-    const back = travel(node, FINISH_NODE);
-    if (there === null || back === null) return false;
-
-    const duration =
-      candidate.type === 'place'
-        ? secondsAtPace(candidate.visitSeconds, pace)
-        : candidate.visitSeconds;
-    const arriveAt = progress.at + there;
-    const visitStartAt = earliestVisitStart(candidate, arriveAt, duration);
-    if (visitStartAt === null) return false;
-
-    const departAt = visitStartAt + duration;
-    if (departAt + back > deadline) return false;
-
-    const times = { arriveAt, visitStartAt, departAt };
-    stops.push(
-      candidate.type === 'place'
-        ? {
-            type: 'place',
-            placeId: candidate.placeId,
-            ...times,
-            warnings: warningsOf(candidate),
-            why: reasonsOf(problem, candidate),
-          }
-        : { type: 'break', breakId: candidate.breakId, ...times },
+  const ground = groundOf(problem, preselection);
+  const hash = requestHash(problem);
+  const search = (mustBreak: boolean): SearchOutcome =>
+    searchRoute(
+      ground,
+      { ...config.search, runLength: config.monotony.runLength, mustBreak },
+      seededGenerator(hash, problem.optionNumber),
     );
-    legs.push({ travelSeconds: there });
-    progress.node = node;
-    progress.at = departAt;
-    return true;
-  };
 
-  const ordered: Indexed[] = problem.candidates
-    .map((candidate, index) => ({ candidate, node: candidateNode(index) }))
-    .sort((a, b) => compareIds(candidateId(a.candidate), candidateId(b.candidate)));
+  const first = search(problem.break.required);
+  if (!first.found) return { outcome: 'infeasible', relaxations: relaxationsOf(ground, first) };
 
-  const pinned = new Set(problem.pinnedPlaceIds);
-  const places = ordered.filter(
-    (item): item is Indexed & { candidate: PlaceCandidate } => item.candidate.type === 'place',
-  );
+  let timetable = timetableOf(ground, first.order);
+  if (timetable === null) throw new Error('The search answered with an order that is no Route.');
 
-  for (const item of places) {
-    if (!pinned.has(item.candidate.placeId)) continue;
-    if (!mayBeVisited(problem, item.candidate) || !append(item)) {
-      return {
-        outcome: 'infeasible',
-        relaxations: [{ relax: 'pinned-place', placeId: item.candidate.placeId }],
-      };
+  const isLong = timetable.finishAt - problem.startAt > config.breaks.afterSeconds;
+  if (isLong && !problem.break.required && preselection.breaks.length > 0) {
+    const withBreak = search(true);
+    const second = withBreak.found ? timetableOf(ground, withBreak.order) : null;
+    // A Break may cost the Route a Place or two, never all of them.
+    if (second !== null && (holdsPlace(ground, second) || !holdsPlace(ground, timetable))) {
+      timetable = second;
     }
   }
-
-  if (problem.break.required) {
-    const taken = ordered.some((item) => item.candidate.type === 'break' && append(item));
-    if (!taken) return { outcome: 'infeasible', relaxations: [{ relax: 'break' }] };
-  }
-
-  for (const item of places) {
-    if (pinned.has(item.candidate.placeId)) continue;
-    if (mayBeVisited(problem, item.candidate)) append(item);
-  }
-
-  // The stops stand; the last leg takes the Party to the finish.
-  const last = travel(progress.node, FINISH_NODE) ?? 0;
-  legs.push({ travelSeconds: last });
 
   return {
     outcome: 'route',
@@ -197,9 +192,12 @@ export function planRoute(problem: PlanningProblem): PlanningAnswer {
       optionNumber: problem.optionNumber,
       character: 'classic',
       startAt: problem.startAt,
-      stops,
-      legs,
-      finishAt: progress.at + last,
+      stops: stopsOf(problem, config, ground, timetable),
+      legs: [
+        ...timetable.stops.map((timed) => ({ travelSeconds: timed.travelSeconds })),
+        { travelSeconds: timetable.lastLegSeconds },
+      ],
+      finishAt: timetable.finishAt,
     },
   };
 }

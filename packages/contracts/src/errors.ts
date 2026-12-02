@@ -50,6 +50,12 @@ export const platformErrorCodes = [
   'access.refused',
   /** Anything the server did not foresee. The detail is in its log, never in the answer. */
   'server.unexpected',
+  /**
+   * The server has as much work as it takes at once — every planning thread
+   * busy and its queue full — and refuses more rather than queue without
+   * bound. The same request can be sent again shortly.
+   */
+  'server.busy',
 ] as const;
 
 /**

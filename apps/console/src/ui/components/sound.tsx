@@ -4,6 +4,7 @@ import { Icon } from '../Icon.tsx';
 
 /** The combining acute accent that marks the stressed vowel of a word. */
 const ACUTE = '\u0301';
+// eslint-disable-next-line promenade/no-literal-text -- the vowels a stress mark stands on: letters to look for, not a text to read
 const VOWELS = 'аеёиоуыэюяАЕЁИОУЫЭЮЯ';
 
 /**

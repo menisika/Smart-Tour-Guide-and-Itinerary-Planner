@@ -26,6 +26,8 @@ export const testConfig: AppConfig = {
     publicBaseUrl: 'http://unused.test/public',
   },
   minimumClientVersion: { mobile: '0.0.0', web: '0.0.0', console: '0.0.0' },
+  // No thread is started until something plans, so the other tests pay nothing.
+  plannerPool: { size: 1, queueLength: 4 },
   validateResponses: true,
   recordingsDir: '/nonexistent',
   publicWebDir: null,

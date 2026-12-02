@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { supportedLocales, translate, type Locale, type MessageKey } from '@promenade/i18n';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { InterfaceLanguage } from '../i18n/InterfaceLanguage';
 import { LocaleProvider } from '../i18n/LocaleProvider';
 import type { DeviceDatabaseState } from '../storage/device-database';
 import { DeviceDatabaseContext } from '../storage/DeviceDatabaseContext';
@@ -70,12 +71,12 @@ describe.each(supportedLocales)('the shell on the web, in "%s"', (locale) => {
       translate(locale, 'settings.title'),
     );
     const languages = within(
-      screen.getByRole('list', { name: translate(locale, 'settings.language') }),
-    ).getAllByRole('listitem');
+      screen.getByRole('radiogroup', { name: translate(locale, 'settings.language') }),
+    ).getAllByRole('radio');
     expect(languages.map((item) => item.textContent)).toEqual(['Русский', 'English']);
     expect(
-      languages.find((item) => item.getAttribute('aria-current') === 'true')?.textContent,
-    ).toBe(translate(locale, `language.${locale}`));
+      languages.find((item) => item.getAttribute('aria-checked') === 'true')?.textContent,
+    ).toBe(translate(locale, 'language.name'));
     expect(screen.getByRole('status').textContent).toBe(
       translate(locale, 'settings.deviceData.absent'),
     );
@@ -103,6 +104,29 @@ describe.each(supportedLocales)('the shell on the web, in "%s"', (locale) => {
     );
 
     expect(screen.getByRole(role).textContent).toBe(text);
+  });
+
+  it('switches the language of the interface from the settings, without a restart', () => {
+    const other = supportedLocales.find((code) => code !== locale) ?? locale;
+    document.cookie = `promenade_language=${locale}; Path=/`;
+    render(
+      <InterfaceLanguage>
+        <SettingsScreen />
+      </InterfaceLanguage>,
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      translate(locale, 'settings.title'),
+    );
+
+    fireEvent.click(screen.getByRole('radio', { name: translate(other, 'language.name') }));
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      translate(other, 'settings.title'),
+    );
+    expect(screen.getByRole('radio', { checked: true }).textContent).toBe(
+      translate(other, 'language.name'),
+    );
+    expect(document.documentElement.lang).toBe(other);
   });
 
   it('gives every control a role and a name', () => {
