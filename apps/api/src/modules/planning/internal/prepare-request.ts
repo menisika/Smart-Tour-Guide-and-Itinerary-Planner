@@ -1,0 +1,330 @@
+import {
+  type BreakCandidate,
+  type CityVersionPlace,
+  dealbreakerFlags,
+  type GeoPoint,
+  type Party,
+  type PlaceCandidate,
+  type PlanningCandidate,
+  type PlanningProblem,
+  type RouteEndpoint,
+  type RouteRequest,
+} from '@promenade/contracts';
+import { snapToNode } from '@promenade/geo';
+import { bufferSecondsOf, type PlannerConfig } from '@promenade/planner/config';
+import type { Endpoint } from '@promenade/routing';
+
+import { ApiError } from '../../../platform/http/index.ts';
+import type { LoadedCity } from './loaded-cities.ts';
+import type { PlanningSettings } from './planning.settings.ts';
+import { horizonOf, requestedHours, weeklyShiftSeconds } from './requested-hours.ts';
+
+/** The last instant a Route may be asked for: the end of the year 9999. */
+const LAST_INSTANT = 253_402_300_799;
+
+const PERCENT = 100;
+
+/** What marks the identifier of a Break option, before the identifier of the Place it is taken at. */
+const BREAK_PREFIX = 'break:';
+
+/** The longest identifier a candidate may have (`contracts`). */
+const LONGEST_IDENTIFIER = 128;
+
+/**
+ * A Route request turned into a planning problem over one version of a city,
+ * with what the problem itself may not hold: where its nodes are.
+ */
+export interface PreparedRequest {
+  readonly city: LoadedCity;
+  /** The problem, asking for the option the request asks for. */
+  readonly problem: PlanningProblem;
+  /** The node of the city's graph the start was snapped to. */
+  readonly startNode: number;
+  readonly finishNode: number;
+  /** True when a member rules out stairs: times and lines are then of paths without them. */
+  readonly avoidStairs: boolean;
+  /** The node each candidate of the problem stands at, by the candidate's identifier. */
+  readonly nodeOfCandidate: ReadonlyMap<string, number>;
+  /** By how much the opening intervals of the version were moved (ADR-0029, point 6). */
+  readonly hoursShiftSeconds: number;
+}
+
+/**
+ * Which Places of the city a problem is written over.
+ *
+ * - `time-budget` — those a Route of the request could hold: walked to from
+ *   the start and on to the finish inside the time budget, through any chain
+ *   of Places. This is what a request is planned over. No Place left out
+ *   could be on a Route, so whether a Route exists is answered exactly.
+ * - `walking-cut-off` — those, and every Place walked to from the start and
+ *   on to the finish in one go, whatever the time. This is what a request
+ *   with no Route is planned over again: "add 20 minutes" is found among the
+ *   Places the time budget does not reach (`RTE-10`).
+ */
+export type CandidateReach = 'time-budget' | 'walking-cut-off';
+
+function refuse(message: string): never {
+  throw new ApiError('planning.invalid-request', message);
+}
+
+/**
+ * The Party of the request as the problem states it (`PRF-2…4`).
+ *
+ * The wire request does not require what the problem does. A member listed
+ * twice is refused: which of the two Profiles is meant cannot be told. A
+ * Dealbreaker listed twice is the same Dealbreaker, so the list is folded.
+ */
+function partyOf(request: RouteRequest, settings: PlanningSettings): Party {
+  const seen = new Set<string>();
+  for (const { memberId } of request.members) {
+    if (seen.has(memberId)) refuse('A member of the Party is listed once.');
+    seen.add(memberId);
+  }
+
+  return {
+    members: request.members.map((member) => ({
+      memberId: member.memberId,
+      themeWeights: member.interests.map(({ themeId, attitude }) => ({
+        themeId,
+        value: settings.themeWeights[attitude],
+      })),
+      dealbreakers: [...new Set(member.dealbreakers)],
+      pacePercent: settings.pacePercents[member.pace],
+    })),
+  };
+}
+
+/** Where a start or a finish is: the point as picked, or the centre of the cell (invariant 8 of §3.6). */
+export function pointOfEndpoint(endpoint: RouteEndpoint): GeoPoint {
+  return endpoint.kind === 'cell'
+    ? { latitude: endpoint.centerLatitude, longitude: endpoint.centerLongitude }
+    : { latitude: endpoint.latitude, longitude: endpoint.longitude };
+}
+
+/**
+ * Whether a Break of this Party can be taken at a Place of a kind Breaks are
+ * taken at.
+ *
+ * Not at a Place that is closed for now. And not at one that breaks a
+ * Dealbreaker of a member (invariant 7 of §3.6): a Break names no Place, so
+ * neither the planner nor the verifier can hold it to the Dealbreakers, and
+ * it is done here, by the flags they would read. "Not inside" is the one
+ * exception — a Break is time kept free where Venues are, not a visit inside
+ * one of them.
+ */
+function allowsBreak(place: CityVersionPlace, party: Party): boolean {
+  if (place.status === 'temporarily-closed' || place.status === 'permanently-closed') {
+    return false;
+  }
+  return party.members.every((member) =>
+    member.dealbreakers.every((dealbreaker) => {
+      const flag = dealbreakerFlags[dealbreaker];
+      return flag === 'inside' || !place.flags[flag];
+    }),
+  );
+}
+
+/** The identifier of the Break option taken at a Place. */
+export function breakIdAt(placeId: string): string {
+  return `${BREAK_PREFIX}${placeId}`;
+}
+
+/** The Place a Break option is taken at; `null` for an identifier that is no Break option of this module. */
+export function placeOfBreak(breakId: string): string | null {
+  return breakId.startsWith(BREAK_PREFIX) ? breakId.slice(BREAK_PREFIX.length) : null;
+}
+
+function placeCandidate(place: CityVersionPlace, hours: PlaceCandidate['hours']): PlaceCandidate {
+  return {
+    type: 'place',
+    placeId: place.placeId,
+    kind: place.kindId,
+    experience: place.experience,
+    status: place.status,
+    visitSeconds: place.visitSeconds,
+    hours,
+    flags: place.flags,
+    themeScores: place.themeScores.map(({ themeId, score }) => ({ themeId, value: score })),
+    popularity: place.popularity,
+    manual: place.manual,
+    excludedByDefault: place.excludedByDefault,
+  };
+}
+
+/**
+ * Turns a Route request into the planning problem of one of its options, over
+ * a version of a city (ADR-0025, point 2: the wire request says what a person
+ * asked for, and the server makes the integer problem of it with the city's
+ * data).
+ *
+ * The result is a function of the request, the instant the Party leaves, the
+ * version, the planner configuration, the settings and the reach — nothing
+ * else is read, so the same six give the same problem (`RTE-8`, `NFR-2`).
+ *
+ * Refuses, with a stable code:
+ *
+ * - `planning.invalid-request` — a member listed twice; more pinned Places
+ *   than the search can hold (pinned Places are always kept, so nothing else
+ *   bounds it; ADR-0006, point 12); a pinned Place that is no stop by its
+ *   kind; a time the calendar does not reach;
+ * - `planning.unknown-place` — a pinned Place the version does not hold;
+ * - `planning.outside-any-city` — a start or a finish with no street of the
+ *   city within the snap limit.
+ *
+ * What is not refused and is left to the planner to answer: a finish that
+ * cannot be walked to from the start within the cut-off of the city is "no
+ * path", a budget shorter than the walk is "budget below travel".
+ */
+export function prepareRequest(input: {
+  readonly request: RouteRequest;
+  /** When the Party leaves the start: the instant of the request, or the clock for "now". */
+  readonly startAt: number;
+  readonly city: LoadedCity;
+  readonly settings: PlanningSettings;
+  readonly config: PlannerConfig;
+  /** `time-budget` when left out. */
+  readonly reach?: CandidateReach;
+}): PreparedRequest {
+  const { request, startAt, city, settings, config } = input;
+  const wide = input.reach === 'walking-cut-off';
+  const { matrix, places } = city;
+
+  const party = partyOf(request, settings);
+  const endAt = startAt + request.durationSeconds;
+  if (!Number.isSafeInteger(endAt) || endAt > LAST_INSTANT) {
+    refuse('The Outing ends later than a date can be written.');
+  }
+
+  const pinnedPlaceIds = [...new Set(request.pinnedPlaceIds)];
+  if (pinnedPlaceIds.length > config.preselection.limit) {
+    refuse(
+      `A request pins at most ${config.preselection.limit} Places, and this one pins ${pinnedPlaceIds.length}.`,
+    );
+  }
+  const pinned = new Set<number>();
+  for (const placeId of pinnedPlaceIds) {
+    const index = city.placeIndex.get(placeId);
+    const place = index === undefined ? undefined : places[index];
+    if (index === undefined || place === undefined) {
+      throw new ApiError(
+        'planning.unknown-place',
+        'A pinned Place is not in the published version of the city.',
+      );
+    }
+    if (place.role !== 'stop') refuse('A pinned Place is of a kind that is no stop of a Route.');
+    pinned.add(index);
+  }
+
+  const snap = (endpoint: RouteEndpoint, which: string): number => {
+    const snapped = snapToNode(
+      city.graph,
+      city.nodes,
+      pointOfEndpoint(endpoint),
+      settings.snapLimitMeters,
+    );
+    if (snapped === null) {
+      throw new ApiError(
+        'planning.outside-any-city',
+        `The ${which} is farther than ${settings.snapLimitMeters} m from every street of the city.`,
+      );
+    }
+    return snapped.node;
+  };
+  const startNode = snap(request.start, 'start');
+  const finishNode = snap(request.finish, 'finish');
+
+  const avoidStairs = party.members.some((member) => member.dealbreakers.includes('no-stairs'));
+  let slowest = 0;
+  for (const member of party.members) slowest = Math.max(slowest, member.pacePercent);
+
+  // What a walk of the whole budget covers at the pace of the Party, in seconds at normal pace.
+  const limitSeconds = Math.floor((request.durationSeconds * PERCENT) / slowest);
+  const reach = city.reach.between(startNode, finishNode, avoidStairs, limitSeconds);
+  const within = (index: number): boolean => {
+    if (wide && reach.inOneGo[index] === true) return true;
+    const there = reach.fromStart[index] ?? null;
+    const onward = reach.toFinish[index] ?? null;
+    return there !== null && onward !== null && there + onward <= limitSeconds;
+  };
+
+  const hoursShiftSeconds = weeklyShiftSeconds(horizonOf(city.manifest), { startAt, endAt });
+  const breakKinds = new Set(settings.breaks.kindIds);
+
+  const candidates: PlanningCandidate[] = [];
+  const endpoints: Endpoint[] = [];
+  const nodeOfCandidate = new Map<string, number>();
+  const breaks: { readonly option: BreakCandidate; readonly index: number }[] = [];
+
+  places.forEach((place, index) => {
+    const isPinned = pinned.has(index);
+    if (!isPinned && !within(index)) return;
+
+    const hours = requestedHours(place, hoursShiftSeconds);
+    if (place.role === 'stop') {
+      candidates.push(placeCandidate(place, hours));
+      endpoints.push({ type: 'place', place: index });
+      nodeOfCandidate.set(place.placeId, matrix.placeNode[index] ?? 0);
+    }
+    const breakId = breakIdAt(place.placeId);
+    if (
+      breakKinds.has(place.kindId) &&
+      within(index) &&
+      allowsBreak(place, party) &&
+      breakId.length <= LONGEST_IDENTIFIER
+    ) {
+      breaks.push({
+        option: { type: 'break', breakId, visitSeconds: settings.breaks.seconds, hours },
+        index,
+      });
+    }
+  });
+  // The Break options after the Places, as the search lists its stops.
+  for (const { option, index } of breaks) {
+    candidates.push(option);
+    endpoints.push({ type: 'place', place: index });
+    nodeOfCandidate.set(option.breakId, matrix.placeNode[index] ?? 0);
+  }
+
+  const travel = city.routing.travelTimes.amongProblemNodes({
+    travelMode: request.travelMode,
+    avoidStairs,
+    start: { type: 'node', node: startNode },
+    finish: { type: 'node', node: finishNode },
+    candidates: endpoints,
+  });
+  if (travel.outcome !== 'matrix') {
+    // The city was loaded for this Travel Mode, so its ports serve it.
+    throw new Error(`The version ${city.manifest.versionId} does not serve ${request.travelMode}.`);
+  }
+
+  return {
+    city,
+    startNode,
+    finishNode,
+    avoidStairs,
+    nodeOfCandidate,
+    hoursShiftSeconds,
+    problem: {
+      travelMode: request.travelMode,
+      party,
+      startAt,
+      timeBudgetSeconds: request.durationSeconds,
+      bufferSeconds: bufferSecondsOf(config, request.durationSeconds),
+      allowInside: request.goInside,
+      unusualPercent: request.unusualPercent,
+      excludeUnknownHours: request.excludeUnknownHours,
+      pinnedPlaceIds,
+      // The planner adds the Break of a long Outing itself (`RTE-5`).
+      break: { required: request.break === 'requested' },
+      requestedKindIds: request.requestedKindIds,
+      optionNumber: request.optionNumber,
+      versions: {
+        cityVersion: { cityId: city.manifest.cityId, versionId: city.manifest.versionId },
+        scoreVersions: city.manifest.scoreVersions,
+        plannerConfigId: config.id,
+      },
+      candidates,
+      travel: travel.travel,
+    },
+  };
+}

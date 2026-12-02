@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 
+import { IdentityModule } from './modules/identity/index.ts';
 import { PlacesModule } from './modules/places/index.ts';
 import { PlanningModule } from './modules/planning/index.ts';
+import { AuthenticationModule } from './platform/auth/index.ts';
 import { CompatibilityModule } from './platform/compatibility/compatibility.module.ts';
 import { ConfigModule } from './platform/config/config.module.ts';
 import { DatabaseModule } from './platform/database/database.module.ts';
@@ -9,6 +11,7 @@ import { DomainEventsModule } from './platform/events/index.ts';
 import { HealthModule } from './platform/health/health.module.ts';
 import { HttpBoundaryModule } from './platform/http/http.module.ts';
 import { PlannerPoolModule } from './platform/planner-pool/index.ts';
+import { RateLimitedRoutesModule, RateLimitsModule } from './platform/rate-limits/index.ts';
 import { ModelPortsModule } from './ports/model-ports.module.ts';
 import { ObjectStoreModule } from './ports/object-store/index.ts';
 
@@ -20,10 +23,16 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     DomainEventsModule,
     ModelPortsModule,
     ObjectStoreModule,
+    // The guards of every route run in this order: the client's version, who
+    // is asking, then the limits of requests, which key on the person.
     HttpBoundaryModule,
+    AuthenticationModule,
+    RateLimitsModule,
+    RateLimitedRoutesModule,
     PlannerPoolModule,
     HealthModule,
     CompatibilityModule,
+    IdentityModule,
     PlacesModule,
     PlanningModule,
   ],

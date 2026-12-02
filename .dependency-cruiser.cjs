@@ -36,6 +36,16 @@ module.exports = {
       },
     },
 
+    // ── ADR-0006, point 2; ADR-0009 ──────────────────────────────────────
+    {
+      name: 'integer-packages-not-to-geo',
+      comment:
+        'No coordinate enters `planner`, `verifier` or `routing`: they work in integers over indexes, and the package that computes with coordinates, `geo`, is kept out of all three (ADR-0006, point 2; S1.1-07).',
+      severity: 'error',
+      from: { path: '^packages/(planner|verifier|routing)/' },
+      to: { path: ['^packages/geo/', '^@promenade/geo($|/)'] },
+    },
+
     {
       name: 'testing-entry-only-from-tests',
       comment:
@@ -144,6 +154,29 @@ module.exports = {
       to: {
         path: '^apps/api/src/ports/object-store/',
         pathNot: '^apps/api/src/ports/object-store/index\\.ts$',
+      },
+    },
+    // ── ADR-0019 ─────────────────────────────────────────────────────────
+    {
+      name: 'api-firebase-only-in-identity-provider',
+      comment:
+        'Who a token names is asked through the `IdentityProvider` port; only its adapter in `ports/identity-provider` talks to the Firebase Admin SDK (ADR-0019).',
+      severity: 'error',
+      from: { path: '^apps/api/', pathNot: '^apps/api/src/ports/identity-provider/' },
+      to: { path: ['(^|/)node_modules/firebase-admin/', '^firebase-admin($|/)'] },
+    },
+    {
+      name: 'api-identity-provider-through-index',
+      comment:
+        'The identity provider is used through `ports/identity-provider/index.ts` — the port and its module — never through the adapter. Tests may also take the doubles of `ports/identity-provider/testing` (ADR-0019).',
+      severity: 'error',
+      from: {
+        path: '^apps/api/src/',
+        pathNot: ['^apps/api/src/ports/identity-provider/', '\\.test\\.ts$'],
+      },
+      to: {
+        path: '^apps/api/src/ports/identity-provider/',
+        pathNot: '^apps/api/src/ports/identity-provider/index\\.ts$',
       },
     },
     {

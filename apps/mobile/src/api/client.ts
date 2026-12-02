@@ -1,7 +1,13 @@
-import { clientVersionHeaders, type ClientVersion } from '@promenade/contracts';
+import {
+  AUTHORIZATION_HEADER,
+  AUTHORIZATION_SCHEME,
+  clientVersionHeaders,
+  type ClientVersion,
+} from '@promenade/contracts';
 import { Platform } from 'react-native';
 
 import appConfig from '../../app.json';
+import { currentToken } from '../identity';
 
 /**
  * Who this client is, for the header every request carries (ADR-0025,
@@ -25,17 +31,31 @@ export function apiOrigin(): string | null {
   return Platform.OS === 'web' ? '' : null;
 }
 
-/** A request of the API with this client's version, as every request must be sent. */
-export function callApi(origin: string, path: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(`${origin}${path}`, { ...init, headers: withClientHeaders(init) });
+/**
+ * A request of the API as every request must be sent: with this client's
+ * version, and with the token of the person this device already holds, if it
+ * holds one. It never makes a Guest: that happens at the first action the
+ * server must remember (`ensureGuest`), and a device that holds nobody sends
+ * no token.
+ */
+export async function callApi(
+  origin: string,
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  return fetch(`${origin}${path}`, { ...init, headers: await withClientHeaders(init) });
 }
 
-/** The headers of `init` with this client's version and `accept` set. */
-function withClientHeaders(init: RequestInit): Headers {
+/** The headers of `init` with this client's version, `accept` and the person's token set. */
+async function withClientHeaders(init: RequestInit): Promise<Headers> {
   const headers = new Headers(init.headers);
   if (!headers.has('accept')) headers.set('accept', 'application/json');
   for (const [name, value] of Object.entries(clientVersionHeaders(thisClient))) {
     headers.set(name, value);
+  }
+  if (!headers.has(AUTHORIZATION_HEADER)) {
+    const token = await currentToken();
+    if (token !== null) headers.set(AUTHORIZATION_HEADER, `${AUTHORIZATION_SCHEME} ${token}`);
   }
   return headers;
 }

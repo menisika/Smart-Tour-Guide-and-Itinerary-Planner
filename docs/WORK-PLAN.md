@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>7 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>8 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 114 todo · 0 in progress · 0 blocked · 24 done · 0 dropped.
+138 steps in 19 increments: 113 todo · 0 in progress · 0 blocked · 25 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -144,7 +144,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-04 | One feasible Route, planned off the request thread | build | **done** | core ‖ api | S1.1-03, S1.0-03 |
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | **done** | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | **done** | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
-| S1.1-07 | Identity, limits and the planning API | build | todo | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
+| S1.1-07 | Identity, limits and the planning API | build | **done** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
 | S1.1-09 | The map, the Profile and the request screens | build | todo | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
 | S1.1-10 | The first city on the developer's machine | build | todo | data | S1.1-06, S1.1-07, S1.1-09 |
@@ -859,7 +859,7 @@ flowchart LR
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::done
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::done
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::done
-  S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::todo
+  S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::done
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::todo
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::todo
@@ -1397,13 +1397,13 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-07 · Identity, limits and the planning API
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04
 - **Requirements:** `ACC-1`, `ACC-2`, `NFR-15`, `NFR-31`, `NFR-22`, `NFR-34`, `RTE-1`, `RTE-6`, `RTE-8`, `RTE-12`, `RTE-19`
 - **Decisions:** ADR-0019 (points 1, 2), ADR-0017 (point 6), ADR-0028 (points 1–3, 5–7), ADR-0006 (points 7, 10, 11), ADR-0009 (points 1, 4, 5, 8), ADR-0003 (point 4), ADR-0025 (points 1–5), ADR-0029 (point 5)
-- **Review:** —
-- **Asked:** —
+- **Review:** 5 findings, 1 blocking — no test sent the Route request through the whole API, so "no person record" and the limit of one identity were shown only where no guard ran: the test was written (`route-requests-whole-api.test.ts`, with Firebase's SDK against the emulator) and fails when the request is not counted or the guard drops the person; 2 recorded in the plan, 2 notes answered — #32
+- **Asked:** nothing was asked; the owner had said to decide by default. Decided, for the owner to correct: the seventh shared package `packages/geo` is built (the step's "Owner only"; ADR-0005 still lists six — see the proposals); a Route asked for is stored without who asked, and creates no person record with a token either; the limits start at 60 Route requests an hour and 300 other requests a minute per caller, and a caller with no token is keyed by the first 24 bits of an IPv4 address or the first 48 of an IPv6 one; `POST /api/routes/requests` answers 201, and option number 0 asks for the first options; a walking line is written in the order of GeoJSON, `[longitude, latitude]`; an Outing is at most a day long; the planning settings — a point snaps to a street within 500 m, a liked theme weighs the whole scale, a relaxed pace takes a quarter longer and a brisk one a fifth less, a Break is half an hour at any Venue of the version — are starting values; a date beyond the horizon of the hours is planned on the intervals moved by whole weeks; a token is verified without asking whether it was revoked; on the web the Guest is kept in the browser's own stores, the web having no device database
 - **Was:** `S1-ACC-01`, `F-11`, `S1-RTE-09`
 
 **Outcome.** `POST /api/routes/requests` turns a request into verified Route options for the fixed town, each leg carrying its walking line, and every answer can be rebuilt from what is stored with it; tokens are verified behind a port, a person record appears only at the first remembered action, and requests are limited per identity or coarse network address.
@@ -1416,7 +1416,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 - fixes the two interfaces the planning lane calls in the other api lanes: the costly-request counter (in the unit of work) and `ensurePerson`;
 - adds the package `packages/geo` to the workspace and writes the import rules that keep it out of `planner`, `verifier` and `routing` (root configuration); the planning lane writes the package itself.
 
-**Integration.** The session imports the new modules in `app.module.ts`, registers the planning endpoint with the guard and the costly counter, and runs the end-to-end check against the compose environment with the fixed town published.
+**Integration.** The session imports the new modules in `app.module.ts`, registers the planning endpoint with the guard and the costly counter, and runs the end-to-end check against the compose environment with the fixed town published. It also wires what no lane owns: the token of the person the device holds in the requests of the application (`apps/mobile/src/api/client.ts`, `apps/mobile/src/app/_layout.tsx`), the Firebase project of the public web as arguments of the image build (`Dockerfile`, `compose.yaml`, `apps/mobile/.env.example`), the client's test against the emulator in the pipeline (`.github/workflows/ci.yml`), the settings of identity, limits and trusted proxies (`apps/api/src/platform/config/**`, `apps/api/.env.example`), the texts of the new error code (`packages/i18n`), the import rules of the identity provider, the scope `geo` of commit messages, and a Route request in the smoke test (`scripts/smoke.mjs`).
 
 **Done when**
 
@@ -1435,11 +1435,11 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Create the `identity` module with its schema: person (identifier = Firebase user identifier, registered flag, created time), nothing else personal.
-- [ ] Define the `IdentityProvider` port (verify token, create custom token, link, delete user) with the Firebase Admin adapter against the emulator locally, and its fault-injecting double (a plain double until the shared harness of S1.3-02 exists, which then takes it over).
-- [ ] Add the authentication guard: endpoints are marked public, person-required or internal; a person-required endpoint verifies the token and puts the person's identifier in the request context; opening pages and reading public data never needs a token.
-- [ ] Add `ensurePerson` to the module interface, called by modules in the unit of work of their first remembered action (saved Route, Correction, answer to an Invitation), which creates the record idempotently.
-- [ ] Keep Firebase's automatic removal of old anonymous users off, as configuration with a comment pointing to ADR-0019 point 2.
+- [x] Create the `identity` module with its schema: person (identifier = Firebase user identifier, registered flag, created time), nothing else personal.
+- [x] Define the `IdentityProvider` port (verify token, create custom token, link, delete user) with the Firebase Admin adapter against the emulator locally, and its fault-injecting double (a plain double until the shared harness of S1.3-02 exists, which then takes it over).
+- [x] Add the authentication guard: endpoints are marked public, person-required or internal; a person-required endpoint verifies the token and puts the person's identifier in the request context; opening pages and reading public data never needs a token.
+- [x] Add `ensurePerson` to the module interface, called by modules in the unit of work of their first remembered action (saved Route, Correction, answer to an Invitation), which creates the record idempotently.
+- [x] Keep Firebase's automatic removal of old anonymous users off, as configuration with a comment pointing to ADR-0019 point 2. Locally it is off: the emulator's project sets none. The setting of the cloud project is Terraform, which declares no resource yet — it is a task of S1.7-01.
 
 **Lane done when**
 
@@ -1455,7 +1455,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] In the mobile app and the web, sign in anonymously lazily — only before the first remembered action — and keep the Guest's identity in the device's database; never on app start or page open.
+- [x] In the mobile app and the web, sign in anonymously lazily — only before the first remembered action — and keep the Guest's identity in the device's database; never on app start or page open.
 
 #### api · Rate limits and abuse protection
 
@@ -1467,11 +1467,11 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Write the in-process limiter (token bucket per key and endpoint class) as a guard; limits are configuration.
-- [ ] Write the database counter for costly endpoints, incremented in the unit of work of S1.0-04 so that a rolled-back request does not count; the endpoints named in ADR-0028 point 3 register with it as they are built.
-- [ ] Derive the key: Guest or User identifier when a token is present; otherwise the network address truncated to a coarse prefix, never stored in full.
-- [ ] Answer over the limit with a stable code and a retry-after hint; record the refusal as a metric.
-- [ ] Expose the limits for the Administrator to change without a release (configuration table read by the guard; the console screen for them comes with Administration, S1.8-06).
+- [x] Write the in-process limiter (token bucket per key and endpoint class) as a guard; limits are configuration.
+- [x] Write the database counter for costly endpoints, incremented in the unit of work of S1.0-04 so that a rolled-back request does not count; the endpoints named in ADR-0028 point 3 register with it as they are built.
+- [x] Derive the key: Guest or User identifier when a token is present; otherwise the network address truncated to a coarse prefix, never stored in full.
+- [x] Answer over the limit with a stable code and a retry-after hint; record the refusal as a metric.
+- [x] Expose the limits for the Administrator to change without a release (configuration table read by the guard; the console screen for them comes with Administration, S1.8-06).
 
 **Lane done when**
 
@@ -1497,16 +1497,16 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Validate the request with the schema of S1.0-08. Refuse a request that pins more Places than the limit of the preselection: pinned Places are always kept (ADR-0006, point 12), so nothing else bounds the search (found by the review of S1.1-03). The wire request does not require what the planning problem does — a member listed once, a Dealbreaker listed once: refuse or fold the duplicates when the request is turned into a problem, so that they are answered with `planning.invalid-request` and never as an unexpected error (named test). Accept the start or finish as a coarse cell or a picked point, and route from the cell's centre (invariant 8 of §3.6). Write the snapping of a point to a node of the graph — the centre of a cell, a picked point, a Custom Place — in a module that both the API and the app import and that lies outside `planner`, `verifier` and `routing`, because it works with coordinates.
-- [ ] Build the planning problem from the published city version through the places module's interface: candidates, intervals for the requested time, the problem's travel-time matrix (S1.1-01).
-- [ ] Name the planner's current configuration in the problem (`currentPlannerConfig.id`, read through `@promenade/planner/config`, which the import rule of S1.1-04 allows), take the buffer from it (`bufferSecondsOf`), and set `break.required` only when the person asked for a Break — the planner adds the Break of a long Outing itself.
-- [ ] Run the planner in the worker-thread pool (`PlannerPool.plan`, which verifies in the same thread), then check the verifier's answer for every option. Never return an option the verifier rejects: log it as an incident and return the remaining options or the infeasible answer.
-- [ ] Read where the nodes are from the `PGN` file of the version (`PublishedCity.nodes`): its reader, `readNodeCoordinates` of the places module, moves into `packages/geo` with this step, since another module cannot import it from there. A node with no edge is a Place off the streets: snapping a point skips such nodes. A start farther than the cut-off of the matrix from the finish has no time to it — answer that as `no-path`, not as an error.
-- [ ] Compute the walking line of each leg of every option with the paths port of `routing` — a sequence of graph nodes — and turn it into coordinates outside `routing`, from the node coordinates of the city version. Store the line with the Route offered and return it in the answer (`RTE-19`).
-- [ ] Re-check the status and hours of the chosen Places when the Route is built, and store the check date (`RTE-12`).
-- [ ] Store the request parameters, the city version, the score versions, the planner configuration version and the option number with each Route offered (§3.4).
-- [ ] Count Route requests in the transaction that does the work (ADR-0028), and answer every error with a stable code.
-- [ ] Replace the PLACEHOLDER `PlanningService` and `PlanningApi`.
+- [x] Validate the request with the schema of S1.0-08. Refuse a request that pins more Places than the limit of the preselection: pinned Places are always kept (ADR-0006, point 12), so nothing else bounds the search (found by the review of S1.1-03). The wire request does not require what the planning problem does — a member listed once, a Dealbreaker listed once: refuse or fold the duplicates when the request is turned into a problem, so that they are answered with `planning.invalid-request` and never as an unexpected error (named test). Accept the start or finish as a coarse cell or a picked point, and route from the cell's centre (invariant 8 of §3.6). Write the snapping of a point to a node of the graph — the centre of a cell, a picked point, a Custom Place — in a module that both the API and the app import and that lies outside `planner`, `verifier` and `routing`, because it works with coordinates.
+- [x] Build the planning problem from the published city version through the places module's interface: candidates, intervals for the requested time, the problem's travel-time matrix (S1.1-01).
+- [x] Name the planner's current configuration in the problem (`currentPlannerConfig.id`, read through `@promenade/planner/config`, which the import rule of S1.1-04 allows), take the buffer from it (`bufferSecondsOf`), and set `break.required` only when the person asked for a Break — the planner adds the Break of a long Outing itself.
+- [x] Run the planner in the worker-thread pool (`PlannerPool.plan`, which verifies in the same thread), then check the verifier's answer for every option. Never return an option the verifier rejects: log it as an incident and return the remaining options or the infeasible answer.
+- [x] Read where the nodes are from the `PGN` file of the version (`PublishedCity.nodes`): its reader, `readNodeCoordinates` of the places module, moves into `packages/geo` with this step, since another module cannot import it from there. A node with no edge is a Place off the streets: snapping a point skips such nodes. A start farther than the cut-off of the matrix from the finish has no time to it — answer that as `no-path`, not as an error.
+- [x] Compute the walking line of each leg of every option with the paths port of `routing` — a sequence of graph nodes — and turn it into coordinates outside `routing`, from the node coordinates of the city version. Store the line with the Route offered and return it in the answer (`RTE-19`).
+- [x] Re-check the status and hours of the chosen Places when the Route is built, and store the check date (`RTE-12`).
+- [x] Store the request parameters, the city version, the score versions, the planner configuration version and the option number with each Route offered (§3.4).
+- [x] Count Route requests in the transaction that does the work (ADR-0028), and answer every error with a stable code.
+- [x] Replace the PLACEHOLDER `PlanningService` and `PlanningApi`.
 
 **Lane done when**
 
@@ -1653,7 +1653,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
   - Travel Mode, shown with only "on foot" available;
   - whether to exclude Places with unknown hours.
 - [ ] Coarsen a start or finish taken from the position to a 100–150 m cell on the device before sending. Send a point picked on the map as picked.
-- [ ] Show the options on the map, each as its stops in order with the walking line of every leg (`RTE-19`), with their character, timing, per-stop reasons, warnings for unknown hours and temporary closure, and "another option".
+- [ ] Show the options on the map, each as its stops in order with the walking line of every leg (`RTE-19`), with their character, timing, per-stop reasons, warnings for unknown hours and temporary closure, and "another option". The answer of S1.1-07 carries what this needs with no second request: `places` holds the Place of every stop and of every Break, `breaks` says which Place a Break is taken at, and a line is `[longitude, latitude]` positions. Over the limit the answer is `request.too-many` with `retryAfterSeconds`: say when to try again.
 - [ ] Show an infeasible answer as its message with one-tap relaxations. "Near me" without permission asks the person to pick a point.
 - [ ] Replace the placeholder bar of the sections (`(tabs)/_layout.tsx`, the platform's default with its default icons) with the navigation of the approved design, from the components of S1.0-07. No step owned it before the gate of S1.0.
 
@@ -1696,7 +1696,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 - [ ] Write the configuration of the first city as data: its boundary, the margin of its graph, its time zone, its calendar of public holidays and its languages. S1.3-12 completes it with the country and its regions.
 - [ ] Write a command that turns the output of the city-data spike (`spikes/minsk-city-data`, research report 06) — the routable Places with kind, tags, names, opening hours and the Territories that contain them — into a seed in the format of the fixed town's seed (S1.1-02), and that hands the extract of the country to the graph build of S1.1-06 in place of its fixture.
 - [ ] Load the seed and run `city-build` for the city in the local environment, cutting its map from the published build with `pmtiles extract`.
-- [ ] Ask for ten different Routes in the city and store the requests with their answers.
+- [ ] Ask for ten different Routes in the city and store the requests with their answers. Measure on them what S1.1-07 could only measure on the fixed town: the time the request's own thread spends turning a request into a problem (two searches of the graph, the reach, the matrix), and the six planner runs the first options cost — one job of the pool that plans the three options once each would halve them.
 - [ ] Document the command in `docs/development.md`: what it downloads, how large it is and how long it runs.
 
 **Lane done when**
@@ -1839,6 +1839,7 @@ flowchart LR
 - [ ] Model an Outing on the device: belongs to a Party with one Organizer; has a Travel Mode, a Route version and a mode (Guided or Quiet); follows the lifecycle of §3.4 (Chosen, Packed, InProgress, Paused, Finished, Abandoned).
 - [ ] Persist the current stop, the Story and the position within it at every change, and restore them at start-up.
 - [ ] Add the journal table: device identifier, stream, sequence number, entry type and version, Outing, payload. Define the entry types in `contracts`: Visit, skip, shorten, extend, Break inserted, Route version created, Outing started, paused, finished. Ratings, Corrections and product events reuse the same envelope.
+- [ ] Make the Guest before the first journal entry is sent: `ensureGuest()` of `apps/mobile/src/identity` (S1.1-07) has no caller until this step. On the API the intake calls `ensurePerson` in the unit of work of the first entry it remembers.
 - [ ] Add the sender: in order per stream, retries with back-off only while the app is in the foreground, removal on acknowledgement.
 - [ ] Store the detailed track in its own table. Delete fixes older than 30 days at start-up and at the end of an Outing, and give the person a "delete my track" action.
 - [ ] Ensure that no journal entry type has a field that can hold a coordinate.
@@ -5138,7 +5139,8 @@ flowchart LR
 
 - [ ] Describe the Cloud Run service for the API (one instance at most, scale to zero, image by digest variable) and the jobs `worker`, `job` and `migrate` in a Tier 1 region set as a variable next to the database's region.
 - [ ] Describe the one Cloud Scheduler job calling the tick hourly with an identity token, and the service identities with least privilege (the API may start jobs; jobs may read their secrets).
-- [ ] Describe Firebase Authentication with the Google provider, messaging, and Hosting for the console's static build.
+- [ ] Describe Firebase Authentication with the Google provider, messaging, and Hosting for the console's static build. Keep its automatic removal of old anonymous users off (`autodelete_anonymous_users = false` of `google_identity_platform_config`), with a comment pointing to ADR-0019 point 2 (moved here from S1.1-07, which had no Terraform to write it in).
+- [ ] Set what S1.1-07 left to the cloud: `TRUSTED_PROXY_HOPS` to the number of proxies in front of the API, so that a caller with no token is limited by their own address and not by the proxy's; the Firebase project and its web key as build arguments of the image (`EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_API_KEY`), with no emulator address; and a start that refuses `FIREBASE_AUTH_EMULATOR_HOST` in the cloud, where the SDK would accept unsigned tokens.
 - [ ] Describe the public and private R2 buckets with the Cloudflare provider and the CORS rules the web needs; the database is a Neon project whose connection strings (pooled for the API, direct for the worker and migrations) are supplied as secrets — through a Terraform provider if one meets ADR-0002's rule of OpenTofu compatibility, otherwise created by the owner.
 - [ ] Add workload identity federation for the GitHub repository; the state lives in a Cloud Storage bucket; label every resource with its component.
 - [ ] Extend the pipeline's Terraform check with `plan` against the real state on `main` (read-only), and document the bootstrap in `infra/README.md`.
@@ -8114,6 +8116,12 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-06 | The cutter refuses to publish a blank map — the tool exits cleanly for an area the source does not draw — and the archive of the fixed town is redrawn from its streets and compared byte for byte on every test run, so the map cannot drift from the graph                                                                                                                                      | #31          |
 | S1.1-06 | Publishing is a pointer over version rows that never change: building earlier inputs again publishes the earlier identifier, an old manifest stays readable, and every blob read back is checked against its hash and size                                                                                                                                                                        | #31          |
 | S1.1-06 | `job fixed-city` may be run at any time: a town that is loaded is left as it is, and a build of unchanged inputs changes nothing; the smoke test asks for the published town, its Places and the first bytes of its map                                                                                                                                                                           | #31          |
+| S1.1-07 | An infeasible request is planned once more over the Places the time budget does not reach, so that "add 20 minutes" is found; a relaxation is tested to be honest — sent again with the seconds it names the request gets Routes, with one second less it gets none                                                                                                                               | #32          |
+| S1.1-07 | The answer carries the Places of its stops and of its Breaks, so that a client draws a Route with no second request; a stored request names the settings it was planned with besides the versions, and is rebuilt with them whatever today's are                                                                                                                                                  | #32          |
+| S1.1-07 | Planning runs outside the transaction that counts: a caller at the limit is refused before anything is planned (`check`), and the count stays exact in the short unit of work that stores the answer; a refused request cannot commit even if its caller swallows the error                                                                                                                       | #32          |
+| S1.1-07 | A test fails when the modules of `app.module.ts` change their order — the client's version, the token, then the limit — and proves that a Guest is limited by the person and not by the address; the smoke test asks the running environment for a Route                                                                                                                                          | #32          |
+| S1.1-07 | The promises of the identity provider are one suite run against the double and against Firebase's SDK with the emulator; on a device that holds nobody a request does not even load Firebase, and a Guest the server no longer knows is replaced at the next remembered action                                                                                                                    | #32          |
+| S1.1-07 | The network address of a caller is read past the trusted proxies (`TRUSTED_PROXY_HOPS`), without which every caller with no token would share one limit in the cloud; ended windows of the count are removed by indexed statements, with no job                                                                                                                                                   | #32          |
 
 ## Proposals for the owner
 
@@ -8121,7 +8129,14 @@ Ideas that came up while working and that are not the business of the step in ha
 
 | From                                    | Proposal                                                                                                                                                                                                                                                 | Why                                                                                                                                                                                                                                                                                           |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1.1-07                                 | A seventh shared package, `packages/geo`, for code that computes with coordinates and that the API and the app both import: the snapping of a point to the street network, the walking line of a leg, the links and files of a handed-over Route         | ADR-0005 lists six shared packages, and `planner`, `verifier` and `routing` may not hold a coordinate. Without it the code goes into `packages/triggers`, which already reads positions                                                                                                       |
+| S1.1-07                                 | Write the seventh shared package, `packages/geo`, into ADR-0005, which lists six. S1.1-07 built it by default: it reads where the nodes of a graph are, snaps a point to a node and draws the walking line of a leg                                      | A decision record changes only at the owner's word. If the owner declines, the code moves into `packages/triggers`, the fallback the step named                                                                                                                                               |
+| S1.1-07                                 | Look at the limit of Route requests for callers with no token: 60 an hour for everyone behind one coarse network address                                                                                                                                 | A carrier's network or an office shares one address; the limit is configuration, and attestation of the application is the next step ADR-0028 names                                                                                                                                           |
+| S1.1-07                                 | Decide before account deletion (`S1.8-06`) whether a token is checked for revocation on every request                                                                                                                                                    | Today the token of a deleted or disabled user is accepted until it expires, within the hour; the check costs a call to Firebase per request                                                                                                                                                   |
+| S1.1-07                                 | Keep the Guest's refresh token in the platform's keystore on a phone (`expo-secure-store`)                                                                                                                                                               | It lies in the device database as plain text, as the standard set-up keeps it; the keystore is a new dependency                                                                                                                                                                               |
+| S1.1-07                                 | Put Break options into the city version, with how long a Break is by kind                                                                                                                                                                                | Today a Break is half an hour at any Venue of the version, a setting of the planning module; the version leaves out the Venues no Curator selected                                                                                                                                            |
+| S1.1-07                                 | A grid of cells in `packages/geo` that the device and the server share, so that the server can refuse a "cell" whose centre is not on it                                                                                                                 | Invariant 8 is kept by the device alone today: the server sees only that a size between 100 and 150 m was stated                                                                                                                                                                              |
+| S1.1-07                                 | A code of its own (503) for "the identity provider cannot be asked"                                                                                                                                                                                      | Today it is `server.unexpected`, which a client shows as a general failure instead of trying again                                                                                                                                                                                            |
+| S1.1-07                                 | Time the straight walk from a start or a finish to the street it snaps to, and draw it                                                                                                                                                                   | The line begins at the node and the walk to it is not counted — up to the snap limit of 500 m                                                                                                                                                                                                 |
 | S1.3-11                                 | Add to the device check: a Story of Promenade playing while another map application speaks its directions (scenario SC-10) — which of the two is lowered, and whether either stops                                                                       | Handing directions to another application makes two voices in one pocket; ADR-0005 point 6 checks other audio only as music                                                                                                                                                                   |
 | the critic of the change of 30 November | Split the steps whose lanes share a session but not an outcome: `S1.3-01`, `S1.3-02`, `S1.3-06`, `S1.8-06`, `S1.9-01`, `S1.9-02`                                                                                                                         | Each is several independent lanes under one pull request. They were kept together because lanes that do not touch are exactly what agents build side by side; a session that finds one too large for a pull request splits it                                                                 |
 | the critic of the change of 30 November | Gather the base of Places with the map Source and matching only before the cloud, and move Freshness Checks, the website check, Proposed Changes and the outbox after Knowledge                                                                          | It would bring Routes chosen by interest forward by about ten steps. It was not done: ADR-0031 makes a base that is kept current part of what a city is published from                                                                                                                        |
@@ -8172,6 +8187,7 @@ Steps added, split, reordered or dropped, and why.
 | After the gate of `S1.0`: `S1.1-01` reuses the pace rule of `contracts`; `S1.1-03` adds the request for memorial plaques to `contracts` before its lanes; `S1.1-07` answers duplicates in a wire request as an invalid request; `S1.1-08` owns the `lang` of the page; `S1.1-09` owns the bar of the sections and proves the map's glyphs and sprites are served by the image; `S1.7-01` narrows what `GET /health` tells before the API is public | Found by the critic at the gate of `S1.0` and confirmed against the code ([the report](reviews/S1.0.md)). No step was added, split or reordered                                                                                                                                                           |
 | The "Done when" of `S1.1-08` says that the console switches by its own switch, not by the one of the application shell                                                                                                                                                                                                                                                                                                                             | The console is served from another origin (ADR-0007, point 4), so nothing a person sets in the app or on the web reaches it before the Profile is kept on the server. Found while the step was built; the owner was away and left such decisions to the session                                           |
 | The "Done when" of `S1.1-02` no longer asks that the seed hold no real city's language: the fixed town is named in Russian and English                                                                                                                                                                                                                                                                                                             | The town is shown in the language of the interface from `S1.1-09` and narrated in both languages in `S1.5`; a town named in invented languages could serve neither. The names themselves name nothing real. Found by the lane and the reviewer; the owner was away and left such decisions to the session |
+| The task of `S1.1-07` that keeps Firebase's removal of old anonymous users off moved, for the cloud project, to `S1.7-01`; `S1.7-01`, `S1.1-09`, `S1.1-10` and `S1.2-01` gained what `S1.1-07` left them                                                                                                                                                                                                                                           | The setting of the cloud project is Terraform, and `infra/` declares no resource before the cloud; locally the emulator has it off                                                                                                                                                                        |
 
 ## Where the work packages of the first plan went
 

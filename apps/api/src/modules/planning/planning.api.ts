@@ -1,26 +1,84 @@
-import type { PlanningAnswer, PlanningProblem } from '@promenade/contracts';
+import type {
+  PlannedRoute,
+  PlanningVersions,
+  RouteRequest,
+  RouteRequestAnswer,
+  RouteResponse,
+  WalkingLine,
+} from '@promenade/contracts';
 
-import type { CityVersionRef } from '../places/index.ts';
+import type { RequestCaller } from '../../platform/http/index.ts';
+import type { PlanningSettings } from './internal/planning.settings.ts';
 
 /**
  * The public interface of the planning module.
  *
- * PLACEHOLDER: it shows one module using another through its interface, and
- * the server-side sequence "plan, then verify" (ADR-0006). No endpoint offers
- * it yet.
+ * The module turns a Route request into verified Route options over the
+ * published version of a city (`RTE-1`, `RTE-6…8`, `RTE-19`; ADR-0006) and
+ * stores each request with the Routes it offered, in the Postgres schema
+ * `planning` (specification §3.4). It serves `POST /api/routes/requests`
+ * itself; another module reaches the same through {@link PlanningApi}.
  */
 export const PLANNING_API = Symbol('PlanningApi');
 
-export type PlanningOutcome =
-  | {
-      readonly kind: 'planned';
-      /** Part of what makes the Route reproducible (`NFR-2`). */
-      readonly cityVersion: CityVersionRef;
-      /** A verified Route, or what to relax when nothing fits. */
-      readonly answer: PlanningAnswer;
-    }
-  | { readonly kind: 'city-not-published'; readonly cityId: string };
+/** A Route as it was offered and stored. */
+export interface StoredOfferedRoute {
+  readonly optionNumber: number;
+  /** The Route as the planner returned it and the verifier accepted it. */
+  readonly route: PlannedRoute;
+  /** The walking line of each leg, in the order of the legs (`RTE-19`). */
+  readonly legLines: readonly WalkingLine[];
+  /**
+   * When the status and the hours of its Places were re-checked, in whole
+   * seconds since the Unix epoch (`RTE-12`).
+   */
+  readonly checkedAt: number;
+}
+
+/**
+ * A Route request as it was answered and stored: everything its Routes are a
+ * function of (ADR-0006, point 2), and the Routes. With it and the files of
+ * the version it names, the same option is planned again (`RTE-8`, `NFR-2`).
+ *
+ * It does not say who asked: a Route asked for is not yet a Route kept.
+ */
+export interface StoredRouteRequest {
+  readonly requestId: string;
+  /** The version of the city, the versions of the scores, the planner configuration. */
+  readonly versions: PlanningVersions;
+  /** The request as the endpoint validated it. */
+  readonly request: RouteRequest;
+  /**
+   * The numbers the request was turned into a planning problem with. They are
+   * in no request and in no planner configuration, and a Route changes with
+   * them, so the record names them.
+   */
+  readonly settings: PlanningSettings;
+  /** When the Party leaves the start: the instant of the request, or the clock read for "now". */
+  readonly startAt: number;
+  readonly outcome: RouteRequestAnswer['outcome'];
+  /** The Routes offered, in ascending order of option number; empty unless the outcome is `options`. */
+  readonly routes: readonly StoredOfferedRoute[];
+}
 
 export interface PlanningApi {
-  plan(cityId: string, problem: PlanningProblem): Promise<PlanningOutcome>;
+  /**
+   * Answers a Route request: the first options for option number 0, one
+   * further option for another number, or the statement that nothing fits.
+   * Every Route answered was planned in a thread of the planner pool and
+   * accepted by the verifier (`RTE-6`).
+   *
+   * The request is counted against the limit of Route requests of the caller,
+   * in the unit of work that stores it (ADR-0028, point 3): a request that is
+   * refused or fails stores nothing and counts nothing. It is no remembered
+   * action, and creates no record of a person (ADR-0019, point 1).
+   *
+   * Rejects with an `ApiError`: a planning code for a request that cannot be
+   * planned, `request.too-many` over the limit, `server.busy` when every
+   * planning thread is taken.
+   */
+  requestRoutes(request: RouteRequest, caller: RequestCaller): Promise<RouteResponse>;
+
+  /** A stored Route request with the Routes it offered, or `null` when there is none. */
+  storedRouteRequest(requestId: string): Promise<StoredRouteRequest | null>;
 }

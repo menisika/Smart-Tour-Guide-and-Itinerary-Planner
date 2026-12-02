@@ -9,6 +9,7 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'request.invalid': 400,
   'request.not-found': 404,
   'request.too-large': 413,
+  'request.too-many': 429,
   'client.version-missing': 400,
   'client.version-invalid': 400,
   // The status for "this client must be updated"; every client reads the code.

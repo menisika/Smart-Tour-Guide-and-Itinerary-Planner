@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { CLIENT_VERSION_HEADER, clientKinds } from './client-version.ts';
-import type { Endpoint } from './endpoints.ts';
+import { AUTHORIZATION_SCHEME, type Endpoint, type EndpointAccess } from './endpoints.ts';
 import { errorCodes, errorEnvelopeSchema } from './errors.ts';
 
 /**
@@ -50,6 +50,21 @@ function parameters(endpoint: Endpoint): Json[] {
   return [...named('path', endpoint.params), ...named('query', endpoint.query), ...header];
 }
 
+const TOKEN = 'firebaseToken';
+
+/** A token is optional on a public endpoint and required on every other. */
+const security: Readonly<Record<EndpointAccess, Json>> = {
+  public: [{}, { [TOKEN]: [] }],
+  person: [{ [TOKEN]: [] }],
+  internal: [{ [TOKEN]: [] }],
+};
+
+const accessNote: Readonly<Record<EndpointAccess, string>> = {
+  public: 'Needs no token.',
+  person: 'Needs the token of a person, Guest or User.',
+  internal: 'Needs the token of a person with an internal role.',
+};
+
 function operation(endpoint: Endpoint): Json {
   const envelope = { $ref: '#/components/schemas/ErrorEnvelope' };
   const errorResponse = (description: string) => ({
@@ -60,6 +75,8 @@ function operation(endpoint: Endpoint): Json {
   return {
     operationId: endpoint.operationId,
     summary: endpoint.summary,
+    description: accessNote[endpoint.access],
+    security: security[endpoint.access],
     parameters: parameters(endpoint),
     ...(endpoint.body === null
       ? {}
@@ -105,6 +122,14 @@ export function buildOpenApiDocument(endpoints: readonly Endpoint[]): Json {
       schemas: {
         ErrorEnvelope: jsonSchemaOf(errorEnvelopeSchema, 'output'),
         ErrorCode: { type: 'string', enum: [...errorCodes] },
+      },
+      securitySchemes: {
+        [TOKEN]: {
+          type: 'http',
+          scheme: AUTHORIZATION_SCHEME.toLowerCase(),
+          description:
+            'An ID token of Firebase Authentication, of an anonymous user (a Guest) or a registered one. A token that is sent is verified on every endpoint.',
+        },
       },
     },
   };

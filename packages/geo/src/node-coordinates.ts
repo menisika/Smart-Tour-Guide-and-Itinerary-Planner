@@ -27,12 +27,12 @@ export interface NodeCoordinates {
 
 /** What is wrong with the bytes of a `PGN` file. */
 export class NodeCoordinatesFormatError extends Error {
-  constructor(
-    readonly problem: 'not-this-format' | 'unknown-version' | 'wrong-length' | 'wrong-node-count',
-    message: string,
-  ) {
+  readonly problem: 'not-this-format' | 'unknown-version' | 'wrong-length' | 'wrong-node-count';
+
+  constructor(problem: NodeCoordinatesFormatError['problem'], message: string) {
     super(message);
     this.name = 'NodeCoordinatesFormatError';
+    this.problem = problem;
   }
 }
 

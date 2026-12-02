@@ -4,6 +4,7 @@ import type { z } from 'zod';
 
 import { candidateNode, partyPacePercent, secondsAtPace } from './planning-rules.ts';
 import {
+  MAX_OUTING_SECONDS,
   offeredTravelModes,
   routeRequestErrorCode,
   routeRequestSchema,
@@ -293,6 +294,15 @@ describe('routeRequestSchema (the wire request)', () => {
     }
   });
 
+  it('refuses an Outing longer than a day', () => {
+    const [request] = fc.sample(routeRequestArbitrary, { seed: 3, numRuns: 1 });
+    const length = (durationSeconds: number) =>
+      routeRequestSchema.safeParse({ ...request, durationSeconds }).success;
+
+    expect(length(MAX_OUTING_SECONDS)).toBe(true);
+    expect(length(MAX_OUTING_SECONDS + 1)).toBe(false);
+  });
+
   it("refuses a cell finer than a person's position may be sent as", () => {
     const [request] = fc.sample(routeRequestArbitrary, { seed: 3, numRuns: 1 });
     const start = { kind: 'cell', centerLatitude: 10, centerLongitude: 20, sizeMeters: 99 };
@@ -309,11 +319,46 @@ describe('routeResponseSchema (the wire answer)', () => {
     expectRoundTrip(routeResponseSchema, routeResponseArbitrary);
   });
 
-  it('rejects a fractional number in each integer field', () => {
-    const tried = expectIntegersOnly(routeResponseSchema, routeResponseArbitrary);
+  it('rejects a fractional number in each integer field, and holds coordinates only where a map needs them', () => {
+    const tried = expectIntegersOnly(routeResponseSchema, routeResponseArbitrary, [
+      'answer.routes.legLines',
+      'places.location.latitude',
+      'places.location.longitude',
+    ]);
 
-    expect(tried.has('answer.route.stops.arriveAt')).toBe(true);
-    expect(tried.has('answer.route.legs.travelSeconds')).toBe(true);
+    expect(tried.has('answer.routes.route.stops.arriveAt')).toBe(true);
+    expect(tried.has('answer.routes.route.legs.travelSeconds')).toBe(true);
+    expect(tried.has('startAt')).toBe(true);
+    expect(tried.has('checkedAt')).toBe(true);
+  });
+
+  it('refuses a Route with a leg that has no walking line, and options out of order', () => {
+    const [response] = fc.sample(
+      routeResponseArbitrary.filter(
+        (candidate) => candidate.answer.outcome === 'options' && candidate.answer.routes.length > 1,
+      ),
+      { seed: 7, numRuns: 1 },
+    );
+    if (response?.answer.outcome !== 'options') throw new Error('No answer with options.');
+    const [first, ...rest] = response.answer.routes;
+    if (first === undefined) throw new Error('No option.');
+
+    expect(routeResponseSchema.safeParse(response).success).toBe(true);
+    expect(
+      routeResponseSchema.safeParse({
+        ...response,
+        answer: {
+          outcome: 'options',
+          routes: [{ ...first, legLines: first.legLines.slice(1) }, ...rest],
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      routeResponseSchema.safeParse({
+        ...response,
+        answer: { outcome: 'options', routes: [...rest, first] },
+      }).success,
+    ).toBe(false);
   });
 });
 

@@ -279,6 +279,49 @@ describe('import boundaries fail on a deliberate violation', () => {
     });
   });
 
+  describe('tokens are verified through the IdentityProvider port only (ADR-0019)', () => {
+    const knowledge = 'apps/api/src/modules/knowledge/internal';
+    const adapter = 'apps/api/src/ports/identity-provider/firebase-identity-provider.adapter.ts';
+
+    it('catches a module that talks to the Firebase Admin SDK', () => {
+      expect(reportedFrom(`${knowledge}/verifies-a-token-itself.ts`)).toContain(
+        'api-firebase-only-in-identity-provider',
+      );
+    });
+
+    it('catches a module that takes the adapter instead of the port', () => {
+      expect(
+        reported(
+          'api-identity-provider-through-index',
+          `${knowledge}/takes-the-identity-adapter.ts`,
+          adapter,
+        ),
+      ).toBe(true);
+    });
+
+    it('accepts the port, and the SDK inside the adapter', () => {
+      expect(reportedFrom(`${knowledge}/uses-the-identity-port.ts`)).toEqual([]);
+      expect(reportedFrom(adapter)).not.toContain('api-firebase-only-in-identity-provider');
+    });
+  });
+
+  it('catches a coordinate on its way into the integer-only packages (ADR-0006, point 2)', () => {
+    expect(
+      reported(
+        'integer-packages-not-to-geo',
+        'packages/routing/src/reads-a-coordinate.ts',
+        'packages/geo/src/index.ts',
+      ),
+    ).toBe(true);
+    expect(
+      reported(
+        'integer-packages-not-to-geo',
+        'packages/planner/src/reads-a-coordinate-by-name.ts',
+        '@promenade/geo',
+      ),
+    ).toBe(true);
+  });
+
   it('catches a shared package that imports an application (ADR-0005)', () => {
     expect(
       reported(

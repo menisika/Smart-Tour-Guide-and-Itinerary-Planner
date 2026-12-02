@@ -19,6 +19,12 @@ export const errorEnvelopeSchema = z.object({
   error: z.object({
     code: z.string().min(1),
     message: z.string(),
+    /**
+     * With `request.too-many` only: in how many whole seconds the same request
+     * can be sent again (ADR-0028). The `Retry-After` header of the answer
+     * says the same.
+     */
+    retryAfterSeconds: z.int().min(0).optional(),
   }),
 });
 
@@ -39,6 +45,12 @@ export const platformErrorCodes = [
   'request.not-found',
   /** The body is larger than the API accepts. */
   'request.too-large',
+  /**
+   * More requests than the limit allows from one person or, where no person
+   * is known yet, from one coarse network address (ADR-0028). The envelope
+   * says when to try again: `retryAfterSeconds`.
+   */
+  'request.too-many',
   /** A client's request to a JSON endpoint carries no version header. */
   'client.version-missing',
   /** The version header is there but cannot be read. */

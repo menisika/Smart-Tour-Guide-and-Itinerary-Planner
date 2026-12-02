@@ -82,6 +82,8 @@ const messages = {
     'The server did not understand this request. Check what you entered and try again.',
   'error.request.not-found': 'There is nothing at this address. It may have been removed.',
   'error.request.too-large': 'This is too much to send at once. Shorten it and try again.',
+  'error.request.too-many':
+    'That is a lot of requests in a short time. Wait a little and try again.',
   'error.client.version-missing':
     'The application did not say which version it is. Update Promenade and try again.',
   'error.client.version-invalid':

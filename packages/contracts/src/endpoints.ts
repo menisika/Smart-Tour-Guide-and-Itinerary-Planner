@@ -11,6 +11,8 @@ import { compatibilityReportSchema } from './compatibility.ts';
 import type { ErrorCode } from './errors.ts';
 import { healthReportSchema, livenessReportSchema } from './health.ts';
 import { geoPointSchema } from './places.ts';
+import { planningErrorCodes } from './planning.ts';
+import { routeRequestSchema, routeResponseSchema } from './planning-wire.ts';
 
 /**
  * The endpoints of the API, each defined once (ADR-0025, point 2). The API
@@ -27,6 +29,29 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
  * arrives; a schema may coerce.
  */
 type NamedValues = z.ZodObject;
+
+/**
+ * Who may call an endpoint (ADR-0019; ADR-0028, point 5):
+ *
+ * - `public` — anyone, with or without a token. Opening pages and reading
+ *   public data never needs one, and neither does asking for a Route: a Guest
+ *   has no user until the first action the server must remember.
+ * - `person` — a person, Guest or User: the request carries a token of
+ *   Firebase Authentication, and without a valid one it is answered with
+ *   `access.unauthenticated`.
+ * - `internal` — a person with an internal role (`ACC-7…9`); anything else is
+ *   refused with `access.refused` and logged.
+ *
+ * The token travels in the header {@link AUTHORIZATION_HEADER} as
+ * `Bearer <token>`. A token that is sent is verified whatever the endpoint:
+ * a forged or expired one is refused on a public endpoint too.
+ */
+export const endpointAccesses = ['public', 'person', 'internal'] as const;
+export type EndpointAccess = (typeof endpointAccesses)[number];
+
+/** The header a request carries its token in: `Bearer <Firebase ID token>`. */
+export const AUTHORIZATION_HEADER = 'Authorization';
+export const AUTHORIZATION_SCHEME = 'Bearer';
 
 export interface Endpoint<
   Params extends NamedValues = NamedValues,
@@ -58,6 +83,8 @@ export interface Endpoint<
    * point 4). Every exemption is listed in `docs/development.md`.
    */
   readonly clientVersion: 'required' | 'exempt';
+  /** Who may call it. */
+  readonly access: EndpointAccess;
 }
 
 interface EndpointDefinition<
@@ -77,11 +104,12 @@ interface EndpointDefinition<
   readonly status?: number;
   readonly errors?: readonly ErrorCode[];
   readonly clientVersion?: 'required' | 'exempt';
+  readonly access?: EndpointAccess;
 }
 
 const nothing = z.strictObject({});
 
-/** Fills what an endpoint leaves out: no parameters, no query, no body, `200`, version required. */
+/** Fills what an endpoint leaves out: no parameters, no query, no body, `200`, version required, public. */
 export function defineEndpoint<
   Params extends NamedValues = typeof nothing,
   Query extends NamedValues = typeof nothing,
@@ -102,6 +130,7 @@ export function defineEndpoint<
     status: definition.status ?? 200,
     errors: definition.errors ?? [],
     clientVersion: definition.clientVersion ?? 'required',
+    access: definition.access ?? 'public',
   };
 }
 
@@ -192,6 +221,28 @@ export const placesNearEndpoint = defineEndpoint({
   errors: ['places.city-unknown', 'places.city-not-published'],
 });
 
+/**
+ * A Route request (`RTE-1`): the first options of the request for option
+ * number 0, and one further option for any other number (`RTE-8`).
+ *
+ * It needs no token: a Route asked for is not yet a Route kept, and a Guest
+ * has no user until the first action the server must remember (ADR-0019,
+ * point 1). It is a costly request and is counted (ADR-0028, point 3) — by
+ * the person's identifier when a token is sent, by the coarse network address
+ * otherwise.
+ */
+export const routeRequestEndpoint = defineEndpoint({
+  operationId: 'requestRoutes',
+  method: 'POST',
+  path: '/api/routes/requests',
+  summary:
+    'Plans Routes for a request: two or three verified options of distinct character for option number 0, one further option for another number — each with the walking line of every leg — or the statement that nothing fits, with what to relax.',
+  body: routeRequestSchema,
+  response: routeResponseSchema,
+  status: 201,
+  errors: [...planningErrorCodes, 'request.too-many', 'server.busy'],
+});
+
 /** Every endpoint of the API. A test of the API checks that each route is bound to one of these. */
 export const endpoints: readonly Endpoint[] = [
   healthEndpoint,
@@ -200,4 +251,5 @@ export const endpoints: readonly Endpoint[] = [
   citiesEndpoint,
   cityMapEndpoint,
   placesNearEndpoint,
+  routeRequestEndpoint,
 ];

@@ -6,7 +6,15 @@ import {
   MAX_PARTY_MEMBERS,
   SCORE_SCALE,
 } from '../planning-rules.ts';
-import type { RouteEndpoint, RouteRequest, RouteResponse } from '../planning-wire.ts';
+import { placeKindRoles } from '../places.ts';
+import type {
+  OfferedRoute,
+  RouteEndpoint,
+  RoutePlace,
+  RouteRequest,
+  RouteRequestAnswer,
+  RouteResponse,
+} from '../planning-wire.ts';
 import {
   type BreakCandidate,
   type CandidateFlags,
@@ -444,10 +452,75 @@ export const routeRequestArbitrary: fc.Arbitrary<RouteRequest> = fc.record({
   optionNumber: fc.integer({ min: 0, max: 5 }),
 });
 
+/** A Route with a walking line for each of its legs. The lines are shapes, not walks. */
+function offeredRoute(route: fc.Arbitrary<PlannedRoute>): fc.Arbitrary<OfferedRoute> {
+  const position = fc.tuple(coordinate(180), coordinate(90));
+  return route.chain((planned) =>
+    fc.record({
+      route: fc.constant(planned),
+      legLines: fc.array(fc.array(position, { minLength: 2, maxLength: 5 }), {
+        minLength: planned.legs.length,
+        maxLength: planned.legs.length,
+      }),
+    }),
+  );
+}
+
+/** Up to three options, numbered in ascending order with no gap from the first of them. */
+const offeredOptionsArbitrary: fc.Arbitrary<RouteRequestAnswer> = fc
+  .tuple(
+    fc.integer({ min: 0, max: 5 }),
+    fc.array(offeredRoute(plannedRouteArbitrary), { minLength: 1, maxLength: 3 }),
+  )
+  .map(([first, routes]): RouteRequestAnswer => ({
+    outcome: 'options',
+    routes: routes.map((offered, index) => ({
+      ...offered,
+      route: { ...offered.route, optionNumber: first + index },
+    })),
+  }));
+
+const routePlaceArbitrary: fc.Arbitrary<RoutePlace> = fc.record({
+  placeId: identifier('place'),
+  kindId: fc.constantFrom(...KIND_IDS),
+  role: fc.constantFrom(...placeKindRoles),
+  experience: fc.constantFrom(...placeExperiences),
+  status: fc.constantFrom(...placeStatuses),
+  location: fc.record({ latitude: coordinate(90), longitude: coordinate(180) }),
+  names: fc.array(
+    fc.record({ locale: fc.constantFrom('en', 'ru'), name: fc.string({ minLength: 1 }) }),
+    { minLength: 1, maxLength: 2 },
+  ),
+});
+
 /** Answers to a Route request in their wire form. */
 export const routeResponseArbitrary: fc.Arbitrary<RouteResponse> = fc.record({
+  requestId: fc.uuid({ version: 4 }),
   versions: versionsArbitrary,
-  answer: planningAnswerArbitrary,
+  startAt: instant,
+  checkedAt: instant,
+  answer: fc.oneof(
+    { weight: 3, arbitrary: offeredOptionsArbitrary },
+    {
+      weight: 1,
+      arbitrary: fc
+        .array(relaxationArbitrary, { maxLength: 4 })
+        .map((relaxations): RouteRequestAnswer => ({
+          outcome: 'infeasible',
+          reason: 'nothing-fits',
+          relaxations,
+        })),
+    },
+    { weight: 1, arbitrary: fc.constant<RouteRequestAnswer>({ outcome: 'no-further-option' }) },
+  ),
+  places: fc.uniqueArray(routePlaceArbitrary, {
+    maxLength: 4,
+    selector: (place) => place.placeId,
+  }),
+  breaks: fc.uniqueArray(
+    fc.record({ breakId: identifier('break'), placeId: identifier('place') }),
+    { maxLength: 2, selector: (taken) => taken.breakId },
+  ),
 });
 
 /**

@@ -10,6 +10,13 @@
       "get": {
         "operationId": "cities",
         "summary": "The cities of the base with their areas, and for each the published version of its data, if it has one.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "x-promenade-client",
@@ -217,6 +224,13 @@
       "get": {
         "operationId": "cityMap",
         "summary": "Where the base map of the published version of a city is: an archive in the public bucket, read by range requests, with its attribution.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "cityId",
@@ -295,6 +309,13 @@
       "post": {
         "operationId": "placesNear",
         "summary": "The Places of the published version of a city within a circle, nearest first, with what a map and a list show of them.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "cityId",
@@ -513,6 +534,13 @@
       "get": {
         "operationId": "compatibility",
         "summary": "The oldest version of each client the API still serves. A client asks once when it starts; a client that is too old gets client.update-required.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "x-promenade-client",
@@ -578,10 +606,1061 @@
         }
       }
     },
+    "/api/routes/requests": {
+      "post": {
+        "operationId": "requestRoutes",
+        "summary": "Plans Routes for a request: two or three verified options of distinct character for option number 0, one further option for another number — each with the walking line of every leg — or the statement that nothing fits, with what to relax.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-promenade-client",
+            "in": "header",
+            "required": true,
+            "description": "Which client this is and its version: <kind>/<major.minor.patch>, kind one of mobile, web, console.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(mobile|web|console)/\\d+\\.\\d+\\.\\d+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cityId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "travelMode": {
+                    "type": "string",
+                    "enum": [
+                      "foot",
+                      "bicycle",
+                      "car"
+                    ]
+                  },
+                  "members": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "memberId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "interests": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "themeId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "attitude": {
+                                "type": "string",
+                                "enum": [
+                                  "like",
+                                  "dislike"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "themeId",
+                              "attitude"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "dealbreakers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "no-alcohol",
+                              "no-inside",
+                              "no-stairs",
+                              "no-paid-entry",
+                              "no-religious",
+                              "no-cemeteries-or-memorials"
+                            ]
+                          }
+                        },
+                        "pace": {
+                          "type": "string",
+                          "enum": [
+                            "relaxed",
+                            "normal",
+                            "brisk"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "memberId",
+                        "interests",
+                        "dealbreakers",
+                        "pace"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "start": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "cell"
+                          },
+                          "centerLatitude": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                          },
+                          "centerLongitude": {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                          },
+                          "sizeMeters": {
+                            "type": "integer",
+                            "minimum": 100,
+                            "maximum": 150
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "centerLatitude",
+                          "centerLongitude",
+                          "sizeMeters"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "point"
+                          },
+                          "latitude": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                          },
+                          "longitude": {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "latitude",
+                          "longitude"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "finish": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "cell"
+                          },
+                          "centerLatitude": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                          },
+                          "centerLongitude": {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                          },
+                          "sizeMeters": {
+                            "type": "integer",
+                            "minimum": 100,
+                            "maximum": 150
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "centerLatitude",
+                          "centerLongitude",
+                          "sizeMeters"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "point"
+                          },
+                          "latitude": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                          },
+                          "longitude": {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "latitude",
+                          "longitude"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "when": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "now"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "at"
+                          },
+                          "startAt": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "startAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "durationSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "goInside": {
+                    "type": "boolean"
+                  },
+                  "unusualPercent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "excludeUnknownHours": {
+                    "type": "boolean"
+                  },
+                  "pinnedPlaceIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "requestedKindIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  },
+                  "break": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "requested"
+                    ]
+                  },
+                  "optionNumber": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "cityId",
+                  "travelMode",
+                  "members",
+                  "start",
+                  "finish",
+                  "when",
+                  "durationSeconds",
+                  "goInside",
+                  "unusualPercent",
+                  "excludeUnknownHours",
+                  "pinnedPlaceIds",
+                  "requestedKindIds",
+                  "break",
+                  "optionNumber"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "versions": {
+                      "readOnly": true,
+                      "type": "object",
+                      "properties": {
+                        "cityVersion": {
+                          "readOnly": true,
+                          "type": "object",
+                          "properties": {
+                            "cityId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            },
+                            "versionId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 128
+                            }
+                          },
+                          "required": [
+                            "cityId",
+                            "versionId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "scoreVersions": {
+                          "readOnly": true,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          }
+                        },
+                        "plannerConfigId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      },
+                      "required": [
+                        "cityVersion",
+                        "scoreVersions",
+                        "plannerConfigId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "startAt": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "checkedAt": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "answer": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "outcome": {
+                              "type": "string",
+                              "const": "options"
+                            },
+                            "routes": {
+                              "minItems": 1,
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "route": {
+                                    "readOnly": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "origin": {
+                                        "type": "string",
+                                        "enum": [
+                                          "planner",
+                                          "edited"
+                                        ]
+                                      },
+                                      "travelMode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "foot",
+                                          "bicycle",
+                                          "car"
+                                        ]
+                                      },
+                                      "optionNumber": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "character": {
+                                        "type": "string",
+                                        "enum": [
+                                          "classic",
+                                          "unusual",
+                                          "relaxed"
+                                        ]
+                                      },
+                                      "startAt": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "stops": {
+                                        "readOnly": true,
+                                        "type": "array",
+                                        "items": {
+                                          "oneOf": [
+                                            {
+                                              "readOnly": true,
+                                              "type": "object",
+                                              "properties": {
+                                                "type": {
+                                                  "type": "string",
+                                                  "const": "place"
+                                                },
+                                                "placeId": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 128
+                                                },
+                                                "arriveAt": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "visitStartAt": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "departAt": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "warnings": {
+                                                  "readOnly": true,
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "unknown-hours",
+                                                      "temporarily-closed"
+                                                    ]
+                                                  }
+                                                },
+                                                "why": {
+                                                  "readOnly": true,
+                                                  "type": "array",
+                                                  "items": {
+                                                    "oneOf": [
+                                                      {
+                                                        "readOnly": true,
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "feature": {
+                                                            "type": "string",
+                                                            "const": "theme"
+                                                          },
+                                                          "themeId": {
+                                                            "type": "string",
+                                                            "minLength": 1,
+                                                            "maxLength": 128
+                                                          },
+                                                          "contribution": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "feature",
+                                                          "themeId",
+                                                          "contribution"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "readOnly": true,
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "feature": {
+                                                            "type": "string",
+                                                            "const": "popular"
+                                                          },
+                                                          "contribution": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "feature",
+                                                          "contribution"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "readOnly": true,
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "feature": {
+                                                            "type": "string",
+                                                            "const": "off-the-beaten-path"
+                                                          },
+                                                          "contribution": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "feature",
+                                                          "contribution"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "readOnly": true,
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "feature": {
+                                                            "type": "string",
+                                                            "const": "pinned"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "feature"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              },
+                                              "required": [
+                                                "type",
+                                                "placeId",
+                                                "arriveAt",
+                                                "visitStartAt",
+                                                "departAt",
+                                                "warnings",
+                                                "why"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "readOnly": true,
+                                              "type": "object",
+                                              "properties": {
+                                                "type": {
+                                                  "type": "string",
+                                                  "const": "break"
+                                                },
+                                                "breakId": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 128
+                                                },
+                                                "arriveAt": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "visitStartAt": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "departAt": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                }
+                                              },
+                                              "required": [
+                                                "type",
+                                                "breakId",
+                                                "arriveAt",
+                                                "visitStartAt",
+                                                "departAt"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "legs": {
+                                        "readOnly": true,
+                                        "minItems": 1,
+                                        "type": "array",
+                                        "items": {
+                                          "readOnly": true,
+                                          "type": "object",
+                                          "properties": {
+                                            "travelSeconds": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": [
+                                            "travelSeconds"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "finishAt": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "origin",
+                                      "travelMode",
+                                      "optionNumber",
+                                      "character",
+                                      "startAt",
+                                      "stops",
+                                      "legs",
+                                      "finishAt"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "legLines": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "minItems": 2,
+                                      "maxItems": 20000,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "array",
+                                        "prefixItems": [
+                                          {
+                                            "type": "number",
+                                            "minimum": -180,
+                                            "maximum": 180
+                                          },
+                                          {
+                                            "type": "number",
+                                            "minimum": -90,
+                                            "maximum": 90
+                                          }
+                                        ],
+                                        "items": false,
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      }
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "route",
+                                  "legLines"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "outcome",
+                            "routes"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "outcome": {
+                              "type": "string",
+                              "const": "infeasible"
+                            },
+                            "reason": {
+                              "type": "string",
+                              "enum": [
+                                "no-path",
+                                "budget-below-travel",
+                                "all-closed",
+                                "pinned-do-not-fit",
+                                "nothing-fits"
+                              ]
+                            },
+                            "relaxations": {
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "readOnly": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "relax": {
+                                        "type": "string",
+                                        "const": "time-budget"
+                                      },
+                                      "addSeconds": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "relax",
+                                      "addSeconds"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "readOnly": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "relax": {
+                                        "type": "string",
+                                        "const": "start-time"
+                                      },
+                                      "shiftSeconds": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "relax",
+                                      "shiftSeconds"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "readOnly": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "relax": {
+                                        "type": "string",
+                                        "const": "allow-inside"
+                                      }
+                                    },
+                                    "required": [
+                                      "relax"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "readOnly": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "relax": {
+                                        "type": "string",
+                                        "const": "include-unknown-hours"
+                                      }
+                                    },
+                                    "required": [
+                                      "relax"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "readOnly": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "relax": {
+                                        "type": "string",
+                                        "const": "dealbreaker"
+                                      },
+                                      "dealbreaker": {
+                                        "type": "string",
+                                        "enum": [
+                                          "no-alcohol",
+                                          "no-inside",
+                                          "no-stairs",
+                                          "no-paid-entry",
+                                          "no-religious",
+                                          "no-cemeteries-or-memorials"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "relax",
+                                      "dealbreaker"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "readOnly": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "relax": {
+                                        "type": "string",
+                                        "const": "pinned-place"
+                                      },
+                                      "placeId": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      }
+                                    },
+                                    "required": [
+                                      "relax",
+                                      "placeId"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "readOnly": true,
+                                    "type": "object",
+                                    "properties": {
+                                      "relax": {
+                                        "type": "string",
+                                        "const": "break"
+                                      }
+                                    },
+                                    "required": [
+                                      "relax"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "outcome",
+                            "reason",
+                            "relaxations"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "outcome": {
+                              "type": "string",
+                              "const": "no-further-option"
+                            }
+                          },
+                          "required": [
+                            "outcome"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "placeId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "kindId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "stop",
+                              "start-or-finish",
+                              "near-route"
+                            ]
+                          },
+                          "experience": {
+                            "type": "string",
+                            "enum": [
+                              "outside",
+                              "inside"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "temporarily-closed",
+                              "permanently-closed",
+                              "unknown"
+                            ]
+                          },
+                          "location": {
+                            "readOnly": true,
+                            "type": "object",
+                            "properties": {
+                              "latitude": {
+                                "type": "number",
+                                "minimum": -90,
+                                "maximum": 90
+                              },
+                              "longitude": {
+                                "type": "number",
+                                "minimum": -180,
+                                "maximum": 180
+                              }
+                            },
+                            "required": [
+                              "latitude",
+                              "longitude"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "names": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "locale": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 512
+                                }
+                              },
+                              "required": [
+                                "locale",
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "placeId",
+                          "kindId",
+                          "role",
+                          "experience",
+                          "status",
+                          "location",
+                          "names"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "breaks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "breakId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          "placeId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          }
+                        },
+                        "required": [
+                          "breakId",
+                          "placeId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "requestId",
+                    "versions",
+                    "startAt",
+                    "checkedAt",
+                    "answer",
+                    "places",
+                    "breaks"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error, in the one envelope. Codes of this endpoint: planning.invalid-request, planning.travel-mode-not-offered, planning.city-not-published, planning.outside-any-city, planning.unknown-place, request.too-many, server.busy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health",
         "summary": "The state of the database and of PostGIS. Answers 503 with the same report when they are not ready. Queries the database, so it is never called on a timer.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [],
         "responses": {
           "200": {
@@ -651,6 +1730,13 @@
       "get": {
         "operationId": "liveness",
         "summary": "The process is up. Touches nothing: this is what probes call.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [],
         "responses": {
           "200": {
@@ -701,6 +1787,11 @@
               },
               "message": {
                 "type": "string"
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -721,6 +1812,7 @@
           "request.invalid",
           "request.not-found",
           "request.too-large",
+          "request.too-many",
           "client.version-missing",
           "client.version-invalid",
           "client.update-required",
@@ -736,6 +1828,13 @@
           "places.city-unknown",
           "places.city-not-published"
         ]
+      }
+    },
+    "securitySchemes": {
+      "firebaseToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An ID token of Firebase Authentication, of an anonymous user (a Guest) or a registered one. A token that is sent is verified on every endpoint."
       }
     }
   }

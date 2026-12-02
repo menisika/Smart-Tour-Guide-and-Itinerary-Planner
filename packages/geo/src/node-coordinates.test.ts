@@ -31,7 +31,7 @@ describe('the file of node coordinates', () => {
     const view = new DataView(bytes.buffer);
 
     expect(bytes.byteLength).toBe(32 + 8 * 3);
-    expect(new TextDecoder().decode(bytes.subarray(0, 4))).toBe('PGN1');
+    expect(String.fromCharCode(...bytes.subarray(0, 4))).toBe('PGN1');
     expect(view.getUint32(4, true)).toBe(1);
     expect(view.getUint32(8, true)).toBe(3);
     expect([...bytes.subarray(12, 32)]).toEqual(Array.from({ length: 20 }, () => 0));

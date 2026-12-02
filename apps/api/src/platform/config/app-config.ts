@@ -45,9 +45,22 @@ const environmentSchema = z.object({
   PMTILES_BIN: z.string().min(1).optional(),
   PLANNER_POOL_SIZE: z.coerce.number().int().min(1).max(64).default(2),
   PLANNER_POOL_QUEUE_LENGTH: z.coerce.number().int().min(0).max(1024).default(8),
+  FIREBASE_PROJECT_ID: z.string().min(1),
+  FIREBASE_AUTH_EMULATOR_HOST: z.string().min(1).optional(),
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(8).default(0),
+  RATE_LIMIT_CHEAP_MAX_REQUESTS: z.coerce.number().int().min(1).default(300),
+  RATE_LIMIT_CHEAP_WINDOW_SECONDS: z.coerce.number().int().min(1).default(60),
+  RATE_LIMIT_ROUTE_REQUESTS_MAX: z.coerce.number().int().min(1).default(60),
+  RATE_LIMIT_ROUTE_REQUESTS_WINDOW_SECONDS: z.coerce.number().int().min(1).default(3600),
   RECORDINGS_DIR: z.string().min(1).optional(),
   PUBLIC_WEB_DIR: z.string().min(1).optional(),
 });
+
+/** At most `maxRequests` in every `windowSeconds`. */
+export interface RequestLimit {
+  readonly maxRequests: number;
+  readonly windowSeconds: number;
+}
 
 export interface AppConfig {
   readonly port: number;
@@ -90,6 +103,36 @@ export interface AppConfig {
    * test of `S1.7-03`.
    */
   readonly plannerPool: { readonly size: number; readonly queueLength: number };
+  /**
+   * Firebase Authentication, behind the `IdentityProvider` port (ADR-0019).
+   * The project has no default on purpose: a deployment that forgot to name it
+   * must fail at start-up rather than verify tokens of another project.
+   */
+  readonly identity: {
+    readonly firebaseProjectId: string;
+    /** The emulator, `host:port`, in the local environment; `null` in the cloud. */
+    readonly firebaseAuthEmulatorHost: string | null;
+  };
+  /**
+   * How many proxies stand between the caller and the API. With none — the
+   * local environment — the network address of a request is the one of its
+   * connection; in the cloud the platform's front end is one hop, and the
+   * address is read from what it forwards. A wrong number makes every caller
+   * without a token share one limit, or lets a caller choose its own key
+   * (ADR-0028, point 1).
+   */
+  readonly trustedProxyHops: number;
+  /**
+   * The limits of requests the API starts with (ADR-0028). An Administrator
+   * changes one without a release by a row of `platform.rate_limit`, which
+   * takes precedence. All four numbers are starting values.
+   */
+  readonly rateLimits: {
+    /** Every endpoint of `/api`, limited in the process, per caller. */
+    readonly cheap: RequestLimit;
+    /** Route requests, counted in the database, per caller. */
+    readonly routeRequest: RequestLimit;
+  };
   /**
    * What the build of a city version reads (S1.1-06). The API serves without
    * any of it; a build without the value it needs fails and says which.
@@ -163,6 +206,21 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
     plannerPool: {
       size: values.PLANNER_POOL_SIZE,
       queueLength: values.PLANNER_POOL_QUEUE_LENGTH,
+    },
+    identity: {
+      firebaseProjectId: values.FIREBASE_PROJECT_ID,
+      firebaseAuthEmulatorHost: values.FIREBASE_AUTH_EMULATOR_HOST ?? null,
+    },
+    trustedProxyHops: values.TRUSTED_PROXY_HOPS,
+    rateLimits: {
+      cheap: {
+        maxRequests: values.RATE_LIMIT_CHEAP_MAX_REQUESTS,
+        windowSeconds: values.RATE_LIMIT_CHEAP_WINDOW_SECONDS,
+      },
+      routeRequest: {
+        maxRequests: values.RATE_LIMIT_ROUTE_REQUESTS_MAX,
+        windowSeconds: values.RATE_LIMIT_ROUTE_REQUESTS_WINDOW_SECONDS,
+      },
     },
     cityData: {
       mapSource: values.CITY_MAP_SOURCE ?? null,

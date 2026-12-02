@@ -8,7 +8,7 @@ import type {
   CityNetworkOutcome,
   CityNetworkRequest,
 } from '../city-build.api.ts';
-import { writeNodeCoordinates } from './node-coordinates.ts';
+import { writeNodeCoordinates } from '@promenade/geo';
 import {
   buildPedestrianNetwork,
   DEFAULT_PEDESTRIAN_NETWORK_SETTINGS,

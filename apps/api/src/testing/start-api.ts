@@ -28,6 +28,12 @@ export const testConfig: AppConfig = {
   minimumClientVersion: { mobile: '0.0.0', web: '0.0.0', console: '0.0.0' },
   // No thread is started until something plans, so the other tests pay nothing.
   plannerPool: { size: 1, queueLength: 4 },
+  identity: { firebaseProjectId: 'demo-promenade', firebaseAuthEmulatorHost: null },
+  trustedProxyHops: 0,
+  rateLimits: {
+    cheap: { maxRequests: 1000, windowSeconds: 60 },
+    routeRequest: { maxRequests: 1000, windowSeconds: 3600 },
+  },
   cityData: { mapSource: null, mapTool: null, streetsSource: null, fixedCitySeedDir: null },
   validateResponses: true,
   recordingsDir: '/nonexistent',
