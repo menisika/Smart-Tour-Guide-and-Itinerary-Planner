@@ -8,7 +8,10 @@ import { PlanningService } from './planning.service.ts';
 
 /** The places module, replaced through its interface — as any module can be. */
 function placesAnswering(cityVersion: CityVersionRef | null): PlacesApi {
-  return { publishedCityVersion: () => Promise.resolve(cityVersion) };
+  return {
+    publishedCityVersion: () => Promise.resolve(cityVersion),
+    publishedCity: () => Promise.resolve(null),
+  };
 }
 
 /** The start and the finish three minutes apart, and nothing to visit. */

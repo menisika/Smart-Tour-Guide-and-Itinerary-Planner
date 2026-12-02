@@ -70,6 +70,8 @@ export const russian: Language = {
       'Эта точка за пределами городов, которые знает Promenade. Выберите начало в одном из них.',
     'error.planning.unknown-place':
       'Одного из мест этого запроса больше нет в данных города. Уберите его и попробуйте ещё раз.',
+    'error.places.city-unknown': 'Такого города здесь нет.',
+    'error.places.city-not-published': 'В этом городе маршруты пока не строятся.',
 
     'console.title': 'Promenade — внутренняя консоль',
     'console.language': 'Язык консоли',

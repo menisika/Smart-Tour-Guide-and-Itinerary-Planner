@@ -33,6 +33,7 @@ export {
   type HolidayCalendarDay,
   type HoursApi,
   type HoursHorizon,
+  type PublishedCity,
   type ResolvedHours,
   type ResolvedInterval,
   type SeedApi,

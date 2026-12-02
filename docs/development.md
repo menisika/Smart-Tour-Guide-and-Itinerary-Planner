@@ -207,6 +207,18 @@ Walking times come from two binary files of a city version, written when city da
 
 Edges are directed: a street walked both ways is two edges. The edges of a node are in ascending order of `head`, then of `cost`, so that two builds of the same streets give the same bytes. A reader refuses a file whose magic, version or lengths do not fit, and a Travel Mode other than the one it was asked for.
 
+### Where the nodes are (`PGN`, version 1)
+
+The one file of a network that holds coordinates, and the reason no other does. It lies beside the graph in a city version, and `routing` never reads it: the code that snaps a point to a node and that turns the nodes of a path into the walking line of a leg (`RTE-19`) does, outside `routing`.
+
+| Section     | Type               | Holds                                                             |
+| ----------- | ------------------ | ----------------------------------------------------------------- |
+| header      | `uint32[8]`        | `0x314e4750` ("PGN1"); format version `1`; node count; five zeros |
+| `latitude`  | `int32[nodeCount]` | degrees times 10 000 000, rounded to the nearest whole number     |
+| `longitude` | `int32[nodeCount]` | the same                                                          |
+
+Node `n` here is node `n` of the `PGR` file built with it; a reader refuses a file whose node count differs from the graph's. Seven decimal places of a degree are about a centimetre.
+
 ### The sparse matrix between Places (`PMX`, version 1)
 
 | Section           | Type                     | Holds                                                                                                                      |

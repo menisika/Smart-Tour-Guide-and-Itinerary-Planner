@@ -101,6 +101,8 @@ const messages = {
     'This point is outside every city Promenade knows. Pick a start inside one of them.',
   'error.planning.unknown-place':
     'A Place in this request is no longer in the data of the city. Remove it and try again.',
+  'error.places.city-unknown': 'There is no such city here.',
+  'error.places.city-not-published': 'This city is not ready for Routes yet.',
 
   'console.title': 'Promenade — internal console',
   'console.language': 'Language of the console',

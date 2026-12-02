@@ -1,8 +1,16 @@
 import { z } from 'zod';
 
+import {
+  cityListSchema,
+  cityMapAddressSchema,
+  MAX_NEARBY_PLACES,
+  MAX_NEARBY_RADIUS_METERS,
+  nearbyPlacesSchema,
+} from './city-version.ts';
 import { compatibilityReportSchema } from './compatibility.ts';
 import type { ErrorCode } from './errors.ts';
 import { healthReportSchema, livenessReportSchema } from './health.ts';
+import { geoPointSchema } from './places.ts';
 
 /**
  * The endpoints of the API, each defined once (ADR-0025, point 2). The API
@@ -134,6 +142,54 @@ export const compatibilityEndpoint = defineEndpoint({
   summary:
     'The oldest version of each client the API still serves. A client asks once when it starts; a client that is too old gets client.update-required.',
   response: compatibilityReportSchema,
+});
+
+// What a client reads of a published city (S1.1-06). None of them needs a
+// token: the base of Places is public data.
+
+const cityParams = z.strictObject({ cityId: z.string().min(1).max(128) });
+
+export const citiesEndpoint = defineEndpoint({
+  operationId: 'cities',
+  method: 'GET',
+  path: '/api/cities',
+  summary:
+    'The cities of the base with their areas, and for each the published version of its data, if it has one.',
+  response: cityListSchema,
+});
+
+export const cityMapEndpoint = defineEndpoint({
+  operationId: 'cityMap',
+  method: 'GET',
+  path: '/api/cities/:cityId/map',
+  summary:
+    'Where the base map of the published version of a city is: an archive in the public bucket, read by range requests, with its attribution.',
+  params: cityParams,
+  response: cityMapAddressSchema,
+  errors: ['places.city-unknown', 'places.city-not-published'],
+});
+
+/**
+ * The Places of a city near a point. The point travels in the body, never in
+ * the address, so that no coordinate is left in a log of requests; it is the
+ * middle of what a map shows or a point a person picked, and a client sends
+ * nothing finer than the cell of invariant 8 for a point taken from a
+ * person's position.
+ */
+export const placesNearEndpoint = defineEndpoint({
+  operationId: 'placesNear',
+  method: 'POST',
+  path: '/api/cities/:cityId/places/near',
+  summary:
+    'The Places of the published version of a city within a circle, nearest first, with what a map and a list show of them.',
+  params: cityParams,
+  body: z.strictObject({
+    point: geoPointSchema,
+    radiusMeters: z.int().min(1).max(MAX_NEARBY_RADIUS_METERS),
+    limit: z.int().min(1).max(MAX_NEARBY_PLACES),
+  }),
+  response: nearbyPlacesSchema,
+  errors: ['places.city-unknown', 'places.city-not-published'],
 });
 
 /** Every endpoint of the API. A test of the API checks that each route is bound to one of these. */

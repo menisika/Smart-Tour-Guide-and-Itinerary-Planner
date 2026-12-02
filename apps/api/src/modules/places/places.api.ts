@@ -14,7 +14,14 @@
  * answer. The published city versions (ADR-0010) and the operations on the
  * base give it substance.
  */
-import type { AccessRules, HoursConfidence, Price } from '@promenade/contracts';
+import type {
+  AccessRules,
+  CityVersionManifest,
+  CityVersionPlace,
+  HoursConfidence,
+  Price,
+  TravelMode,
+} from '@promenade/contracts';
 
 import type { Transaction } from '../../platform/database/index.ts';
 
@@ -195,7 +202,29 @@ export interface CityVersionRef {
   readonly versionId: string;
 }
 
+/**
+ * A published version of a city, read: its manifest, its Places in the order
+ * that numbers them in the matrix, and the bytes of the network of one Travel
+ * Mode, as `packages/routing` reads them.
+ */
+export interface PublishedCity {
+  readonly manifest: CityVersionManifest;
+  readonly places: readonly CityVersionPlace[];
+  /** A `PGR` file. */
+  readonly graph: Uint8Array;
+  /** A `PGN` file: where the nodes of the graph are. */
+  readonly nodes: Uint8Array;
+  /** A `PMX` file. */
+  readonly matrix: Uint8Array;
+}
+
 export interface PlacesApi {
   /** The version of the city that planning must read, or `null` if none is published. */
   publishedCityVersion(cityId: string): Promise<CityVersionRef | null>;
+  /**
+   * The published version of the city with the network of the Travel Mode, or
+   * `null` when the city has no published version or the version has no
+   * network for that mode.
+   */
+  publishedCity(cityId: string, travelMode: TravelMode): Promise<PublishedCity | null>;
 }

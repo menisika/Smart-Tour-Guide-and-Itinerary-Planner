@@ -25,4 +25,8 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'planning.city-not-published': 422,
   'planning.outside-any-city': 422,
   'planning.unknown-place': 422,
+
+  // Places (`packages/contracts/src/city-version.ts`).
+  'places.city-unknown': 404,
+  'places.city-not-published': 409,
 };

@@ -1301,7 +1301,13 @@ flowchart LR
 
 **Outcome.** `docker compose up` followed by one job publishes the fixed town's immutable city version — Places with resolved intervals and fallback theme scores, the pedestrian graph, the matrix and the base map — from the seed of S1.1-02, and `PlacesApi.publishedCityVersion` returns it. Until S1.3-09 the seed, not the Sources, supplies the Places and their names.
 
-**Contract first.** The session fixes the manifest of a city version (blobs by hash, the version identifier, the city), and the two interfaces the api lane's `city-build` calls: "build the graph and the matrix of a city" (data lane) and "cut the city's map" (infra lane), each returning the blobs it wrote. It also fixes the file of node coordinates that the data lane writes beside the graph and S1.1-07 reads outside `routing`.
+**Contract first.** The session fixes, before the lanes start:
+
+- the manifest of a city version in `packages/contracts/src/city-version.ts` — blobs by hash, the version identifier, the city, the horizon of its opening intervals, one network per Travel Mode — and the Place as a version holds it (`cityVersionPlaceSchema`): what planning, the map and a list read;
+- the two interfaces the api lane's `city-build` calls, in `apps/api/src/modules/places/internal/city-build/city-build.api.ts`: `CityNetworkBuilder` ("build the graph and the matrix of a city", the data lane) and `CityMapCutter` ("cut the city's map", the infra lane), each returning the blobs it wrote;
+- the file of node coordinates that the data lane writes beside the graph and S1.1-07 reads outside `routing`: `PGN`, in `docs/development.md`;
+- what `PlacesApi` gives of a published version: `publishedCity(cityId, travelMode)` — the manifest, the Places and the bytes of the network — beside `publishedCityVersion`;
+- the three public endpoints of the api lane with their shapes — `citiesEndpoint`, `cityMapEndpoint`, `placesNearEndpoint` in `packages/contracts/src/endpoints.ts` — and the two error codes they answer with, with their messages in `packages/i18n`. The endpoints join the list `endpoints` at integration, when their handlers exist: the test that every route is an endpoint and every endpoint a route would fail before.
 
 **Integration.** The session wires `city-build` to the two lanes, adds the fixture folder to `files` in `apps/api/package.json`, and does the rest of the fixed town's work:
 
