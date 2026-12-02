@@ -41,7 +41,7 @@ packages/
   triggers/   trigger rules of an Outing as a pure function
   i18n/       interface texts, Russian and English
 tools/
-  eslint-plugin/        the `promenade/no-floating-point` lint rule
+  eslint-plugin/        the lint rules of the repository: `promenade/no-floating-point`, `tokens-only`, `no-literal-text`
   architecture-tests/   proves that each rule fails on a deliberate violation
   engine-parity/        runs a corpus of planning requests on Node.js and on Hermes and compares the bytes
 docker/       configuration of the local stand-ins for cloud services
@@ -84,7 +84,7 @@ This is what Node.js expects when it runs TypeScript directly; `tsc` rewrites th
 
 ## The rules and how each one fails
 
-Nine rules are enforced by tools, and each has tests that feed it a deliberate violation.
+Ten rules are enforced by tools, and each has tests that feed it a deliberate violation.
 
 | Rule                                                                                                                            | Decision                 | Enforced by                                                                                                                                                                                                                                    | Proven by                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -96,6 +96,7 @@ Nine rules are enforced by tools, and each has tests that feed it a deliberate v
 | A migration touches only the schema of the module it is named for, only adds, and can be applied twice                          | ADR-0026, points 2 and 5 | `tools/architecture-tests/src/sql/migration-rules.ts`, with the same parser                                                                                                                                                                    | `tools/architecture-tests/src/schema-ownership.test.ts`; against a real database, `apps/api/integration/migrations.test.ts`   |
 | Every file the API writes or serves goes through the `ObjectStore` port                                                         | ADR-0010, points 3 and 5 | `.dependency-cruiser.cjs`: `api-s3-client-only-in-object-store`, `api-object-store-through-index`, `api-modules-not-to-filesystem`                                                                                                             | `tools/architecture-tests/src/import-boundaries.test.ts`                                                                      |
 | Screens take colour, type and spacing from the tokens of the design system only                                                 | `S1.0-07`, `NFR-24`      | ESLint rule `promenade/tokens-only` (`tools/eslint-plugin`) over `apps/mobile/src` and `apps/console/src`; stylelint (`stylelint.config.mjs`) over the console's style sheets                                                                  | `tools/eslint-plugin/src/rules/tokens-only.test.js`, `tools/architecture-tests/src/lint-rules.test.ts`, `style-rules.test.ts` |
+| Screens render no text that is written out in the code: every text comes from the catalogue of `packages/i18n`                  | `S1.1-08`, `I18N-1`      | ESLint rule `promenade/no-literal-text` (`tools/eslint-plugin`) over `apps/mobile/src` and `apps/console/src`; the specimens of the components pages, generated files and tests are exempt                                                     | `tools/eslint-plugin/src/rules/no-literal-text.test.js`, `tools/architecture-tests/src/lint-rules.test.ts`                    |
 | What is generated from the design system is current                                                                             | `S1.0-07`                | `pnpm lint:design` compares every generated file with what `design/system` gives now                                                                                                                                                           | `pnpm lint:design` itself: change a token and it fails until `pnpm design:build`                                              |
 
 `pnpm lint` runs the rules over the repository; `pnpm test` runs the proofs.
@@ -530,7 +531,11 @@ Outing state and the offline journal live in SQLite on the device (ADR-0005, poi
 
 ### Languages
 
-The interface texts are in `packages/i18n`; a screen takes them through `useTranslator()` and never names a language. The list of languages the interface has (`supportedLocales`) is content of that package. Everywhere else — in the schemas of `packages/contracts` (`localeCodeSchema`, `localizedTextSchema`), in the device database — the code of a language is an open string, so that adding a language changes no data structure (`I18N-3`).
+The interface texts are in `packages/i18n`: one catalogue, with keys by area, plural rules written in CLDR notation and read by the package itself, and dates and times formatted for the language in a time zone the caller names. A language is a `Language` value added to the catalogue — its texts, its plural rule, its formats — so a third language is texts alone, which a test proves with an invented one (`@promenade/i18n/testing`). A test fails when a key, a placeholder or a plural form is missing in a language, or when an error code of `contracts` has no message in one.
+
+A screen takes its texts through `useTranslator()` and never names a language; `error(code)` gives the message of an error code, and an unknown code gets the general one. Which language is shown is decided by `InterfaceLanguage` (`apps/mobile/src/i18n`, `apps/console/src/i18n`): the person's choice when there is one, otherwise the languages of the device or the browser, otherwise Russian. `useInterfaceLanguage()` lists the languages and switches without a restart. The choice is kept in the device database on a phone (the setting `interface.language`), in the cookie `promenade_language` on the web — the server reads it, or `Accept-Language`, to render the page in that language and to state it in `<html lang>` (`apps/mobile/src/app/+html.tsx`), and answers with `Vary: Accept-Language, Cookie` — and in the browser's storage in the console, which is another origin and has a switch of its own.
+
+`promenade/no-literal-text` keeps written-out text off the screens of the three clients. The list of languages the interface has is content of that package. Everywhere else — in the schemas of `packages/contracts` (`localeCodeSchema`, `localizedTextSchema`), in the device database — the code of a language is an open string, so that adding a language changes no data structure (`I18N-3`).
 
 ## The design system in code
 

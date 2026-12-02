@@ -1506,7 +1506,7 @@ flowchart LR
 - **Requirements:** `I18N-1`, `I18N-3`, `PRF-7`
 - **Decisions:** ADR-0025 (point 5)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: the web keeps the choice of language in a first-party cookie that holds the code of the language and nothing else, with no notice; the console, being another origin, has a switch of its own until the Profile holds the choice on the server (S1.1-09); `apps/mobile` declares `expo-server`, which the API already uses, to read the request in the page
 - **Was:** `S1-ACC-10`
 
 **Outcome.** The app, the web and the console take every text from one catalogue in Russian and English, follow the person's language without a restart, and accept a third language by texts alone.
@@ -1525,12 +1525,12 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Fill `packages/i18n` with the message catalogue structure: keys by area, plural rules, dates and times formatted for the language.
-- [ ] Add a test that every key exists in every language of the catalogue and every error code of `contracts` has a message in each.
-- [ ] Wire language choice: the person's chosen interface language when set (the Profile holds it from S1.1-09), otherwise the device's or browser's, falling back to Russian; switching takes effect without a restart.
-- [ ] Add a test that adds a third language as a fixture with texts only and shows the app loads it — no data-structure change (`I18N-3`).
-- [ ] Add a lint rule that forbids string literals rendered as text in screens of the three clients.
-- [ ] State the language of the page: the `lang` attribute of the public web and of the console follows the interface language, on the page the server renders and after a switch. Today the web says `lang="en"` over Russian text, so a screen reader reads it by the wrong rules (`NFR-27`; found at the gate of S1.0).
+- [x] Fill `packages/i18n` with the message catalogue structure: keys by area, plural rules, dates and times formatted for the language.
+- [x] Add a test that every key exists in every language of the catalogue and every error code of `contracts` has a message in each.
+- [x] Wire language choice: the person's chosen interface language when set (the Profile holds it from S1.1-09), otherwise the device's or browser's, falling back to Russian; switching takes effect without a restart.
+- [x] Add a test that adds a third language as a fixture with texts only and shows the app loads it — no data-structure change (`I18N-3`).
+- [x] Add a lint rule that forbids string literals rendered as text in screens of the three clients.
+- [x] State the language of the page: the `lang` attribute of the public web and of the console follows the interface language, on the page the server renders and after a switch. Today the web says `lang="en"` over Russian text, so a screen reader reads it by the wrong rules (`NFR-27`; found at the gate of S1.0).
 
 **Lane done when**
 
@@ -8072,6 +8072,9 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-01 | A Place lies in a region always, carries a score per theme and the Curator's selection — three attributes the plan's column list left out and later steps read (counts by region, the fallback scores, unselected Venues)                                                                        | #26          |
 | S1.1-01 | The closed lists of `contracts` are each looped over by the suite of the places module, so a drift between a list and a constraint of the database fails a test; the names kept out of code are data, and the test that searches for them tests its own search                                   | #26          |
 | S1.1-01 | `pnpm --filter @promenade/routing benchmark` prints the time of a search over a generated graph of the size of a large city: 62 ms from the centre to every node of 360 000, on the developer's machine                                                                                          | #26          |
+| S1.1-08 | The plural rule of a language is text in CLDR notation, read by the package itself: a third language is texts alone, and a phone's engine without plural data cannot break it; the two rules are tested against the engine's own for 0 to 1 000                                                  | PRNUM        |
+| S1.1-08 | The completeness check catches a renamed placeholder, a missing plural form and a form the language never uses, beside a missing key; an unknown error code shows the general message, never a blank                                                                                             | PRNUM        |
+| S1.1-08 | The page rendered by the server is in the person's language and says so — by the cookie, then by `Accept-Language` — and the browser takes over in that language with no flicker; on a phone nothing is drawn before the stored choice is read                                                   | PRNUM        |
 
 ## Proposals for the owner
 
@@ -8092,6 +8095,9 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-01                                 | Names of regions and cities per language, as the names of Places are kept                                                                                                                                                                                | The console's counts by country, region and city (ADR-0030, point 11) and the request screen will show them, and `contracts` has none; needed by `S1.3-04` at the latest                                                                                                                      |
 | S1.1-01                                 | Run a corpus of generated graphs through both engines in `tools/engine-parity`, beside the planning corpus                                                                                                                                               | A one-off run by the lane gave the same bytes on Node.js and on Hermes for 200 generated towns; nothing checks it on every change, and the device computes with `routing` from S1.6                                                                                                           |
 | S1.1-01                                 | A lint rule that refuses the names of the loaded cities and countries anywhere in the repository, fed by `apps/api/fixtures/names-kept-out-of-code.json`                                                                                                 | Today the test covers the places module and the migrations only (the lane's "Room to improve")                                                                                                                                                                                                |
+| S1.1-08                                 | Say whether the web needs a notice for the cookie that keeps the choice of language                                                                                                                                                                      | It is a first-party preference cookie holding a language code for a year; the server cannot render the page in the person's language without it. Whether a notice is wanted is the owner's call (specification §9.3 defers the legal side to a launch)                                        |
+| S1.1-08                                 | An entry "Same as on this device" in the language settings, and each language named in its own language with its own `lang`                                                                                                                              | `choose(null)` and the text exist and no screen uses them; a name read by a screen reader in the wrong language is WCAG 3.1.2. Both belong to the designed settings screen (`S1.2-03`)                                                                                                        |
+| S1.1-08                                 | `expo-localization` for the languages of the device instead of React Native's own settings                                                                                                                                                               | One file changes, but it is a new dependency and needs a rebuild of the development client; the detection is not proven on a device yet                                                                                                                                                       |
 
 ## Plan change log
 
