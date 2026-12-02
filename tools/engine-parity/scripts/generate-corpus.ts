@@ -11,9 +11,18 @@
  */
 import { writeFileSync } from 'node:fs';
 
-import { type PlanningProblem, planningProblemSchema } from '@promenade/contracts';
+import {
+  type Dealbreaker,
+  dealbreakerFlags,
+  dealbreakers,
+  type PlaceCandidate,
+  type PlanningProblem,
+  planningProblemSchema,
+} from '@promenade/contracts';
 import { samplePlanningProblems } from '@promenade/contracts/testing';
 import { currentPlannerConfig } from '@promenade/planner/config';
+import { problemOf, sampleCases, type Scenario, townArbitrary } from '@promenade/planner-suites';
+import fc from 'fast-check';
 
 import type { CorpusEntry } from '../src/answer.ts';
 import { canonicalJson } from '../src/canonical-json.ts';
@@ -92,7 +101,157 @@ const edges: CorpusEntry[] = [
   { id: 'edge-break-required', problem: { ...base, break: { required: true } } },
 ];
 
-const entries = [...solo, ...party, ...edges];
+// ── Every constraint (S1.1-05) ──────────────────────────────────────────────
+//
+// The requests above come from the generator of `contracts`: a dozen
+// candidates at most, Routes of a stop or two. The ones below are towns of
+// the suites that gate the planner (`tools/planner-suites`), each scenario
+// bent to make one constraint bind, so that both engines compute what a Route
+// is checked for: the time budget and the buffer, opening hours and the wait
+// for them, hours shared with a Territory, visits at the pace of the Party,
+// Dealbreakers, pinned Places, Breaks asked for and unasked, unknown hours,
+// closures, pairs with no path — and each way of nothing fitting, with what
+// to relax.
+
+const SCENARIO_SEED = 20261202;
+
+/** How many requests of each scenario the corpus holds. */
+const perScenario: readonly (readonly [Scenario, number])[] = [
+  ['town', 36],
+  ['pins', 16],
+  ['breaks', 16],
+  ['unknown-hours', 12],
+  ['territories', 16],
+  ['dealbreakers', 16],
+  ['single-place', 8],
+  ['tight', 12],
+  ['no-path', 4],
+  ['budget-below-travel', 6],
+  ['all-closed', 6],
+  ['pinned-do-not-fit', 12],
+  ['nothing-fits', 6],
+];
+
+// Mostly the first option is asked for, and now and then the second or the
+// third: a number drawn at random would mostly name an option that is not
+// there, and the answer to that says little about the search.
+const OPTION_IN_TURN = [0, 0, 1, 0, 0, 2];
+const constraints = perScenario.flatMap(([scenario, count]) =>
+  numbered(
+    scenario,
+    sampleCases(SCENARIO_SEED, count, scenario).map((suiteCase, index) => ({
+      ...suiteCase.problem,
+      optionNumber: OPTION_IN_TURN[index % OPTION_IN_TURN.length] ?? 0,
+    })),
+  ),
+);
+
+/**
+ * The same towns for the same seed, with nothing that stands against a Route
+ * by itself: no pinned Place, no Break asked for.
+ */
+const towns = (
+  seed: number,
+  count: number,
+  places: { min: number; max: number },
+  budgetSeconds: { min: number; max: number },
+) =>
+  fc
+    .sample(townArbitrary({ places, budgetSeconds }), { seed, numRuns: count })
+    .map((town) => problemOf({ ...town, pinned: [], breakRequired: false }));
+
+const HOUR = 3600;
+
+// Options (`RTE-7`, `RTE-8`): two towns with more Places than one Route
+// holds, each asked for every number from the first to past the ones a
+// request is first answered with, and for two numbers no request has.
+const OPTION_NUMBERS = [0, 1, 2, 3, 4, 5, 12, 40];
+const options: CorpusEntry[] = towns(
+  20261203,
+  2,
+  { min: 36, max: 48 },
+  { min: 2 * HOUR, max: 3 * HOUR },
+).flatMap((problem, town) =>
+  OPTION_NUMBERS.map((optionNumber) => ({
+    id: `options-${String(town + 1)}-number-${String(optionNumber).padStart(2, '0')}`,
+    problem: { ...problem, optionNumber },
+  })),
+);
+
+// More Places than the search works on: the preselection orders them all and
+// keeps the best under the ceiling per kind (ADR-0006, point 12). Ordering a
+// long list is where two engines part first.
+const large = numbered(
+  'large',
+  towns(20261204, 2, { min: 160, max: 180 }, { min: 3 * HOUR, max: 5 * HOUR }).map(
+    (problem, index) => ({ ...problem, optionNumber: index }),
+  ),
+);
+
+// Ways out (`RTE-10`): requests in which one thing alone stands against the
+// only Place that fits, so that the answer names that thing. They are cut
+// from towns whose budget holds one Place; a Party of one, because a
+// Dealbreaker is offered to nobody but its owner.
+const alone = sampleCases(20261205, 60, 'single-place')
+  .map((suiteCase) => suiteCase.problem)
+  .filter((problem) => problem.party.members.length === 1);
+
+const everyPlace = (
+  problem: PlanningProblem,
+  change: (place: PlaceCandidate) => PlaceCandidate,
+  dealbreakersOfTheMember: readonly Dealbreaker[] = [],
+): PlanningProblem => ({
+  ...problem,
+  optionNumber: 0,
+  party: {
+    members: problem.party.members.map((member) => ({
+      ...member,
+      dealbreakers: dealbreakersOfTheMember,
+    })),
+  },
+  candidates: problem.candidates.map((candidate) =>
+    candidate.type === 'place' ? change(candidate) : candidate,
+  ),
+  // A member who rules out stairs gets the times of paths without them.
+  travel: { ...problem.travel, avoidsStairs: true },
+});
+
+const inside = (place: PlaceCandidate): PlaceCandidate => ({
+  ...place,
+  experience: 'inside',
+  flags: { ...place.flags, inside: true },
+});
+
+const waysOut: CorpusEntry[] = [
+  ...alone.slice(0, 2).map((problem, index) => ({
+    id: `way-out-allow-inside-${String(index + 1)}`,
+    problem: { ...everyPlace(problem, inside), allowInside: false },
+  })),
+  ...alone.slice(2, 4).map((problem, index) => ({
+    id: `way-out-include-unknown-hours-${String(index + 1)}`,
+    problem: {
+      ...everyPlace(problem, (place) => ({ ...inside(place), hours: { confidence: 'unknown' } })),
+      allowInside: true,
+      excludeUnknownHours: true,
+    },
+  })),
+  ...dealbreakers.map((dealbreaker, index) => ({
+    id: `way-out-dealbreaker-${dealbreaker}`,
+    problem: {
+      ...everyPlace(
+        alone[4 + index] ?? base,
+        (place) =>
+          dealbreaker === 'no-inside'
+            ? inside(place)
+            : { ...place, flags: { ...place.flags, [dealbreakerFlags[dealbreaker]]: true } },
+        [dealbreaker],
+      ),
+      allowInside: true,
+    },
+  })),
+];
+
+const entries = [...solo, ...party, ...edges, ...constraints, ...options, ...large, ...waysOut];
 for (const entry of entries) planningProblemSchema.parse(entry.problem);
 
 writeFileSync(corpusFile, entries.map((entry) => `${canonicalJson(entry)}\n`).join(''));

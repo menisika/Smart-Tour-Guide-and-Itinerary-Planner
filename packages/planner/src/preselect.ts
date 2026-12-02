@@ -42,6 +42,8 @@ export interface LeftOut {
   readonly kindCeiling: number;
   /** The list was full. */
   readonly limit: number;
+  /** Held by an option before this one, which this one may not repeat (`RTE-7`). */
+  readonly barred: number;
 }
 
 /** What the search works on, out of all the candidates of a problem. */
@@ -60,8 +62,13 @@ export interface Preselection {
   readonly left: LeftOut;
 }
 
+const NOTHING_BARRED: ReadonlySet<string> = new Set();
+
 /** By score, then by popularity level — the higher first —, then by Place identifier. */
-function byRank(a: PreselectedPlace, b: PreselectedPlace): number {
+export function byRank(
+  a: Pick<PreselectedPlace, 'place' | 'score'>,
+  b: Pick<PreselectedPlace, 'place' | 'score'>,
+): number {
   return (
     b.score.total - a.score.total ||
     b.score.popularityLevel - a.score.popularityLevel ||
@@ -85,12 +92,19 @@ function byRank(a: PreselectedPlace, b: PreselectedPlace): number {
  * and are kept even beyond both: a pin is a hard constraint, the two numbers
  * only bound the search.
  *
+ * An option after the first is planned without some Places of the options
+ * before it (`RTE-7`). They are `barred`: left out before step 3 and counted
+ * apart, so that the list is filled from the Places that remain. A pinned
+ * Place is never barred. Scores and popularity levels are those of the whole
+ * problem, whatever is barred.
+ *
  * The result depends on what the problem holds and never on the order it
  * lists it in.
  */
 export function preselectCandidates(
   problem: PlanningProblem,
   config: PlannerConfig = currentPlannerConfig,
+  barred: ReadonlySet<string> = NOTHING_BARRED,
 ): Preselection {
   const exclusionsOf = exclusionRule(problem);
   const scoreOf = placeScorer(problem, config);
@@ -100,7 +114,15 @@ export function preselectCandidates(
   const allowedIndexes = new Set<number>();
   const breaks: PreselectedBreak[] = [];
   const blockedPins: BlockedPin[] = [];
-  const left = { excluded: 0, noPath: 0, overBudget: 0, closed: 0, kindCeiling: 0, limit: 0 };
+  const left = {
+    excluded: 0,
+    noPath: 0,
+    overBudget: 0,
+    closed: 0,
+    kindCeiling: 0,
+    limit: 0,
+    barred: 0,
+  };
 
   problem.candidates.forEach((candidate, candidateIndex) => {
     if (candidate.type === 'break') {
@@ -113,6 +135,10 @@ export function preselectCandidates(
     if (exclusions.length > 0) {
       left.excluded += 1;
       if (pinned) blockedPins.push({ placeId: candidate.placeId, exclusions });
+      return;
+    }
+    if (!pinned && barred.has(candidate.placeId)) {
+      left.barred += 1;
       return;
     }
 

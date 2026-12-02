@@ -1,25 +1,15 @@
 import {
-  FINISH_NODE,
-  latestFinishAt,
-  partyPacePercent,
-  type PlaceCandidate,
+  FIRST_OPTIONS,
+  type PlannedRoute,
   type PlanningAnswer,
+  type PlanningOptions,
   type PlanningProblem,
-  type Relaxation,
-  type RouteStop,
-  secondsAtPace,
-  START_NODE,
-  type StopReason,
-  type StopWarning,
 } from '@promenade/contracts';
 
 import { type PlannerConfig, plannerConfigById } from './config.ts';
-import { preselectCandidates } from './preselect.ts';
-import { seededGenerator } from './random.ts';
+import { planOption } from './option.ts';
+import { infeasibleAnswer, type InfeasibleAnswer } from './relax.ts';
 import { requestHash } from './request-hash.ts';
-import { type Ground, groundOf, type Timetable, timetableOf } from './schedule.ts';
-import { themeContributions } from './score.ts';
-import { type SearchOutcome, searchRoute } from './search.ts';
 
 /**
  * A problem names a planner configuration this build does not hold. Nothing
@@ -37,167 +27,92 @@ export class UnknownPlannerConfigError extends Error {
   }
 }
 
-/** How many themes "why it is here" names. */
-const LEADING_THEMES = 2;
-
-function warningsOf(place: PlaceCandidate): StopWarning[] {
-  const warnings: StopWarning[] = [];
-  if (place.experience === 'inside' && place.hours.confidence === 'unknown') {
-    warnings.push('unknown-hours');
-  }
-  if (place.status === 'temporarily-closed') warnings.push('temporarily-closed');
-  return warnings;
-}
-
-/** The themes that speak most for the Place, for this Party, by the numbers of its score. */
-function reasonsOf(
-  problem: PlanningProblem,
-  place: PlaceCandidate,
-  config: PlannerConfig,
-): StopReason[] {
-  return themeContributions(problem.party, place, config)
-    .filter((reason) => reason.contribution > 0)
-    .slice(0, LEADING_THEMES);
-}
-
-function stopsOf(
-  problem: PlanningProblem,
-  config: PlannerConfig,
-  ground: Ground,
-  timetable: Timetable,
-): RouteStop[] {
-  return timetable.stops.flatMap((timed): RouteStop[] => {
-    const source = ground.stops[timed.stopIndex]?.source;
-    if (source === undefined) return [];
-
-    const times = {
-      arriveAt: timed.arriveAt,
-      visitStartAt: timed.visitStartAt,
-      departAt: timed.departAt,
-    };
-    // A Break is reserved time at one of the options: it carries no reason,
-    // because nothing is recommended there (specification §3.2).
-    if ('option' in source) return [{ type: 'break', breakId: source.option.breakId, ...times }];
-
-    return [
-      {
-        type: 'place',
-        placeId: source.place.placeId,
-        ...times,
-        warnings: warningsOf(source.place),
-        why: reasonsOf(problem, source.place, config),
-      },
-    ];
-  });
-}
-
-function holdsPlace(ground: Ground, timetable: Timetable): boolean {
-  return timetable.stops.some((timed) => ground.stops[timed.stopIndex]?.isBreak === false);
-}
-
-/** A search that found no Route, as what the person may relax (`RTE-10`). */
-function relaxationsOf(
-  ground: Ground,
-  outcome: Exclude<SearchOutcome, { found: true }>,
-): Relaxation[] {
-  if (outcome.missing === 'break') return [{ relax: 'break' }];
-
-  return outcome.stopIndexes.flatMap((stopIndex): Relaxation[] => {
-    const source = ground.stops[stopIndex]?.source;
-    return source !== undefined && 'place' in source
-      ? [{ relax: 'pinned-place', placeId: source.place.placeId }]
-      : [];
-  });
+function configOf(problem: PlanningProblem): PlannerConfig {
+  const config = plannerConfigById(problem.versions.plannerConfigId);
+  if (config === undefined) throw new UnknownPlannerConfigError(problem.versions.plannerConfigId);
+  return config;
 }
 
 /**
- * Plans one Route for a problem (`RTE-3`): the deterministic planner of
- * ADR-0006, the same on the server, on the phone and in the browser.
+ * The options of a request from number 0 up to `last`, as far as they exist,
+ * or the statement that nothing fits.
  *
- * 1. The problem names its configuration; an identifier that names none is
- *    refused with {@link UnknownPlannerConfigError}.
- * 2. The candidates are reduced by the fixed rule of the preselection. A
- *    pinned Place the request itself forbids ends the planning there.
- * 3. The iterated local search builds the Route over what is left, seeded
- *    from the hash of the request and the option number.
- * 4. A Route that lasts longer than the configured length gets a Break even
- *    when none was asked for (`RTE-5`): the search runs once more with a Break
- *    that must be on the Route. Where no Break option fits, or the Break
- *    would leave the Route without a single Place, the Route without one
- *    stands — only a Break the request asks for can make a problem infeasible.
+ * An option is planned after all the options before it, because it has to
+ * differ from each of them; so the options with the numbers below one that
+ * does not exist are all there are, and no number beyond the limit of the
+ * configuration is ever planned. Every option is seeded from the hash of the
+ * request — which does not read the option number — and from its own number.
+ */
+function optionsUpTo(
+  problem: PlanningProblem,
+  config: PlannerConfig,
+  last: number,
+): InfeasibleAnswer | PlannedRoute[] {
+  const seed = requestHash(problem);
+
+  const first = planOption(problem, config, seed, 0, []);
+  if (first === null) throw new Error('The first option of a request differs from none.');
+  if (!first.found) return infeasibleAnswer(problem, config, first);
+
+  const routes = [first.route];
+  const free = [first.free];
+  for (let number = 1; number <= last && number < config.options.limit; number += 1) {
+    const next = planOption(problem, config, seed, number, free);
+    if (next?.found !== true) break;
+    routes.push(next.route);
+    free.push(next.free);
+  }
+  return routes;
+}
+
+/**
+ * Plans the option of a problem that its option number asks for (`RTE-3`,
+ * `RTE-7`, `RTE-8`): the deterministic planner of ADR-0006, the same on the
+ * server, on the phone and in the browser.
  *
- * The answer is a Route — of many Places, of one (`RTE-11`), or the walk from
- * the start to the finish alone when no Place fits — or the statement that
- * nothing fits, with what is in the way: the time the walk itself lacks, the
- * pinned Places, the Break. The same problem always gives the same answer,
- * however it lists its candidates (`NFR-2`).
+ * The problem names its configuration; an identifier that names none is
+ * refused with {@link UnknownPlannerConfigError}.
+ *
+ * The answer is one of three:
+ *
+ * - **a Route** — of many Places or of one (`RTE-11`). Option 0 is the
+ *   request planned by the first profile of the configuration; each option
+ *   after it is planned by its own profile and differs from every option
+ *   before it (`planOption`). Each carries the character of its profile, and
+ *   at every Place the features that say why it is there (`RTE-9`).
+ * - **`no-further-option`** — Routes exist, and none differs enough from the
+ *   options with lower numbers, or the number is beyond the most options a
+ *   request has. "Another option" is the next number, as long as there is one.
+ * - **`infeasible`** — the request has no Route at all, whatever the number:
+ *   with the reason and with what to relax (`infeasibleAnswer`, `RTE-10`).
+ *
+ * The same problem always gives the same answer, however it lists its
+ * candidates (`NFR-2`).
  */
 export function planRoute(problem: PlanningProblem): PlanningAnswer {
-  const config = plannerConfigById(problem.versions.plannerConfigId);
-  if (config === undefined) throw new UnknownPlannerConfigError(problem.versions.plannerConfigId);
+  const config = configOf(problem);
+  // A number beyond the limit has no Route; the first option still tells
+  // whether the request has one at all, and nothing else is planned for it.
+  const last = problem.optionNumber < config.options.limit ? problem.optionNumber : 0;
+  const options = optionsUpTo(problem, config, last);
+  if (!Array.isArray(options)) return options;
 
-  const direct = problem.travel.seconds[START_NODE]?.[FINISH_NODE] ?? null;
-  if (direct === null) return { outcome: 'infeasible', relaxations: [] };
+  const route = options[problem.optionNumber];
+  return route === undefined ? { outcome: 'no-further-option' } : { outcome: 'route', route };
+}
 
-  const walkEndsAt = problem.startAt + secondsAtPace(direct, partyPacePercent(problem.party));
-  const deadline = latestFinishAt(problem);
-  if (walkEndsAt > deadline) {
-    return {
-      outcome: 'infeasible',
-      relaxations: [{ relax: 'time-budget', addSeconds: walkEndsAt - deadline }],
-    };
-  }
+/**
+ * What a request is first answered with (`RTE-7`): the options with the
+ * numbers 0 to `FIRST_OPTIONS - 1` that exist, each exactly the Route
+ * {@link planRoute} gives for its number, or the statement that nothing fits.
+ *
+ * The option number of the problem is not read. Planning the options here
+ * takes each of them once; asking {@link planRoute} for each number in turn
+ * would plan the first of them three times.
+ */
+export function planFirstOptions(problem: PlanningProblem): PlanningOptions {
+  const options = optionsUpTo(problem, configOf(problem), FIRST_OPTIONS - 1);
+  if (!Array.isArray(options)) return options;
 
-  const preselection = preselectCandidates(problem, config);
-  if (preselection.blockedPins.length > 0) {
-    return {
-      outcome: 'infeasible',
-      relaxations: preselection.blockedPins.map((pin) => ({
-        relax: 'pinned-place',
-        placeId: pin.placeId,
-      })),
-    };
-  }
-
-  const ground = groundOf(problem, preselection);
-  const hash = requestHash(problem);
-  const search = (mustBreak: boolean): SearchOutcome =>
-    searchRoute(
-      ground,
-      { ...config.search, runLength: config.monotony.runLength, mustBreak },
-      seededGenerator(hash, problem.optionNumber),
-    );
-
-  const first = search(problem.break.required);
-  if (!first.found) return { outcome: 'infeasible', relaxations: relaxationsOf(ground, first) };
-
-  let timetable = timetableOf(ground, first.order);
-  if (timetable === null) throw new Error('The search answered with an order that is no Route.');
-
-  const isLong = timetable.finishAt - problem.startAt > config.breaks.afterSeconds;
-  if (isLong && !problem.break.required && preselection.breaks.length > 0) {
-    const withBreak = search(true);
-    const second = withBreak.found ? timetableOf(ground, withBreak.order) : null;
-    // A Break may cost the Route a Place or two, never all of them.
-    if (second !== null && (holdsPlace(ground, second) || !holdsPlace(ground, timetable))) {
-      timetable = second;
-    }
-  }
-
-  return {
-    outcome: 'route',
-    route: {
-      origin: 'planner',
-      travelMode: problem.travelMode,
-      optionNumber: problem.optionNumber,
-      character: 'classic',
-      startAt: problem.startAt,
-      stops: stopsOf(problem, config, ground, timetable),
-      legs: [
-        ...timetable.stops.map((timed) => ({ travelSeconds: timed.travelSeconds })),
-        { travelSeconds: timetable.lastLegSeconds },
-      ],
-      finishAt: timetable.finishAt,
-    },
-  };
+  return { outcome: 'options', routes: options };
 }

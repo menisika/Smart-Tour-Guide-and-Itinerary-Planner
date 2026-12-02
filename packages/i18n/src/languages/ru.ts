@@ -71,6 +71,54 @@ export const russian: Language = {
     'error.planning.unknown-place':
       'Одного из мест этого запроса больше нет в данных города. Уберите его и попробуйте ещё раз.',
 
+    'planning.character.classic': 'Классический',
+    'planning.character.unusual': 'Необычный',
+    'planning.character.relaxed': 'Неспешный',
+
+    'planning.why.theme': 'Совпадает с вашим интересом: {theme}',
+    'planning.why.popular': 'Одно из самых известных мест поблизости',
+    'planning.why.off-the-beaten-path':
+      'В стороне от привычных маршрутов: об этом месте мало кто знает',
+    'planning.why.pinned': 'Вы сами добавили это место в маршрут',
+
+    'planning.infeasible.no-path':
+      'От начала до конца маршрута нет пути. Выберите другое начало или другой конец.',
+    'planning.infeasible.budget-below-travel':
+      'Одна только дорога от начала до конца занимает больше времени, чем у вас есть. Добавьте время или выберите конец ближе к началу.',
+    'planning.infeasible.all-closed':
+      'Все места поблизости в это время закрыты. Начните в другое время.',
+    'planning.infeasible.pinned-do-not-fit':
+      'Закреплённые вами места не помещаются в маршрут. Добавьте время, начните в другое время или открепите одно из них.',
+    'planning.infeasible.nothing-fits':
+      'Под этот запрос не получается ни одного маршрута. Добавьте время или смягчите одно из условий.',
+
+    'planning.relax.time-budget':
+      'Добавить {minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}',
+    'planning.relax.start-later': 'Начать позже, в {time}',
+    'planning.relax.start-earlier': 'Начать раньше, в {time}',
+    'planning.relax.allow-inside': 'Разрешить заходить внутрь',
+    'planning.relax.include-unknown-hours': 'Включить места с неизвестными часами работы',
+    'planning.relax.pinned-place': 'Открепить место «{place}»',
+    'planning.relax.break': 'Спланировать без паузы',
+    'planning.relax.dealbreaker.no-alcohol': 'Снять ваш запрет «без алкоголя» для этого запроса',
+    'planning.relax.dealbreaker.no-inside':
+      'Снять ваш запрет «не заходить внутрь» для этого запроса',
+    'planning.relax.dealbreaker.no-stairs': 'Снять ваш запрет «без лестниц» для этого запроса',
+    'planning.relax.dealbreaker.no-paid-entry':
+      'Снять ваш запрет «без платного входа» для этого запроса',
+    'planning.relax.dealbreaker.no-religious':
+      'Снять ваш запрет «без религиозных мест» для этого запроса',
+    'planning.relax.dealbreaker.no-cemeteries-or-memorials':
+      'Снять ваш запрет «без кладбищ и мемориалов» для этого запроса',
+
+    'planning.no-further-option':
+      'Больше нет маршрутов, которые заметно отличаются от уже показанных.',
+
+    'planning.notice.wish-not-understood':
+      'Не удалось понять это пожелание, поэтому маршрут построен только по вашему профилю. Сформулируйте пожелание иначе или продолжайте без него.',
+    'planning.notice.location-permission-missing':
+      'У Promenade нет доступа к вашему местоположению, поэтому маршрут «рядом со мной» построить нельзя. Выберите начало на карте.',
+
     'console.title': 'Promenade — внутренняя консоль',
     'console.language': 'Язык консоли',
     'console.api.checking': 'Проверяем API…',

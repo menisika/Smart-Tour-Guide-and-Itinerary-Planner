@@ -40,5 +40,9 @@ export default defineProject({
     root: import.meta.dirname,
     include: ['src/**/*.test.{ts,tsx}'],
     exclude: ['src/**/*.browser.test.tsx'],
+    // A test that draws every component in every state and theme takes
+    // seconds by itself; beside the suites that gate the planner it took more
+    // than the default five.
+    testTimeout: 60_000,
   },
 });

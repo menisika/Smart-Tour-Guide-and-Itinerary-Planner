@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>5 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>6 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 116 todo · 0 in progress · 0 blocked · 22 done · 0 dropped.
+138 steps in 19 increments: 115 todo · 0 in progress · 0 blocked · 23 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -142,7 +142,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-02 | Territories, opening hours and the seed of the fixed town | build | **done** | api ‖ api ‖ data | S1.1-01 |
 | S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
 | S1.1-04 | One feasible Route, planned off the request thread | build | **done** | core ‖ api | S1.1-03, S1.0-03 |
-| S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | todo | core ‖ tools | S1.1-04, S1.0-05 |
+| S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | **done** | core ‖ tools | S1.1-04, S1.0-05 |
 | S1.1-06 | The city version of the fixed town | build | todo | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | todo | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
@@ -857,7 +857,7 @@ flowchart LR
   S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::done
   S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::done
-  S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::todo
+  S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::done
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::todo
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::todo
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
@@ -1217,20 +1217,26 @@ flowchart LR
 
 ### S1.1-05 · Options, reasons and what to relax, under suites that gate every change
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-04, S1.0-05
 - **Requirements:** `RTE-7`, `RTE-8`, `RTE-9`, `RTE-10`, `RTE-4`, `NFR-1`, `NFR-2`
 - **Decisions:** ADR-0006 (points 5, 6, 9), ADR-0015 (point 4), ADR-0025 (point 5), ADR-0027 (points 1, 2)
-- **Review:** —
-- **Asked:** —
+- **Review:** 2 notes and 1 suspicion, none blocking — all answered; the cross-engine run the reviewer could not make was made by the session — #30
+- **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct: a walk from the start to the finish with no Place on it is no Route — such a request is infeasible; the classic option leans the request fully to the familiar, the unusual one away from it, and the relaxed one uses three quarters of the time; `budget-below-travel` is said only when more time alone gives a Route, and `all-closed` only when a closed Place is within reach — otherwise the reason is `nothing-fits`
 - **Was:** `S1-RTE-06`, `S1-RTE-07`, `S1-RTE-08`
 
 **Outcome.** One request returns two or three verified options of distinct character with a reason for every stop, an infeasible request names what to relax, and the pipeline refuses any change that lets the planner produce a Route the verifier rejects, that makes results vary, or that blinds the verifier.
 
-**Contract first.** The session fixes in `packages/contracts` what the suites run against: the answer with several options and their character, the structured "why" features, and the infeasible answer with its relaxations and the stable codes of the edge cases of §4.5. The tools lane writes its suites against these shapes and the existing `planRoute` signature, and calls the planner only through it.
+**Contract first.** The session fixes in `packages/contracts` what the suites run against, and the tools lane writes its suites against these shapes and the existing `planRoute` signature, calling the planner only through it:
 
-**Integration.** The session adds the texts of the "why" features and of the relaxation messages, in Russian and English, to `packages/i18n` from the core lane's list of keys; runs the suites over the merged planner; computes the hashes of the extended corpus; and makes the suites part of `pnpm test`.
+- the answer to a problem, which asks for one option by its number: a Route, `infeasible` with its reason and its relaxations, or `no-further-option` when no Route differs enough from the options with lower numbers; and `planningOptionsSchema`, what a request is first answered with — the options numbered 0 to `FIRST_OPTIONS - 1` that exist, or the infeasible answer;
+- the structured "why" features of a stop: a theme with its contribution, `popular`, `off-the-beaten-path`, `pinned`;
+- the stable codes of the edge cases of §4.5 that the planner can see, as the reasons of an infeasible answer: `no-path`, `budget-below-travel` (the first relaxation states how much to add), `all-closed`, `pinned-do-not-fit`, `nothing-fits`. "Outside any city with data" is the error code `planning.outside-any-city` of S1.0-08; "the Wish was not understood" and "near me without permission" never reach the planner — their messages are texts of `i18n`, keyed like the others, for S1.4-10 and S1.1-09 to show.
+
+The contract commit leaves nine expectations of the planner's own tests and the hashes of the corpus behind: bringing the first in line opens the core lane, and the session updates the second at integration.
+
+**Integration.** The session adds the texts of the "why" features and of the relaxation messages, in Russian and English, to `packages/i18n` from the core lane's list of keys; runs the suites over the merged planner; computes the hashes of the extended corpus; and makes the suites part of `pnpm test`. It also corrects the test of the planning service of the API, which expected the walk alone as a Route, and gives the tools and the mobile tests a longer time limit: with the suites, `pnpm test` plans thousands of problems beside them.
 
 **Done when**
 
@@ -1246,15 +1252,15 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Define the weight profiles of the options (for example classic, unusual, relaxed) in the planner configuration.
-- [ ] Require a minimum difference from the options already produced (shared stops below a threshold). When no distinct option exists, return fewer rather than duplicates.
-- [ ] Treat "another option" as an option number above the first three. The same number always gives the same Route.
-- [ ] Derive "why it is here" from the top-contributing themes and, where relevant, the popularity term. Emit it as structured features, rendered into Russian and English text by `i18n`, never by a model.
-- [ ] Tag each option with its character for the interface.
-- [ ] Write the exact search over start, pinned Places and finish: the minimal budget, and which pinned Place or window blocks.
-- [ ] Produce the relaxations: "add N minutes", "allow going inside", "include Places with unknown hours", "unpin this Place", "start later or earlier". A Dealbreaker is never offered as a relaxation to anyone but its owner (specification §4.5 rule; in S1 the owner is the only member).
-- [ ] Give each edge case of specification §4.5 its own stable code and message: budget shorter than start-to-finish travel (with the minimal budget stated); every candidate closed at the time asked; outside any city with data; Wish not understood (the Route is still built from the Profile); "near me" without location permission.
-- [ ] Write the messages in Russian and English in `i18n`, keyed by code (ADR-0025, point 5).
+- [x] Define the weight profiles of the options (for example classic, unusual, relaxed) in the planner configuration.
+- [x] Require a minimum difference from the options already produced (shared stops below a threshold). When no distinct option exists, return fewer rather than duplicates.
+- [x] Treat "another option" as an option number above the first three. The same number always gives the same Route.
+- [x] Derive "why it is here" from the top-contributing themes and, where relevant, the popularity term. Emit it as structured features, rendered into Russian and English text by `i18n`, never by a model.
+- [x] Tag each option with its character for the interface.
+- [x] Write the exact search over start, pinned Places and finish: the minimal budget, and which pinned Place or window blocks.
+- [x] Produce the relaxations: "add N minutes", "allow going inside", "include Places with unknown hours", "unpin this Place", "start later or earlier". A Dealbreaker is never offered as a relaxation to anyone but its owner (specification §4.5 rule; in S1 the owner is the only member).
+- [x] Give each edge case of specification §4.5 its own stable code and message: budget shorter than start-to-finish travel (with the minimal budget stated); every candidate closed at the time asked; outside any city with data; Wish not understood (the Route is still built from the Profile); "near me" without location permission.
+- [x] Write the messages in Russian and English in `i18n`, keyed by code (ADR-0025, point 5).
 
 **Lane done when**
 
@@ -1274,11 +1280,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Write the acceptance suite: at least 1 000 generated problems covering pins, Breaks, unknown hours, Territories, Dealbreakers, single-Place budgets and infeasible cases. Every option shown is accepted by the verifier.
-- [ ] Write the reproducibility suite: ten repetitions give identical answers, and shuffled candidates give identical answers.
-- [ ] Write a set of deliberately broken planners (ignores a window by one second, drops the buffer, ignores a Dealbreaker, double-counts a leg, skips a pin), each of which the verifier must catch on the generated set.
-- [ ] Extend the fixed corpus of S1.0-05 with problems that exercise every constraint, with their expected answers hashed. The job of S1.0-05 runs the corpus on Node and on the phone's engine and compares the hashes byte for byte.
-- [ ] Make the suites part of `pnpm test` and therefore of the required check `Lint and tests`.
+- [x] Write the acceptance suite: at least 1 000 generated problems covering pins, Breaks, unknown hours, Territories, Dealbreakers, single-Place budgets and infeasible cases. Every option shown is accepted by the verifier.
+- [x] Write the reproducibility suite: ten repetitions give identical answers, and shuffled candidates give identical answers.
+- [x] Write a set of deliberately broken planners (ignores a window by one second, drops the buffer, ignores a Dealbreaker, double-counts a leg, skips a pin), each of which the verifier must catch on the generated set.
+- [x] Extend the fixed corpus of S1.0-05 with problems that exercise every constraint, with their expected answers hashed. The job of S1.0-05 runs the corpus on Node and on the phone's engine and compares the hashes byte for byte.
+- [x] Make the suites part of `pnpm test` and therefore of the required check `Lint and tests`.
 
 **Lane done when**
 
@@ -8093,6 +8099,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-02 | A rule of opening hours is read once per horizon however many Places write it (2 000 Places in about a tenth of a second), and one that only has times it calls unknown — "by appointment" — resolves to unknown hours, not to "never open"                                                                                                                                                       | #29          |
 | S1.1-02 | The parents of a city always form a tree: two Territories with the same boundary cannot become each other's parent, a ring written by hand ends the walk up the tree, and a replaced parent loses the references to the change records that set it                                                                                                                                                | #29          |
 | S1.1-02 | The loader of a seed collects every problem of every file before it refuses, and names Places by their key — the seed of a real city is produced by a command in S1.1-10                                                                                                                                                                                                                          | #29          |
+| S1.1-05 | Every relaxation the planner lists has been tried: applied alone, it gives a Route — so a person is never told "add 20 minutes" to find that it does not help; where no single change helps, the list is empty                                                                                                                                                                                    | #30          |
+| S1.1-05 | The broken planners cover all 17 violation codes and all six Dealbreakers, not only the five defects of the plan, and a test demands one for any new code; the suite cannot pass empty — a planner that gives up on every request fails it                                                                                                                                                        | #30          |
+| S1.1-05 | A failing acceptance run reduces the problem and prints it as a constant to paste into a test (the step's "Room to improve"); edge-to-the-second problems — a door that closes as the visit ends, a budget that ends at the finish — are part of the generated set                                                                                                                                | #30          |
+| S1.1-05 | The first three options are planned once each (`planFirstOptions`), and an option number far beyond the last costs one plan, however large the number                                                                                                                                                                                                                                             | #30          |
 
 ## Proposals for the owner
 
@@ -8121,6 +8131,10 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-02                                 | Say what a working day the government moves does to opening hours                                                                                                                                                                                        | The step built a reading — only a rule that names public holidays changes, and the day gets the hours common to Monday to Friday of its week — and nothing in the specification or in ADR-0029 says so. It can open a Place on a worked Saturday that in fact stays closed                    |
 | S1.1-02                                 | Resolve hours that depend on sunrise and sunset from the position of the Place                                                                                                                                                                           | They stay unknown today: without a position the parser answers them from constants of its own. How many Places of the first city write such hours is not measured; ADR-0029's 99.6 % was measured with a position given                                                                       |
 | S1.1-02                                 | One query for the combined Access Rules of a whole city, and a bulk path for loading the Places of a seed                                                                                                                                                | The hours of a city ask the tree once per Place, and the loader writes a Place in about six statements: fine for the 28 Places of the fixed town, to be looked at with the real city of S1.1-10                                                                                               |
+| S1.1-05                                 | A "why" feature for a Place that is on the Route because time was free and it lay on the way                                                                                                                                                             | No liked theme and no lean speaks for such a Place; today it is called `popular` or `off-the-beaten-path` with a contribution of zero, which stretches what those words promise. A new feature is a change of the closed list in `contracts` and of its texts                                 |
+| S1.1-05                                 | Say in the infeasible answer what is in the way when no single change helps                                                                                                                                                                              | Two pinned Places that the request itself forbids give an empty list of relaxations today, and the person is not told which; the same for a budget that is too short together with a second obstacle                                                                                          |
+| S1.1-05                                 | Look at the profiles of the options on real Routes: "classic" moves the familiar ↔ unusual setting by 50 towards the familiar, so option 0 is not the request exactly as the person set it                                                               | The numbers are starting values in the planner's configuration; the ten Routes of `S1.1-10` are the place to judge them                                                                                                                                                                       |
+| S1.1-05                                 | Bundle the driver of the engine comparison once and run the same file on both engines; let the verifier or the suites check the character and the reasons of a Route                                                                                     | Today the driver is bundled twice, and only the planner's own tests look at `character` and `why`                                                                                                                                                                                             |
 
 ## Plan change log
 

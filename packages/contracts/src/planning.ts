@@ -24,6 +24,7 @@ import {
   type Dealbreaker,
   dealbreakerFlags,
   dealbreakers,
+  FIRST_OPTIONS,
   MAX_PARTY_MEMBERS,
   SCORE_SCALE,
 } from './planning-rules.ts';
@@ -385,12 +386,37 @@ const stopTimesShape = {
 };
 
 /**
- * One feature behind "why it is here" (`RTE-9`): a theme and what it added to
- * the Place's score in this Route, in fixed point. Leading themes first.
+ * A theme behind "why it is here": what it added to the Place's score in this
+ * Route, in the fixed point of the planner's configuration.
  */
-export const stopReasonSchema = z
-  .strictObject({ themeId: identifierSchema, contribution: z.int() })
+export const themeReasonSchema = z
+  .strictObject({
+    feature: z.literal('theme'),
+    themeId: identifierSchema,
+    contribution: z.int(),
+  })
   .readonly();
+export type ThemeReason = z.infer<typeof themeReasonSchema>;
+
+/**
+ * One feature behind "why it is here" (`RTE-9`), from the planner's own
+ * numbers. The text a person reads is chosen on the client by `feature` and
+ * language, never written by a model (ADR-0015, point 4). The leading feature
+ * comes first.
+ *
+ * - `theme` — a theme the Party likes, and what it added to the score;
+ * - `popular` — among the most viewed Places, in a request that leans to the
+ *   familiar (`RTE-14`);
+ * - `off-the-beaten-path` — not among them, in a request that leans to the
+ *   unusual;
+ * - `pinned` — the person put the Place on the Route themselves.
+ */
+export const stopReasonSchema = z.discriminatedUnion('feature', [
+  themeReasonSchema,
+  z.strictObject({ feature: z.literal('popular'), contribution: z.int() }).readonly(),
+  z.strictObject({ feature: z.literal('off-the-beaten-path'), contribution: z.int() }).readonly(),
+  z.strictObject({ feature: z.literal('pinned') }).readonly(),
+]);
 export type StopReason = z.infer<typeof stopReasonSchema>;
 
 export const placeStopSchema = z
@@ -470,20 +496,76 @@ export const relaxationSchema = z.discriminatedUnion('relax', [
 export type Relaxation = z.infer<typeof relaxationSchema>;
 
 /**
- * The answer to a planning problem: a Route, or the statement that nothing
- * fits with the ways out, most useful first. An empty list of relaxations
- * means no single change helps — there is no path from the start to the finish.
+ * Why nothing fits, as a stable code a client chooses its message by
+ * (`RTE-10`; the edge cases of specification §4.5):
+ *
+ * - `no-path` — the finish cannot be reached from the start at all;
+ * - `budget-below-travel` — the time budget is shorter than the walk from the
+ *   start to the finish; the first relaxation states how much to add;
+ * - `all-closed` — there are Places to go to, and every one of them is closed
+ *   while the Party could be there;
+ * - `pinned-do-not-fit` — a pinned Place, or its opening hours, cannot be met;
+ * - `nothing-fits` — none of the above alone.
+ */
+export const infeasibleReasons = [
+  'no-path',
+  'budget-below-travel',
+  'all-closed',
+  'pinned-do-not-fit',
+  'nothing-fits',
+] as const;
+export const infeasibleReasonSchema = z.enum(infeasibleReasons);
+export type InfeasibleReason = z.infer<typeof infeasibleReasonSchema>;
+
+const infeasibleAnswerSchema = z
+  .strictObject({
+    outcome: z.literal('infeasible'),
+    reason: infeasibleReasonSchema,
+    /** The ways out, most useful first; empty when no single change helps. */
+    relaxations: z.array(relaxationSchema).readonly(),
+  })
+  .readonly();
+
+/**
+ * The answer to a planning problem, which asks for one option by its number:
+ *
+ * - `route` — the Route of that option;
+ * - `infeasible` — nothing fits, with the reason and the ways out;
+ * - `no-further-option` — Routes exist, and none differs enough from the
+ *   options with lower numbers: fewer options are offered rather than the
+ *   same Route twice (`RTE-7`). Option 0 never answers this.
  */
 export const planningAnswerSchema = z.discriminatedUnion('outcome', [
   z.strictObject({ outcome: z.literal('route'), route: plannedRouteSchema }).readonly(),
-  z
-    .strictObject({
-      outcome: z.literal('infeasible'),
-      relaxations: z.array(relaxationSchema).readonly(),
-    })
-    .readonly(),
+  infeasibleAnswerSchema,
+  z.strictObject({ outcome: z.literal('no-further-option') }).readonly(),
 ]);
 export type PlanningAnswer = z.infer<typeof planningAnswerSchema>;
+
+/**
+ * What one request is first answered with (`RTE-7`): the options with the
+ * numbers 0 to `FIRST_OPTIONS - 1` that exist — two or three Routes of
+ * distinct character when the city allows, in ascending order of their
+ * number — or the statement that nothing fits.
+ */
+export const planningOptionsSchema = z.discriminatedUnion('outcome', [
+  z
+    .strictObject({
+      outcome: z.literal('options'),
+      routes: z
+        .array(plannedRouteSchema)
+        .min(1)
+        .max(FIRST_OPTIONS)
+        .refine(
+          (routes) => routes.every((route, index) => route.optionNumber === index),
+          'The options are numbered from 0 with no gap.',
+        )
+        .readonly(),
+    })
+    .readonly(),
+  infeasibleAnswerSchema,
+]);
+export type PlanningOptions = z.infer<typeof planningOptionsSchema>;
 
 // ── Violations ──────────────────────────────────────────────────────────────
 

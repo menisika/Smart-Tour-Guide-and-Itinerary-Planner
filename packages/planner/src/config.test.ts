@@ -1,3 +1,4 @@
+import { FIRST_OPTIONS } from '@promenade/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -25,6 +26,18 @@ describe('the planner configuration', () => {
         maxMoves: 1000,
         coreSteps: 20_000,
       },
+      options: {
+        profiles: [
+          { character: 'classic', unusualShift: -50, timeSharePercent: 100 },
+          { character: 'unusual', unusualShift: 50, timeSharePercent: 100 },
+          { character: 'relaxed', unusualShift: 0, timeSharePercent: 75 },
+        ],
+        maxSharedPercent: 50,
+        attempts: 3,
+        limit: 12,
+      },
+      reasons: { themes: 2 },
+      relaxations: { startShiftTries: 8 },
     });
   });
 
@@ -52,6 +65,11 @@ describe('the planner configuration', () => {
       expect(Object.isFrozen(config.breaks)).toBe(true);
       expect(Object.isFrozen(config.monotony)).toBe(true);
       expect(Object.isFrozen(config.search)).toBe(true);
+      expect(Object.isFrozen(config.options)).toBe(true);
+      expect(Object.isFrozen(config.options.profiles)).toBe(true);
+      expect(config.options.profiles.every(Object.isFrozen)).toBe(true);
+      expect(Object.isFrozen(config.reasons)).toBe(true);
+      expect(Object.isFrozen(config.relaxations)).toBe(true);
     }
   });
 
@@ -69,10 +87,34 @@ describe('the planner configuration', () => {
       breaks: { afterSeconds: 0 },
       monotony: { runLength: 0 },
       search: { iterations: -1, returnAfter: 0, maxRemoved: 65_537, maxMoves: 0, coreSteps: 0.5 },
+      options: {
+        profiles: [{ character: 'classic', unusualShift: 101, timeSharePercent: 0 }],
+        maxSharedPercent: 100,
+        attempts: 0,
+        limit: 0,
+      },
+      reasons: { themes: -1 },
+      relaxations: { startShiftTries: 1.5 },
     });
 
-    expect(faults).toHaveLength(13);
-    expect(new Set(faults).size).toBe(13);
+    expect(faults).toHaveLength(20);
+    expect(new Set(faults).size).toBe(20);
+  });
+
+  it('cannot do without a profile of an option', () => {
+    expect(
+      plannerConfigFaults({
+        ...currentPlannerConfig,
+        options: { ...currentPlannerConfig.options, profiles: [] },
+      }),
+    ).toEqual(['There is at least one profile of an option.']);
+  });
+
+  it('gives each of the first options a character of its own', () => {
+    const characters = currentPlannerConfig.options.profiles.map((profile) => profile.character);
+
+    expect(new Set(characters).size).toBe(characters.length);
+    expect(characters.length).toBeGreaterThanOrEqual(FIRST_OPTIONS);
   });
 
   it('accepts a search of no iterations: the Route is then the first one built', () => {

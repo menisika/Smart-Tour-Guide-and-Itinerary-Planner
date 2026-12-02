@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
 
+/** The hash of everything an engine wrote for the corpus: one value to compare by eye. */
+export function hashOutput(output: string): string {
+  return createHash('sha256').update(output).digest('hex');
+}
+
 /** The hash of each answer, as the file of expected hashes spells it. */
 export function hashAnswers(output: string): string {
   return output
