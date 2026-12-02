@@ -1,0 +1,1170 @@
+// The Route request, end to end, in a real browser (S1.1-09): the web build of
+// the application from this working tree, against a running API with a city
+// published. Every walk begins in a browser that has never been here — at the
+// set-up of the first launch, skipped or gone through — and goes on from the
+// form: with a point picked on the map to the Routes offered on the map,
+// "another option" and one of them opened; from a position of the browser,
+// sent as its cell; and from a request nothing fits to the one tap that
+// relaxes it. The request sent is checked to carry the member the set-up made.
+// Two more walks open the sections as the server rendered them and hold what
+// the browser takes over to it. Each step is also held to WCAG 2.2 level AA by
+// axe-core, and a walk fails on any error of the page and on any sign that
+// the page of the server and the page of the browser disagreed.
+//
+//   pnpm build && pnpm --filter @promenade/mobile export:web
+//   pnpm test:e2e:web
+//
+// The API is the one of the local environment (`pnpm up`), or the one
+// `PROMENADE_API` names. The API serves a web build of its own image, which
+// may be older than this working tree; so the script serves the export of
+// this tree itself — its pages rendered by Expo's server build, its files as
+// they are — on a free port, and hands `/api` and `/health` on to the API.
+// The page and the API are then one origin, as in the image.
+//
+// It needs Chrome on the machine (`CHROME_CHANNEL` names another channel
+// Playwright knows). `--shots <folder>` keeps a picture of every step, and
+// `--only <walk>` runs one walk. Nothing here names a city: the script asks
+// the API which city is published.
+//
+// The walks do not depend on the hour they are run at. Those that expect two
+// or three options state when through the form — «Date and time», the next
+// day, ten in the morning by the clock of the city — because late in the
+// evening and early in the morning most Places of a town are closed and the
+// planner rightly offers one option. One walk, `now-phone`, asks for "now"
+// and takes whatever the planner rightly answers at that hour: one, two or
+// three options, or nothing fits with its message.
+//
+// `--clock HH:MM` runs the walks as if it were that hour of today by the
+// clock of the city: the clock of the browser is moved there, and — the
+// server's "now" being the server's own — a request for "now" is handed to the
+// API as a request for that instant. It is how the night is walked by day.
+//
+// A run sends ten Route requests, and they count towards the limit of the
+// caller's network address (ADR-0028). Over it the walks fail and say so. The
+// walks named `sections-…` send none.
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+import { chromium } from 'playwright';
+
+const require = createRequire(import.meta.url);
+const { formatDate, formatTime, translate } = await import('@promenade/i18n');
+
+const { values: options } = parseArgs({
+  options: { shots: { type: 'string' }, only: { type: 'string' }, clock: { type: 'string' } },
+});
+const api = (process.env['PROMENADE_API'] ?? 'http://127.0.0.1:8080').replace(/\/+$/, '');
+const exported = resolve(fileURLToPath(new URL('../../../../dist', import.meta.url)));
+const clientDir = join(exported, 'client');
+const serverDir = join(exported, 'server');
+
+/** WCAG 2.2 level AA, as axe-core tags its rules. */
+const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+/**
+ * The map with its streets on the screen: the base map of the city is in its
+ * style, and it has drawn since. A map that has only its ground says neither.
+ */
+const MAP_DRAWN = '[data-map-base="true"][data-map-drawn="true"]';
+
+/** How long a step may take: a cold planner answers within seconds. */
+const STEP_MS = 30_000;
+
+const failures = [];
+/** @param {boolean} condition @param {string} message */
+function expect(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+// ── The clock of the city ───────────────────────────────────────────────────
+
+/** @typedef {{ year: number, month: number, day: number, hour: number, minute: number }} WallClock */
+
+/** What the clock of a time zone shows at an instant. @param {number} epochSeconds @param {string} timeZone @returns {WallClock} */
+function wallClockAt(epochSeconds, timeZone) {
+  const read = { year: 0, month: 0, day: 0, hour: 0, minute: 0 };
+  const parts = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+  }).formatToParts(epochSeconds * 1000);
+  for (const part of parts) if (part.type in read) read[part.type] = Number(part.value);
+  return read;
+}
+
+/** The instant at which the clock of a time zone shows a time. @param {WallClock} wall @param {string} timeZone */
+function instantOf(wall, timeZone) {
+  const asIfUtc = (/** @type {WallClock} */ at) =>
+    Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute) / 1000;
+  const wanted = asIfUtc(wall);
+  // Two rounds settle the offset, also on a day the clock is moved.
+  let instant = wanted;
+  for (let round = 0; round < 2; round += 1) {
+    instant = wanted - (asIfUtc(wallClockAt(instant, timeZone)) - instant);
+  }
+  return instant;
+}
+
+/** The same day of the calendar, a number of days later. @param {WallClock} wall @param {number} days */
+function daysLater(wall, days) {
+  const moved = new Date(Date.UTC(wall.year, wall.month - 1, wall.day + days));
+  return { year: moved.getUTCFullYear(), month: moved.getUTCMonth() + 1, day: moved.getUTCDate() };
+}
+
+/** The hour the walks that expect two or three options start at, by the clock of the city. */
+const MORNING = { hour: 10, minute: 0 };
+
+/**
+ * The instant the walks are told it is (`--clock`), or `null` for the hour it
+ * really is. Set once the time zone of the city is known.
+ * @type {number | null}
+ */
+let toldNow = null;
+
+// ── The web build of this working tree, at one origin with the API ──────────
+
+const MEDIA_TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.pbf': 'application/x-protobuf',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+};
+
+const isApiPath = (/** @type {string} */ path) =>
+  path === '/api' || path.startsWith('/api/') || path === '/health' || path.startsWith('/health/');
+
+/** A file of the client build for a path, or `null`. @param {string} path */
+function clientFile(path) {
+  const file = normalize(join(clientDir, decodeURIComponent(path)));
+  if (!file.startsWith(clientDir + sep)) return null;
+  return existsSync(file) && statSync(file).isFile() ? file : null;
+}
+
+/** Hands a request on to the API and its answer back. */
+async function handOn(request, response) {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (typeof value === 'string' && !['host', 'connection', 'content-length'].includes(name)) {
+      headers.set(name, value);
+    }
+  }
+  let body = chunks.length === 0 ? undefined : Buffer.concat(chunks);
+  if (toldNow !== null && body !== undefined && request.url === '/api/routes/requests') {
+    // The server reads "now" from its own clock, which no walk can move: under
+    // `--clock` a request for "now" reaches it as a request for the told instant.
+    const asked = JSON.parse(body.toString('utf8'));
+    if (asked.when?.kind === 'now') {
+      body = Buffer.from(JSON.stringify({ ...asked, when: { kind: 'at', startAt: toldNow } }));
+    }
+  }
+  const answer = await fetch(`${api}${request.url}`, {
+    method: request.method,
+    headers,
+    ...(body === undefined ? {} : { body }),
+  });
+  const answered = Buffer.from(await answer.arrayBuffer());
+  response.writeHead(answer.status, {
+    'content-type': answer.headers.get('content-type') ?? 'application/octet-stream',
+    ...(answer.headers.has('retry-after')
+      ? { 'retry-after': answer.headers.get('retry-after') }
+      : {}),
+  });
+  response.end(answered);
+}
+
+async function serveWebBuild() {
+  expect(
+    existsSync(clientDir) && existsSync(serverDir),
+    `No web build in ${exported}. Build it: pnpm build && pnpm --filter @promenade/mobile export:web`,
+  );
+  const renderPage = require('expo-server/adapter/http').createRequestHandler({ build: serverDir });
+  const server = createServer((request, response) => {
+    const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+    const fail = (/** @type {unknown} */ error) => {
+      response.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
+      response.end(String(error));
+    };
+    if (isApiPath(path)) {
+      handOn(request, response).catch(fail);
+      return;
+    }
+    const file = clientFile(path);
+    if (file !== null) {
+      response.writeHead(200, {
+        'content-type': MEDIA_TYPES[extname(file)] ?? 'application/octet-stream',
+      });
+      response.end(readFileSync(file));
+      return;
+    }
+    renderPage(request, response, (error) => {
+      if (error === undefined) {
+        response.writeHead(404);
+        response.end();
+      } else fail(error);
+    }).catch(fail);
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', () => done(undefined)));
+  const address = server.address();
+  expect(address !== null && typeof address === 'object', 'the server has no address');
+  return { server, origin: `http://127.0.0.1:${address.port}` };
+}
+
+// ── The walks through the screen ────────────────────────────────────────────
+
+const PHONE = { width: 390, height: 844 };
+const WIDE = { width: 1280, height: 800 };
+
+/**
+ * The walks. Each begins in a browser with nothing kept, so the application
+ * leads it to the set-up of the first launch; `setUp` says how the person
+ * leaves it:
+ *
+ * - `skipped` — "skip" on the welcome page;
+ * - `skipped-later` — a theme marked as liked, then "skip" on that page: a
+ *   skipped set-up keeps the neutral Profile whatever was marked;
+ * - `done` — a theme marked as liked, a Dealbreaker switched on, "done".
+ *
+ * `when` says when the Outing is: `morning` — stated through the form, the
+ * next day at ten by the clock of the city, where two or three options are
+ * expected whatever the hour of the run; `now` — whatever the planner
+ * rightly answers at the hour of the run.
+ *
+ * And `walk` says what follows:
+ *
+ * - `picked` — the browser gives no position: "near me" asks for a point, and
+ *   the start is a point tapped on the map. To the options, another option,
+ *   and one of them opened.
+ * - `position` — the browser says where it is, in the middle of the published
+ *   city: the start is taken from it, and leaves the browser as a cell.
+ * - `infeasible` — a quarter of an hour from one corner of the city to the
+ *   opposite one: nothing fits, the planner says how much time to add, and
+ *   one tap adds it and asks again.
+ * - `sections` — the sections opened by their addresses, as the server
+ *   rendered them: what the browser takes over is what the server drew, the
+ *   bar of the sections included. It asks for no Route.
+ */
+const RUNS = [
+  { name: 'sections-phone', language: 'ru', viewport: PHONE, walk: 'sections', setUp: 'skipped' },
+  { name: 'sections-wide', language: 'en', viewport: WIDE, walk: 'sections', setUp: 'skipped' },
+  {
+    name: 'phone-ru',
+    language: 'ru',
+    viewport: PHONE,
+    walk: 'picked',
+    setUp: 'skipped',
+    when: 'morning',
+  },
+  {
+    name: 'wide-ru',
+    language: 'ru',
+    viewport: WIDE,
+    walk: 'picked',
+    setUp: 'done',
+    when: 'morning',
+  },
+  {
+    name: 'phone-en',
+    language: 'en',
+    viewport: PHONE,
+    walk: 'position',
+    setUp: 'skipped-later',
+    when: 'morning',
+  },
+  {
+    name: 'wide-en',
+    language: 'en',
+    viewport: WIDE,
+    walk: 'infeasible',
+    setUp: 'skipped',
+    when: 'morning',
+  },
+  {
+    name: 'now-phone',
+    language: 'ru',
+    viewport: PHONE,
+    walk: 'picked',
+    setUp: 'skipped',
+    when: 'now',
+  },
+].filter((run) => options.only === undefined || run.name === options.only);
+
+/** What the set-up of the walk `done` marks: a theme of `contracts` and a Dealbreaker. */
+const LIKED_THEME = 'history';
+const DEALBREAKER = 'no-alcohol';
+
+/** The member of the Party a set-up left as it is: the neutral Profile. */
+const NEUTRAL_MEMBER = { memberId: 'me', interests: [], dealbreakers: [], pace: 'normal' };
+/** The member of the Party after the set-up of the walk `done`. */
+const SET_UP_MEMBER = {
+  memberId: 'me',
+  interests: [{ themeId: LIKED_THEME, attitude: 'like' }],
+  dealbreakers: [DEALBREAKER],
+  pace: 'normal',
+};
+
+/** Where a browser keeps the Profile (`apps/mobile/src/profile/browser-profile-keeping.ts`). */
+const PROFILE_STORAGE_KEY = 'promenade.profile';
+
+/**
+ * What React and its router say when the page the server rendered and the
+ * page the browser draws disagree: in words on a development build, by the
+ * number of the error on an export.
+ */
+const HYDRATION =
+  /hydrat|did not match|didn't match|Minified React error #(418|419|421|422|423|425)\b/i;
+
+/** A value with the keys of every object in order, so that two can be compared as text. */
+function ordered(value) {
+  if (Array.isArray(value)) return value.map(ordered);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, ordered(value[key])]),
+  );
+}
+const same = (a, b) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
+
+/** @typedef {{ cityId: string, timeZone: string, boundary: any, attribution: string }} Town */
+
+/** The middle of the boundary of a city. @param {Town} town @param {0 | 1} axis */
+function middleOf(town, axis) {
+  const ring = town.boundary.coordinates[0][0];
+  return (
+    ring.reduce((/** @type {number} */ sum, /** @type {number[]} */ at) => sum + at[axis], 0) /
+    ring.length
+  );
+}
+
+/**
+ * The tabs of the bar of the sections in a page as the server wrote it: for
+ * each, whether it is the chosen one. `null` when the page holds no bar under
+ * the name the designed one has. @param {string} html @param {string} name
+ */
+function tabsOfServer(html, name) {
+  if (!html.includes(`aria-label="${name}"`) || !html.includes('role="tablist"')) return null;
+  return [...html.matchAll(/<[a-z]+\b[^>]*\brole="tab"[^>]*>/g)].map(([tag]) =>
+    /aria-selected="true"/.test(tag),
+  );
+}
+
+/**
+ * A page of the web build in a browser that has never been here, with
+ * everything a walk needs: its words, what it sent and was answered, what the
+ * page said and what went wrong on it, and a picture of every step.
+ * @param {import('playwright').Browser} browser @param {string} origin
+ * @param {(typeof RUNS)[number]} run @param {Town} town
+ */
+async function openPage(browser, origin, run, town) {
+  const say = (/** @type {string} */ key, /** @type {object} */ values) =>
+    translate(run.language, key, values);
+  // Where the device says it is, in the walk that starts from the position:
+  // off the middle by an amount no cell centre is likely to share.
+  const here = {
+    longitude: middleOf(town, 0) + 0.000_123_4,
+    latitude: middleOf(town, 1) + 0.000_234_5,
+  };
+  // A new context has no storage and no cookie but the language: a first launch.
+  const context = await browser.newContext({
+    viewport: run.viewport,
+    locale: run.language,
+    ...(run.walk === 'position' ? { geolocation: here, permissions: ['geolocation'] } : {}),
+  });
+  await context.addCookies([{ name: 'promenade_language', value: run.language, url: origin }]);
+  // Under `--clock` the browser believes it is the told hour, and its time goes on from there.
+  if (toldNow !== null) await context.clock.install({ time: new Date(toldNow * 1000) });
+  const page = await context.newPage();
+  page.setDefaultTimeout(STEP_MS);
+
+  /** Every Route request the page sent, and every answer it got. */
+  const sent = [];
+  const answers = [];
+  /** The errors of the page: each fails the walk. */
+  const problems = [];
+  /** The warnings of the page: reported with the walk; one about hydration fails it. */
+  const warnings = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/routes/requests') {
+      sent.push({ url: request.url(), body: request.postDataJSON() });
+    }
+  });
+  page.on('response', async (response) => {
+    if (new URL(response.url()).pathname === '/api/routes/requests') {
+      answers.push({ status: response.status(), body: await response.json().catch(() => null) });
+    }
+  });
+  page.on('pageerror', (error) => problems.push(String(error)));
+  page.on('console', (message) => {
+    const text = `${message.text()} ${message.location().url}`.trim();
+    // The software renderer of a machine without a graphics card talks of its own speed.
+    if (message.type() === 'warning' && !/^\[\.WebGL-/.test(text)) warnings.push(text);
+    // A browser asks every site for an icon of its own accord; the build has none yet.
+    if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) {
+      problems.push(text);
+    }
+  });
+  page.on('requestfailed', (request) => {
+    // A page that is left drops what it was still asking for: that is no failure.
+    if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
+    problems.push(`not loaded: ${request.url()} (${request.failure()?.errorText})`);
+  });
+
+  let step = 0;
+  const shot = async (/** @type {string} */ name) => {
+    // A step with a map is looked at once its streets are on the screen, as a
+    // person looks at it — and a map that never draws them fails the walk here.
+    if ((await page.locator('[data-map-base]').count()) > 0) {
+      await page.waitForSelector(MAP_DRAWN, { timeout: STEP_MS });
+    }
+    if (options.shots === undefined) return;
+    mkdirSync(options.shots, { recursive: true });
+    step += 1;
+    await page.screenshot({ path: join(options.shots, `${run.name}-${step}-${name}.png`) });
+  };
+  const button = (/** @type {string | RegExp} */ name, exact = false) =>
+    page.getByRole('button', { name, exact });
+  const heading = (/** @type {string} */ name) => page.getByRole('heading', { name });
+  /**
+   * Holds the page as it stands to WCAG 2.2 level AA, by axe-core (`NFR-27`;
+   * ADR-0007, point 6): the rules the components page is held to, over the
+   * whole page — the map and what stands on it included.
+   * @param {string} name what the page shows now
+   */
+  const accessible = async (name) => {
+    await page.addScriptTag({ path: require.resolve('axe-core') });
+    const violations = await page.evaluate(
+      async (tags) =>
+        (
+          await globalThis.axe.run(globalThis.document, {
+            runOnly: { type: 'tag', values: tags },
+            resultTypes: ['violations'],
+          })
+        ).violations.map(
+          (/** @type {any} */ violation) =>
+            `${violation.id} (${violation.help}): ${violation.nodes
+              .slice(0, 4)
+              .map((/** @type {any} */ node) => node.target.join(' '))
+              .join(', ')}`,
+        ),
+      WCAG_22_AA,
+    );
+    expect(violations.length === 0, `${name} is not accessible: ${violations.join('; ')}`);
+  };
+  /**
+   * What shows a focus now: the rings the controls draw (`ui/base/Touch`) —
+   * for each, whether it lies on what has the focus and how far outside that
+   * box it reaches — and how many outlines of the browser's own there are.
+   */
+  const rings = () =>
+    page.evaluate(() => {
+      const focused = globalThis.document.activeElement;
+      const box = focused?.getBoundingClientRect();
+      return {
+        drawn: [...globalThis.document.querySelectorAll('[data-testid="focus-ring"]')].map(
+          (ring) => {
+            const line = ring.getBoundingClientRect();
+            return {
+              onFocused: ring.parentElement?.contains(focused) === true,
+              beyond:
+                box === undefined
+                  ? Infinity
+                  : Math.max(
+                      box.left - line.left,
+                      box.top - line.top,
+                      line.right - box.right,
+                      line.bottom - box.bottom,
+                    ),
+              inWindow:
+                line.left >= 0 &&
+                line.top >= 0 &&
+                line.right <= globalThis.innerWidth &&
+                line.bottom <= globalThis.innerHeight,
+            };
+          },
+        ),
+        outlines: [...globalThis.document.querySelectorAll('*')].filter((element) => {
+          const style = globalThis.getComputedStyle(element);
+          return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+        }).length,
+      };
+    });
+  /** Waits until the page has been answered `count` times. @param {number} count */
+  const answered = async (count) => {
+    const deadline = Date.now() + STEP_MS;
+    while (answers.length < count && Date.now() < deadline) await page.waitForTimeout(100);
+    expect(answers.length >= count, `the API answered ${answers.length} of ${count} requests`);
+  };
+  /** Taps the map at a share of its width and of its height. @param {number} across @param {number} down */
+  const tapMap = async (across, down) => {
+    await page.waitForSelector(MAP_DRAWN);
+    const box = await page.getByTestId('map').boundingBox();
+    expect(box !== null, 'the map has no place on the page');
+    await page.mouse.click(box.x + box.width * across, box.y + box.height * down);
+  };
+  /** The clock of the browser, in seconds since the epoch: the told hour under `--clock`. */
+  const browserNow = async () => (await page.evaluate(() => Date.now())) / 1000;
+  /** A time of day as the form writes it, by the clock of the city. @param {number} epochSeconds */
+  const clockText = (epochSeconds) => formatTime(run.language, epochSeconds * 1000, town.timeZone);
+
+  /**
+   * States when through the form (`RTE-1`; ADR-0029, point 5): «Date and
+   * time», a day later, and the time stepped — a quarter of an hour at a
+   * press, as a person does it — until the clock of the city shows ten in the
+   * morning. Gives the day the form then shows.
+   */
+  const startInTheMorning = async () => {
+    await page.getByRole('radio', { name: say('request.when.later') }).click();
+    const time = page.getByRole('group', { name: say('request.when.time'), exact: true });
+    await time.waitFor();
+    await button(say('request.when.dayAfter'), true).click();
+    // Ten in the morning is written the same on every day.
+    const ten = clockText(instantOf({ year: 2026, month: 1, day: 15, ...MORNING }, town.timeZone));
+    let presses = 0;
+    while ((await time.getByText(ten, { exact: true }).count()) === 0) {
+      expect(presses < 96, `a day of presses did not bring the start to ${ten}`);
+      await button(say('request.when.later15'), true).click();
+      presses += 1;
+    }
+    await shot('when');
+    const day = page.getByRole('group', { name: say('request.when.day'), exact: true });
+    return (await day.textContent()) ?? '';
+  };
+
+  /**
+   * The request carries the instant the form showed: ten in the morning of
+   * the next day — or of the day after it, when the stepping passed a
+   * midnight — by the clock of the city, in whole seconds.
+   * @param {any} when what the request says of when @param {string} shownDay the day the form showed
+   */
+  const expectMorning = async (when, shownDay) => {
+    expect(
+      when?.kind === 'at' && Number.isInteger(when.startAt),
+      `the request says when as ${JSON.stringify(when)}, where an instant in whole seconds is expected`,
+    );
+    const today = wallClockAt(await browserNow(), town.timeZone);
+    const mornings = [1, 2].map((days) =>
+      instantOf({ ...daysLater(today, days), ...MORNING }, town.timeZone),
+    );
+    expect(
+      mornings.includes(when.startAt),
+      `the request starts at ${when.startAt} — ${JSON.stringify(wallClockAt(when.startAt, town.timeZone))} by the clock of the city —, where ten in the morning of the next day is ${mornings[0]}`,
+    );
+    const said = formatDate(run.language, when.startAt * 1000, town.timeZone);
+    expect(
+      shownDay.includes(said),
+      `the form showed the day as "${shownDay}", and the request starts on ${said}`,
+    );
+  };
+
+  /** Waits until the form stands and a Route can be asked for; gives its main action. */
+  const formReady = async () => {
+    const build = button(say('request.build'));
+    await build.waitFor();
+    await page.waitForFunction(
+      (name) =>
+        [...globalThis.document.querySelectorAll('[role="button"]')].some(
+          (item) => item.textContent === name && item.getAttribute('aria-disabled') !== 'true',
+        ),
+      say('request.build'),
+    );
+    return build;
+  };
+  /** The tabs of the bar of the sections as the page stands: for each, its words and whether it is chosen. */
+  const tabsOfPage = () =>
+    page
+      .getByRole('tablist', { name: say('shell.navigation') })
+      .getByRole('tab')
+      .evaluateAll((tabs) =>
+        tabs.map((tab) => [tab.textContent, tab.getAttribute('aria-selected') === 'true']),
+      );
+
+  /**
+   * The first launch (`PRF-1`): the application is opened at its first
+   * address by a browser that keeps nothing, is led to the set-up, and leaves
+   * it as the walk says. Gives the main action of the form it then stands at,
+   * and the member of the Party the Route request must carry.
+   */
+  const firstLaunch = async () => {
+    await page.goto(`${origin}/`);
+    await page.waitForURL(`${origin}/setup`);
+    await heading(say('setup.welcome.title')).waitFor();
+    expect(
+      (await page.evaluate((key) => globalThis.localStorage.getItem(key), PROFILE_STORAGE_KEY)) ===
+        null,
+      'a browser that has never been here already keeps a Profile',
+    );
+    await shot('welcome');
+    await accessible('the welcome of the first launch');
+
+    if (run.setUp === 'skipped') {
+      await button(say('setup.skip'), true).click();
+    } else {
+      await button(say('setup.welcome.start')).click();
+      await heading(say('setup.interests.title')).waitFor();
+      const theme = say(`theme.${LIKED_THEME}`);
+      await button(`${theme}: ${say('setup.taste.neutral')}`, true).click();
+      await button(`${theme}: ${say('setup.taste.like')}`, true).waitFor();
+      await shot('interests');
+      await accessible('the Interests of the set-up');
+
+      if (run.setUp === 'skipped-later') {
+        await button(say('setup.skip'), true).click();
+      } else {
+        await button(say('setup.next'), true).click();
+        await heading(say('setup.limits.title')).waitFor();
+        const limit = say(`dealbreaker.${DEALBREAKER}`);
+        await page.getByRole('switch', { name: limit, exact: true }).click();
+        await page.getByRole('switch', { name: limit, exact: true, checked: true }).waitFor();
+        await shot('limits');
+        await accessible('the Dealbreakers of the set-up');
+        await button(say('setup.done'), true).click();
+      }
+    }
+
+    // The set-up is over: the person stands at the first destination, and the browser keeps
+    // how they left it.
+    await page.waitForURL(`${origin}/`);
+    const build = await formReady();
+    const kept = JSON.parse(
+      (await page.evaluate((key) => globalThis.localStorage.getItem(key), PROFILE_STORAGE_KEY)) ??
+        'null',
+    );
+    const wanted = run.setUp === 'done' ? 'done' : 'skipped';
+    expect(kept?.setUp === wanted, `the browser keeps the set-up as "${kept?.setUp}"`);
+    return { build, member: run.setUp === 'done' ? SET_UP_MEMBER : NEUTRAL_MEMBER };
+  };
+
+  return {
+    say,
+    accessible,
+    here,
+    context,
+    page,
+    sent,
+    answers,
+    problems,
+    warnings,
+    shot,
+    button,
+    heading,
+    rings,
+    answered,
+    tapMap,
+    formReady,
+    tabsOfPage,
+    firstLaunch,
+    browserNow,
+    clockText,
+    startInTheMorning,
+    expectMorning,
+  };
+}
+
+/** @typedef {Awaited<ReturnType<typeof openPage>>} On */
+
+/**
+ * The first Route request of a walk carries the member the set-up made — the
+ * Interests and the Dealbreakers of the Profile, or the neutral member — and
+ * nobody else. @param {On} on @param {object} member
+ */
+function expectMember(on, member) {
+  const { members } = on.sent[0].body;
+  expect(
+    same(members, [member]),
+    `the request carries ${JSON.stringify(members)}, where the set-up made ${JSON.stringify(member)}`,
+  );
+}
+
+/**
+ * From the first launch to the options on the map, another option, and one opened.
+ * @param {On} on @param {(typeof RUNS)[number]} run @param {Town} town @param {string} origin
+ */
+async function toOptions(on, run, town, origin) {
+  const { say, accessible, here, page, sent, answers, shot, button, answered, tapMap } = on;
+
+  // 1. The first launch, and the form it leads to, with the bar of the sections.
+  const { build, member } = await on.firstLaunch();
+  expect(
+    same(await on.tabsOfPage(), [
+      [say('shell.tab.routes'), true],
+      [say('shell.tab.outing'), false],
+      [say('shell.tab.profile'), false],
+    ]),
+    'the bar of the sections does not hold the three sections, the first of them chosen',
+  );
+  await shot('form');
+  await accessible('the form of the request');
+  // The foot of the form, which a phone shows only when the form is scrolled.
+  await page.getByRole('radio', { name: say('request.unusual.unusual') }).scrollIntoViewIfNeeded();
+  await shot('form-end');
+  await page
+    .getByRole('button', { name: new RegExp(`^${say('request.where')}`) })
+    .scrollIntoViewIfNeeded();
+
+  if (run.walk === 'picked') {
+    // A person who comes back is not led to the set-up again: the form is the page of the
+    // server, taken over as it is.
+    await page.reload();
+    await on.formReady();
+    expect(page.url() === `${origin}/`, `after the set-up, "/" led to ${page.url()}`);
+
+    // 2. "Near me" with no permission in this browser: the person is asked to pick a point.
+    await build.click();
+    await on.heading(say('request.pick.start')).waitFor();
+    await page.getByText(say('request.noPermission')).waitFor();
+    await shot('pick');
+
+    // 3. A point picked on the map: a tap in the middle of what the map shows — the city.
+    await tapMap(0.5, 0.5);
+    await build.waitFor();
+    await page.getByText(say('request.end.picked')).first().waitFor();
+    await shot('picked');
+  }
+
+  // When: the next morning, stated through the form — or "now", as the form stands.
+  const shownDay = run.when === 'morning' ? await on.startInTheMorning() : null;
+
+  // 4. The request goes off and is answered.
+  await build.click();
+  await answered(1);
+  expect(sent.length === 1, `${sent.length} requests were sent for the first options`);
+  const request = sent[0].body;
+  expect(request.cityId === town.cityId, `the request is for "${request.cityId}"`);
+  expect(request.optionNumber === 0, 'the first request does not ask for option number 0');
+  expect(new URL(sent[0].url).search === '', 'something stands in the address of the request');
+  expectMember(on, member);
+  if (shownDay === null) {
+    expect(request.when.kind === 'now', `the request says when as ${JSON.stringify(request.when)}`);
+  } else {
+    await on.expectMorning(request.when, shownDay);
+  }
+  if (run.walk === 'picked') {
+    // The point is the one tapped: inside the city.
+    expect(request.start.kind === 'point', `the start was sent as "${request.start.kind}"`);
+    const ring = town.boundary.coordinates[0][0];
+    const { latitude, longitude } = request.start;
+    const longitudes = ring.map((/** @type {number[]} */ at) => at[0]);
+    const latitudes = ring.map((/** @type {number[]} */ at) => at[1]);
+    expect(
+      longitude > Math.min(...longitudes) &&
+        longitude < Math.max(...longitudes) &&
+        latitude > Math.min(...latitudes) &&
+        latitude < Math.max(...latitudes),
+      `the picked point ${longitude}, ${latitude} is outside the city`,
+    );
+  } else {
+    // The position left the browser only as the centre of its cell (invariant 8 of §3.6).
+    expect(request.start.kind === 'cell', `the start was sent as "${request.start.kind}"`);
+    const { centerLatitude, centerLongitude, sizeMeters } = request.start;
+    expect(sizeMeters >= 100 && sizeMeters <= 150, `a cell of ${sizeMeters} m`);
+    const text = JSON.stringify(sent.map((item) => item.body));
+    expect(
+      !text.includes(String(here.longitude)) && !text.includes(String(here.latitude)),
+      'the position of the browser stands in a request',
+    );
+    const metres = Math.hypot(
+      (centerLatitude - here.latitude) * 111_195,
+      (centerLongitude - here.longitude) * 111_195 * Math.cos((here.latitude * Math.PI) / 180),
+    );
+    expect(metres > 0 && metres < 110, `the centre of the cell is ${metres} m from the position`);
+  }
+  expect(answers[0].status === 201, `the API answered ${answers[0].status}`);
+  const answer = answers[0].body.answer;
+  // The hour the planner answered for: the instant the request names, or its own "now".
+  const hour = on.clockText(answers[0].body.startAt);
+  const asked = `${run.when === 'now' ? 'asked for "now"' : 'asked for the next morning'}, planned for ${hour} by the clock of the city`;
+
+  if (answer.outcome === 'infeasible') {
+    // Nothing fits at this hour: right for a request for "now" late at night, and never for
+    // the morning. The message of the reason, every way out the planner named, and the way back.
+    expect(
+      run.when === 'now',
+      `nothing fits a request for ten in the morning: ${JSON.stringify(answer)}`,
+    );
+    await on.heading(say(`options.infeasible.${answer.reason}`)).waitFor();
+    await page.getByText(say(`planning.infeasible.${answer.reason}`)).waitFor();
+    await shot('nothing-fits');
+    await accessible('the state in which nothing fits');
+    await button(say('options.changeRequest')).click();
+    await build.waitFor();
+    return `set-up ${run.setUp}; ${asked}: nothing fits (${answer.reason}), with ${answer.relaxations.length} ways out`;
+  }
+
+  const choice = page.getByRole('radiogroup', { name: say('options.name') });
+  await choice.waitFor();
+  const variants = await choice.getByRole('radio').count();
+  const offered = answer.routes;
+  expect(offered.length === variants, 'the options shown are not the options answered');
+  expect(
+    run.when === 'now' ? variants >= 1 : variants >= 2,
+    `${variants} option at ${hour}, where two or three are expected in the morning`,
+  );
+
+  // 5. On the map: the stops of the chosen option in order — one mark for each —, the walking
+  //    line of every leg, and the attribution the map of the city states.
+  await page.waitForSelector(MAP_DRAWN);
+  const attribution = await page.getByTestId('map-attribution').textContent();
+  expect(
+    attribution === town.attribution,
+    `the attribution reads "${attribution}", the map of the city states "${town.attribution}"`,
+  );
+  const chosen = offered[0];
+  expect(
+    chosen.legLines.length === chosen.route.stops.length + 1,
+    'the chosen option has no walking line for every leg',
+  );
+  const marks = await page.getByTestId('map-stop').count();
+  const stopsOffered = offered.reduce((sum, option) => sum + option.route.stops.length, 0);
+  expect(
+    marks === stopsOffered,
+    `${marks} stops stand on the map, the options offered have ${stopsOffered}`,
+  );
+  await shot('options');
+  await accessible('the Routes offered');
+
+  // 6. "Another option" asks for the next number, of the same request.
+  await button(new RegExp(say('options.another'))).click();
+  await answered(2);
+  expect(
+    same(sent[1].body, { ...sent[0].body, optionNumber: offered.length }),
+    `"another option" is not the first request with the number ${offered.length}`,
+  );
+  const more = answers[1].body?.answer?.outcome;
+  if (more === 'options') {
+    await page.waitForFunction(
+      (count) =>
+        globalThis.document.querySelectorAll('[role="radiogroup"] [role="radio"]').length === count,
+      variants + 1,
+    );
+  } else {
+    await page.getByText(say('planning.no-further-option')).waitFor();
+  }
+  await shot('another');
+
+  // A press on an option leaves no ring of focus on anything; the Tab key puts one on what it
+  // reaches, inside that control (the owner's decision of 2 December 2026).
+  await choice
+    .getByRole('radio')
+    .nth(variants > 1 ? 1 : 0)
+    .click();
+  await choice.getByRole('radio', { checked: true }).nth(0).waitFor();
+  const afterPress = await on.rings();
+  expect(
+    afterPress.drawn.length === 0 && afterPress.outlines === 0,
+    'a press on an option left a ring of focus',
+  );
+  await page.keyboard.press('Tab');
+  const afterKey = await on.rings();
+  expect(
+    afterKey.drawn.length === 1 && afterKey.drawn[0].onFocused && afterKey.outlines === 0,
+    `after Tab, ${afterKey.drawn.length} rings and ${afterKey.outlines} outlines are drawn, where what has the focus draws one ring`,
+  );
+  expect(
+    afterKey.drawn[0].beyond <= 0.5 && afterKey.drawn[0].inWindow,
+    'the ring of focus reaches outside the control that has the focus',
+  );
+  await shot('focus-by-keyboard');
+
+  // 7. An option opened: every stop with its name, its time and why it is here.
+  await choice.getByRole('radio').first().click();
+  await button(say('options.open')).click();
+  const stops = page.getByRole('list', { name: say('options.stops') }).getByRole('listitem');
+  if (chosen.route.stops.length > 0) await stops.first().waitFor();
+  else await page.getByRole('list', { name: say('options.stops') }).waitFor({ state: 'attached' });
+  expect(
+    (await stops.count()) === chosen.route.stops.length,
+    `${await stops.count()} stops are listed, the option has ${chosen.route.stops.length}`,
+  );
+  await shot('opened');
+  await accessible('an option opened');
+
+  // 8. Back to the options, and back to the form.
+  await button(say('options.back')).click();
+  await choice.waitFor();
+  await button(say('options.back')).click();
+  await build.waitFor();
+
+  const from = run.walk === 'picked' ? 'a point picked on the map' : 'a position sent as its cell';
+  return `set-up ${run.setUp}, member ${JSON.stringify(sent[0].body.members[0])}; ${asked}: ${variants} ${variants === 1 ? 'option' : 'options'} from ${from}; another option: ${more}; ${chosen.route.stops.length} stops opened`;
+}
+
+/**
+ * From the first launch to a request nothing fits, and the one tap that relaxes it.
+ * @param {On} on @param {(typeof RUNS)[number]} run @param {Town} town
+ */
+async function toRelaxation(on, run, town) {
+  const { say, accessible, page, sent, answers, shot, button, answered, tapMap } = on;
+  const { build, member } = await on.firstLaunch();
+
+  // 1. Where: the published city, chosen from the list.
+  await button(new RegExp(`^${say('request.where')}`)).click();
+  const cities = page.getByRole('dialog', { name: say('request.where') });
+  await shot('where');
+  await accessible('the choice of where');
+  await cities.getByRole('radio', { name: town.cityId, exact: true }).click();
+
+  // 2. The start near one corner of the city, the finish near the opposite one.
+  await build.click();
+  await on.heading(say('request.pick.start')).waitFor();
+  await tapMap(0.12, 0.84);
+  await build.waitFor();
+  await button(new RegExp(`^${say('request.finish')}`)).click();
+  const finishes = page.getByRole('dialog', { name: say('request.finish') });
+  await shot('finish');
+  await accessible('the choice of the finish');
+  await finishes.getByRole('radio', { name: say('request.end.pick') }).click();
+  await on.heading(say('request.pick.finish')).waitFor();
+  await tapMap(0.88, 0.16);
+  await build.waitFor();
+
+  // 3. A quarter of an hour: the shortest Outing the form takes.
+  for (let step = 0; step < 11; step += 1) await button(say('request.duration.less')).click();
+  await page.getByText(say('request.duration.minutes', { minutes: 15 }), { exact: true }).waitFor();
+  await shot('form');
+
+  // When: the next morning, stated through the form, so that the hour of the run changes nothing.
+  const shownDay = await on.startInTheMorning();
+
+  // 4. Nothing fits: the message of the reason, and how much time to add.
+  await build.click();
+  await answered(1);
+  expectMember(on, member);
+  await on.expectMorning(sent[0].body.when, shownDay);
+  const answer = answers[0].body.answer;
+  expect(
+    answer.outcome === 'infeasible',
+    `the walk expects a request nothing fits, and was answered "${answer.outcome}"`,
+  );
+  await on.heading(say(`options.infeasible.${answer.reason}`)).waitFor();
+  await page.getByText(say(`planning.infeasible.${answer.reason}`)).waitFor();
+  const first = answer.relaxations[0];
+  expect(
+    first?.relax === 'time-budget',
+    `the first way out is "${first?.relax}", where more time is expected`,
+  );
+  await shot('nothing-fits');
+  await accessible('the state in which nothing fits');
+
+  // 5. One tap: the request is changed by exactly that, and sent again.
+  const minutes = Math.ceil(first.addSeconds / 60);
+  await button(new RegExp(`^${say('planning.relax.time-budget', { minutes })}`)).click();
+  await answered(2);
+  expect(
+    same(sent[1].body, {
+      ...sent[0].body,
+      durationSeconds: sent[0].body.durationSeconds + first.addSeconds,
+    }),
+    'the relaxed request differs from the first by more than the time added',
+  );
+  const after = answers[1].body.answer.outcome;
+  expect(answers[1].status === 201, `the API answered ${answers[1].status}`);
+  await page.waitForTimeout(300);
+  await shot('relaxed');
+
+  return `set-up ${run.setUp}; asked for the next morning, planned for ${on.clockText(answers[0].body.startAt)} by the clock of the city: ${answer.reason}; "${say('planning.relax.time-budget', { minutes })}" tapped; then: ${after}`;
+}
+
+/**
+ * The sections as the server rendered them, taken over by the browser: the
+ * bar of the sections the server drew is the designed one and is the one the
+ * browser keeps, on every section, before and after the first launch.
+ * @param {On} on @param {(typeof RUNS)[number]} run @param {string} origin
+ */
+async function throughSections(on, run, origin) {
+  const { say, page, shot } = on;
+  const names = [say('shell.tab.routes'), say('shell.tab.outing'), say('shell.tab.profile')];
+  const sections = [
+    { path: '/profile', chosen: 2, title: say('profile.title') },
+    { path: '/outing', chosen: 1, title: say('outing.title') },
+  ];
+
+  /** Opens a section by its address and compares what the server wrote with what the browser holds. */
+  const takenOver = async (/** @type {(typeof sections)[number]} */ { path, chosen, title }) => {
+    const response = await fetch(`${origin}${path}`, {
+      headers: { cookie: `promenade_language=${run.language}` },
+    });
+    const html = await response.text();
+    expect(response.status === 200, `${path}: status ${response.status}`);
+    const written = tabsOfServer(html, say('shell.navigation'));
+    expect(written !== null, `${path}: the server did not render the designed bar of the sections`);
+    expect(
+      same(
+        written,
+        names.map((_, index) => index === chosen),
+      ),
+      `${path}: the bar of the server has its tabs chosen as ${JSON.stringify(written)}`,
+    );
+    for (const name of names) {
+      expect(html.includes(name), `${path}: the bar rendered by the server lacks "${name}"`);
+    }
+    expect(
+      new RegExp(`<h1[^>]*>${title}</h1>`).test(html),
+      `${path}: the page of the server has no first-level heading "${title}"`,
+    );
+
+    // The browser takes the page over: it must find what the server drew.
+    await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+    await page.getByRole('tablist', { name: say('shell.navigation') }).waitFor();
+    await page.waitForTimeout(300);
+    expect(page.url() === `${origin}${path}`, `${path} led to ${page.url()}`);
+    expect(
+      same(
+        await on.tabsOfPage(),
+        names.map((name, index) => [name, index === chosen]),
+      ),
+      `${path}: the bar of the browser is not the bar of the server`,
+    );
+    await on.heading(title).first().waitFor();
+    await shot(path.slice(1));
+  };
+
+  // 1. A browser that has never been here opens a section by its address: it is shown the
+  //    section, not the set-up, and nothing of the page is drawn again.
+  for (const section of sections) await takenOver(section);
+
+  // 2. The designed bar leads from one section to another.
+  await page.getByRole('tab', { name: names[2] }).click();
+  await page.waitForURL(`${origin}/profile`);
+  expect(
+    same(
+      await on.tabsOfPage(),
+      names.map((name, index) => [name, index === 2]),
+    ),
+    'the bar does not show the section it led to as chosen',
+  );
+
+  // 3. The first section is rendered by the server as the form with its heading and its bar;
+  //    this browser is led from it to the set-up, and back to the form.
+  const html = await (
+    await fetch(`${origin}/`, { headers: { cookie: `promenade_language=${run.language}` } })
+  ).text();
+  expect(
+    same(tabsOfServer(html, say('shell.navigation')), [true, false, false]),
+    '/: the server did not render the designed bar with the first section chosen',
+  );
+  expect(
+    new RegExp(`<h1[^>]*>${say('routes.title')}</h1>`).test(html),
+    '/: the page of the server has no first-level heading of the section',
+  );
+  await on.firstLaunch();
+  await shot('form');
+
+  // 4. The same sections again, by a person who has been here.
+  for (const section of sections) await takenOver(section);
+  await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
+  await on.formReady();
+  expect(page.url() === `${origin}/`, `after the set-up, "/" led to ${page.url()}`);
+
+  return 'the bar of the server is the designed one and is kept by the browser on /profile, /outing and /, before and after the first launch';
+}
+
+/**
+ * @param {import('playwright').Browser} browser @param {string} origin
+ * @param {(typeof RUNS)[number]} run @param {Town} town
+ */
+async function walk(browser, origin, run, town) {
+  const on = await openPage(browser, origin, run, town);
+  try {
+    const said =
+      run.walk === 'sections'
+        ? await throughSections(on, run, origin)
+        : run.walk === 'infeasible'
+          ? await toRelaxation(on, run, town)
+          : await toOptions(on, run, town, origin);
+    const mismatch = [...on.problems, ...on.warnings].filter((text) => HYDRATION.test(text));
+    expect(
+      mismatch.length === 0,
+      `the page of the server and the page of the browser disagreed: ${mismatch.join('; ')}`,
+    );
+    expect(on.problems.length === 0, `the page reported errors: ${on.problems.join('; ')}`);
+    console.log(`ok    ${run.name}: ${said}`);
+  } catch (error) {
+    failures.push(run.name);
+    await on.shot('failed').catch(() => undefined);
+    const refused = on.answers.find((answer) => answer.status === 429);
+    console.error(
+      refused === undefined
+        ? `FAIL  ${run.name}: ${error instanceof Error ? error.message : String(error)}`
+        : `FAIL  ${run.name}: the API is at its limit of Route requests for this address; it takes them again in ${refused.body?.error?.retryAfterSeconds} s`,
+    );
+    console.error(`      at ${on.page.url()}`);
+    for (const problem of on.problems) console.error(`      the page: ${problem}`);
+    for (const [index, { body }] of on.sent.entries()) {
+      console.error(`      request ${index + 1}: ${JSON.stringify(body)}`);
+      console.error(
+        `      answer ${index + 1}: ${JSON.stringify(on.answers[index]).slice(0, 300)}`,
+      );
+    }
+  } finally {
+    // What the page warned of is said with the walk, passed or failed.
+    for (const warning of new Set(on.warnings)) console.log(`      warning: ${warning}`);
+    await on.context.close();
+  }
+}
+
+// ── Run ─────────────────────────────────────────────────────────────────────
+
+const list = await (
+  await fetch(`${api}/api/cities`, { headers: { 'x-promenade-client': 'web/0.0.0' } })
+).json();
+const published = (list.cities ?? []).find((city) => city.versionId !== null);
+expect(published !== undefined, `no city has a published version at ${api}`);
+const cityMap = await (
+  await fetch(`${api}/api/cities/${encodeURIComponent(published.cityId)}/map`, {
+    headers: { 'x-promenade-client': 'web/0.0.0' },
+  })
+).json();
+const town = { ...published, attribution: cityMap.attribution };
+
+if (options.clock !== undefined) {
+  const told = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(options.clock);
+  expect(told !== null, `--clock takes an hour as HH:MM, not "${options.clock}"`);
+  const today = wallClockAt(Date.now() / 1000, town.timeZone);
+  toldNow = instantOf({ ...today, hour: Number(told[1]), minute: Number(told[2]) }, town.timeZone);
+}
+
+const { server, origin } = await serveWebBuild();
+const browser = await chromium.launch({
+  channel: process.env['CHROME_CHANNEL'] ?? 'chrome',
+  headless: true,
+  // A machine without a graphics card draws the map in software.
+  args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+try {
+  console.log(`The web build of ${exported} at ${origin}, the API at ${api}`);
+  const really = formatTime('en-GB', Date.now(), town.timeZone);
+  console.log(
+    toldNow === null
+      ? `It is ${really} by the clock of the city (${town.timeZone}).`
+      : `It is ${really} by the clock of the city (${town.timeZone}); the walks are told it is ${formatTime('en-GB', toldNow * 1000, town.timeZone)}: the clock of the browser is moved there, and a request for "now" is handed to the API as a request for that instant.`,
+  );
+  for (const run of RUNS) await walk(browser, origin, run, town);
+} finally {
+  await browser.close();
+  await new Promise((done) => server.close(() => done(undefined)));
+}
+
+if (failures.length > 0) {
+  console.error(`${failures.length} of ${RUNS.length} walks failed: ${failures.join(', ')}`);
+  process.exit(1);
+}
+console.log(`${RUNS.length} walks, each from a first launch to what it set out to see`);

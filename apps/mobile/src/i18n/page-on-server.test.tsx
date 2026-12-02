@@ -46,8 +46,8 @@ describe('a page rendered by the server states its language in `lang` (NFR-27)',
       );
 
       expect(langOf(page)).toEqual([language]);
-      expect(page).toContain(translate(language, 'routes.empty'));
-      expect(page).not.toContain(translate(other(language), 'routes.empty'));
+      expect(page).toContain(translate(language, 'request.duration'));
+      expect(page).not.toContain(translate(other(language), 'request.duration'));
     },
   );
 
@@ -60,7 +60,7 @@ describe('a page rendered by the server states its language in `lang` (NFR-27)',
       );
 
       expect(langOf(page)).toEqual([language]);
-      expect(page).toContain(translate(language, 'routes.empty'));
+      expect(page).toContain(translate(language, 'request.duration'));
     },
   );
 
@@ -68,14 +68,14 @@ describe('a page rendered by the server states its language in `lang` (NFR-27)',
     const page = await renderPageOnServer({}, application);
 
     expect(langOf(page)).toEqual(['ru']);
-    expect(page).toContain(translate('ru', 'routes.empty'));
+    expect(page).toContain(translate('ru', 'request.duration'));
   });
 
   it('is written in Russian when it is rendered with no request behind it', async () => {
     const page = await renderPageOnServer(null, application);
 
     expect(langOf(page)).toEqual(['ru']);
-    expect(page).toContain(translate('ru', 'routes.empty'));
+    expect(page).toContain(translate('ru', 'request.duration'));
     expect(serverRequest.answered.has('vary')).toBe(false);
   });
 

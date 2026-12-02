@@ -1,0 +1,7 @@
+{
+  "about": "Where the files of the map that ship with the application lie, relative to the folder they are served or bundled under. The folder is not called after a page a person might open: a folder of static files of that name would stand in the way of the page. Read by map-files.ts (the application), copy-web-files.mjs (the web) and with-map-files.cjs (the phone), so that the three cannot disagree.",
+  "folder": "map-files",
+  "source": "assets/map",
+  "glyphs": "glyphs/{fontstack}/{range}.pbf",
+  "worker": "maplibre-gl-worker.mjs"
+}

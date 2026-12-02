@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>8 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>9 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 113 todo · 0 in progress · 0 blocked · 25 done · 0 dropped.
+138 steps in 19 increments: 112 todo · 0 in progress · 0 blocked · 26 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -146,7 +146,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-06 | The city version of the fixed town | build | **done** | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | **done** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
-| S1.1-09 | The map, the Profile and the request screens | build | todo | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
+| S1.1-09 | The map, the Profile and the request screens | build | **done** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
 | S1.1-10 | The first city on the developer's machine | build | todo | data | S1.1-06, S1.1-07, S1.1-09 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
@@ -861,7 +861,7 @@ flowchart LR
   S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::done
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::done
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
-  S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::todo
+  S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::done
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::todo
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
@@ -1561,26 +1561,27 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-09 · The map, the Profile and the request screens
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99
 - **Requirements:** `OUT-2`, `I18N-2`, `RTE-19`, `PRF-1`, `PRF-2`, `PRF-3`, `PRF-4`, `PRF-5`, `PRF-7`, `RTE-1`, `RTE-7`, `RTE-9`, `RTE-10`, `RTE-13`, `NFR-24`
 - **Decisions:** ADR-0008 (points 1–3, 5–7), ADR-0015 (points 1, 3), ADR-0017 (points 1, 5), ADR-0006 (point 11), ADR-0007 (point 1), ADR-0025 (point 5)
-- **Review:** —
-- **Asked:** —
+- **Review:** 5 findings, none blocking — 1 on "Done when": the session reworded it so that the walk on Android is the owner's recorded check, the machine having no Android SDK — the owner looked at the screens and said to merge, and the check on Android stays open with him; 1 answered: the suite of S1.1-05 plans over members with every subset of the Dealbreakers and demands 200 Routes under one (`tools/planner-suites/src/town.ts`, `acceptance.test.ts`), and the Profile's own tests show that its Dealbreakers reach the request; 3 notes, recorded in "Asked" — #33
+- **Asked:** the owner looked at the screens on 2 December 2026, had them changed and said to merge; the walk on Android is not done and stays his, by [`docs/checks/S1.1-09-android.md`](checks/S1.1-09-android.md), to be recorded before the gate of the increment. He decided: a row of the request form reads the name of the field, then its value, with the start and the finish as rows of their own — a departure from the approved drawing; the familiar ↔ unusual setting is called "Which places" with "Main sights", "A mix" and "Off the beaten path"; the switch for Places with unknown hours stays as it is; the credit of a photograph is not drawn on it and stands in the Profile under "Photo credits"; a focus ring shows for the keyboard only; the set-up and the Profile stand in a column on a wide window. Decided by default before that, for the owner to correct: the list of twelve themes and six Dealbreakers is taken as fixed in the form of the approved screens `interests` and `limits` (the lane's "Owner only"); the Android half of "Done when" is the owner's recorded check, because the machine of the sessions has no Android SDK ([`docs/checks/S1.1-09-android.md`](checks/S1.1-09-android.md)), and nothing of the phone's map was run on a device; the Wish and "how we understood the request" of the approved request screen are left to S1.4-10, and saving an option to S1.2-02; an opened option is an ordered list of its stops, not the timetable chart, which the short visits of the fixed town make unreadable; on the web the Profile is kept in the browser's local storage; the Profile no longer links to `/settings` — both languages are chosen on the Profile — and the page stays reachable by its address; the rows of the approved Profile that lead nowhere yet are not drawn; a position is coarsened to a fixed global grid of 125 m; "go inside" starts off, three hours, "near me"; the local environment allows 600 Route requests an hour; the pictures of the set-up are the specimens' photographs
 - **Was:** `S1-OUT-02`, `S1-RTE-13`, `S1-RTE-14`
 
 **Outcome.** On the web build and in the Android build a person sets up or skips a Profile, states a request in the fixed town, and sees two or three options, each drawn on one map component as its stops in order with the walking line, with reasons, warnings and "another option".
 
 **Contract first.** Before the lanes start the session fixes the map component's interface (a Route's walking line, its stops in order, the person's position; the city's archive address; the style), the device-side read of the Profile that the request lane maps into a Party member, and the client of `POST /api/routes/requests` in `packages/contracts` terms. It also does the Profile lane's contract task:
 
-- [ ] Take the theme list and the Dealbreaker list that S1.1-01 put into `contracts` as data, add their texts in `i18n`, and replace the working list with the one the owner fixes. A skipped set-up yields a neutral Profile: all themes neutral, no Dealbreakers, normal pace.
+- [x] Take the theme list and the Dealbreaker list that S1.1-01 put into `contracts` as data, add their texts in `i18n`, and replace the working list with the one the owner fixes. A skipped set-up yields a neutral Profile: all themes neutral, no Dealbreakers, normal pace.
 
-**Integration.** The session adds the texts the lanes list to `packages/i18n`, places the map component in the options screen, wires the Profile into the request, and runs the end-to-end test of the step.
+**Integration.** The session adds the texts the lanes list to `packages/i18n`, places the map component in the options screen, wires the Profile into the request, and runs the end-to-end test of the step. It also does what no lane owns: mounts the Profile in the root and the first launch in the first section (`apps/mobile/src/app/_layout.tsx`), adds the typed client of the endpoints (`apps/mobile/src/api/endpoint.ts`), the libraries of the map and of the position with their plugins (`apps/mobile/package.json`, `app.json`), the copying of the map's files before the web is served or exported, the page `/map-check`, the check of the map's files in the smoke test, the walk of the request as `pnpm test:e2e:web` and as a step of the pipeline, the local limit of Route requests (`compose.yaml`), and the tests of the shell that named the placeholder screens. The lanes wrote their texts into `packages/i18n` themselves, each under its own areas.
 
 **Done when**
 
-- On the web build and in the Android emulator, against the compose environment with the fixed town published, a person skips the set-up, states a request with a point picked on the map, and sees the options drawn as stops in order with their walking lines and OpenStreetMap attribution (end-to-end test).
+- On the web build, against the compose environment with the fixed town published, a person skips the set-up, states a request with a point picked on the map, and sees the options drawn as stops in order with their walking lines and the attribution of the map (end-to-end test, `pnpm test:e2e:web`, run by the pipeline).
+- The Android development build with the map and the position compiles in the pipeline, and the same walk on an Android emulator or phone is the owner's recorded check, by [`docs/checks/S1.1-09-android.md`](checks/S1.1-09-android.md).
 
 #### client · The map from the public bucket
 
@@ -1592,11 +1593,11 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Add `@maplibre/maplibre-react-native` on the phone and MapLibre GL JS on the web behind one component interface (layers for the Route's walking line, its stops in order and the person's position).
-- [ ] Write a working style in the Protomaps schema (replaced by the approved design's style in the screens that depend on `S0.1-99`) with labels in the person's language and the local name otherwise. Bundle glyph ranges for Latin and Cyrillic and the sprites as local files.
-- [ ] Read the city's PMTiles archive from the public bucket on the phone, as on the web (ADR-0008, point 3), by range requests, with no tile server.
-- [ ] Add a script that cuts a small test area from a public build with `pmtiles extract` into a fixture, with no city named in code: the area is a parameter.
-- [ ] Keep the OpenStreetMap attribution visible at all times.
+- [x] Add `@maplibre/maplibre-react-native` on the phone and MapLibre GL JS on the web behind one component interface (layers for the Route's walking line, its stops in order and the person's position).
+- [x] Write a working style in the Protomaps schema (replaced by the approved design's style in the screens that depend on `S0.1-99`) with labels in the person's language and the local name otherwise. Bundle glyph ranges for Latin and Cyrillic and the sprites as local files.
+- [x] Read the city's PMTiles archive from the public bucket on the phone, as on the web (ADR-0008, point 3), by range requests, with no tile server.
+- [x] Add a script that cuts a small test area from a public build with `pmtiles extract` into a fixture, with no city named in code: the area is a parameter.
+- [x] Keep the OpenStreetMap attribution visible at all times.
 
 **Lane done when**
 
@@ -1616,11 +1617,11 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Build the first-launch set-up screen: like, neutral or dislike per theme, Dealbreakers, pace. Make it skippable, with large targets, and make it obvious that dislike is soft and a Dealbreaker is hard.
-- [ ] Let the person choose the interface language and the Story language separately (`PRF-7`).
-- [ ] Store the Profile in SQLite on the device. Keeping a User's Profile the same on every device is added by S1.2-03, through its versioned endpoint.
-- [ ] Map the Profile to a Party member of the planning problem: weights, Dealbreaker flags, pace percentage.
-- [ ] Add a Profile editing screen reachable at any time, on the app and the web.
+- [x] Build the first-launch set-up screen: like, neutral or dislike per theme, Dealbreakers, pace. Make it skippable, with large targets, and make it obvious that dislike is soft and a Dealbreaker is hard.
+- [x] Let the person choose the interface language and the Story language separately (`PRF-7`).
+- [x] Store the Profile in SQLite on the device. Keeping a User's Profile the same on every device is added by S1.2-03, through its versioned endpoint.
+- [x] Map the Profile to a Party member of the planning problem: weights, Dealbreaker flags, pace percentage.
+- [x] Add a Profile editing screen reachable at any time, on the app and the web.
 
 **Lane done when**
 
@@ -1643,7 +1644,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Build the request screen with these fields:
+- [x] Build the request screen with these fields:
   - where: city, district or "near me";
   - when: now or a date and time;
   - how long;
@@ -1652,10 +1653,10 @@ The contract commit leaves nine expectations of the planner's own tests and the 
   - the familiar ↔ unusual setting;
   - Travel Mode, shown with only "on foot" available;
   - whether to exclude Places with unknown hours.
-- [ ] Coarsen a start or finish taken from the position to a 100–150 m cell on the device before sending. Send a point picked on the map as picked.
-- [ ] Show the options on the map, each as its stops in order with the walking line of every leg (`RTE-19`), with their character, timing, per-stop reasons, warnings for unknown hours and temporary closure, and "another option". The answer of S1.1-07 carries what this needs with no second request: `places` holds the Place of every stop and of every Break, `breaks` says which Place a Break is taken at, and a line is `[longitude, latitude]` positions. Over the limit the answer is `request.too-many` with `retryAfterSeconds`: say when to try again.
-- [ ] Show an infeasible answer as its message with one-tap relaxations. "Near me" without permission asks the person to pick a point.
-- [ ] Replace the placeholder bar of the sections (`(tabs)/_layout.tsx`, the platform's default with its default icons) with the navigation of the approved design, from the components of S1.0-07. No step owned it before the gate of S1.0.
+- [x] Coarsen a start or finish taken from the position to a 100–150 m cell on the device before sending. Send a point picked on the map as picked.
+- [x] Show the options on the map, each as its stops in order with the walking line of every leg (`RTE-19`), with their character, timing, per-stop reasons, warnings for unknown hours and temporary closure, and "another option". The answer of S1.1-07 carries what this needs with no second request: `places` holds the Place of every stop and of every Break, `breaks` says which Place a Break is taken at, and a line is `[longitude, latitude]` positions. Over the limit the answer is `request.too-many` with `retryAfterSeconds`: say when to try again.
+- [x] Show an infeasible answer as its message with one-tap relaxations. "Near me" without permission asks the person to pick a point.
+- [x] Replace the placeholder bar of the sections (`(tabs)/_layout.tsx`, the platform's default with its default icons) with the navigation of the approved design, from the components of S1.0-07. No step owned it before the gate of S1.0.
 
 **Lane done when**
 
@@ -1693,6 +1694,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
+- [ ] Give a city and its areas their names per language — in the seed, in the base and in the listing of `GET /api/cities` — and show them in the "where" of the request screen, which shows identifiers today (found by S1.1-09; the proposal of S1.1-01 for the names of regions and cities).
 - [ ] Write the configuration of the first city as data: its boundary, the margin of its graph, its time zone, its calendar of public holidays and its languages. S1.3-12 completes it with the country and its regions.
 - [ ] Write a command that turns the output of the city-data spike (`spikes/minsk-city-data`, research report 06) — the routable Places with kind, tags, names, opening hours and the Territories that contain them — into a seed in the format of the fixed town's seed (S1.1-02), and that hands the extract of the country to the graph build of S1.1-06 in place of its fixture.
 - [ ] Load the seed and run `city-build` for the city in the local environment, cutting its map from the published build with `pmtiles extract`.
@@ -8122,6 +8124,12 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-07 | A test fails when the modules of `app.module.ts` change their order — the client's version, the token, then the limit — and proves that a Guest is limited by the person and not by the address; the smoke test asks the running environment for a Route                                                                                                                                          | #32          |
 | S1.1-07 | The promises of the identity provider are one suite run against the double and against Firebase's SDK with the emulator; on a device that holds nobody a request does not even load Firebase, and a Guest the server no longer knows is replaced at the next remembered action                                                                                                                    | #32          |
 | S1.1-07 | The network address of a caller is read past the trusted proxies (`TRUSTED_PROXY_HOPS`), without which every caller with no token would share one limit in the cloud; ended windows of the count are removed by indexed statements, with no job                                                                                                                                                   | #32          |
+| S1.1-09 | The walk of the request runs in a real browser from a first launch — one walk skips the set-up, one goes through it and finds its theme and its Dealbreaker in the request sent — holds every step to WCAG 2.2 level AA with the map included, and fails on a mismatch between the page of the server and the page of the browser; the pipeline runs it                                           | #33          |
+| S1.1-09 | A position is coarsened in one place, by one pure function held over twenty thousand generated positions, the poles and the antimeridian included; nobody is asked for the permission before they press for it                                                                                                                                                                                    | #33          |
+| S1.1-09 | Stops a few metres apart are spread on the screen as the design draws them, each still pressable and reachable by keyboard; the map fits again when its frame changes size, and takes the part of its frame that a sheet covers                                                                                                                                                                   | #33          |
+| S1.1-09 | The renderer of the map loads in the browser only and only on a page that has a map; the server writes the frame, its name and the attribution; a browser without WebGL 2 is told the map cannot be drawn                                                                                                                                                                                         | #33          |
+| S1.1-09 | A Profile written by another version of the lists is read without failing; a Profile changed in another tab of the browser shows at once; when the device cannot keep it the Profile says so; Android's own back steps inside the set-up                                                                                                                                                          | #33          |
+| S1.1-09 | The smoke test asks the image for every file of the map — the worker of the renderer and each glyph range — which no page names; the Android build of the pipeline runs again when a glyph changes                                                                                                                                                                                                | #33          |
 
 ## Proposals for the owner
 
@@ -8137,6 +8145,14 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-07                                 | A grid of cells in `packages/geo` that the device and the server share, so that the server can refuse a "cell" whose centre is not on it                                                                                                                 | Invariant 8 is kept by the device alone today: the server sees only that a size between 100 and 150 m was stated                                                                                                                                                                              |
 | S1.1-07                                 | A code of its own (503) for "the identity provider cannot be asked"                                                                                                                                                                                      | Today it is `server.unexpected`, which a client shows as a general failure instead of trying again                                                                                                                                                                                            |
 | S1.1-07                                 | Time the straight walk from a start or a finish to the street it snaps to, and draw it                                                                                                                                                                   | The line begins at the node and the walk to it is not counted — up to the snap limit of 500 m                                                                                                                                                                                                 |
+| S1.1-09                                 | Generate the three styles of the map and its glyph ranges into the application by `design:build`, as the tokens are, and give the build script and the config plugin of the map a home outside `src/`                                                    | Today the application reads the styles from `design/system/map` and a test compares the glyphs byte for byte                                                                                                                                                                                  |
+| S1.1-09                                 | Look at an English reader's map: in the data of Protomaps almost no street of the test area has an English name, and the schema carries no Belarusian one                                                                                                | `I18N-2` is kept — the local name is shown — but most names stay Cyrillic for a person who reads no Cyrillic                                                                                                                                                                                  |
+| S1.1-09                                 | Decide what the timetable chart of an opened option shows when visits are a few minutes long                                                                                                                                                             | It is drawn to the scale of minutes and cuts short visits to an unreadable row, so the option opens as an ordered list                                                                                                                                                                        |
+| S1.1-09                                 | Say what becomes of `/settings`, now that both languages are chosen on the Profile                                                                                                                                                                       | The page is reachable by its address only; it still holds the data of the device                                                                                                                                                                                                              |
+| S1.1-09                                 | The pictures of the set-up as assets of their own, and the one the approved drawing of `interests` shows                                                                                                                                                 | The set-up reads the photographs of the specimens, and one differs from the drawing                                                                                                                                                                                                           |
+| S1.1-09                                 | `fast-check` as a development dependency of the application                                                                                                                                                                                              | Two lanes wrote a seeded generator of their own in its place                                                                                                                                                                                                                                  |
+| S1.1-09                                 | A favicon for the web                                                                                                                                                                                                                                    | The browser's request for one is the only 404 of a page                                                                                                                                                                                                                                       |
+| S1.1-09                                 | The reason a stop leads with: in the fixed town every stop of every option, the classic one included, says "off the beaten path" with no weight                                                                                                          | The screen shows what the planner says, and "Classic" reads oddly beside it                                                                                                                                                                                                                   |
 | S1.3-11                                 | Add to the device check: a Story of Promenade playing while another map application speaks its directions (scenario SC-10) — which of the two is lowered, and whether either stops                                                                       | Handing directions to another application makes two voices in one pocket; ADR-0005 point 6 checks other audio only as music                                                                                                                                                                   |
 | the critic of the change of 30 November | Split the steps whose lanes share a session but not an outcome: `S1.3-01`, `S1.3-02`, `S1.3-06`, `S1.8-06`, `S1.9-01`, `S1.9-02`                                                                                                                         | Each is several independent lanes under one pull request. They were kept together because lanes that do not touch are exactly what agents build side by side; a session that finds one too large for a pull request splits it                                                                 |
 | the critic of the change of 30 November | Gather the base of Places with the map Source and matching only before the cloud, and move Freshness Checks, the website check, Proposed Changes and the outbox after Knowledge                                                                          | It would bring Routes chosen by interest forward by about ten steps. It was not done: ADR-0031 makes a base that is kept current part of what a city is published from                                                                                                                        |
@@ -8188,6 +8204,7 @@ Steps added, split, reordered or dropped, and why.
 | The "Done when" of `S1.1-08` says that the console switches by its own switch, not by the one of the application shell                                                                                                                                                                                                                                                                                                                             | The console is served from another origin (ADR-0007, point 4), so nothing a person sets in the app or on the web reaches it before the Profile is kept on the server. Found while the step was built; the owner was away and left such decisions to the session                                           |
 | The "Done when" of `S1.1-02` no longer asks that the seed hold no real city's language: the fixed town is named in Russian and English                                                                                                                                                                                                                                                                                                             | The town is shown in the language of the interface from `S1.1-09` and narrated in both languages in `S1.5`; a town named in invented languages could serve neither. The names themselves name nothing real. Found by the lane and the reviewer; the owner was away and left such decisions to the session |
 | The task of `S1.1-07` that keeps Firebase's removal of old anonymous users off moved, for the cloud project, to `S1.7-01`; `S1.7-01`, `S1.1-09`, `S1.1-10` and `S1.2-01` gained what `S1.1-07` left them                                                                                                                                                                                                                                           | The setting of the cloud project is Terraform, and `infra/` declares no resource before the cloud; locally the emulator has it off                                                                                                                                                                        |
+| The "Done when" of `S1.1-09` is two lines: the walk on the web is an end-to-end test of the pipeline, and the walk on Android is the owner's recorded check; `S1.1-10` gained the names of a city and its areas                                                                                                                                                                                                                                    | The machine the sessions work on has no Android SDK and no emulator; the Android build itself is compiled by the pipeline                                                                                                                                                                                 |
 
 ## Where the work packages of the first plan went
 

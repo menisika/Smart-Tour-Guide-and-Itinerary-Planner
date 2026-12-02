@@ -143,13 +143,13 @@ describe('switching the language', () => {
       </InterfaceLanguage>,
     );
     expect(title()).toBe(translate('ru', 'settings.title'));
-    expect(screen.getByText(translate('ru', 'routes.empty'))).toBeTruthy();
+    expect(screen.getByText(translate('ru', 'request.duration'))).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
 
     expect(title()).toBe(translate('en', 'settings.title'));
-    expect(screen.getByText(translate('en', 'routes.empty'))).toBeTruthy();
-    expect(screen.queryByText(translate('ru', 'routes.empty'))).toBeNull();
+    expect(screen.getByText(translate('en', 'request.duration'))).toBeTruthy();
+    expect(screen.queryByText(translate('ru', 'request.duration'))).toBeNull();
     // What the screen held is still there: nothing was started again.
     expect(shown('presses')).toBe('1');
     expect(chosenInCookies(document.cookie)).toBe('en');
@@ -205,7 +205,7 @@ describe('switching the language', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'English' }));
 
-    expect(screen.getByText(translate('en', 'routes.empty'))).toBeTruthy();
+    expect(screen.getByText(translate('en', 'request.duration'))).toBeTruthy();
   });
 });
 
@@ -221,12 +221,14 @@ describe('a third language is added by its texts alone (I18N-3)', () => {
         <SettingsScreen />
       </InterfaceLanguage>,
     );
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Русский',
-      'English',
-      'Qaa',
-      translate('ru', 'settings.language.device'),
-    ]);
+    // The buttons of the switch and of the settings; the Routes screen has its own.
+    const ownButtons = screen.getByRole('main', { name: translate('ru', 'routes.title') });
+    expect(
+      screen
+        .getAllByRole('button')
+        .filter((button) => !ownButtons.contains(button))
+        .map((button) => button.textContent),
+    ).toEqual(['Русский', 'English', 'Qaa', translate('ru', 'settings.language.device')]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Qaa' }));
 
@@ -235,7 +237,7 @@ describe('a third language is added by its texts alone (I18N-3)', () => {
     expect(chosenInCookies(document.cookie)).toBe(thirdLanguageCode);
     // The screens of the shell, as they are, speak it.
     const routes = screen.getByRole('main', { name: markAsThird('Routes') });
-    expect(within(routes).getByText(markAsThird(translate('en', 'routes.empty')))).toBeTruthy();
+    expect(within(routes).getByText(markAsThird(translate('en', 'request.duration')))).toBeTruthy();
     const settings = screen.getByRole('main', { name: markAsThird('Settings') });
     expect(
       within(settings).getByText(markAsThird(translate('en', 'settings.deviceData.absent'))),

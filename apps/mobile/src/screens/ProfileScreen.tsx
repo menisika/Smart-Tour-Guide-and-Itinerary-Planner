@@ -1,18 +1,15 @@
-import { Link } from 'expo-router';
-import { Text } from 'react-native';
+import { router } from 'expo-router';
 
-import { useTranslator } from '../i18n/LocaleProvider';
-import { PlaceholderScreen } from './PlaceholderScreen';
+import { ProfileView, type ProfileViewProps } from '../profile';
 
-/** PLACEHOLDER: the Profile and the way to the settings. It comes with `S1.1-09`. */
+const openSetUp: ProfileViewProps['onEdit'] = (edit) => {
+  router.push({ pathname: '/setup', params: { edit } });
+};
+
+/**
+ * The third destination of the application: the Profile and the two
+ * languages (`profile/ProfileView`), with the router behind its rows.
+ */
 export function ProfileScreen() {
-  const { t } = useTranslator();
-  return (
-    <PlaceholderScreen title={t('profile.title')}>
-      <Text>{t('profile.empty')}</Text>
-      <Link href="/settings" role="link" aria-label={t('profile.openSettings')}>
-        {t('profile.openSettings')}
-      </Link>
-    </PlaceholderScreen>
-  );
+  return <ProfileView onEdit={openSetUp} />;
 }

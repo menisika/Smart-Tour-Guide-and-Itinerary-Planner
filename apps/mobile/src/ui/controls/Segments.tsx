@@ -95,7 +95,8 @@ export function Segments({ name, items, chosen, onChoose }: SegmentsProps) {
             {item.icon === undefined ? null : (
               <Icon name={item.icon} tone={tone} size={ICON_SIDE} />
             )}
-            <Txt type={on ? 'labelStrong' : 'label'} tone={tone}>
+            {/* Centred, so that a label of two lines stands as its neighbours of one do. */}
+            <Txt type={on ? 'labelStrong' : 'label'} tone={tone} centred>
               {item.label}
             </Txt>
           </Touch>

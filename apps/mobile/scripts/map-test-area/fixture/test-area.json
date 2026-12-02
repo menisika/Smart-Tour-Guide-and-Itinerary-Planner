@@ -1,0 +1,8 @@
+{
+  "about": "A test area of the map, cut by apps/mobile/scripts/map-test-area/cut.mjs. The tiles are data of the contributors named in \"attribution\".",
+  "bounds": [27.5425, 53.903, 27.551, 53.907],
+  "minZoom": 14,
+  "maxZoom": 15,
+  "source": "https://build.protomaps.com/20261202.pmtiles",
+  "attribution": "© OpenStreetMap"
+}

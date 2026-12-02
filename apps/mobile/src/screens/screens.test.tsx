@@ -33,9 +33,9 @@ const tabs: readonly {
   title: MessageKey;
   body: MessageKey;
 }[] = [
-  { name: 'Routes', Screen: RoutesScreen, title: 'routes.title', body: 'routes.empty' },
+  { name: 'Routes', Screen: RoutesScreen, title: 'routes.title', body: 'request.duration' },
   { name: 'Outing', Screen: OutingScreen, title: 'outing.title', body: 'outing.none' },
-  { name: 'Profile', Screen: ProfileScreen, title: 'profile.title', body: 'profile.empty' },
+  { name: 'Profile', Screen: ProfileScreen, title: 'profile.title', body: 'profile.preferences' },
 ];
 
 function renderIn(locale: Locale, children: ReactNode) {
@@ -50,13 +50,6 @@ describe.each(supportedLocales)('the shell on the web, in "%s"', (locale) => {
     const heading = within(main).getByRole('heading', { level: 1 });
     expect(heading.textContent).toBe(translate(locale, title));
     expect(within(main).getByText(translate(locale, body))).toBeTruthy();
-  });
-
-  it('leads from the Profile to the settings by a named link', () => {
-    renderIn(locale, <ProfileScreen />);
-
-    const link = screen.getByRole('link', { name: translate(locale, 'profile.openSettings') });
-    expect(link.getAttribute('href')).toBe('/settings');
   });
 
   it('renders the settings: the languages, and no device data in a browser', () => {

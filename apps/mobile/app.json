@@ -17,6 +17,19 @@
       "bundler": "metro",
       "output": "server"
     },
-    "plugins": ["expo-router", "expo-sqlite", "expo-dev-client", "expo-font"]
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-dev-client",
+      "expo-font",
+      "@maplibre/maplibre-react-native",
+      "./src/map/shipping/with-map-files.cjs",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Promenade uses your position to start a Route near you. The position is coarsened on the phone before anything is sent."
+        }
+      ]
+    ]
   }
 }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { AUTHORIZATION_HEADER, citiesEndpoint } from '@promenade/contracts';
 import { interfaceCatalogue, translate } from '@promenade/i18n';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -93,7 +94,7 @@ describe('a Guest is made at the first remembered action and never before (ADR-0
   it('makes no user, loads no Firebase and asks nothing when the server renders a page', async () => {
     const page = await renderPageOnServer({}, application);
 
-    expect(page).toContain(translate(interfaceCatalogue.fallback, 'routes.empty'));
+    expect(page).toContain(translate(interfaceCatalogue.fallback, 'request.duration'));
     expectNothingOfFirebase();
   });
 
@@ -113,7 +114,16 @@ describe('a Guest is made at the first remembered action and never before (ADR-0
 
     // The screen stands, in whichever language this browser asks for.
     expect(await screen.findByRole('main')).toBeTruthy();
-    expectNothingOfFirebase();
+    // The one thing it asks is which cities there are: public data, with no token.
+    expect(firebase.loaded).toEqual([]);
+    expect(firebase.usersMade).toBe(0);
+    expect(window.localStorage.length).toBe(0);
+    const asked = requests.mock.calls as unknown as [string, RequestInit?][];
+    expect(asked.map(([address]) => address)).toEqual([citiesEndpoint.path]);
+    for (const [, init] of asked) {
+      expect(new Headers(init?.headers).has(AUTHORIZATION_HEADER)).toBe(false);
+    }
+    requests.mockClear();
   });
 
   it('sends a request of a page with no token, and still loads no Firebase', async () => {
