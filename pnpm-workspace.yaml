@@ -41,3 +41,10 @@ allowBuilds:
   # falls back to a WebAssembly build. pnpm installs the binary as an optional
   # dependency, so the script has nothing to do.
   '@swc/core': false
+  # Writes the configuration of a web application into the package when the
+  # variable FIREBASE_WEBAPP_CONFIG is set at install time, and does nothing
+  # otherwise. The configuration of Firebase is read at run time here.
+  '@firebase/util': false
+  # Only prints a warning when a dependent pins the package in another version
+  # scheme than its own.
+  protobufjs: false

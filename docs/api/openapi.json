@@ -10,6 +10,13 @@
       "get": {
         "operationId": "cities",
         "summary": "The cities of the base with their areas, and for each the published version of its data, if it has one.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "x-promenade-client",
@@ -217,6 +224,13 @@
       "get": {
         "operationId": "cityMap",
         "summary": "Where the base map of the published version of a city is: an archive in the public bucket, read by range requests, with its attribution.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "cityId",
@@ -295,6 +309,13 @@
       "post": {
         "operationId": "placesNear",
         "summary": "The Places of the published version of a city within a circle, nearest first, with what a map and a list show of them.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "cityId",
@@ -513,6 +534,13 @@
       "get": {
         "operationId": "compatibility",
         "summary": "The oldest version of each client the API still serves. A client asks once when it starts; a client that is too old gets client.update-required.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "x-promenade-client",
@@ -582,6 +610,13 @@
       "get": {
         "operationId": "health",
         "summary": "The state of the database and of PostGIS. Answers 503 with the same report when they are not ready. Queries the database, so it is never called on a timer.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [],
         "responses": {
           "200": {
@@ -651,6 +686,13 @@
       "get": {
         "operationId": "liveness",
         "summary": "The process is up. Touches nothing: this is what probes call.",
+        "description": "Needs no token.",
+        "security": [
+          {},
+          {
+            "firebaseToken": []
+          }
+        ],
         "parameters": [],
         "responses": {
           "200": {
@@ -701,6 +743,11 @@
               },
               "message": {
                 "type": "string"
+              },
+              "retryAfterSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -721,6 +768,7 @@
           "request.invalid",
           "request.not-found",
           "request.too-large",
+          "request.too-many",
           "client.version-missing",
           "client.version-invalid",
           "client.update-required",
@@ -736,6 +784,13 @@
           "places.city-unknown",
           "places.city-not-published"
         ]
+      }
+    },
+    "securitySchemes": {
+      "firebaseToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An ID token of Firebase Authentication, of an anonymous user (a Guest) or a registered one. A token that is sent is verified on every endpoint."
       }
     }
   }

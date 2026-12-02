@@ -43,7 +43,7 @@ describe('package manifests keep the dependency rules', () => {
     expect(workspaceDependencies).toEqual(['@promenade/contracts']);
   });
 
-  it.each(['contracts', 'i18n', 'planner', 'routing', 'triggers', 'verifier'])(
+  it.each(['contracts', 'geo', 'i18n', 'planner', 'routing', 'triggers', 'verifier'])(
     'the shared package %s declares no application',
     (name) => {
       const applications = ['@promenade/api', '@promenade/console', '@promenade/mobile'];

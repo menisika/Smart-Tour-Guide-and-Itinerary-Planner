@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryObjectStore } from '../../../../../ports/object-store/testing/in-memory-object-store.ts';
 import { readSeed } from '../../seed/seed-files.ts';
 import type { CityNetworkOutcome, NetworkPlace } from '../city-build.api.ts';
-import { degreesE7, type NodeCoordinates, readNodeCoordinates } from './node-coordinates.ts';
+import { degreesE7, type NodeCoordinates, readNodeCoordinates } from '@promenade/geo';
 import {
   DEFAULT_PEDESTRIAN_NETWORK_SETTINGS,
   type PedestrianNetworkSettings,

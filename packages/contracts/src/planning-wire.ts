@@ -8,11 +8,17 @@
  */
 import { z } from 'zod';
 
-import { MAX_PARTY_MEMBERS } from './planning-rules.ts';
+import { localeCodeSchema } from './locale.ts';
+import { geoPointSchema, placeKindRoleSchema } from './places.ts';
+import { FIRST_OPTIONS, MAX_PARTY_MEMBERS } from './planning-rules.ts';
 import {
   dealbreakerSchema,
-  planningAnswerSchema,
+  infeasibleReasonSchema,
+  placeExperienceSchema,
+  placeStatusSchema,
+  plannedRouteSchema,
   planningVersionsSchema,
+  relaxationSchema,
   type PlanningErrorCode,
   travelModeSchema,
   type TravelMode,
@@ -108,7 +114,12 @@ export const routeRequestSchema = z.strictObject({
     .refine((items) => new Set(items).size === items.length, 'A kind is asked for once.'),
   /** `auto` leaves the Break to the length of the Outing; `requested` asks for one. */
   break: z.enum(['auto', 'requested']),
-  /** Which option to return: 0 for the first; "another option" is the next number. */
+  /**
+   * Which option to return (`RTE-8`). 0 asks for the first options of the
+   * request — the numbers 0 to `FIRST_OPTIONS - 1` that exist; any other
+   * number asks for that one option, and "another option" is the number after
+   * the last one shown.
+   */
   optionNumber: z.int().min(0),
 });
 export type RouteRequest = z.infer<typeof routeRequestSchema>;
@@ -126,12 +137,112 @@ export function routeRequestErrorCode(error: z.ZodError): PlanningErrorCode {
   return 'planning.invalid-request';
 }
 
+// ── The answer ──────────────────────────────────────────────────────────────
+
 /**
- * The answer to a Route request: what the planner returned, and the versions
- * it is a function of, so that the same Route can be rebuilt (`RTE-8`).
+ * The walking line of one leg (`RTE-19`): positions in the order they are
+ * walked, each `[longitude, latitude]` in degrees — the order of GeoJSON, in
+ * which a map draws a line and in which the boundary of a city is written.
+ *
+ * The line follows the street network the travel times come from. It begins
+ * where the leg begins and ends where it ends; a leg that goes nowhere is its
+ * one position twice. Coordinates are allowed here, in the wire answer, and
+ * never in the planning problem.
+ */
+export const walkingLineSchema = z
+  .array(z.tuple([longitudeSchema, latitudeSchema]))
+  .min(2)
+  .max(20_000);
+export type WalkingLine = z.infer<typeof walkingLineSchema>;
+
+/**
+ * A Route offered in answer to a request: the Route as the planner returned
+ * it and the verifier accepted it, with the walking line of each of its legs.
+ */
+export const offeredRouteSchema = z
+  .strictObject({
+    route: plannedRouteSchema,
+    /** One line per leg of the Route, in the order of its legs. */
+    legLines: z.array(walkingLineSchema).min(1),
+  })
+  .refine((offered) => offered.legLines.length === offered.route.legs.length, {
+    path: ['legLines'],
+    error: 'Every leg of the Route has its walking line.',
+  });
+export type OfferedRoute = z.infer<typeof offeredRouteSchema>;
+
+/**
+ * A Place of an offered Route as a map and a list show it: what the stops of
+ * the Routes name by identifier. `status` and `experience` are what the check
+ * of `RTE-12` read when the Route was built.
+ */
+export const routePlaceSchema = z.strictObject({
+  placeId: identifierSchema,
+  kindId: identifierSchema,
+  role: placeKindRoleSchema,
+  experience: placeExperienceSchema,
+  status: placeStatusSchema,
+  location: geoPointSchema,
+  names: z
+    .array(z.strictObject({ locale: localeCodeSchema, name: z.string().min(1).max(512) }))
+    .min(1),
+});
+export type RoutePlace = z.infer<typeof routePlaceSchema>;
+
+/**
+ * How a Route request is answered:
+ *
+ * - `options` — for option number 0, the first options that exist, numbered
+ *   from 0 with no gap (`RTE-7`); for another number, that one option;
+ * - `infeasible` — nothing fits, with the reason and the ways out (`RTE-10`);
+ * - `no-further-option` — Routes exist, and none differs enough from the
+ *   options with lower numbers. Option number 0 never answers this.
+ */
+export const routeRequestAnswerSchema = z.discriminatedUnion('outcome', [
+  z.strictObject({
+    outcome: z.literal('options'),
+    routes: z
+      .array(offeredRouteSchema)
+      .min(1)
+      .max(FIRST_OPTIONS)
+      .refine(
+        (routes) =>
+          routes.every(
+            (offered, index) =>
+              index === 0 ||
+              offered.route.optionNumber === (routes[index - 1]?.route.optionNumber ?? 0) + 1,
+          ),
+        'The options are in ascending order of their number, with no gap.',
+      ),
+  }),
+  z.strictObject({
+    outcome: z.literal('infeasible'),
+    reason: infeasibleReasonSchema,
+    /** The ways out, most useful first; empty when no single change helps. */
+    relaxations: z.array(relaxationSchema),
+  }),
+  z.strictObject({ outcome: z.literal('no-further-option') }),
+]);
+export type RouteRequestAnswer = z.infer<typeof routeRequestAnswerSchema>;
+
+/**
+ * The answer to a Route request, with everything the Routes are a function of
+ * besides the request itself, so that the same Route can be rebuilt (`RTE-8`,
+ * `NFR-2`): the versions, and the instant "now" was read as.
  */
 export const routeResponseSchema = z.strictObject({
+  /** The request as the server stored it with the Routes it offered (§3.4). */
+  requestId: z.uuid(),
   versions: planningVersionsSchema,
-  answer: planningAnswerSchema,
+  /** When the Party leaves the start, in whole seconds since the Unix epoch. */
+  startAt: z.int().min(0),
+  /**
+   * When the status and the hours of the Places were re-checked, in whole
+   * seconds since the Unix epoch (`RTE-12`).
+   */
+  checkedAt: z.int().min(0),
+  answer: routeRequestAnswerSchema,
+  /** The Places the stops of the offered Routes name, in ascending order of identifier. */
+  places: z.array(routePlaceSchema),
 });
 export type RouteResponse = z.infer<typeof routeResponseSchema>;

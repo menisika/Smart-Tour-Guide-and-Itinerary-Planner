@@ -13,6 +13,7 @@ const complete = {
   OBJECT_STORE_PUBLIC_BUCKET: 'promenade-public',
   OBJECT_STORE_PRIVATE_BUCKET: 'promenade-private',
   OBJECT_STORE_PUBLIC_BASE_URL: 'http://localhost:8333/promenade-public/',
+  FIREBASE_PROJECT_ID: 'demo-promenade',
 };
 
 describe('loadAppConfig', () => {
@@ -42,6 +43,26 @@ describe('loadAppConfig', () => {
     const { LANGUAGE_MODEL_ADAPTER: _omitted, ...withoutAdapter } = complete;
 
     expect(() => loadAppConfig(withoutAdapter)).toThrow(/LANGUAGE_MODEL_ADAPTER/);
+  });
+
+  it('does not start without the Firebase project, and reads the limits it starts with', () => {
+    const { FIREBASE_PROJECT_ID: _omitted, ...withoutProject } = complete;
+
+    expect(() => loadAppConfig(withoutProject)).toThrow(/FIREBASE_PROJECT_ID/);
+    expect(loadAppConfig(complete).identity).toEqual({
+      firebaseProjectId: 'demo-promenade',
+      firebaseAuthEmulatorHost: null,
+    });
+    expect(
+      loadAppConfig({
+        ...complete,
+        RATE_LIMIT_ROUTE_REQUESTS_MAX: '5',
+        RATE_LIMIT_ROUTE_REQUESTS_WINDOW_SECONDS: '600',
+      }).rateLimits,
+    ).toEqual({
+      cheap: { maxRequests: 300, windowSeconds: 60 },
+      routeRequest: { maxRequests: 5, windowSeconds: 600 },
+    });
   });
 
   it('refuses an adapter that does not exist', () => {

@@ -42,7 +42,7 @@ import {
 
 import type { NetworkPlace } from '../city-build.api.ts';
 import { cutAreaOf, distanceMeters, type Plane } from './geometry.ts';
-import { degreesE7, type NodeCoordinates } from './node-coordinates.ts';
+import { degreesE7, type NodeCoordinates } from '@promenade/geo';
 import type { StreetExtract, StreetNode } from './street-extract.ts';
 import { footAccess } from './walkability.ts';
 

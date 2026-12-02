@@ -36,6 +36,16 @@ module.exports = {
       },
     },
 
+    // ── ADR-0006, point 2; ADR-0009 ──────────────────────────────────────
+    {
+      name: 'integer-packages-not-to-geo',
+      comment:
+        'No coordinate enters `planner`, `verifier` or `routing`: they work in integers over indexes, and the package that computes with coordinates, `geo`, is kept out of all three (ADR-0006, point 2; S1.1-07).',
+      severity: 'error',
+      from: { path: '^packages/(planner|verifier|routing)/' },
+      to: { path: ['^packages/geo/', '^@promenade/geo($|/)'] },
+    },
+
     {
       name: 'testing-entry-only-from-tests',
       comment:

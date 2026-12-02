@@ -31,7 +31,8 @@ const UNEXPECTED = {
  * envelope of `contracts` (ADR-0025, point 5): a stable `code` and a message
  * for developers — never a stack trace or an internal detail.
  *
- * - `ApiError` — what a module means to answer: its code and message.
+ * - `ApiError` — what a module means to answer: its code and message, and
+ *   for a refusal over a limit when to try again.
  * - What the framework raises itself (no such route, a body that is not JSON,
  *   one that is too large): a code by its status, with a fixed message, since
  *   the framework's own text can echo internals.
@@ -45,13 +46,17 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
     const { code, message } = this.describe(exception);
-    const body: ErrorEnvelope = { error: { code, message } };
+    const retryAfterSeconds = retryAfterOf(exception);
+    const body: ErrorEnvelope = {
+      error: { code, message, ...(retryAfterSeconds === null ? {} : { retryAfterSeconds }) },
+    };
 
     if (response.headersSent) {
       // Too late to answer; the connection is closed rather than left hanging.
       response.end();
       return;
     }
+    if (retryAfterSeconds !== null) response.setHeader('Retry-After', String(retryAfterSeconds));
     response.status(errorStatus[code]).json(body);
   }
 
@@ -73,6 +78,13 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
     );
     return UNEXPECTED;
   }
+}
+
+/** When a refused request can be sent again: whole seconds, never negative, or `null`. */
+function retryAfterOf(exception: unknown): number | null {
+  if (!(exception instanceof ApiError) || !isErrorCode(exception.code)) return null;
+  const seconds = exception.details.retryAfterSeconds;
+  return seconds === undefined ? null : Math.max(0, Math.ceil(seconds));
 }
 
 /** The status of a framework exception, or of an Express error such as the body parser's. */

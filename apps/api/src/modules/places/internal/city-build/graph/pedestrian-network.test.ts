@@ -11,7 +11,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import type { NetworkPlace } from '../city-build.api.ts';
-import { pointOfNode, writeNodeCoordinates } from './node-coordinates.ts';
+import { pointOfNode, writeNodeCoordinates } from '@promenade/geo';
 import {
   buildPedestrianNetwork,
   DEFAULT_PEDESTRIAN_NETWORK_SETTINGS,

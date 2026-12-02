@@ -42,6 +42,7 @@ export default {
         'planner',
         'verifier',
         'routing',
+        'geo',
         'triggers',
         'i18n',
         'tools',

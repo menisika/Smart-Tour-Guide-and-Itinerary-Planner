@@ -12,8 +12,18 @@ export class ApiError extends Error {
   constructor(
     readonly code: ErrorCode,
     message: string,
+    /** What the envelope carries besides the code and the message. */
+    readonly details: ApiErrorDetails = {},
   ) {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+export interface ApiErrorDetails {
+  /**
+   * In how many whole seconds the same request can be sent again; the answer
+   * says it in the envelope and in the `Retry-After` header (ADR-0028).
+   */
+  readonly retryAfterSeconds?: number;
 }

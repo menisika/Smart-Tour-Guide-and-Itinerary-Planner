@@ -279,6 +279,23 @@ describe('import boundaries fail on a deliberate violation', () => {
     });
   });
 
+  it('catches a coordinate on its way into the integer-only packages (ADR-0006, point 2)', () => {
+    expect(
+      reported(
+        'integer-packages-not-to-geo',
+        'packages/routing/src/reads-a-coordinate.ts',
+        'packages/geo/src/index.ts',
+      ),
+    ).toBe(true);
+    expect(
+      reported(
+        'integer-packages-not-to-geo',
+        'packages/planner/src/reads-a-coordinate-by-name.ts',
+        '@promenade/geo',
+      ),
+    ).toBe(true);
+  });
+
   it('catches a shared package that imports an application (ADR-0005)', () => {
     expect(
       reported(

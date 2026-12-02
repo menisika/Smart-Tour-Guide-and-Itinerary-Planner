@@ -49,6 +49,8 @@ export const russian: Language = {
     'error.request.not-found': 'По этому адресу ничего нет. Возможно, это уже удалили.',
     'error.request.too-large':
       'Это слишком много для одной отправки. Сократите и попробуйте ещё раз.',
+    'error.request.too-many':
+      'Слишком много запросов за короткое время. Подождите немного и попробуйте ещё раз.',
     'error.client.version-missing':
       'Приложение не сообщило свою версию. Обновите Promenade и попробуйте ещё раз.',
     'error.client.version-invalid':

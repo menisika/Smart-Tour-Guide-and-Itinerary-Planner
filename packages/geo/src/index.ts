@@ -1,0 +1,18 @@
+/**
+ * Code that computes with coordinates and that the API and the application
+ * both use (ADR-0009; S1.1-07).
+ *
+ * `planner`, `verifier` and `routing` work in integers over indexes and never
+ * see a coordinate (ADR-0006, point 2); an import rule keeps this package out
+ * of all three. What needs a coordinate lives here instead: where the nodes of
+ * a city's graph are (`PGN`, `docs/development.md`), the snapping of a point
+ * to a node, and the walking line of a leg (`RTE-19`).
+ */
+export {
+  degreesE7,
+  type NodeCoordinates,
+  NodeCoordinatesFormatError,
+  pointOfNode,
+  readNodeCoordinates,
+  writeNodeCoordinates,
+} from './node-coordinates.ts';

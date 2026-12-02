@@ -1,0 +1,28 @@
+{
+  "name": "@promenade/geo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Code that computes with coordinates and that the API and the application both use: where the nodes of a city's graph are, the snapping of a point to a node, the walking line of a leg (ADR-0009). It is the one shared package besides `triggers` that may hold a coordinate, and it is kept out of `planner`, `verifier` and `routing`.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@promenade/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@promenade/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "fast-check": "catalog:",
+    "typescript": "catalog:"
+  }
+}
