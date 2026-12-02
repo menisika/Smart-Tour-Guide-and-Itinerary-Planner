@@ -136,9 +136,9 @@ describe('what each theme added, for "why it is here"', () => {
 
   it('lists the themes that added or took something, leading first, ties by identifier', () => {
     expect(themeContributions(party, place, config)).toEqual([
-      { themeId: 'theme-a', contribution: (ONE * 800) / 1000 },
-      { themeId: 'theme-d', contribution: (ONE * 800) / 1000 },
-      { themeId: 'theme-b', contribution: (-ONE * 240) / 1000 },
+      { feature: 'theme', themeId: 'theme-a', contribution: (ONE * 800) / 1000 },
+      { feature: 'theme', themeId: 'theme-d', contribution: (ONE * 800) / 1000 },
+      { feature: 'theme', themeId: 'theme-b', contribution: (-ONE * 240) / 1000 },
     ]);
   });
 

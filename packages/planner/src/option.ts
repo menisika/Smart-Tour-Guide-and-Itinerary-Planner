@@ -1,0 +1,257 @@
+import {
+  FINISH_NODE,
+  latestFinishAt,
+  partyPacePercent,
+  type PlaceCandidate,
+  type PlannedRoute,
+  type PlanningProblem,
+  type RouteStop,
+  secondsAtPace,
+  START_NODE,
+  type StopWarning,
+} from '@promenade/contracts';
+
+import type { PlannerConfig } from './config.ts';
+import { barredPlaces, differsEnough, freePlaceIds, sharedAllowance } from './difference.ts';
+import { preselectCandidates, type Preselection } from './preselect.ts';
+import { profiledProblem, profileOf } from './profile.ts';
+import { seededGenerator } from './random.ts';
+import { type Ground, groundOf, type Timetable, timetableOf } from './schedule.ts';
+import { searchRoute } from './search.ts';
+import { reasonsOf } from './why.ts';
+
+/**
+ * Why a plan gave no Route:
+ *
+ * - `path` — the matrix has no time from the start to the finish;
+ * - `walk-time` — the walk from the start to the finish alone takes longer
+ *   than the time there is;
+ * - `pinned-places` — a pinned Place is forbidden by the request, or the
+ *   pinned Places have no order that is a Route;
+ * - `break` — the pinned Places fit, the Break the request asks for does not;
+ * - `place` — everything that must be on the Route fits, and no Place does: a
+ *   walk from the start to the finish alone is not an Outing (`RTE-11`).
+ */
+export type Failure =
+  | { readonly found: false; readonly missing: 'path' | 'walk-time' }
+  | {
+      readonly found: false;
+      readonly missing: 'pinned-places' | 'break' | 'place';
+      /** What the plan worked on, for the reason of the answer (`RTE-10`). */
+      readonly preselection: Preselection;
+    };
+
+/** One option as it was planned. */
+export interface PlannedOption {
+  readonly found: true;
+  readonly route: PlannedRoute;
+  /** The Places of the Route that are not pinned: what options are told apart by. */
+  readonly free: readonly string[];
+}
+
+/**
+ * How far a plan goes. A `probe` only finds out whether the problem has a
+ * Route with a Place: it seats what must be on the Route and one Place, and
+ * leaves the search out. Whether a Route exists never depends on the search,
+ * which only makes a Route that exists better.
+ */
+export type Effort = 'route' | 'probe';
+
+/** What a probe holds the search to: no shaking, and one move — the first Place. */
+const PROBE = { iterations: 0, maxMoves: 1 } as const;
+
+function warningsOf(place: PlaceCandidate): StopWarning[] {
+  const warnings: StopWarning[] = [];
+  if (place.experience === 'inside' && place.hours.confidence === 'unknown') {
+    warnings.push('unknown-hours');
+  }
+  if (place.status === 'temporarily-closed') warnings.push('temporarily-closed');
+  return warnings;
+}
+
+function stopsOf(
+  planned: PlanningProblem,
+  config: PlannerConfig,
+  ground: Ground,
+  timetable: Timetable,
+): RouteStop[] {
+  return timetable.stops.flatMap((timed): RouteStop[] => {
+    const source = ground.stops[timed.stopIndex]?.source;
+    if (source === undefined) return [];
+
+    const times = {
+      arriveAt: timed.arriveAt,
+      visitStartAt: timed.visitStartAt,
+      departAt: timed.departAt,
+    };
+    // A Break is reserved time at one of the options: it carries no reason,
+    // because nothing is recommended there (specification §3.2).
+    if ('option' in source) return [{ type: 'break', breakId: source.option.breakId, ...times }];
+
+    return [
+      {
+        type: 'place',
+        placeId: source.place.placeId,
+        ...times,
+        warnings: warningsOf(source.place),
+        why: reasonsOf(planned, source, config),
+      },
+    ];
+  });
+}
+
+function holdsPlace(ground: Ground, timetable: Timetable): boolean {
+  return timetable.stops.some((timed) => ground.stops[timed.stopIndex]?.isBreak === false);
+}
+
+/**
+ * Plans once: one preselection, one search, one Route.
+ *
+ * `request` is the problem as it was asked; `planned` is the same problem as
+ * the option plans it — with the lean and the time of its profile — and
+ * `barred` are the Places it may not hold. The Route is stated for the
+ * request: its start, its Travel Mode.
+ *
+ * 1. The walk from the start to the finish has to exist and to fit.
+ * 2. The candidates are reduced by the fixed rule of the preselection. A
+ *    pinned Place the request itself forbids ends the plan there.
+ * 3. The iterated local search builds the Route over what is left.
+ * 4. A Route that lasts longer than the configured length gets a Break even
+ *    when none was asked for (`RTE-5`): the search runs once more with a Break
+ *    that must be on the Route. Where no Break option fits, or the Break
+ *    would leave the Route without a single Place, the Route without one
+ *    stands — only a Break the request asks for can leave a problem without
+ *    a Route.
+ * 5. A Route holds a Place. Where none fits, the plan says so and gives none.
+ */
+function planOnce(
+  request: PlanningProblem,
+  planned: PlanningProblem,
+  config: PlannerConfig,
+  seed: number,
+  optionNumber: number,
+  barred: ReadonlySet<string>,
+  effort: Effort,
+): PlannedOption | Failure {
+  const direct = planned.travel.seconds[START_NODE]?.[FINISH_NODE] ?? null;
+  if (direct === null) return { found: false, missing: 'path' };
+
+  const walkEndsAt = planned.startAt + secondsAtPace(direct, partyPacePercent(planned.party));
+  if (walkEndsAt > latestFinishAt(planned)) return { found: false, missing: 'walk-time' };
+
+  const preselection = preselectCandidates(planned, config, barred);
+  if (preselection.blockedPins.length > 0) {
+    return { found: false, missing: 'pinned-places', preselection };
+  }
+
+  const ground = groundOf(planned, preselection);
+  const search = (mustBreak: boolean) =>
+    searchRoute(
+      ground,
+      {
+        ...config.search,
+        ...(effort === 'probe' ? PROBE : {}),
+        runLength: config.monotony.runLength,
+        mustBreak,
+      },
+      seededGenerator(seed, optionNumber),
+    );
+
+  const first = search(request.break.required);
+  if (!first.found) return { found: false, missing: first.missing, preselection };
+
+  let timetable = timetableOf(ground, first.order);
+  if (timetable === null) throw new Error('The search answered with an order that is no Route.');
+  if (!holdsPlace(ground, timetable)) return { found: false, missing: 'place', preselection };
+
+  const isLong = timetable.finishAt - planned.startAt > config.breaks.afterSeconds;
+  if (effort === 'route' && isLong && !request.break.required && preselection.breaks.length > 0) {
+    const withBreak = search(true);
+    const second = withBreak.found ? timetableOf(ground, withBreak.order) : null;
+    // A Break may cost the Route a Place or two, never all of them.
+    if (second !== null && holdsPlace(ground, second)) timetable = second;
+  }
+
+  const route: PlannedRoute = {
+    origin: 'planner',
+    travelMode: request.travelMode,
+    optionNumber,
+    character: profileOf(config, optionNumber).character,
+    startAt: request.startAt,
+    stops: stopsOf(planned, config, ground, timetable),
+    legs: [
+      ...timetable.stops.map((timed) => ({ travelSeconds: timed.travelSeconds })),
+      { travelSeconds: timetable.lastLegSeconds },
+    ],
+    finishAt: timetable.finishAt,
+  };
+  return { found: true, route, free: freePlaceIds(request, route) };
+}
+
+/**
+ * Plans the option of a request with this number, given the options before
+ * it — the free Places of each, in the order of their numbers (`RTE-7`,
+ * `RTE-8`; ADR-0006, point 5).
+ *
+ * The option is the request planned by its profile and seeded by its number,
+ * and it has to differ enough from every option before it
+ * ({@link differsEnough}). It is searched for in at most as many plans as the
+ * configuration says, each of which leaves it fewer Places of the options
+ * before:
+ *
+ * 1. of each of them, the part two options may share — the Places its own
+ *    profile likes best;
+ * 2. no more than the Route just found shows is allowed: the same part of
+ *    its own free Places, and fewer than before in any case;
+ * 3. the last plan shares nothing.
+ *
+ * A profile that takes less than the whole time is planned in that share
+ * first, and in the whole time where that gave nothing: what must be on the
+ * Route may not fit into less.
+ *
+ * The answer is the option; or, for the first option, why the request has no
+ * Route; or `null` when Routes exist and none of them is different enough.
+ * Nothing here is drawn from anywhere but the seed and the option number, so
+ * the same number always gives the same Route.
+ */
+export function planOption(
+  request: PlanningProblem,
+  config: PlannerConfig,
+  seed: number,
+  optionNumber: number,
+  earlier: readonly (readonly string[])[],
+  effort: Effort = 'route',
+): PlannedOption | Failure | null {
+  const profile = profileOf(config, optionNumber);
+  let failure: Failure | null = null;
+
+  for (const tight of profile.timeSharePercent < 100 ? [true, false] : [false]) {
+    const planned = profiledProblem(request, profile, tight);
+    let cap = Number.MAX_SAFE_INTEGER;
+
+    for (let attempt = 1; attempt <= config.options.attempts; attempt += 1) {
+      if (attempt === config.options.attempts) cap = 0;
+
+      const barred = barredPlaces(planned, config, earlier, cap);
+      const option = planOnce(request, planned, config, seed, optionNumber, barred, effort);
+      if (!option.found) {
+        failure = option;
+        break;
+      }
+      if (differsEnough(config, option.free, earlier)) return option;
+      if (cap === 0) break;
+
+      // What the options before it left this one at most. Where that was
+      // nothing, the next plan would be this one again.
+      const left = earlier.reduce(
+        (most, free) => Math.max(most, Math.min(cap, sharedAllowance(config, free.length))),
+        0,
+      );
+      if (left === 0) break;
+      // Less than that from now on, and no more than a Route of this length may share.
+      cap = Math.min(left - 1, sharedAllowance(config, option.free.length));
+    }
+  }
+
+  return earlier.length === 0 ? failure : null;
+}
