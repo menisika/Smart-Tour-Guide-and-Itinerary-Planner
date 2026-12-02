@@ -12,8 +12,24 @@ import type { System } from '../../ui/tokens.generated';
 /** From this width on, the request stands in a panel at the left and the map beside it. */
 export const WIDE_FROM = 900;
 
-/** The column of the panel on a wide window: the panel of the design system with its margins. */
-export const PANEL_COLUMN = 472;
+/** The panel of the design system (`ui/web/Panel`): its width, and its margin from the window. */
+const PANEL_WIDTH = 440;
+const PANEL_MARGIN = 16;
+
+/** The column of the panel on a wide window: the panel with its margins. */
+export const PANEL_COLUMN = PANEL_WIDTH + 2 * PANEL_MARGIN;
+
+/** The margin the floating bar of the sections keeps from the sides of what holds it (`ui/platform/Tabs`). */
+const BAR_MARGIN = 22;
+
+/**
+ * Where the bar of the sections stands on a wide window: a column that makes
+ * its capsule exactly as wide as the panel above it, edge on edge.
+ */
+export const BAR_COLUMN = {
+  left: PANEL_MARGIN - BAR_MARGIN,
+  width: PANEL_WIDTH + 2 * BAR_MARGIN,
+} as const;
 
 /**
  * The room the bar of the sections takes at the foot of a screen

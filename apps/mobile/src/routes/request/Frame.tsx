@@ -62,7 +62,23 @@ export function Frame({
           {controls}
         </View>
         <View style={{ position: 'absolute', top: 0, left: 0, bottom: below, width: PANEL_COLUMN }}>
-          <WebPanel foot={foot}>{children}</WebPanel>
+          {/* The foot stands inside the margins of the panel, on the edges of what is above it. */}
+          <WebPanel>
+            <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+            {foot === undefined ? null : (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space[8],
+                  paddingTop: space[12],
+                  paddingBottom: space[20],
+                }}
+              >
+                {foot}
+              </View>
+            )}
+          </WebPanel>
         </View>
         {over === undefined ? null : (
           <View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: PANEL_COLUMN }}>

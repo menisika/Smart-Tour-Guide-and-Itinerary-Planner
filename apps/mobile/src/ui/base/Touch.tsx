@@ -1,12 +1,81 @@
-import type { ReactNode } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { useTheme } from '../theme/theme';
 
 /** How a control looks while it is pressed and while it cannot be used (design/system/css/core.css). */
 const PRESSED = { scale: 0.96, opacity: 0.86 } as const;
 const UNAVAILABLE_OPACITY = 0.4;
-const FOCUS_RING = { width: 2.5, offset: 2 } as const;
+/**
+ * The ring of keyboard focus. The design system draws it two points outside
+ * a control (design/system/css/core.css); here it is drawn inside the edge of
+ * the control, by the owner's decision of 2 December 2026: a ring outside is
+ * cut by whatever holds the control — a sheet, a scrolling list — or runs
+ * past its edge, and a ring inside never leaves the frame.
+ */
+const FOCUS_RING_WIDTH = 2.5;
+
+/** No outline of the browser's own around what has the focus: the ring below stands for it. */
+export const NO_OUTLINE = { outlineWidth: 0 } as const satisfies ViewStyle;
+
+/** What marks the ring on a page, for a test in a real browser. */
+export const FOCUS_RING_ID = 'focus-ring';
+
+/**
+ * The ring of keyboard focus: the last thing inside what has the focus, over
+ * everything else it holds and along its edge — a line drawn as an outline
+ * would lie under a pane that fills the control. It takes no press.
+ */
+export function FocusRing({ radius = 0 }: { readonly radius?: ViewStyle['borderRadius'] }) {
+  const theme = useTheme();
+  return (
+    <View
+      aria-hidden
+      testID={FOCUS_RING_ID}
+      style={{
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        borderRadius: radius,
+        borderWidth: FOCUS_RING_WIDTH,
+        borderColor: theme.color.focus,
+        pointerEvents: 'none',
+      }}
+    />
+  );
+}
+
+/**
+ * Whether the focus an element has just received is one to show
+ * (`:focus-visible`): it came from a keyboard, not from a press of the mouse
+ * or of a finger. A browser knows which; a phone gives a control the focus
+ * only from a keyboard or a switch, so there it always is.
+ */
+export function focusIsToShow(event: {
+  readonly target: unknown;
+  readonly currentTarget: unknown;
+}) {
+  if (Platform.OS !== 'web') return true;
+  // The focus of something inside the control is not the control's.
+  if (event.target !== event.currentTarget) return false;
+  const element = event.target as { matches?: (selector: string) => boolean } | null;
+  try {
+    return element?.matches?.(':focus-visible') ?? true;
+  } catch {
+    // An engine that does not know the selector cannot tell: the ring is shown.
+    return true;
+  }
+}
 
 /** A state a specimen shows without a finger or a keyboard; a screen never sets it. */
 export type ShownState = 'pressed' | 'focused';
@@ -31,8 +100,9 @@ type WebTransition = ViewStyle & {
 
 /**
  * Anything that can be touched. It is at least the target size of its system,
- * answers a press at once, shows keyboard focus with a ring, and keeps its
- * place and its words when it cannot be used.
+ * answers a press at once, shows keyboard focus with a ring — and only
+ * keyboard focus: a press of the mouse or of a finger leaves no ring —, and
+ * keeps its place and its words when it cannot be used.
  */
 export function Touch({
   style,
@@ -40,9 +110,12 @@ export function Touch({
   shown,
   disabled,
   fullTarget = true,
+  onFocus,
+  onBlur,
   ...rest
 }: TouchProps) {
   const theme = useTheme();
+  const [focusShown, setFocusShown] = useState(false);
   const { press } = theme.motion.duration;
   const transition: WebTransition = theme.still
     ? {}
@@ -57,27 +130,31 @@ export function Touch({
       accessibilityRole="button"
       {...rest}
       disabled={disabled}
+      onFocus={(event) => {
+        setFocusShown(focusIsToShow(event));
+        onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocusShown(false);
+        onBlur?.(event);
+      }}
       style={(state) => {
         const pressed = !disabled && (state.pressed || shown === 'pressed');
-        const focused = (state as { focused?: boolean }).focused === true || shown === 'focused';
         return [
+          // The ring is the control's own (`FocusRing`); a browser adds none.
+          NO_OUTLINE,
           fullTarget ? { minWidth: theme.size.target, minHeight: theme.size.target } : null,
           transition,
           style,
           pressed ? { transform: [{ scale: PRESSED.scale }], opacity: PRESSED.opacity } : null,
           disabled ? { opacity: UNAVAILABLE_OPACITY } : null,
-          focused
-            ? {
-                outlineStyle: 'solid',
-                outlineWidth: FOCUS_RING.width,
-                outlineOffset: FOCUS_RING.offset,
-                outlineColor: theme.color.focus,
-              }
-            : null,
         ];
       }}
     >
       {children}
+      {focusShown || shown === 'focused' ? (
+        <FocusRing radius={StyleSheet.flatten(style)?.borderRadius} />
+      ) : null}
     </Pressable>
   );
 }

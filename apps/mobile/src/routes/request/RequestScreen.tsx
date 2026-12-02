@@ -9,7 +9,7 @@ import { RoundControl } from '../../ui/controls/RoundControl';
 import { Bar } from '../../ui/layout/Bar';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { useTheme } from '../../ui/theme/theme';
-import { EndsChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
+import { EndChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
 import { roundUpTo } from './city-clock';
 import {
   boundsOfForm,
@@ -41,7 +41,8 @@ import {
   Refused,
 } from './OptionsBody';
 import { devicePosition, type PositionAnswer, type PositionSource } from './position';
-import { NoticeBand, RequestBody, type Notice } from './RequestBody';
+import { QuietAction } from './QuietAction';
+import { NoticeBand, RequestBody, type FormChoice, type Notice } from './RequestBody';
 import {
   buildRouteRequest,
   DURATION_STEP_SECONDS,
@@ -133,7 +134,7 @@ export function RequestScreen({
   const [positionIssue, setPositionIssue] = useState<'denied' | 'unavailable' | null>(null);
   const [locating, setLocating] = useState(false);
   const [picking, setPicking] = useState<'start' | 'finish' | null>(null);
-  const [choice, setChoice] = useState<'where' | 'ends' | 'mode' | null>(null);
+  const [choice, setChoice] = useState<FormChoice | null>(null);
   const [stage, setStage] = useState<Stage>({ kind: 'form' });
   const [sent, setSent] = useState<RouteRequest | null>(null);
   const [askedForStart, setAskedForStart] = useState(false);
@@ -465,8 +466,7 @@ export function RequestScreen({
       </>
     );
     foot = (
-      <Action
-        kind="plain"
+      <QuietAction
         label={t('request.pick.cancel')}
         onPress={() => {
           setPicking(null);
@@ -634,8 +634,9 @@ export function RequestScreen({
           setChoice(null);
         }}
       />
-    ) : choice === 'ends' ? (
-      <EndsChoice
+    ) : choice === 'start' || choice === 'finish' ? (
+      <EndChoice
+        end={choice}
         form={form}
         onStart={(kind) => {
           if (kind === 'position') fromPosition('start');

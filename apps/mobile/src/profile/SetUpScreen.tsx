@@ -23,6 +23,8 @@ import { Page } from '../ui/layout/Page';
 import { SheetHead } from '../ui/layout/SheetHead';
 import { useTheme } from '../ui/theme/theme';
 import { Brand } from '../ui/web/Sign';
+import { GroupName } from './GroupName';
+import { PageColumn, useTopSpared } from './PageColumn';
 import { nextTaste, tasteOf, withDealbreaker, withPace, withTaste } from './profile-edits';
 import { neutralProfile, type Profile } from './profile.types';
 import { useProfile } from './ProfileProvider';
@@ -50,36 +52,49 @@ export interface SetUpScreenProps {
   readonly onLeave: () => void;
 }
 
+/**
+ * How far the actions at the foot of a page stand from its bottom edge
+ * (design/system/css/controls.css, `.tt-dock`; web.css for a page of the
+ * web): a phone keeps the edge for the bar of its system, a browser has none.
+ */
+const FOOT = { ios: 38, android: 32, web: 16 } as const;
+
 /** A page with what scrolls above and the actions at its foot, where a thumb is. */
 function Standing({ children, foot }: { readonly children: ReactNode; readonly foot: ReactNode }) {
-  const { space } = useTheme();
+  const theme = useTheme();
+  const { space } = theme;
   return (
     <View role="main" style={{ flex: 1, minHeight: 0 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: space[16] }}>
+      {/* Reached from a keyboard too: where the words do not fit, the arrows scroll them. */}
+      <ScrollView
+        tabIndex={0}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: space[16] }}
+      >
         {children}
       </ScrollView>
       {/* The page has margins of its own: the actions reach as far as the words above them. */}
       <View style={{ marginHorizontal: -space[16] }}>{foot}</View>
+      {/* The dock keeps a margin of its own under the actions; the rest of the distance is here. */}
+      <View style={{ height: FOOT[theme.system] - space[12] }} />
     </View>
   );
 }
 
+/**
+ * The photograph at the head of a page. Nothing is written on it: whom it is
+ * to be credited to is said in the Profile, in the list of photo credits.
+ */
 function head(
   picture: SetUpPicture | null,
   height: number,
-  credit: (picture: SetUpPicture) => string,
   kicker?: string,
 ): { readonly hero?: ReactNode; readonly heroHeight?: number } {
   if (picture === null) return {};
   return {
     heroHeight: height,
     hero: (
-      <Hero
-        source={picture.source}
-        height={height}
-        credit={credit(picture)}
-        {...(kicker === undefined ? {} : { kicker })}
-      />
+      <Hero source={picture.source} height={height} {...(kicker === undefined ? {} : { kicker })} />
     ),
   };
 }
@@ -104,6 +119,8 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   const { t } = useTranslator();
   const language = useInterfaceLanguage();
   const kept = useProfile();
+  // A photograph reaches as far down a page of the web as it does on a phone.
+  const spared = useTopSpared();
 
   const [step, setStep] = useState<SetUpStep>(edit ?? 'welcome');
   // The first launch works on a draft, kept when the person is done; a page
@@ -150,19 +167,23 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   };
 
   // A page opened from the Profile changes the Profile itself, so it waits for it.
-  if (editing && kept.state === 'loading') return <Page />;
+  if (editing && kept.state === 'loading') {
+    return (
+      <PageColumn lifted>
+        <Page />
+      </PageColumn>
+    );
+  }
 
-  const credit = (picture: SetUpPicture) =>
-    t('setup.photo', { author: picture.author, licence: picture.licence });
   const stepOf = (number: number) => t('setup.step', { step: number, steps: STEPS });
 
   if (step === 'welcome') {
-    const height = android ? WELCOME_HEAD.android : WELCOME_HEAD.ios;
+    const height = (android ? WELCOME_HEAD.android : WELCOME_HEAD.ios) + spared;
     const chosen = language.languages.findIndex(({ code }) => code === language.locale);
     return (
-      <>
+      <PageColumn lifted>
         <Page
-          {...head(setUpPictures.welcome, height, credit)}
+          {...head(setUpPictures.welcome, height)}
           bar={
             <Bar
               lead="none"
@@ -228,7 +249,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
             />
           </Over>
         ) : null}
-      </>
+      </PageColumn>
     );
   }
 
@@ -239,17 +260,81 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
       dislike: t('setup.taste.dislike'),
     };
     return (
+      <PageColumn lifted>
+        <Page
+          {...head(
+            setUpPictures.interests,
+            INTERESTS_HEAD + spared,
+            editing ? undefined : stepOf(1),
+          )}
+          bar={
+            <Bar
+              leadLabel={t('setup.back')}
+              overPhoto={setUpPictures.interests !== null}
+              onLead={
+                editing
+                  ? onLeave
+                  : () => {
+                      setStep('welcome');
+                    }
+              }
+            />
+          }
+        >
+          <Standing
+            foot={
+              editing ? (
+                <Dock>
+                  <Action label={t('setup.done')} icon="check" onPress={onLeave} />
+                </Dock>
+              ) : (
+                <Dock>
+                  <Action
+                    label={t('setup.next')}
+                    onPress={() => {
+                      setStep('limits');
+                    }}
+                  />
+                  <Action label={t('setup.skip')} kind="plain" onPress={skip} />
+                </Dock>
+              )
+            }
+          >
+            <Heading title={t('setup.interests.title')} note={t('setup.interests.note')} />
+            <Chips>
+              {themeIds.map((themeId) => {
+                const taste = tasteOf(profile, themeId);
+                return (
+                  <Taste
+                    key={themeId}
+                    label={t(`theme.${themeId}`)}
+                    value={taste}
+                    say={say}
+                    onPress={() => {
+                      change(withTaste(profile, themeId, nextTaste(taste)));
+                    }}
+                  />
+                );
+              })}
+            </Chips>
+          </Standing>
+        </Page>
+      </PageColumn>
+    );
+  }
+
+  return (
+    <PageColumn lifted>
       <Page
-        {...head(setUpPictures.interests, INTERESTS_HEAD, credit, editing ? undefined : stepOf(1))}
         bar={
           <Bar
+            title={editing ? '' : stepOf(STEPS)}
             leadLabel={t('setup.back')}
-            overPhoto={setUpPictures.interests !== null}
             onLead={
               editing
                 ? onLeave
                 : () => {
-                    setStep('welcome');
+                    setStep('interests');
                   }
             }
           />
@@ -257,102 +342,42 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
       >
         <Standing
           foot={
-            editing ? (
-              <Dock>
-                <Action label={t('setup.done')} icon="check" onPress={onLeave} />
-              </Dock>
-            ) : (
-              <Dock>
-                <Action
-                  label={t('setup.next')}
-                  onPress={() => {
-                    setStep('limits');
-                  }}
-                />
-                <Action label={t('setup.skip')} kind="plain" onPress={skip} />
-              </Dock>
-            )
+            <Dock>
+              <Action label={t('setup.done')} icon="check" onPress={editing ? onLeave : finish} />
+            </Dock>
           }
         >
-          <Heading title={t('setup.interests.title')} note={t('setup.interests.note')} />
-          <Chips>
-            {themeIds.map((themeId) => {
-              const taste = tasteOf(profile, themeId);
-              return (
-                <Taste
-                  key={themeId}
-                  label={t(`theme.${themeId}`)}
-                  value={taste}
-                  say={say}
-                  onPress={() => {
-                    change(withTaste(profile, themeId, nextTaste(taste)));
-                  }}
-                />
-              );
-            })}
-          </Chips>
-        </Standing>
-      </Page>
-    );
-  }
-
-  return (
-    <Page
-      bar={
-        <Bar
-          title={editing ? '' : stepOf(STEPS)}
-          leadLabel={t('setup.back')}
-          onLead={
-            editing
-              ? onLeave
-              : () => {
-                  setStep('interests');
-                }
-          }
-        />
-      }
-    >
-      <Standing
-        foot={
-          <Dock>
-            <Action label={t('setup.done')} icon="check" onPress={editing ? onLeave : finish} />
-          </Dock>
-        }
-      >
-        <Heading title={t('setup.limits.title')} note={t('setup.limits.note')} />
-        {dealbreakers.map((dealbreaker) => (
-          <Switch
-            key={dealbreaker}
-            label={t(`dealbreaker.${dealbreaker}`)}
-            on={profile.dealbreakers.includes(dealbreaker)}
-            onChange={(on) => {
-              change(withDealbreaker(profile, dealbreaker, on));
+          <Heading title={t('setup.limits.title')} note={t('setup.limits.note')} />
+          {/* Two groups, each under its name, as the groups of the Profile are. */}
+          <GroupName>{t('setup.dealbreakers')}</GroupName>
+          <View role="group" aria-label={t('setup.dealbreakers')}>
+            {dealbreakers.map((dealbreaker) => (
+              <Switch
+                key={dealbreaker}
+                label={t(`dealbreaker.${dealbreaker}`)}
+                on={profile.dealbreakers.includes(dealbreaker)}
+                onChange={(on) => {
+                  change(withDealbreaker(profile, dealbreaker, on));
+                }}
+              />
+            ))}
+          </View>
+          <View style={{ height: space[16] }} />
+          <GroupName>{t('setup.pace')}</GroupName>
+          <Segments
+            name={t('setup.pace')}
+            items={paces.map((pace) => ({ label: t(`pace.${pace}`) }))}
+            chosen={paces.indexOf(profile.pace)}
+            onChoose={(index) => {
+              const pace = paces[index];
+              if (pace !== undefined) change(withPace(profile, pace));
             }}
           />
-        ))}
-        <View style={{ height: space[12] }} />
-        <Txt
-          type="label"
-          tone={android ? 'accentInk' : 'ink2'}
-          role="heading"
-          aria-level={2}
-          style={{ marginBottom: space[6] }}
-        >
-          {t('setup.pace')}
-        </Txt>
-        <Segments
-          name={t('setup.pace')}
-          items={paces.map((pace) => ({ label: t(`pace.${pace}`) }))}
-          chosen={paces.indexOf(profile.pace)}
-          onChoose={(index) => {
-            const pace = paces[index];
-            if (pace !== undefined) change(withPace(profile, pace));
-          }}
-        />
-        <Txt type="label" tone="ink2" style={[weight(500), { marginTop: space[8] }]}>
-          {t('setup.pace.note')}
-        </Txt>
-      </Standing>
-    </Page>
+          <Txt type="label" tone="ink2" style={[weight(500), { marginTop: space[8] }]}>
+            {t('setup.pace.note')}
+          </Txt>
+        </Standing>
+      </Page>
+    </PageColumn>
   );
 }

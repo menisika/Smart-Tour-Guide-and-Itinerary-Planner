@@ -1,19 +1,18 @@
 import { offeredTravelModes, type CityListing } from '@promenade/contracts';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
 import { Txt } from '../../ui/base/Txt';
 import { Options } from '../../ui/controls/Options';
 import { Over } from '../../ui/layout/Over';
 import { SheetHead } from '../../ui/layout/SheetHead';
-import { ListTitle } from '../../ui/lists/ListTitle';
 import { useTheme } from '../../ui/theme/theme';
 import type { FinishChoice, RequestForm, StartChoice, Where } from './request-form';
 
 /**
  * The choices the rows of the request open, each in a sheet that rises over
- * the form and waits: where the Outing is, where the Route starts and ends,
- * and the Travel Mode.
+ * the form and waits: where the Outing is, where the Route starts, where it
+ * ends, and the Travel Mode.
  */
 
 /**
@@ -96,16 +95,20 @@ const STARTS = ['position', 'picked'] as const;
 const FINISHES = ['same', 'position', 'picked'] as const;
 
 /**
- * Where the Route starts and where it ends (`RTE-1`): at the person's
- * position, or at a point picked on the map; the finish may be the start.
- * Choosing a point closes the sheet and hands the map to the person.
+ * Where the Route starts, or where it ends (`RTE-1`) — the choice of the row
+ * pressed: at the person's position, or at a point picked on the map; the
+ * finish may also be the start. Choosing a point closes the sheet and hands
+ * the map to the person.
  */
-export function EndsChoice({
+export function EndChoice({
+  end,
   form,
   onStart,
   onFinish,
   onClose,
 }: {
+  /** Which end of the Route is being chosen. */
+  readonly end: 'start' | 'finish';
   readonly form: RequestForm;
   /** `position`, or `picked` to pick the start on the map. */
   readonly onStart: (kind: Exclude<StartChoice['kind'], 'unset'>) => void;
@@ -113,16 +116,15 @@ export function EndsChoice({
   readonly onClose: () => void;
 }) {
   const { t } = useTranslator();
-  const { space } = useTheme();
   const point = (isPicked: boolean) => t(isPicked ? 'request.end.picked' : 'request.end.pick');
+  const name = t(end === 'start' ? 'request.start' : 'request.finish');
 
   return (
-    <Over label={t('request.ends.title')} closeLabel={t('request.close')} onClose={onClose}>
-      <SheetHead title={t('request.ends.title')} />
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <ListTitle>{t('request.start')}</ListTitle>
+    <Over label={name} closeLabel={t('request.close')} onClose={onClose}>
+      <SheetHead title={name} />
+      {end === 'start' ? (
         <Options
-          name={t('request.start')}
+          name={name}
           items={[
             { label: t('request.end.position') },
             { label: point(form.start.kind === 'picked') },
@@ -133,10 +135,9 @@ export function EndsChoice({
             if (kind !== undefined) onStart(kind);
           }}
         />
-        <View style={{ height: space[16] }} />
-        <ListTitle>{t('request.finish')}</ListTitle>
+      ) : (
         <Options
-          name={t('request.finish')}
+          name={name}
           items={[
             { label: t('request.end.same') },
             { label: t('request.end.position') },
@@ -148,7 +149,7 @@ export function EndsChoice({
             if (kind !== undefined) onFinish(kind);
           }}
         />
-      </ScrollView>
+      )}
     </Over>
   );
 }

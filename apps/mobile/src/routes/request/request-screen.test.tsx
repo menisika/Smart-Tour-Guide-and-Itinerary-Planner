@@ -103,6 +103,9 @@ const clockOf = (locale: Locale) => (minutesAfterStart: number) =>
   formatTime(locale, (START_AT + minutesAfterStart * 60) * 1000, TOWN_TIME_ZONE);
 
 const button = (name: string) => screen.getByRole('button', { name });
+/** The row of the form that opens the choice of a field, by the name of the field. */
+const row = (field: string) =>
+  screen.getByRole('button', { name: new RegExp(`^${escaped(field)}`) });
 /**
  * Lets the effects of the last render run. A control of `react-native-web`
  * learns what a press does in an effect, so a press that comes between a
@@ -589,7 +592,7 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     const { api, say } = open(locale);
     await ready(say);
 
-    await click(screen.getByRole('button', { name: new RegExp(say('request.where.nearMe')) }));
+    await click(row(say('request.where')));
     const cities = within(screen.getByRole('dialog', { name: say('request.where') }));
     // A city whose data is not published cannot be asked for.
     expect(cities.queryByText('a-town-to-come')).toBeNull();
@@ -614,29 +617,39 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
   it('states a start and another finish, each picked on the map', async () => {
     const { api, say } = open(locale);
     await ready(say);
-    const openEnds = async () => {
-      await click(screen.getByRole('button', { name: new RegExp(say('request.ends')) }));
-      return within(screen.getByRole('dialog', { name: say('request.ends.title') }));
+    /** Presses the row of an end of the Route and gives the choice it opens. */
+    const openEnd = async (end: 'request.start' | 'request.finish') => {
+      await click(row(say(end)));
+      return within(screen.getByRole('dialog', { name: say(end) }));
     };
 
-    await click(
-      within((await openEnds()).getByRole('radiogroup', { name: say('request.start') })).getByRole(
-        'radio',
-        { name: say('request.end.pick') },
-      ),
-    );
+    // The start: its own row, its own choice of two.
+    const starts = await openEnd('request.start');
+    expect(starts.getAllByRole('radio').map((item) => item.textContent)).toEqual([
+      say('request.end.position'),
+      say('request.end.pick'),
+    ]);
+    await click(starts.getByRole('radio', { name: say('request.end.pick') }));
     await screen.findByRole('heading', { name: say('request.pick.start') });
     tapMap(inTown);
-
-    await click(
-      within((await openEnds()).getByRole('radiogroup', { name: say('request.finish') })).getByRole(
-        'radio',
-        { name: say('request.end.pick') },
-      ),
+    expect(row(say('request.start')).textContent).toBe(
+      `${say('request.start')}${say('request.end.picked')}`,
     );
+
+    // The finish: its own row, and the start among its choices.
+    const finishes = await openEnd('request.finish');
+    expect(finishes.getAllByRole('radio').map((item) => item.textContent)).toEqual([
+      say('request.end.same'),
+      say('request.end.position'),
+      say('request.end.pick'),
+    ]);
+    await click(finishes.getByRole('radio', { name: say('request.end.pick') }));
     await screen.findByRole('heading', { name: say('request.pick.finish') });
     tapMap([2.009, 1.008]);
     expect(map.props?.finish).toEqual([2.009, 1.008]);
+    expect(row(say('request.finish')).textContent).toBe(
+      `${say('request.finish')}${say('request.end.picked')}`,
+    );
 
     await press(say('request.build'));
     await screen.findByRole('radiogroup', { name: say('options.name') });
@@ -674,7 +687,54 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     expect(Number.isInteger(startAt)).toBe(true);
   });
 
-  it('states how long, whether to go inside, unknown hours and how unusual', async () => {
+  it('sets a row out as the name of its field, then its value: the start and the finish a row each', async () => {
+    const { say } = open(locale);
+    await ready(say);
+
+    const rows = [
+      row(say('request.where')),
+      row(say('request.start')),
+      row(say('request.finish')),
+      row(say('request.travelMode')),
+    ];
+    expect(rows.map((item) => item.textContent)).toEqual([
+      `${say('request.where')}${say('request.where.nearMe')}`,
+      `${say('request.start')}${say('request.end.position')}`,
+      `${say('request.finish')}${say('request.end.same.short')}`,
+      `${say('request.travelMode')}${say('request.travelMode.foot')}`,
+    ]);
+    // The rows stand in that order, and the name comes first in each.
+    for (const [index, item] of rows.entries()) {
+      const next = rows[index + 1];
+      if (next !== undefined) {
+        expect(item.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+    }
+  });
+
+  it('names every field of the form in one style', async () => {
+    const { say } = open(locale);
+    await ready(say);
+
+    // The names of the fields whose control has none of its own, and the names
+    // the stepper and the switch give theirs: one class of text for all.
+    const names = [
+      say('request.when'),
+      say('request.unusual'),
+      say('request.duration'),
+      say('request.inside'),
+      say('request.excludeUnknownHours'),
+    ].map((name) => screen.getByText(name, { selector: 'div' }));
+    const styles = new Set(
+      names.map((name) => {
+        const { fontSize, fontFamily, lineHeight, color } = name.style;
+        return [fontSize, fontFamily, lineHeight, color].join('|');
+      }),
+    );
+    expect(styles.size).toBe(1);
+  });
+
+  it('states how long, whether to go inside, unknown hours and which places', async () => {
     const { api, say } = open(locale);
     await ready(say);
 
@@ -701,7 +761,7 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     const { say } = open(locale);
     await ready(say);
 
-    await click(screen.getByRole('button', { name: new RegExp(say('request.travelMode')) }));
+    await click(row(say('request.travelMode')));
 
     const modes = within(screen.getByRole('dialog', { name: say('request.travelMode') }));
     expect(modes.getAllByRole('radio').map((mode) => mode.textContent)).toEqual([

@@ -11,6 +11,9 @@
  * - `SetUpScreen` and `ProfileView` are the screens: the set-up of the first
  *   launch, and the Profile with the two languages. Neither names the router;
  *   the routes of `app/` give them their ways out.
+ * - On a wide window of the web both stand in a column as wide as the panel
+ *   of the request screen (`PageColumn`). No photograph carries its credit:
+ *   the Profile lists whom each is to be credited to (`photoCredits`).
  * - `memberOfProfile` is the only way a Profile leaves the device: as the
  *   member of a Route request.
  * - `narrationLanguage` chooses the language a Story is told in.

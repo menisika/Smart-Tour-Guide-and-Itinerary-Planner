@@ -11,6 +11,7 @@ import { LocaleProvider } from '../i18n/LocaleProvider';
 import { PROFILE_STORAGE_KEY } from './browser-profile-keeping';
 import { neutralProfile, type Profile } from './profile.types';
 import { ProfileProvider } from './ProfileProvider';
+import { setUpPictures } from './set-up-pictures';
 import { SetUpScreen } from './SetUpScreen';
 
 afterEach(() => {
@@ -208,6 +209,47 @@ describe.each(supportedLocales)('the set-up of the first launch, in "%s"', (loca
       Platform.OS = web;
       listen.mockRestore();
     }
+  });
+
+  it('writes no credit on a photograph: the credits stand in the Profile', async () => {
+    const { container } = renderIn(locale, <SetUpScreen onLeave={vi.fn()} />);
+    await screen.findByRole('heading', { level: 1, name: say('setup.welcome.title') });
+    const pictures = [setUpPictures.welcome, setUpPictures.interests].filter(
+      (picture) => picture !== null,
+    );
+    const uncredited = () => {
+      // The photograph is there, and neither its author nor its licence is said anywhere on the page.
+      expect(container.querySelector('img')).not.toBeNull();
+      for (const picture of pictures) {
+        expect(container.textContent).not.toContain(picture.author);
+        expect(container.textContent).not.toContain(picture.licence);
+        expect(container.innerHTML).not.toContain(picture.author);
+      }
+    };
+
+    uncredited();
+    press(say('setup.welcome.start'));
+    uncredited();
+  });
+
+  it('names its groups as the Profile names its own: the Dealbreakers and the pace', async () => {
+    await open();
+    press(say('setup.welcome.start'));
+    press(say('setup.next'));
+
+    const names = screen.getAllByRole('heading', { level: 2 });
+    expect(names.map((one) => one.textContent)).toEqual([
+      say('setup.dealbreakers'),
+      say('setup.pace'),
+    ]);
+    // One style for the name of a group: the same face, size and colour.
+    const [first, second] = names.map((one) => one.getAttribute('style'));
+    expect(first).toBe(second);
+    // Every Dealbreaker stands in its group, and the pace in its own.
+    expect(
+      within(screen.getByRole('group', { name: say('setup.dealbreakers') })).getAllByRole('switch'),
+    ).toHaveLength(dealbreakers.length);
+    expect(screen.getByRole('radiogroup', { name: say('setup.pace') })).toBeTruthy();
   });
 
   it('says that "not interested" is soft and a Dealbreaker is hard, with a control of its own for each', async () => {

@@ -95,18 +95,46 @@ function Rows({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** Where the Route starts and ends, in a few words, for the row that opens the choice. */
-export function endsText(t: Translator['t'], form: RequestForm): string {
-  const start =
-    form.start.kind === 'position'
-      ? t('request.end.position')
-      : form.start.kind === 'picked'
-        ? t('request.end.picked')
-        : t('request.end.pick');
-  if (form.finish.kind === 'same') return start;
-  const finish =
-    form.finish.kind === 'position' ? t('request.end.position') : t('request.end.picked');
-  return t('request.ends.fromTo', { start, finish });
+/** Where the Route starts, in a word or two: the value of its row. */
+export function startText(t: Translator['t'], form: RequestForm): string {
+  switch (form.start.kind) {
+    case 'position':
+      return t('request.end.position');
+    case 'picked':
+      return t('request.end.picked');
+    case 'unset':
+      return t('request.end.pick');
+  }
+}
+
+/** Where the Route ends, in a word or two: the value of its row. */
+export function finishText(t: Translator['t'], form: RequestForm): string {
+  switch (form.finish.kind) {
+    case 'same':
+      return t('request.end.same.short');
+    case 'position':
+      return t('request.end.position');
+    case 'picked':
+      return t('request.end.picked');
+  }
+}
+
+/** A choice a row of the form opens. */
+export type FormChoice = 'where' | 'start' | 'finish' | 'mode';
+
+/**
+ * A field of the form whose control has no name of its own: the name above
+ * the control, in the one style the name of every field has — the style the
+ * stepper and the switch give theirs.
+ */
+function Field({ name, children }: { readonly name: string; readonly children: ReactNode }) {
+  const { space } = useTheme();
+  return (
+    <View style={{ gap: space[8] }}>
+      <Txt type="body">{name}</Txt>
+      {children}
+    </View>
+  );
 }
 
 export interface RequestBodyProps {
@@ -118,15 +146,24 @@ export interface RequestBodyProps {
   /** The clock of the device, in seconds since the epoch; `null` until the screen is on a device. */
   readonly now: number | null;
   readonly notice: Notice | null;
-  readonly onOpen: (choice: 'where' | 'ends' | 'mode') => void;
+  readonly onOpen: (choice: FormChoice) => void;
   readonly onChange: (form: RequestForm) => void;
 }
 
 /**
  * The form of a Route request (`RTE-1`; the approved screen `request`): where,
- * the start and the finish, the Travel Mode, when, how long, whether to go
+ * the start, the finish, the Travel Mode, when, how long, whether to go
  * inside, whether Places with unknown hours are left out, and the familiar ↔
  * unusual setting. It holds nothing: the screen owns the form.
+ *
+ * How it is set out, by the owner's decision of 2 December 2026, which
+ * departs from the approved drawing in the rows: a row that opens a choice
+ * reads as the settings of the system do — the name of the field at the
+ * left, its value at the right, cut when it is long, then the chevron — and
+ * the start and the finish are a row each. Everything stands between one
+ * left edge and one right edge; the name of every field is in one style;
+ * a field is a step of the spacing scale from the next, and its name half
+ * of that from its control.
  */
 export function RequestBody({
   form,
@@ -152,7 +189,7 @@ export function RequestBody({
   return (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ gap: space[12], paddingBottom: space[12] }}
+      contentContainerStyle={{ gap: space[16], paddingBottom: space[16] }}
       showsVerticalScrollIndicator={false}
     >
       {notice === null ? null : <NoticeBand notice={notice} />}
@@ -160,86 +197,97 @@ export function RequestBody({
       <Rows>
         <SettingRow
           first
-          icon="pin"
-          label={whereText}
-          note={t('request.where')}
+          icon="map"
+          label={t('request.where')}
+          value={whereText}
           onPress={() => {
             onOpen('where');
           }}
         />
         <SettingRow
-          icon="station"
-          label={endsText(t, form)}
-          note={t('request.ends')}
+          icon="pin"
+          label={t('request.start')}
+          value={startText(t, form)}
           onPress={() => {
-            onOpen('ends');
+            onOpen('start');
+          }}
+        />
+        <SettingRow
+          icon="flag"
+          label={t('request.finish')}
+          value={finishText(t, form)}
+          onPress={() => {
+            onOpen('finish');
           }}
         />
         <SettingRow
           icon="walk"
-          label={t(`request.travelMode.${form.travelMode}`)}
-          note={t('request.travelMode')}
+          label={t('request.travelMode')}
+          value={t(`request.travelMode.${form.travelMode}`)}
           onPress={() => {
             onOpen('mode');
           }}
         />
       </Rows>
 
-      <Segments
-        name={t('request.when')}
-        items={[
-          {
-            label:
-              now === null
-                ? t('request.when.now')
-                : t('request.when.nowAt', { time: translator.time(now * 1000, timeZone) }),
-          },
-          { label: t('request.when.later'), icon: 'calendar' },
-        ]}
-        chosen={startAt === null ? 0 : 1}
-        onChoose={(index) => {
-          onChange({
-            ...form,
-            when:
-              index === 0
-                ? { kind: 'now' }
-                : {
-                    kind: 'at',
-                    startAt: startAt ?? roundUpTo(now ?? Date.now() / 1000, DURATION_STEP_SECONDS),
-                  },
-          });
-        }}
-      />
-      {startAt === null ? null : (
-        <>
-          <Stepper
-            name={t('request.when.day')}
-            note={translator.date(startAt * 1000, timeZone)}
-            value={dayText(translator.locale, startAt, timeZone)}
-            less={t('request.when.dayBefore')}
-            more={t('request.when.dayAfter')}
-            onLess={() => {
-              setStart(sameTimeAfterDays(startAt, timeZone, -1));
-            }}
-            onMore={() => {
-              setStart(sameTimeAfterDays(startAt, timeZone, 1));
-            }}
-          />
-          <Stepper
-            name={t('request.when.time')}
-            note={t('request.when.time.note')}
-            value={translator.time(startAt * 1000, timeZone)}
-            less={t('request.when.earlier')}
-            more={t('request.when.later15')}
-            onLess={() => {
-              setStart(startAt - DURATION_STEP_SECONDS);
-            }}
-            onMore={() => {
-              setStart(startAt + DURATION_STEP_SECONDS);
-            }}
-          />
-        </>
-      )}
+      <Field name={t('request.when')}>
+        <Segments
+          name={t('request.when')}
+          items={[
+            {
+              label:
+                now === null
+                  ? t('request.when.now')
+                  : t('request.when.nowAt', { time: translator.time(now * 1000, timeZone) }),
+            },
+            { label: t('request.when.later'), icon: 'calendar' },
+          ]}
+          chosen={startAt === null ? 0 : 1}
+          onChoose={(index) => {
+            onChange({
+              ...form,
+              when:
+                index === 0
+                  ? { kind: 'now' }
+                  : {
+                      kind: 'at',
+                      startAt:
+                        startAt ?? roundUpTo(now ?? Date.now() / 1000, DURATION_STEP_SECONDS),
+                    },
+            });
+          }}
+        />
+        {startAt === null ? null : (
+          <>
+            <Stepper
+              name={t('request.when.day')}
+              note={translator.date(startAt * 1000, timeZone)}
+              value={dayText(translator.locale, startAt, timeZone)}
+              less={t('request.when.dayBefore')}
+              more={t('request.when.dayAfter')}
+              onLess={() => {
+                setStart(sameTimeAfterDays(startAt, timeZone, -1));
+              }}
+              onMore={() => {
+                setStart(sameTimeAfterDays(startAt, timeZone, 1));
+              }}
+            />
+            <Stepper
+              name={t('request.when.time')}
+              note={t('request.when.time.note')}
+              value={translator.time(startAt * 1000, timeZone)}
+              less={t('request.when.earlier')}
+              more={t('request.when.later15')}
+              onLess={() => {
+                setStart(startAt - DURATION_STEP_SECONDS);
+              }}
+              onMore={() => {
+                setStart(startAt + DURATION_STEP_SECONDS);
+              }}
+            />
+          </>
+        )}
+      </Field>
 
       <Stepper
         name={t('request.duration')}
@@ -271,10 +319,7 @@ export function RequestBody({
         }}
       />
 
-      <View style={{ gap: space[6] }}>
-        <Txt type="label" tone="ink2">
-          {t('request.unusual')}
-        </Txt>
+      <Field name={t('request.unusual')}>
         <Segments
           name={t('request.unusual')}
           items={UNUSUAL_LABELS.map((key) => ({ label: t(key) }))}
@@ -286,7 +331,7 @@ export function RequestBody({
             onChange({ ...form, unusualPercent: unusualSettings[index] ?? form.unusualPercent });
           }}
         />
-      </View>
+      </Field>
     </ScrollView>
   );
 }

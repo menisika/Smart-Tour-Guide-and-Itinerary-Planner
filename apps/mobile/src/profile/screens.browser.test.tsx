@@ -6,9 +6,11 @@ import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { View } from 'react-native';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 
 import { LocaleProvider } from '../i18n/LocaleProvider';
 import { fontNames } from '../ui/theme/fonts';
+import { PANEL_COLUMN } from '../routes/request/layout';
 import { ThemeProvider } from '../ui/theme/theme';
 import type { Scheme, System } from '../ui/tokens.generated';
 import { ProfileProvider } from './ProfileProvider';
@@ -21,10 +23,13 @@ import { SetUpScreen } from './SetUpScreen';
  * by axe-core, which measures contrast on the colours a browser draws and
  * the size of every target on the box it lays out. The components page
  * proves each component by itself; this proves them as these screens
- * arrange them.
+ * arrange them. On a wide window the pages stand in a column of the width of
+ * the request screen's panel, and nothing a person presses is wider than it.
  */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const PHONE = { width: 390, height: 844 } as const;
+/** A window at a desk, wide enough for the column of the web. */
+const DESK = { width: 1440, height: 860 } as const;
 
 const fontFiles = import.meta.glob<string>(
   '../../node_modules/@expo-google-fonts/{onest,unbounded,source-serif-4}/*/*.ttf',
@@ -40,9 +45,17 @@ async function settled() {
   await document.fonts.ready;
 }
 
-async function show(lang: Locale, system: System, scheme: Scheme, children: ReactNode) {
+async function show(
+  lang: Locale,
+  system: System,
+  scheme: Scheme,
+  children: ReactNode,
+  size: { readonly width: number; readonly height: number } = PHONE,
+) {
+  // The window itself is the size of the screen: a page reads its width from it.
+  await page.viewport(size.width, size.height);
   host = document.createElement('div');
-  host.style.cssText = `position:relative;width:${PHONE.width}px;height:${PHONE.height}px;overflow:hidden`;
+  host.style.cssText = `position:relative;width:${size.width}px;height:${size.height}px;overflow:hidden`;
   document.body.append(host);
   document.documentElement.lang = lang;
   root = createRoot(host);
@@ -50,7 +63,7 @@ async function show(lang: Locale, system: System, scheme: Scheme, children: Reac
     <ThemeProvider system={system} scheme={scheme}>
       <LocaleProvider locale={lang}>
         <ProfileProvider>
-          <View style={PHONE}>{children}</View>
+          <View style={size}>{children}</View>
         </ProfileProvider>
       </LocaleProvider>
     </ThemeProvider>,
@@ -106,6 +119,13 @@ const cases: readonly {
   { name: 'the web, light', system: 'web', scheme: 'light' },
 ];
 
+/** Everything on the page a person presses, with the box the browser gave it. */
+function controls(): DOMRect[] {
+  return [
+    ...document.querySelectorAll('[role=button], [role=switch], [role=radio], [role=link], a'),
+  ].map((control) => control.getBoundingClientRect());
+}
+
 describe.each(supportedLocales)('the set-up and the Profile in "%s"', (lang) => {
   const say = (key: Parameters<typeof translate>[1]) => translate(lang, key);
   const press = async (name: string | RegExp, role = 'button') => {
@@ -113,13 +133,20 @@ describe.each(supportedLocales)('the set-up and the Profile in "%s"', (lang) => 
     await settled();
   };
 
-  it.each(cases)('pass WCAG 2.2 level AA on every page: $name', async ({ system, scheme }) => {
-    const found: Record<string, string[]> = {};
-
-    await show(lang, system, scheme, <SetUpScreen onLeave={() => undefined} />);
-    found.welcome = await violations();
+  /**
+   * Walks the pages of the set-up and the Profile with its lists, and calls
+   * `seen` on each with its name.
+   */
+  async function walk(
+    system: System,
+    scheme: Scheme,
+    size: { readonly width: number; readonly height: number },
+    seen: (page: string) => Promise<void>,
+  ) {
+    await show(lang, system, scheme, <SetUpScreen onLeave={() => undefined} />, size);
+    await seen('welcome');
     await press(say('setup.language'));
-    found.language = await violations();
+    await seen('language');
     await press(say('setup.language.close'));
 
     await press(say('setup.welcome.start'));
@@ -127,22 +154,47 @@ describe.each(supportedLocales)('the set-up and the Profile in "%s"', (lang) => 
     await press(`${say('theme.history')}: ${say('setup.taste.neutral')}`);
     await press(`${say('theme.nightlife')}: ${say('setup.taste.neutral')}`);
     await press(`${say('theme.nightlife')}: ${say('setup.taste.like')}`);
-    found.interests = await violations();
+    await seen('interests');
 
     await press(say('setup.next'));
     await press(say('dealbreaker.no-stairs'), 'switch');
-    found.limits = await violations();
+    await seen('limits');
     root?.unmount();
     host?.remove();
 
-    await show(lang, system, scheme, <ProfileView onEdit={() => undefined} />);
-    found.profile = await violations();
+    await show(lang, system, scheme, <ProfileView onEdit={() => undefined} />, size);
+    await seen('profile');
     await press(new RegExp(`^${say('profile.storyLanguage')}`));
-    found.stories = await violations();
+    await seen('stories');
+    await press(say('profile.close'));
+    await press(say('profile.photoCredits'));
+    await seen('credits');
+  }
 
-    const report = Object.entries(found).flatMap(([page, list]) =>
-      list.map((violation) => `${page}: ${violation}`),
-    );
+  it.each(cases)('pass WCAG 2.2 level AA on every page: $name', async ({ system, scheme }) => {
+    const report: string[] = [];
+    await walk(system, scheme, PHONE, async (name) => {
+      for (const violation of await violations()) report.push(`${name}: ${violation}`);
+    });
+    expect(report, report.join('\n\n')).toEqual([]);
+  });
+
+  it('stand in a column of the width of the panel on a wide window, and pass WCAG 2.2 level AA there', async () => {
+    const report: string[] = [];
+    const column = PANEL_COLUMN - 2 * 16;
+
+    await walk('web', 'light', DESK, async (name) => {
+      for (const violation of await violations()) report.push(`${name}: ${violation}`);
+
+      const boxes = controls();
+      expect(boxes.length, name).toBeGreaterThan(0);
+      for (const box of boxes) {
+        // Nothing a person presses is wider than the column, or stands outside it.
+        expect(box.width, name).toBeLessThanOrEqual(column);
+        expect(box.left, name).toBeGreaterThanOrEqual(16);
+        expect(box.right, name).toBeLessThanOrEqual(16 + column);
+      }
+    });
     expect(report, report.join('\n\n')).toEqual([]);
   });
 });

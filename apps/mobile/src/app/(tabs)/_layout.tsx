@@ -3,7 +3,7 @@ import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 
 import { useTranslator } from '../../i18n/LocaleProvider';
-import { barRoom, PANEL_COLUMN, useWide } from '../../routes/request/layout';
+import { BAR_COLUMN, barRoom, useWide } from '../../routes/request/layout';
 import { useShellBarAside } from '../../routes/request/shell-bar';
 import type { IconName } from '../../ui/icons.generated';
 import { Tabs as SectionsBar } from '../../ui/platform/Tabs';
@@ -64,7 +64,7 @@ function SectionsNavigation({ state, emitter, navigateToTab }: BottomTabBarProps
   // the left. Over the request it floats, and the panel leaves it its room;
   // under a page it has a strip of its own.
   if (windowIsWide && theme.system === 'web') {
-    const column = <View style={{ width: PANEL_COLUMN, height: room }}>{bar}</View>;
+    const column = <View style={[BAR_COLUMN, { height: room }]}>{bar}</View>;
     return first ? (
       <View style={{ position: 'absolute', left: 0, bottom: 0 }}>{column}</View>
     ) : (

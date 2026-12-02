@@ -355,6 +355,44 @@ async function openPage(browser, origin, run, town) {
     );
     expect(violations.length === 0, `${name} is not accessible: ${violations.join('; ')}`);
   };
+  /**
+   * What shows a focus now: the rings the controls draw (`ui/base/Touch`) —
+   * for each, whether it lies on what has the focus and how far outside that
+   * box it reaches — and how many outlines of the browser's own there are.
+   */
+  const rings = () =>
+    page.evaluate(() => {
+      const focused = globalThis.document.activeElement;
+      const box = focused?.getBoundingClientRect();
+      return {
+        drawn: [...globalThis.document.querySelectorAll('[data-testid="focus-ring"]')].map(
+          (ring) => {
+            const line = ring.getBoundingClientRect();
+            return {
+              onFocused: ring.parentElement?.contains(focused) === true,
+              beyond:
+                box === undefined
+                  ? Infinity
+                  : Math.max(
+                      box.left - line.left,
+                      box.top - line.top,
+                      line.right - box.right,
+                      line.bottom - box.bottom,
+                    ),
+              inWindow:
+                line.left >= 0 &&
+                line.top >= 0 &&
+                line.right <= globalThis.innerWidth &&
+                line.bottom <= globalThis.innerHeight,
+            };
+          },
+        ),
+        outlines: [...globalThis.document.querySelectorAll('*')].filter((element) => {
+          const style = globalThis.getComputedStyle(element);
+          return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+        }).length,
+      };
+    });
   /** Waits until the page has been answered `count` times. @param {number} count */
   const answered = async (count) => {
     const deadline = Date.now() + STEP_MS;
@@ -459,6 +497,7 @@ async function openPage(browser, origin, run, town) {
     shot,
     button,
     heading,
+    rings,
     answered,
     tapMap,
     formReady,
@@ -501,6 +540,12 @@ async function toOptions(on, run, town, origin) {
   );
   await shot('form');
   await accessible('the form of the request');
+  // The foot of the form, which a phone shows only when the form is scrolled.
+  await page.getByRole('radio', { name: say('request.unusual.unusual') }).scrollIntoViewIfNeeded();
+  await shot('form-end');
+  await page
+    .getByRole('button', { name: new RegExp(`^${say('request.where')}`) })
+    .scrollIntoViewIfNeeded();
 
   if (run.walk === 'picked') {
     // A person who comes back is not led to the set-up again: the form is the page of the
@@ -610,6 +655,27 @@ async function toOptions(on, run, town, origin) {
   }
   await shot('another');
 
+  // A press on an option leaves no ring of focus on anything; the Tab key puts one on what it
+  // reaches, inside that control (the owner's decision of 2 December 2026).
+  await choice.getByRole('radio').nth(1).click();
+  await choice.getByRole('radio', { checked: true }).nth(0).waitFor();
+  const afterPress = await on.rings();
+  expect(
+    afterPress.drawn.length === 0 && afterPress.outlines === 0,
+    'a press on an option left a ring of focus',
+  );
+  await page.keyboard.press('Tab');
+  const afterKey = await on.rings();
+  expect(
+    afterKey.drawn.length === 1 && afterKey.drawn[0].onFocused && afterKey.outlines === 0,
+    `after Tab, ${afterKey.drawn.length} rings and ${afterKey.outlines} outlines are drawn, where what has the focus draws one ring`,
+  );
+  expect(
+    afterKey.drawn[0].beyond <= 0.5 && afterKey.drawn[0].inWindow,
+    'the ring of focus reaches outside the control that has the focus',
+  );
+  await shot('focus-by-keyboard');
+
   // 7. An option opened: every stop with its name, its time and why it is here.
   await choice.getByRole('radio').first().click();
   await button(say('options.open')).click();
@@ -641,7 +707,7 @@ async function toRelaxation(on, run, town) {
   const { build, member } = await on.firstLaunch();
 
   // 1. Where: the published city, chosen from the list.
-  await button(new RegExp(say('request.where.nearMe'))).click();
+  await button(new RegExp(`^${say('request.where')}`)).click();
   const cities = page.getByRole('dialog', { name: say('request.where') });
   await shot('where');
   await accessible('the choice of where');
@@ -652,13 +718,11 @@ async function toRelaxation(on, run, town) {
   await on.heading(say('request.pick.start')).waitFor();
   await tapMap(0.12, 0.84);
   await build.waitFor();
-  await button(new RegExp(say('request.ends'))).click();
-  const ends = page.getByRole('dialog', { name: say('request.ends.title') });
-  await shot('ends');
-  await ends
-    .getByRole('radiogroup', { name: say('request.finish') })
-    .getByRole('radio', { name: say('request.end.pick') })
-    .click();
+  await button(new RegExp(`^${say('request.finish')}`)).click();
+  const finishes = page.getByRole('dialog', { name: say('request.finish') });
+  await shot('finish');
+  await accessible('the choice of the finish');
+  await finishes.getByRole('radio', { name: say('request.end.pick') }).click();
   await on.heading(say('request.pick.finish')).waitFor();
   await tapMap(0.88, 0.16);
   await build.waitFor();

@@ -11,7 +11,6 @@ import type { IconName } from '../../ui/icons.generated';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { ruleAbove } from '../../ui/lists/ListTitle';
 import { Figures } from '../../ui/route/Figures';
-import { Thumb } from '../../ui/route/Thumb';
 import { Variant, Variants } from '../../ui/route/Variants';
 import { Verdict } from '../../ui/sheets/Verdict';
 import { Banner } from '../../ui/states/Banner';
@@ -22,6 +21,7 @@ import { useTheme } from '../../ui/theme/theme';
 import { SECONDS_PER_MINUTE } from './city-clock';
 import type { More } from './flow';
 import { nameOf, type ShownOption, type ShownStop } from './offered';
+import { QuietAction } from './QuietAction';
 import { ReadingScroll } from './ReadingScroll';
 import { distanceText, durationText, timeSpanText } from './say';
 
@@ -106,7 +106,7 @@ export function OptionsList({
       </Txt>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ gap: space[8], padding: space[2], paddingBottom: space[12] }}
+        contentContainerStyle={{ gap: space[8], paddingBottom: space[16] }}
         showsVerticalScrollIndicator={false}
       >
         <Variants label={t('options.name')}>
@@ -210,8 +210,8 @@ export function whyText(t: Translator['t'], stop: ShownStop): string | null {
     : t(`planning.why.${lead.feature}`);
 }
 
-const NUMBER = 20;
-const PICTURE = 44;
+/** The disc of a stop's number, as the chart of a Route draws it (`ui/route/Chart`). */
+const NUMBER = 24;
 const WARNING_SIGN = 14;
 
 function StopRow({
@@ -237,31 +237,29 @@ function StopRow({
           flexDirection: 'row',
           alignItems: 'flex-start',
           gap: space[12],
-          paddingVertical: space[10],
+          paddingVertical: space[12],
         },
         ruleAbove(theme, first),
       ]}
     >
-      <View>
-        <Thumb kind={kindOf(stop)} size={PICTURE} style={{ marginLeft: space[8] }} />
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: -space[4],
-            width: NUMBER,
-            height: NUMBER,
-            borderRadius: theme.radius.full,
-            backgroundColor: color.ink,
-            boxShadow: `0 0 0 2px ${color.surface}`,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
+      <View
+        aria-hidden
+        style={{
+          width: NUMBER,
+          height: NUMBER,
+          borderRadius: theme.radius.full,
+          backgroundColor: color.ink,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {stop.type === 'break' ? (
+          <Icon name="cup" tone="surface" size={WARNING_SIGN} />
+        ) : (
           <Txt type="numeral" tone="surface">
             {stop.order}
           </Txt>
-        </View>
+        )}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: space[2] }}>
         <Txt type="row" lang={stop.lang}>
@@ -322,7 +320,7 @@ export function OpenedOption({
       />
       <ReadingScroll
         label={t(`planning.character.${option.character}`)}
-        contentContainerStyle={{ gap: space[12], paddingBottom: space[16] }}
+        contentContainerStyle={{ gap: space[16], paddingBottom: space[16] }}
       >
         <Figures
           items={[
@@ -485,9 +483,7 @@ export function Infeasible({
         icon={REASON_ICONS[reason]}
         title={t(`options.infeasible.${reason}`)}
         text={t(`planning.infeasible.${reason}`)}
-        actions={
-          <Action kind="plain" label={t('options.changeRequest')} onPress={onChangeRequest} />
-        }
+        actions={<QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />}
       >
         <View style={{ alignSelf: 'stretch', gap: space[8], marginTop: space[16] }}>
           {relaxations.map((relaxation, index) => {
@@ -553,7 +549,7 @@ export function Nowhere({
         actions={
           <>
             <Action icon="pin" label={t('options.chooseCity')} onPress={onChooseCity} />
-            <Action kind="plain" label={t('options.changeRequest')} onPress={onChangeRequest} />
+            <QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />
           </>
         }
       />
@@ -580,7 +576,7 @@ export function Offline({
         actions={
           <>
             <Action icon="reload" label={t('options.retry')} onPress={onRetry} />
-            <Action kind="plain" label={t('options.changeRequest')} onPress={onChangeRequest} />
+            <QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />
           </>
         }
       />
@@ -612,7 +608,7 @@ export function Refused({
         actions={
           <>
             <Action icon="reload" label={t('options.retry')} onPress={onRetry} />
-            <Action kind="plain" label={t('options.changeRequest')} onPress={onChangeRequest} />
+            <QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />
           </>
         }
       />
