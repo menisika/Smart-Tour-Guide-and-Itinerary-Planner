@@ -1,3 +1,4 @@
+import { coreOrder } from './core.ts';
 import { runExcess } from './monotony.ts';
 import type { Generator } from './random.ts';
 import {
@@ -501,63 +502,6 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
   // ── The stops that must be on the Route ───────────────────────────────────
 
   /**
-   * The exact search over the orders of the pinned Places, with one of the
-   * Break options among them when a Break is due: the order that reaches the
-   * finish first, or `null` when no order is a Route. It is cut off after the
-   * configured number of steps and then answers from what it has seen.
-   */
-  const coreOrder = (
-    pins: readonly number[],
-    options: readonly number[],
-    withBreak: boolean,
-  ): number[] | null => {
-    const found: { order: number[] | null; finishAt: number } = { order: null, finishAt: NONE };
-    const used = pins.map(() => false);
-    const path: number[] = [];
-    let steps = 0;
-
-    const extend = (point: number, at: number, seated: number, breakSeated: boolean): void => {
-      if (steps >= rules.coreSteps) return;
-      steps += 1;
-
-      if (seated === pins.length && breakSeated === withBreak) {
-        const lastLeg = travelBetween(ground, point, FINISH_POINT);
-        if (lastLeg === NONE || at + lastLeg > deadline) return;
-        if (found.order === null || at + lastLeg < found.finishAt) {
-          found.order = [...path];
-          found.finishAt = at + lastLeg;
-        }
-        return;
-      }
-
-      const step = (stopIndex: number, isBreak: boolean): void => {
-        const stop = stopAt(stopIndex);
-        const there = travelBetween(ground, point, stopPoint(stopIndex));
-        if (there === NONE) return;
-        const visitStartAt = earliestVisitStart(stop, at + there);
-        if (visitStartAt === NONE) return;
-        const departAt = visitStartAt + stop.visitSeconds;
-        if (departAt > deadline) return;
-
-        path.push(stopIndex);
-        extend(stopPoint(stopIndex), departAt, seated + (isBreak ? 0 : 1), breakSeated || isBreak);
-        path.pop();
-      };
-
-      pins.forEach((stopIndex, index) => {
-        if (used[index] === true) return;
-        used[index] = true;
-        step(stopIndex, false);
-        used[index] = false;
-      });
-      if (withBreak && !breakSeated) for (const stopIndex of options) step(stopIndex, true);
-    };
-
-    extend(START_POINT, startAt, 0, false);
-    return found.order;
-  };
-
-  /**
    * Starts the Route with what must be on it: the pinned Places in their
    * rank, each where it adds the least time, then the Break option that adds
    * the least. Where that leaves one out, the exact search decides. Answers
@@ -602,12 +546,14 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
     }
     if (seated) return null;
 
-    const exact = coreOrder(pins, options, rules.mustBreak);
+    // The exact search over their orders, with one of the Break options among
+    // them when a Break is due.
+    const exact = coreOrder(ground, pins, options, rules.mustBreak, rules.coreSteps);
     if (exact !== null) {
-      settle(exact);
+      settle(exact.order);
       return null;
     }
-    if (rules.mustBreak && coreOrder(pins, options, false) !== null) {
+    if (rules.mustBreak && coreOrder(ground, pins, options, false, rules.coreSteps) !== null) {
       return { found: false, missing: 'break' };
     }
 

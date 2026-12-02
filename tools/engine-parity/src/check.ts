@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 
 import { describeMismatch, firstMismatch } from './compare.ts';
 import { answersOn, defaultDriver, expectedHashesFile, packageRoot } from './engines.ts';
-import { firstChangedAnswer, hashAnswers } from './hashes.ts';
+import { firstChangedAnswer, hashAnswers, hashOutput } from './hashes.ts';
 
 const args = process.argv.slice(2);
 const driverArgument = args.includes('--driver') ? args[args.indexOf('--driver') + 1] : undefined;
@@ -24,6 +24,10 @@ const outDir = join(packageRoot, 'dist');
 const onNode = await answersOn('node', driver, outDir);
 const onHermes = await answersOn('hermes', driver, outDir);
 const requests = onNode.split('\n').filter((line) => line !== '').length;
+
+// The hash of all that each engine wrote: the same value twice, or the job fails below.
+console.log(`The server's engine (Node.js) wrote sha256 ${hashOutput(onNode)}`);
+console.log(`The phone's engine (Hermes) wrote   sha256 ${hashOutput(onHermes)}`);
 
 const mismatch = firstMismatch(onNode, onHermes);
 if (mismatch !== null) {

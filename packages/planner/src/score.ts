@@ -4,7 +4,7 @@ import {
   type PlanningCandidate,
   type PlanningProblem,
   SCORE_SCALE,
-  type StopReason,
+  type ThemeReason,
 } from '@promenade/contracts';
 
 import { FULL_LEAN_PERCENT, type PlannerConfig } from './config.ts';
@@ -70,6 +70,30 @@ export function popularityLevels(
   return levels;
 }
 
+/**
+ * From the whole lean of a request to familiar, through 0, to the whole lean
+ * to unusual (`RTE-14`).
+ */
+export function leanOf(problem: Pick<PlanningProblem, 'unusualPercent'>): number {
+  return FULL_LEAN_PERCENT - 2 * problem.unusualPercent;
+}
+
+/**
+ * What popularity gives to the score of a Place for one member, or takes from
+ * it, at the scale of the configuration: the weight of the configuration
+ * times the popularity level of the Place times the lean of the request.
+ */
+export function popularityPart(
+  config: PlannerConfig,
+  popularityLevel: number,
+  lean: number,
+): number {
+  return wholeQuotient(
+    config.popularityWeight * popularityLevel * lean * config.scoreScale,
+    PRODUCT_SCALE * FULL_LEAN_PERCENT,
+  );
+}
+
 /** The score of a Place for a request, at the scale of the configuration. */
 export interface PlaceScore {
   /** For the request: the sum over the members of the Party. */
@@ -106,15 +130,11 @@ export function placeScorer(
   const weightsByMember = problem.party.members.map(
     (member) => new Map(member.themeWeights.map((theme) => [theme.themeId, theme.value])),
   );
-  /** From the whole lean to familiar, through 0, to the whole lean to unusual. */
-  const lean = FULL_LEAN_PERCENT - 2 * problem.unusualPercent;
+  const lean = leanOf(problem);
 
   return (place) => {
     const popularityLevel = levels.get(place.placeId) ?? 0;
-    const popularity = wholeQuotient(
-      config.popularityWeight * popularityLevel * lean * config.scoreScale,
-      PRODUCT_SCALE * FULL_LEAN_PERCENT,
-    );
+    const popularity = popularityPart(config, popularityLevel, lean);
 
     let total = 0;
     const byMember = weightsByMember.map((weights) => {
@@ -142,8 +162,8 @@ export function themeContributions(
   party: Party,
   place: PlaceCandidate,
   config: PlannerConfig,
-): StopReason[] {
-  const reasons: StopReason[] = [];
+): ThemeReason[] {
+  const reasons: ThemeReason[] = [];
 
   for (const theme of place.themeScores) {
     let contribution = 0;
@@ -154,7 +174,9 @@ export function themeContributions(
         }
       }
     }
-    if (contribution !== 0) reasons.push({ themeId: theme.themeId, contribution });
+    if (contribution !== 0) {
+      reasons.push({ feature: 'theme', themeId: theme.themeId, contribution });
+    }
   }
 
   return reasons.sort(

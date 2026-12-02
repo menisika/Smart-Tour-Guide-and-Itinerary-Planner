@@ -32,15 +32,24 @@ import { isLeftOutByKind, singleStopRoutes } from './testing/single-stop.ts';
 const config = currentPlannerConfig;
 const HOUR = 3600;
 
+/** The same problem asking for its first option: what a request is answered with before any other. */
+const firstOption = (problem: PlanningProblem): PlanningProblem => ({
+  ...problem,
+  optionNumber: 0,
+});
+
 /**
  * The seed of the suites of ADR-0027, points 1 and 2: generated problems, each
- * Route accepted by the verifier, the same Route on every repetition.
+ * Route accepted by the verifier, the same Route on every repetition. A
+ * problem asks for the option its number says, one of the first six.
  */
 const problems = planningProblemArbitrary().map(withCurrentConfig);
+/** The same problems, each asking for its first option. */
+const requests = problems.map(firstOption);
 /**
  * Problems with enough candidates for the search to have something to choose
  * from: the generator of `contracts` gives ten at most, and Routes of four
- * stops.
+ * stops. They ask for one of the first four options.
  */
 const townProblems = fc.integer({ min: 0, max: 0x7fffffff }).map(townProblem);
 
@@ -154,14 +163,23 @@ describe('planRoute', () => {
     );
   });
 
-  it('plans a Route more often than not, so the properties above test something', () => {
-    const answers = fc.sample(problems, { seed: 1, numRuns: 300 }).map(planRoute);
-    const routes = answers.flatMap((answer) => (answer.outcome === 'route' ? [answer.route] : []));
+  it('plans a Route for a good part of the problems, so the properties above test something', () => {
+    const sampled = fc.sample(problems, { seed: 1, numRuns: 300 });
+    const routesOf = (answers: readonly PlanningAnswer[]) =>
+      answers.flatMap((answer) => (answer.outcome === 'route' ? [answer.route] : []));
 
-    expect(routes.length).toBeGreaterThan(150);
-    // Fewer than the placeholder planned: a kind left out by default is now
-    // left out, and one generated Place in four is of such a kind.
-    expect(routes.filter((route) => route.stops.length > 0).length).toBeGreaterThan(80);
+    // A request with a Route: the generator gives a dozen candidates at most,
+    // one in four of a kind left out by default, and budgets from nothing.
+    const first = routesOf(sampled.map(firstOption).map(planRoute));
+    expect(first.length).toBeGreaterThan(80);
+    expect(first.every((route) => route.stops.some((stop) => stop.type === 'place'))).toBe(true);
+
+    // The numbers the problems ask for reach past what so few candidates give.
+    const asked = sampled.map(planRoute);
+    expect(routesOf(asked).length).toBeGreaterThan(20);
+    expect(asked.filter((answer) => answer.outcome === 'no-further-option').length).toBeGreaterThan(
+      20,
+    );
   });
 
   it('walks the street: both Places, with their times', () => {
@@ -181,7 +199,9 @@ describe('planRoute', () => {
             visitStartAt: 1_000_060,
             departAt: 1_000_660,
             warnings: [],
-            why: [],
+            // No theme and no view speaks for it: it is on the way, and the
+            // one fact about it is that few look it up.
+            why: [{ feature: 'off-the-beaten-path', contribution: 0 }],
           },
           {
             type: 'place',
@@ -190,7 +210,7 @@ describe('planRoute', () => {
             visitStartAt: 1_000_720,
             departAt: 1_001_320,
             warnings: [],
-            why: [],
+            why: [{ feature: 'off-the-beaten-path', contribution: 0 }],
           },
         ],
         legs: [{ travelSeconds: 60 }, { travelSeconds: 60 }, { travelSeconds: 60 }],
@@ -216,23 +236,29 @@ describe('planRoute', () => {
   });
 
   it('says how much time to add when the finish itself is out of reach', () => {
+    // A hundred seconds are left after the buffer; the walk alone takes 180,
+    // and the least Route — one Place — 780.
     expect(planRoute(street({ timeBudgetSeconds: 400 }))).toEqual({
       outcome: 'infeasible',
-      relaxations: [{ relax: 'time-budget', addSeconds: 80 }],
+      reason: 'budget-below-travel',
+      relaxations: [{ relax: 'time-budget', addSeconds: 680 }],
     });
   });
 
-  it('plans the walk alone when no Place fits', () => {
-    const answer = planRoute(street({ timeBudgetSeconds: 600 }));
-
-    expect(answer.outcome === 'route' && answer.route.stops).toEqual([]);
-    expect(answer.outcome === 'route' && answer.route.legs).toEqual([{ travelSeconds: 180 }]);
+  it('does not call the walk from the start to the finish alone a Route', () => {
+    // The walk fits into the five minutes there are, and no Place does.
+    expect(planRoute(street({ timeBudgetSeconds: 600 }))).toEqual({
+      outcome: 'infeasible',
+      reason: 'nothing-fits',
+      relaxations: [{ relax: 'time-budget', addSeconds: 480 }],
+    });
   });
 
-  it('names the pinned Place that cannot be reached in time', () => {
+  it('says how much time the pinned Place lacks, and not to unpin it when nothing else fits either', () => {
     expect(planRoute(street({ timeBudgetSeconds: 600, pinnedPlaceIds: ['place-b'] }))).toEqual({
       outcome: 'infeasible',
-      relaxations: [{ relax: 'pinned-place', placeId: 'place-b' }],
+      reason: 'pinned-do-not-fit',
+      relaxations: [{ relax: 'time-budget', addSeconds: 480 }],
     });
   });
 });
@@ -315,16 +341,20 @@ describe('every Route the planner builds', () => {
 
   it('builds Routes of many stops out of those problems, so the property above tests the search', () => {
     const problemsOfTowns = fc.sample(townProblems, { seed: 2, numRuns: 100 });
-    const routes = problemsOfTowns
-      .map(planRoute)
-      .flatMap((answer) => (answer.outcome === 'route' ? [answer.route] : []));
+    const routesOf = (answers: readonly PlanningAnswer[]) =>
+      answers.flatMap((answer) => (answer.outcome === 'route' ? [answer.route] : []));
+    const first = routesOf(problemsOfTowns.map(firstOption).map(planRoute));
+    const asked = routesOf(problemsOfTowns.map(planRoute));
 
     expect(
       problemsOfTowns.every((problem) => planningProblemSchema.safeParse(problem).success),
     ).toBe(true);
-    expect(routes.length).toBeGreaterThan(60);
-    expect(routes.filter((route) => route.stops.length >= 6).length).toBeGreaterThan(30);
-    expect(routes.some((route) => route.stops.some((stop) => stop.type === 'break'))).toBe(true);
+    expect(first.length).toBeGreaterThan(60);
+    expect(first.filter((route) => route.stops.length >= 6).length).toBeGreaterThan(30);
+    expect(first.some((route) => route.stops.some((stop) => stop.type === 'break'))).toBe(true);
+    // And of the options the problems ask for, which reach to the fourth.
+    expect(asked.length).toBeGreaterThan(40);
+    expect(asked.filter((route) => route.optionNumber > 0).length).toBeGreaterThan(20);
   }, 60_000);
 
   it('is accepted by the verifier on problems of the measured size', () => {
@@ -377,7 +407,7 @@ describe('every Route the planner builds', () => {
 
   it('holds a pinned Place that fits', () => {
     fc.assert(
-      fc.property(problems, fc.nat(), (problem, pick) => {
+      fc.property(requests, fc.nat(), (problem, pick) => {
         const places = placesOf(problem);
         const picked = places[pick % Math.max(1, places.length)];
         fc.pre(picked !== undefined);
@@ -398,28 +428,34 @@ describe('every Route the planner builds', () => {
     );
   }, 60_000);
 
-  it('holds every one of several pinned Places, or says which stand in the way', () => {
+  it('holds every one of several pinned Places, whichever option is asked for, or says that they do not fit', () => {
+    let routes = 0;
+    let refused = 0;
     fc.assert(
       fc.property(townProblems, (problem) => {
         fc.pre(problem.pinnedPlaceIds.length > 0);
         const answer = planRoute(problem);
 
         if (answer.outcome === 'route') {
+          routes += 1;
           for (const placeId of problem.pinnedPlaceIds) {
             expect(placeIdsOf(answer.route)).toContain(placeId);
           }
-        } else if (problem.travel.seconds[0]?.[1] !== null) {
-          // Only a start with no path to the finish leaves nothing to relax.
-          expect(answer.relaxations.length).toBeGreaterThan(0);
+        } else if (answer.outcome === 'infeasible') {
+          refused += 1;
+          expect(planRoute(firstOption(problem))).toEqual(answer);
         }
       }),
       { numRuns: 200 },
     );
+
+    expect(routes).toBeGreaterThan(20);
+    expect(refused).toBeGreaterThan(20);
   }, 60_000);
 
   it('has exactly one stop when the problem has one candidate, and it fits (RTE-11)', () => {
     fc.assert(
-      fc.property(problems, fc.nat(), (problem, pick) => {
+      fc.property(requests, fc.nat(), (problem, pick) => {
         const places = placesOf(problem);
         const picked = places[pick % Math.max(1, places.length)];
         fc.pre(picked !== undefined);
@@ -449,7 +485,7 @@ describe('every Route the planner builds', () => {
 
   it('has exactly that Place when one candidate among many is the only one that fits', () => {
     fc.assert(
-      fc.property(problems, (problem) => {
+      fc.property(requests, (problem) => {
         const free: PlanningProblem = {
           ...problem,
           pinnedPlaceIds: [],
@@ -468,21 +504,24 @@ describe('every Route the planner builds', () => {
     );
   });
 
-  it('has a Place whenever one fits, and is the walk alone only when none does', () => {
+  it('is a Route with a Place whenever one fits, and no Route only when none does', () => {
     fc.assert(
-      fc.property(problems, (problem) => {
+      fc.property(requests, (problem) => {
         const free: PlanningProblem = {
           ...problem,
           pinnedPlaceIds: [],
           break: { required: false },
         };
         const answer = planRoute(free);
-        fc.pre(answer.outcome === 'route');
+        // The verifier says whether a Place fits; the planner is not asked.
         const anyFits = placesOf(free).some(
           ({ place }) => !isLeftOutByKind(free, place) && fitsAlone(free, place.placeId),
         );
 
-        expect(placeIdsOf(routeOf(answer)).length > 0).toBe(anyFits);
+        expect(answer.outcome).toBe(anyFits ? 'route' : 'infeasible');
+        if (answer.outcome === 'route') {
+          expect(placeIdsOf(answer.route).length).toBeGreaterThan(0);
+        }
       }),
       { numRuns: 500 },
     );
@@ -669,8 +708,8 @@ describe('what the planner chooses', () => {
     const [stop] = routeOf(planRoute(problem)).stops;
 
     expect(stop?.type === 'place' && stop.why).toEqual([
-      { themeId: 'theme-b', contribution: 900_000 },
-      { themeId: 'theme-a', contribution: 400_000 },
+      { feature: 'theme', themeId: 'theme-b', contribution: 900_000 },
+      { feature: 'theme', themeId: 'theme-a', contribution: 400_000 },
     ]);
   });
 
@@ -694,25 +733,56 @@ describe('what the planner chooses', () => {
 });
 
 describe('the pinned Places', () => {
+  const forbidden = [
+    placeOf('place-open'),
+    placeOf('place-shut', { status: 'permanently-closed' }),
+    placeOf('place-bar', { flags: { alcohol: true } }),
+  ];
+  const sober = { members: [memberOf({ dealbreakers: ['no-alcohol' as const] })] };
+
   it('says which pinned Place the request itself forbids', () => {
-    const problem = problemOf(
-      [
-        placeOf('place-open'),
-        placeOf('place-shut', { status: 'permanently-closed' }),
-        placeOf('place-bar', { flags: { alcohol: true } }),
-      ],
-      {
-        party: { members: [memberOf({ dealbreakers: ['no-alcohol'] })] },
-        pinnedPlaceIds: ['place-shut', 'place-open', 'place-bar'],
-      },
-    );
+    const problem = problemOf(forbidden, {
+      party: sober,
+      pinnedPlaceIds: ['place-shut', 'place-open'],
+    });
 
     expect(planRoute(problem)).toEqual({
       outcome: 'infeasible',
+      reason: 'pinned-do-not-fit',
+      relaxations: [{ relax: 'pinned-place', placeId: 'place-shut' }],
+    });
+  });
+
+  it('offers the one who planned alone to lift the Dealbreaker that forbids the pinned Place, after unpinning it', () => {
+    const problem = problemOf(forbidden, {
+      party: sober,
+      pinnedPlaceIds: ['place-open', 'place-bar'],
+    });
+
+    expect(planRoute(problem)).toEqual({
+      outcome: 'infeasible',
+      reason: 'pinned-do-not-fit',
       relaxations: [
         { relax: 'pinned-place', placeId: 'place-bar' },
-        { relax: 'pinned-place', placeId: 'place-shut' },
+        { relax: 'dealbreaker', dealbreaker: 'no-alcohol' },
       ],
+    });
+  });
+
+  it('offers nothing when two pinned Places are forbidden: no single change gives a Route', () => {
+    const problem = problemOf(forbidden, {
+      party: sober,
+      pinnedPlaceIds: ['place-shut', 'place-open', 'place-bar'],
+    });
+
+    expect(planRoute(problem)).toEqual({
+      outcome: 'infeasible',
+      reason: 'pinned-do-not-fit',
+      relaxations: [],
+    });
+    // The next answer, after one of them is unpinned, names the other.
+    expect(planRoute({ ...problem, pinnedPlaceIds: ['place-open', 'place-shut'] })).toMatchObject({
+      relaxations: [{ relax: 'pinned-place', placeId: 'place-shut' }],
     });
   });
 
@@ -747,17 +817,20 @@ describe('the pinned Places', () => {
     expect(planRoute({ ...problem, timeBudgetSeconds: DAY }).outcome).toBe('route');
   });
 
-  it('names every pinned Place when each fits alone and they do not fit together', () => {
+  it('names every pinned Place when each fits alone and they do not fit together, after the time both take', () => {
     const problem = problemOf([placeOf('pin-a'), placeOf('pin-b'), placeOf('place-c')], {
       pinnedPlaceIds: ['pin-b', 'pin-a'],
-      // One visit of ten minutes fits into twenty, two do not.
+      // One visit of ten minutes fits into twenty, two do not: they take 23,
+      // and a tenth more with the buffer a longer budget comes back with.
       timeBudgetSeconds: 1200,
       bufferSeconds: 0,
     });
 
     expect(planRoute(problem)).toEqual({
       outcome: 'infeasible',
+      reason: 'pinned-do-not-fit',
       relaxations: [
+        { relax: 'time-budget', addSeconds: 334 },
         { relax: 'pinned-place', placeId: 'pin-a' },
         { relax: 'pinned-place', placeId: 'pin-b' },
       ],
@@ -852,14 +925,15 @@ describe('the Break (RTE-5)', () => {
     expect(placeIdsOf(route)).toContain('pin-1');
     expect(breakIdsOf(route)).toEqual([]);
 
-    // Asked for, the same Break is what stands in the way.
+    // Asked for, the same Break is what stands in the way — or the pin is.
     expect(planRoute({ ...problem, break: { required: true } })).toEqual({
       outcome: 'infeasible',
-      relaxations: [{ relax: 'break' }],
+      reason: 'nothing-fits',
+      relaxations: [{ relax: 'break' }, { relax: 'pinned-place', placeId: 'pin-1' }],
     });
   });
 
-  it('is what to relax when the request asks for one and no option is open', () => {
+  it('is what to relax when the request asks for one and no option is open, after the start that would find it open', () => {
     const closed = known(START_AT - 2 * HOUR, START_AT - HOUR);
     const problem = problemOf([placeOf('place-1'), breakOf('break-1', { hours: closed })], {
       break: { required: true },
@@ -867,7 +941,9 @@ describe('the Break (RTE-5)', () => {
 
     expect(planRoute(problem)).toEqual({
       outcome: 'infeasible',
-      relaxations: [{ relax: 'break' }],
+      reason: 'nothing-fits',
+      // An hour, the ten minutes of the Break and the minute to it.
+      relaxations: [{ relax: 'start-time', shiftSeconds: -4260 }, { relax: 'break' }],
     });
   });
 

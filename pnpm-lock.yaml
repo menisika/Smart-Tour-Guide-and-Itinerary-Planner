@@ -555,6 +555,9 @@ importers:
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
+      '@promenade/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@promenade/verifier':
         specifier: workspace:*
         version: link:../verifier
@@ -632,6 +635,9 @@ importers:
       '@promenade/planner':
         specifier: workspace:*
         version: link:../../packages/planner
+      '@promenade/planner-suites':
+        specifier: workspace:*
+        version: link:../planner-suites
       '@promenade/routing':
         specifier: workspace:*
         version: link:../../packages/routing
@@ -659,6 +665,24 @@ importers:
       typescript-eslint:
         specifier: 'catalog:'
         version: 8.74.0(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
+
+  tools/planner-suites:
+    devDependencies:
+      '@promenade/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@promenade/planner':
+        specifier: workspace:*
+        version: link:../../packages/planner
+      '@promenade/verifier':
+        specifier: workspace:*
+        version: link:../../packages/verifier
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
 packages:
 

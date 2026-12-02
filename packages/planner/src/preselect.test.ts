@@ -303,11 +303,12 @@ describe('preselection on a problem of the measured size', () => {
   });
 
   it('accounts for every Place of the problem', () => {
-    const { excluded, noPath, overBudget, closed, kindCeiling, limit } = preselection.left;
+    const { excluded, noPath, overBudget, closed, kindCeiling, limit, barred } = preselection.left;
 
     expect(
       preselection.places.length + excluded + noPath + overBudget + closed + kindCeiling + limit,
     ).toBe(MEASURED_PLACES);
+    expect(barred).toBe(0);
     expect(noPath).toBeGreaterThan(0);
   });
 
@@ -641,6 +642,56 @@ describe('the fixed rule of preselection', () => {
     expect(preselection.left).toMatchObject({ kindCeiling: 0, limit: 3 });
   });
 
+  it('leaves out the Places an option may not repeat, and fills the list from those that remain', () => {
+    const candidates = Array.from({ length: 9 }, (_, index) =>
+      scored(`place-${index}`, 900 - index * 100, { kind: `kind-${index}` }),
+    );
+    const problem = problemOf(candidates, { party: likes });
+    const preselection = preselectCandidates(problem, tight, new Set(['place-0', 'place-3']));
+
+    expect(idsOf(preselection)).toEqual([
+      'place-1',
+      'place-2',
+      'place-4',
+      'place-5',
+      'place-6',
+      'place-7',
+    ]);
+    expect(preselection.left).toMatchObject({ barred: 2, limit: 1 });
+    // The score of a Place is that of the whole problem, whatever is barred.
+    expect(preselection.places.map((entry) => entry.score)).toEqual(
+      preselectCandidates(problem, { ...tight, preselection: { limit: 9, kindCeiling: 9 } })
+        .places.filter((entry) => !['place-0', 'place-3', 'place-8'].includes(entry.place.placeId))
+        .map((entry) => entry.score),
+    );
+  });
+
+  it('never bars a pinned Place, and never lets a way lead through a barred one', () => {
+    // start, finish, a, b: the only way to b and on leads through a.
+    const candidates = [scored('place-a', 100), scored('place-b', 900, { kind: 'kind-b' })];
+    const seconds = [
+      [0, 60, 60, null],
+      [60, 0, 60, null],
+      [60, 60, 0, 60],
+      [null, null, 60, 0],
+    ];
+    const problem = problemOf(candidates, {
+      party: likes,
+      travel: { avoidsStairs: false, seconds },
+    });
+
+    expect(idsOf(preselectCandidates(problem, config))).toEqual(['place-b', 'place-a']);
+    const without = preselectCandidates(problem, config, new Set(['place-a']));
+    expect(idsOf(without)).toEqual([]);
+    expect(without.left).toMatchObject({ barred: 1, noPath: 1 });
+
+    const pinning = { ...problem, pinnedPlaceIds: ['place-a'] };
+    expect(idsOf(preselectCandidates(pinning, config, new Set(['place-a'])))).toEqual([
+      'place-b',
+      'place-a',
+    ]);
+  });
+
   it('counts a pinned Place toward the ceiling of its kind and toward the limit', () => {
     const candidates = [
       scored('place-a1', 900),
@@ -730,6 +781,7 @@ describe('the fixed rule of preselection', () => {
       closed: 1,
       kindCeiling: 0,
       limit: 0,
+      barred: 0,
     });
   });
 
@@ -754,7 +806,15 @@ describe('the fixed rule of preselection', () => {
       places: [],
       breaks: [],
       blockedPins: [],
-      left: { excluded: 0, noPath: 0, overBudget: 0, closed: 0, kindCeiling: 0, limit: 0 },
+      left: {
+        excluded: 0,
+        noPath: 0,
+        overBudget: 0,
+        closed: 0,
+        kindCeiling: 0,
+        limit: 0,
+        barred: 0,
+      },
     });
   });
 

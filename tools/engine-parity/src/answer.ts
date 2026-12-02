@@ -2,7 +2,9 @@ import {
   candidateId,
   candidateNode,
   FINISH_NODE,
+  type PlanningAnswer,
   type PlanningProblem,
+  type RouteViolation,
   START_NODE,
   stopCandidateId,
 } from '@promenade/contracts';
@@ -41,12 +43,22 @@ function travelMatrix(problem: PlanningProblem): SparseMatrix {
   });
 }
 
+/** What the three packages say about one request of the corpus. */
+export interface CorpusAnswer {
+  readonly id: string;
+  readonly answer: PlanningAnswer;
+  /** What the verifier lists for the Route; empty for an answer without one. */
+  readonly violations: readonly RouteViolation[];
+  /** The time of every leg of the Route at normal pace, as `routing` stores it. */
+  readonly legs: readonly (number | null)[];
+}
+
 /**
  * Everything the three packages say about one problem: the planner's answer,
  * what the verifier finds in it, and the time of every leg as `routing` looks
  * it up. This is the value whose bytes must not depend on the engine.
  */
-export function answerProblem(entry: CorpusEntry): unknown {
+export function answerProblem(entry: CorpusEntry): CorpusAnswer {
   const { problem } = entry;
   const answer = planRoute(problem);
 

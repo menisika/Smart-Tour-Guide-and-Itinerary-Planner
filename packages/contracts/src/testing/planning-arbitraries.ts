@@ -297,6 +297,7 @@ const routeStopArbitrary: fc.Arbitrary<RouteStop> = fc.oneof(
         fc.uniqueArray(fc.constantFrom(...stopWarnings)),
         fc.array(
           fc.record({
+            feature: fc.constant('theme' as const),
             themeId: fc.constantFrom(...THEME_IDS),
             contribution: fc.integer({
               min: -SCORE_SCALE * SCORE_SCALE,
@@ -370,7 +371,11 @@ export const planningAnswerArbitrary: fc.Arbitrary<PlanningAnswer> = fc.oneof(
     weight: 1,
     arbitrary: fc
       .array(relaxationArbitrary, { maxLength: 4 })
-      .map((relaxations): PlanningAnswer => ({ outcome: 'infeasible', relaxations })),
+      .map((relaxations): PlanningAnswer => ({
+        outcome: 'infeasible',
+        reason: 'nothing-fits',
+        relaxations,
+      })),
   },
 );
 
