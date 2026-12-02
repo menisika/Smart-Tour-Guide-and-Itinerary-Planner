@@ -1,12 +1,18 @@
 // The Route request, end to end, in a real browser (S1.1-09): the web build of
 // the application from this working tree, against a running API with a city
-// published — from the form, with a point picked on the map, to the Routes
-// offered on the map, "another option" and one of them opened; from a position
-// of the browser, sent as its cell; and from a request nothing fits to the one
-// tap that relaxes it. Each step is also held to WCAG 2.2 level AA by axe-core.
+// published. Every walk begins in a browser that has never been here — at the
+// set-up of the first launch, skipped or gone through — and goes on from the
+// form: with a point picked on the map to the Routes offered on the map,
+// "another option" and one of them opened; from a position of the browser,
+// sent as its cell; and from a request nothing fits to the one tap that
+// relaxes it. The request sent is checked to carry the member the set-up made.
+// Two more walks open the sections as the server rendered them and hold what
+// the browser takes over to it. Each step is also held to WCAG 2.2 level AA by
+// axe-core, and a walk fails on any error of the page and on any sign that
+// the page of the server and the page of the browser disagreed.
 //
 //   pnpm build && pnpm --filter @promenade/mobile export:web
-//   node apps/mobile/src/routes/request/e2e/request-to-options.mjs
+//   pnpm test:e2e:web
 //
 // The API is the one of the local environment (`pnpm up`), or the one
 // `PROMENADE_API` names. The API serves a web build of its own image, which
@@ -21,8 +27,8 @@
 // the API which city is published.
 //
 // A run sends eight Route requests, and they count towards the limit of the
-// caller's network address (ADR-0028): sixty an hour as the local environment
-// is configured. Over it the walks fail and say so.
+// caller's network address (ADR-0028). Over it the walks fail and say so. The
+// walks named `sections-…` send none.
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -147,8 +153,20 @@ async function serveWebBuild() {
 
 // ── The walks through the screen ────────────────────────────────────────────
 
+const PHONE = { width: 390, height: 844 };
+const WIDE = { width: 1280, height: 800 };
+
 /**
- * The walks.
+ * The walks. Each begins in a browser with nothing kept, so the application
+ * leads it to the set-up of the first launch; `setUp` says how the person
+ * leaves it:
+ *
+ * - `skipped` — "skip" on the welcome page;
+ * - `skipped-later` — a theme marked as liked, then "skip" on that page: a
+ *   skipped set-up keeps the neutral Profile whatever was marked;
+ * - `done` — a theme marked as liked, a Dealbreaker switched on, "done".
+ *
+ * And `walk` says what follows:
  *
  * - `picked` — the browser gives no position: "near me" asks for a point, and
  *   the start is a point tapped on the map. To the options, another option,
@@ -158,13 +176,55 @@ async function serveWebBuild() {
  * - `infeasible` — a quarter of an hour from one corner of the city to the
  *   opposite one: nothing fits, the planner says how much time to add, and
  *   one tap adds it and asks again.
+ * - `sections` — the sections opened by their addresses, as the server
+ *   rendered them: what the browser takes over is what the server drew, the
+ *   bar of the sections included. It asks for no Route.
  */
 const RUNS = [
-  { name: 'phone-ru', language: 'ru', viewport: { width: 390, height: 844 }, walk: 'picked' },
-  { name: 'wide-ru', language: 'ru', viewport: { width: 1280, height: 800 }, walk: 'picked' },
-  { name: 'phone-en', language: 'en', viewport: { width: 390, height: 844 }, walk: 'position' },
-  { name: 'wide-en', language: 'en', viewport: { width: 1280, height: 800 }, walk: 'infeasible' },
+  { name: 'sections-phone', language: 'ru', viewport: PHONE, walk: 'sections', setUp: 'skipped' },
+  { name: 'sections-wide', language: 'en', viewport: WIDE, walk: 'sections', setUp: 'skipped' },
+  { name: 'phone-ru', language: 'ru', viewport: PHONE, walk: 'picked', setUp: 'skipped' },
+  { name: 'wide-ru', language: 'ru', viewport: WIDE, walk: 'picked', setUp: 'done' },
+  { name: 'phone-en', language: 'en', viewport: PHONE, walk: 'position', setUp: 'skipped-later' },
+  { name: 'wide-en', language: 'en', viewport: WIDE, walk: 'infeasible', setUp: 'skipped' },
 ].filter((run) => options.only === undefined || run.name === options.only);
+
+/** What the set-up of the walk `done` marks: a theme of `contracts` and a Dealbreaker. */
+const LIKED_THEME = 'history';
+const DEALBREAKER = 'no-alcohol';
+
+/** The member of the Party a set-up left as it is: the neutral Profile. */
+const NEUTRAL_MEMBER = { memberId: 'me', interests: [], dealbreakers: [], pace: 'normal' };
+/** The member of the Party after the set-up of the walk `done`. */
+const SET_UP_MEMBER = {
+  memberId: 'me',
+  interests: [{ themeId: LIKED_THEME, attitude: 'like' }],
+  dealbreakers: [DEALBREAKER],
+  pace: 'normal',
+};
+
+/** Where a browser keeps the Profile (`apps/mobile/src/profile/browser-profile-keeping.ts`). */
+const PROFILE_STORAGE_KEY = 'promenade.profile';
+
+/**
+ * What React and its router say when the page the server rendered and the
+ * page the browser draws disagree: in words on a development build, by the
+ * number of the error on an export.
+ */
+const HYDRATION =
+  /hydrat|did not match|didn't match|Minified React error #(418|419|421|422|423|425)\b/i;
+
+/** A value with the keys of every object in order, so that two can be compared as text. */
+function ordered(value) {
+  if (Array.isArray(value)) return value.map(ordered);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, ordered(value[key])]),
+  );
+}
+const same = (a, b) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
 
 /** @typedef {{ cityId: string, boundary: any, attribution: string }} Town */
 
@@ -178,8 +238,21 @@ function middleOf(town, axis) {
 }
 
 /**
- * A page of the web build with everything a walk needs: its words, what it
- * sent and was answered, what went wrong on it, and a picture of every step.
+ * The tabs of the bar of the sections in a page as the server wrote it: for
+ * each, whether it is the chosen one. `null` when the page holds no bar under
+ * the name the designed one has. @param {string} html @param {string} name
+ */
+function tabsOfServer(html, name) {
+  if (!html.includes(`aria-label="${name}"`) || !html.includes('role="tablist"')) return null;
+  return [...html.matchAll(/<[a-z]+\b[^>]*\brole="tab"[^>]*>/g)].map(([tag]) =>
+    /aria-selected="true"/.test(tag),
+  );
+}
+
+/**
+ * A page of the web build in a browser that has never been here, with
+ * everything a walk needs: its words, what it sent and was answered, what the
+ * page said and what went wrong on it, and a picture of every step.
  * @param {import('playwright').Browser} browser @param {string} origin
  * @param {(typeof RUNS)[number]} run @param {Town} town
  */
@@ -192,6 +265,7 @@ async function openPage(browser, origin, run, town) {
     longitude: middleOf(town, 0) + 0.000_123_4,
     latitude: middleOf(town, 1) + 0.000_234_5,
   };
+  // A new context has no storage and no cookie but the language: a first launch.
   const context = await browser.newContext({
     viewport: run.viewport,
     locale: run.language,
@@ -204,7 +278,10 @@ async function openPage(browser, origin, run, town) {
   /** Every Route request the page sent, and every answer it got. */
   const sent = [];
   const answers = [];
+  /** The errors of the page: each fails the walk. */
   const problems = [];
+  /** The warnings of the page: reported with the walk; one about hydration fails it. */
+  const warnings = [];
   page.on('request', (request) => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/routes/requests') {
       sent.push({ url: request.url(), body: request.postDataJSON() });
@@ -217,11 +294,19 @@ async function openPage(browser, origin, run, town) {
   });
   page.on('pageerror', (error) => problems.push(String(error)));
   page.on('console', (message) => {
+    const text = `${message.text()} ${message.location().url}`.trim();
+    // The software renderer of a machine without a graphics card talks of its own speed.
+    if (message.type() === 'warning' && !/^\[\.WebGL-/.test(text)) warnings.push(text);
     // A browser asks every site for an icon of its own accord; the build has none yet.
-    if (message.type() !== 'error' || message.location().url.endsWith('/favicon.ico')) return;
-    problems.push(`${message.text()} ${message.location().url}`);
+    if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) {
+      problems.push(text);
+    }
   });
-  page.on('requestfailed', (request) => problems.push(`not loaded: ${request.url()}`));
+  page.on('requestfailed', (request) => {
+    // A page that is left drops what it was still asking for: that is no failure.
+    if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
+    problems.push(`not loaded: ${request.url()} (${request.failure()?.errorText})`);
+  });
 
   let step = 0;
   const shot = async (/** @type {string} */ name) => {
@@ -230,12 +315,13 @@ async function openPage(browser, origin, run, town) {
     step += 1;
     await page.screenshot({ path: join(options.shots, `${run.name}-${step}-${name}.png`) });
   };
-  const button = (/** @type {string | RegExp} */ name) => page.getByRole('button', { name });
+  const button = (/** @type {string | RegExp} */ name, exact = false) =>
+    page.getByRole('button', { name, exact });
+  const heading = (/** @type {string} */ name) => page.getByRole('heading', { name });
   /**
    * Holds the page as it stands to WCAG 2.2 level AA, by axe-core (`NFR-27`;
-   * ADR-0007, point 6): the rules the components page is held to. The map
-   * itself is left out: what stands on it — two stops a few metres apart, one
-   * mark over the other — is the map's own to answer for.
+   * ADR-0007, point 6): the rules the components page is held to, over the
+   * whole page — the map and what stands on it included.
    * @param {string} name what the page shows now
    */
   const accessible = async (name) => {
@@ -243,13 +329,10 @@ async function openPage(browser, origin, run, town) {
     const violations = await page.evaluate(
       async (tags) =>
         (
-          await globalThis.axe.run(
-            { exclude: ['[data-testid="map"]'] },
-            {
-              runOnly: { type: 'tag', values: tags },
-              resultTypes: ['violations'],
-            },
-          )
+          await globalThis.axe.run(globalThis.document, {
+            runOnly: { type: 'tag', values: tags },
+            resultTypes: ['violations'],
+          })
         ).violations.map(
           (/** @type {any} */ violation) =>
             `${violation.id} (${violation.help}): ${violation.nodes
@@ -274,9 +357,8 @@ async function openPage(browser, origin, run, town) {
     expect(box !== null, 'the map has no place on the page');
     await page.mouse.click(box.x + box.width * across, box.y + box.height * down);
   };
-  /** Opens the application at its first section and waits until a Route can be asked for. */
-  const openForm = async () => {
-    await page.goto(`${origin}/`);
+  /** Waits until the form stands and a Route can be asked for; gives its main action. */
+  const formReady = async () => {
     const build = button(say('request.build'));
     await build.waitFor();
     await page.waitForFunction(
@@ -288,6 +370,70 @@ async function openPage(browser, origin, run, town) {
     );
     return build;
   };
+  /** The tabs of the bar of the sections as the page stands: for each, its words and whether it is chosen. */
+  const tabsOfPage = () =>
+    page
+      .getByRole('tablist', { name: say('shell.navigation') })
+      .getByRole('tab')
+      .evaluateAll((tabs) =>
+        tabs.map((tab) => [tab.textContent, tab.getAttribute('aria-selected') === 'true']),
+      );
+
+  /**
+   * The first launch (`PRF-1`): the application is opened at its first
+   * address by a browser that keeps nothing, is led to the set-up, and leaves
+   * it as the walk says. Gives the main action of the form it then stands at,
+   * and the member of the Party the Route request must carry.
+   */
+  const firstLaunch = async () => {
+    await page.goto(`${origin}/`);
+    await page.waitForURL(`${origin}/setup`);
+    await heading(say('setup.welcome.title')).waitFor();
+    expect(
+      (await page.evaluate((key) => globalThis.localStorage.getItem(key), PROFILE_STORAGE_KEY)) ===
+        null,
+      'a browser that has never been here already keeps a Profile',
+    );
+    await shot('welcome');
+    await accessible('the welcome of the first launch');
+
+    if (run.setUp === 'skipped') {
+      await button(say('setup.skip'), true).click();
+    } else {
+      await button(say('setup.welcome.start')).click();
+      await heading(say('setup.interests.title')).waitFor();
+      const theme = say(`theme.${LIKED_THEME}`);
+      await button(`${theme}: ${say('setup.taste.neutral')}`, true).click();
+      await button(`${theme}: ${say('setup.taste.like')}`, true).waitFor();
+      await shot('interests');
+      await accessible('the Interests of the set-up');
+
+      if (run.setUp === 'skipped-later') {
+        await button(say('setup.skip'), true).click();
+      } else {
+        await button(say('setup.next'), true).click();
+        await heading(say('setup.limits.title')).waitFor();
+        const limit = say(`dealbreaker.${DEALBREAKER}`);
+        await page.getByRole('switch', { name: limit, exact: true }).click();
+        await page.getByRole('switch', { name: limit, exact: true, checked: true }).waitFor();
+        await shot('limits');
+        await accessible('the Dealbreakers of the set-up');
+        await button(say('setup.done'), true).click();
+      }
+    }
+
+    // The set-up is over: the person stands at the first destination, and the browser keeps
+    // how they left it.
+    await page.waitForURL(`${origin}/`);
+    const build = await formReady();
+    const kept = JSON.parse(
+      (await page.evaluate((key) => globalThis.localStorage.getItem(key), PROFILE_STORAGE_KEY)) ??
+        'null',
+    );
+    const wanted = run.setUp === 'done' ? 'done' : 'skipped';
+    expect(kept?.setUp === wanted, `the browser keeps the set-up as "${kept?.setUp}"`);
+    return { build, member: run.setUp === 'done' ? SET_UP_MEMBER : NEUTRAL_MEMBER };
+  };
 
   return {
     say,
@@ -298,59 +444,63 @@ async function openPage(browser, origin, run, town) {
     sent,
     answers,
     problems,
+    warnings,
     shot,
     button,
+    heading,
     answered,
     tapMap,
-    openForm,
+    formReady,
+    tabsOfPage,
+    firstLaunch,
   };
 }
 
+/** @typedef {Awaited<ReturnType<typeof openPage>>} On */
+
 /**
- * From the form to the options on the map, another option, and one opened.
- * @param {Awaited<ReturnType<typeof openPage>>} on
- * @param {(typeof RUNS)[number]} run @param {Town} town @param {string} origin
+ * The first Route request of a walk carries the member the set-up made — the
+ * Interests and the Dealbreakers of the Profile, or the neutral member — and
+ * nobody else. @param {On} on @param {object} member
+ */
+function expectMember(on, member) {
+  const { members } = on.sent[0].body;
+  expect(
+    same(members, [member]),
+    `the request carries ${JSON.stringify(members)}, where the set-up made ${JSON.stringify(member)}`,
+  );
+}
+
+/**
+ * From the first launch to the options on the map, another option, and one opened.
+ * @param {On} on @param {(typeof RUNS)[number]} run @param {Town} town @param {string} origin
  */
 async function toOptions(on, run, town, origin) {
-  const { say, accessible, here, page, sent, answers, shot, button, answered, tapMap, openForm } =
-    on;
+  const { say, accessible, here, page, sent, answers, shot, button, answered, tapMap } = on;
 
-  // 1. The sections are rendered on the server, each with the bar of the sections; the first
-  //    with its heading. Then the form comes alive in the browser.
-  for (const path of ['/', '/outing', '/profile']) {
-    const response = await fetch(`${origin}${path}`, {
-      headers: { cookie: `promenade_language=${run.language}` },
-    });
-    const html = await response.text();
-    expect(response.status === 200, `${path}: status ${response.status}`);
-    expect(html.includes('role="tablist"'), `${path}: the server rendered no bar of the sections`);
-    for (const tab of ['shell.tab.routes', 'shell.tab.outing', 'shell.tab.profile']) {
-      expect(
-        html.includes(say(tab)),
-        `${path}: the bar rendered by the server lacks "${say(tab)}"`,
-      );
-    }
-    if (path === '/') {
-      expect(
-        new RegExp(`<h1[^>]*>${say('routes.title')}</h1>`).test(html),
-        'the page of the server has no first-level heading of the section',
-      );
-    }
-  }
-  const build = await openForm();
-  await page.getByRole('tablist', { name: say('shell.navigation') }).waitFor();
+  // 1. The first launch, and the form it leads to, with the bar of the sections.
+  const { build, member } = await on.firstLaunch();
   expect(
-    (await page.getByRole('tab').allTextContents()).join('|') ===
-      [say('shell.tab.routes'), say('shell.tab.outing'), say('shell.tab.profile')].join('|'),
-    'the bar of the sections does not hold the three sections',
+    same(await on.tabsOfPage(), [
+      [say('shell.tab.routes'), true],
+      [say('shell.tab.outing'), false],
+      [say('shell.tab.profile'), false],
+    ]),
+    'the bar of the sections does not hold the three sections, the first of them chosen',
   );
   await shot('form');
   await accessible('the form of the request');
 
   if (run.walk === 'picked') {
+    // A person who comes back is not led to the set-up again: the form is the page of the
+    // server, taken over as it is.
+    await page.reload();
+    await on.formReady();
+    expect(page.url() === `${origin}/`, `after the set-up, "/" led to ${page.url()}`);
+
     // 2. "Near me" with no permission in this browser: the person is asked to pick a point.
     await build.click();
-    await page.getByRole('heading', { name: say('request.pick.start') }).waitFor();
+    await on.heading(say('request.pick.start')).waitFor();
     await page.getByText(say('request.noPermission')).waitFor();
     await shot('pick');
 
@@ -372,6 +522,7 @@ async function toOptions(on, run, town, origin) {
   expect(request.cityId === town.cityId, `the request is for "${request.cityId}"`);
   expect(request.optionNumber === 0, 'the first request does not ask for option number 0');
   expect(new URL(sent[0].url).search === '', 'something stands in the address of the request');
+  expectMember(on, member);
   if (run.walk === 'picked') {
     // The point is the one tapped: inside the city.
     expect(request.start.kind === 'point', `the start was sent as "${request.start.kind}"`);
@@ -407,8 +558,8 @@ async function toOptions(on, run, town, origin) {
   const offered = answers[0].body.answer.routes;
   expect(offered.length === variants, 'the options shown are not the options answered');
 
-  // 5. On the map: the stops of the chosen option in order, the walking line of every leg, and
-  //    the attribution the map of the city states.
+  // 5. On the map: the stops of the chosen option in order — one mark for each —, the walking
+  //    line of every leg, and the attribution the map of the city states.
   await page.waitForSelector('[data-map-drawn="true"]');
   const attribution = await page.getByTestId('map-attribution').textContent();
   expect(
@@ -420,15 +571,21 @@ async function toOptions(on, run, town, origin) {
     chosen.legLines.length === chosen.route.stops.length + 1,
     'the chosen option has no walking line for every leg',
   );
+  const marks = await page.getByTestId('map-stop').count();
+  const stopsOffered = offered.reduce((sum, option) => sum + option.route.stops.length, 0);
+  expect(
+    marks === stopsOffered,
+    `${marks} stops stand on the map, the options offered have ${stopsOffered}`,
+  );
   await shot('options');
   await accessible('the Routes offered');
 
-  // 6. "Another option" asks for the next number.
+  // 6. "Another option" asks for the next number, of the same request.
   await button(new RegExp(say('options.another'))).click();
   await answered(2);
   expect(
-    sent[1].body.optionNumber === offered.length,
-    `"another option" asked for number ${sent[1].body.optionNumber}, after ${offered.length} shown`,
+    same(sent[1].body, { ...sent[0].body, optionNumber: offered.length }),
+    `"another option" is not the first request with the number ${offered.length}`,
   );
   const more = answers[1].body?.answer?.outcome;
   if (more === 'options') {
@@ -460,16 +617,17 @@ async function toOptions(on, run, town, origin) {
   await button(say('options.back')).click();
   await build.waitFor();
 
-  return `${variants} options from a ${run.walk === 'picked' ? 'point picked on the map' : 'position sent as its cell'}; another option: ${more}; ${chosen.route.stops.length} stops opened`;
+  const from = run.walk === 'picked' ? 'a point picked on the map' : 'a position sent as its cell';
+  return `set-up ${run.setUp}, member ${JSON.stringify(sent[0].body.members[0])}; ${variants} options from ${from}; another option: ${more}; ${chosen.route.stops.length} stops opened`;
 }
 
 /**
- * A request nothing fits, and the one tap that relaxes it.
- * @param {Awaited<ReturnType<typeof openPage>>} on @param {Town} town
+ * From the first launch to a request nothing fits, and the one tap that relaxes it.
+ * @param {On} on @param {(typeof RUNS)[number]} run @param {Town} town
  */
-async function toRelaxation(on, town) {
-  const { say, accessible, page, sent, answers, shot, button, answered, tapMap, openForm } = on;
-  const build = await openForm();
+async function toRelaxation(on, run, town) {
+  const { say, accessible, page, sent, answers, shot, button, answered, tapMap } = on;
+  const { build, member } = await on.firstLaunch();
 
   // 1. Where: the published city, chosen from the list.
   await button(new RegExp(say('request.where.nearMe'))).click();
@@ -480,7 +638,7 @@ async function toRelaxation(on, town) {
 
   // 2. The start near one corner of the city, the finish near the opposite one.
   await build.click();
-  await page.getByRole('heading', { name: say('request.pick.start') }).waitFor();
+  await on.heading(say('request.pick.start')).waitFor();
   await tapMap(0.12, 0.84);
   await build.waitFor();
   await button(new RegExp(say('request.ends'))).click();
@@ -490,7 +648,7 @@ async function toRelaxation(on, town) {
     .getByRole('radiogroup', { name: say('request.finish') })
     .getByRole('radio', { name: say('request.end.pick') })
     .click();
-  await page.getByRole('heading', { name: say('request.pick.finish') }).waitFor();
+  await on.heading(say('request.pick.finish')).waitFor();
   await tapMap(0.88, 0.16);
   await build.waitFor();
 
@@ -502,12 +660,13 @@ async function toRelaxation(on, town) {
   // 4. Nothing fits: the message of the reason, and how much time to add.
   await build.click();
   await answered(1);
+  expectMember(on, member);
   const answer = answers[0].body.answer;
   expect(
     answer.outcome === 'infeasible',
     `the walk expects a request nothing fits, and was answered "${answer.outcome}"`,
   );
-  await page.getByRole('heading', { name: say(`options.infeasible.${answer.reason}`) }).waitFor();
+  await on.heading(say(`options.infeasible.${answer.reason}`)).waitFor();
   await page.getByText(say(`planning.infeasible.${answer.reason}`)).waitFor();
   const first = answer.relaxations[0];
   expect(
@@ -522,11 +681,10 @@ async function toRelaxation(on, town) {
   await button(new RegExp(`^${say('planning.relax.time-budget', { minutes })}`)).click();
   await answered(2);
   expect(
-    JSON.stringify(sent[1].body) ===
-      JSON.stringify({
-        ...sent[0].body,
-        durationSeconds: sent[0].body.durationSeconds + first.addSeconds,
-      }),
+    same(sent[1].body, {
+      ...sent[0].body,
+      durationSeconds: sent[0].body.durationSeconds + first.addSeconds,
+    }),
     'the relaxed request differs from the first by more than the time added',
   );
   const after = answers[1].body.answer.outcome;
@@ -534,7 +692,101 @@ async function toRelaxation(on, town) {
   await page.waitForTimeout(300);
   await shot('relaxed');
 
-  return `${answer.reason}; "${say('planning.relax.time-budget', { minutes })}" tapped; then: ${after}`;
+  return `set-up ${run.setUp}; ${answer.reason}; "${say('planning.relax.time-budget', { minutes })}" tapped; then: ${after}`;
+}
+
+/**
+ * The sections as the server rendered them, taken over by the browser: the
+ * bar of the sections the server drew is the designed one and is the one the
+ * browser keeps, on every section, before and after the first launch.
+ * @param {On} on @param {(typeof RUNS)[number]} run @param {string} origin
+ */
+async function throughSections(on, run, origin) {
+  const { say, page, shot } = on;
+  const names = [say('shell.tab.routes'), say('shell.tab.outing'), say('shell.tab.profile')];
+  const sections = [
+    { path: '/profile', chosen: 2, title: say('profile.title') },
+    { path: '/outing', chosen: 1, title: say('outing.title') },
+  ];
+
+  /** Opens a section by its address and compares what the server wrote with what the browser holds. */
+  const takenOver = async (/** @type {(typeof sections)[number]} */ { path, chosen, title }) => {
+    const response = await fetch(`${origin}${path}`, {
+      headers: { cookie: `promenade_language=${run.language}` },
+    });
+    const html = await response.text();
+    expect(response.status === 200, `${path}: status ${response.status}`);
+    const written = tabsOfServer(html, say('shell.navigation'));
+    expect(written !== null, `${path}: the server did not render the designed bar of the sections`);
+    expect(
+      same(
+        written,
+        names.map((_, index) => index === chosen),
+      ),
+      `${path}: the bar of the server has its tabs chosen as ${JSON.stringify(written)}`,
+    );
+    for (const name of names) {
+      expect(html.includes(name), `${path}: the bar rendered by the server lacks "${name}"`);
+    }
+    expect(
+      new RegExp(`<h1[^>]*>${title}</h1>`).test(html),
+      `${path}: the page of the server has no first-level heading "${title}"`,
+    );
+
+    // The browser takes the page over: it must find what the server drew.
+    await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+    await page.getByRole('tablist', { name: say('shell.navigation') }).waitFor();
+    await page.waitForTimeout(300);
+    expect(page.url() === `${origin}${path}`, `${path} led to ${page.url()}`);
+    expect(
+      same(
+        await on.tabsOfPage(),
+        names.map((name, index) => [name, index === chosen]),
+      ),
+      `${path}: the bar of the browser is not the bar of the server`,
+    );
+    await on.heading(title).first().waitFor();
+    await shot(path.slice(1));
+  };
+
+  // 1. A browser that has never been here opens a section by its address: it is shown the
+  //    section, not the set-up, and nothing of the page is drawn again.
+  for (const section of sections) await takenOver(section);
+
+  // 2. The designed bar leads from one section to another.
+  await page.getByRole('tab', { name: names[2] }).click();
+  await page.waitForURL(`${origin}/profile`);
+  expect(
+    same(
+      await on.tabsOfPage(),
+      names.map((name, index) => [name, index === 2]),
+    ),
+    'the bar does not show the section it led to as chosen',
+  );
+
+  // 3. The first section is rendered by the server as the form with its heading and its bar;
+  //    this browser is led from it to the set-up, and back to the form.
+  const html = await (
+    await fetch(`${origin}/`, { headers: { cookie: `promenade_language=${run.language}` } })
+  ).text();
+  expect(
+    same(tabsOfServer(html, say('shell.navigation')), [true, false, false]),
+    '/: the server did not render the designed bar with the first section chosen',
+  );
+  expect(
+    new RegExp(`<h1[^>]*>${say('routes.title')}</h1>`).test(html),
+    '/: the page of the server has no first-level heading of the section',
+  );
+  await on.firstLaunch();
+  await shot('form');
+
+  // 4. The same sections again, by a person who has been here.
+  for (const section of sections) await takenOver(section);
+  await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
+  await on.formReady();
+  expect(page.url() === `${origin}/`, `after the set-up, "/" led to ${page.url()}`);
+
+  return 'the bar of the server is the designed one and is kept by the browser on /profile, /outing and /, before and after the first launch';
 }
 
 /**
@@ -545,9 +797,16 @@ async function walk(browser, origin, run, town) {
   const on = await openPage(browser, origin, run, town);
   try {
     const said =
-      run.walk === 'infeasible'
-        ? await toRelaxation(on, town)
-        : await toOptions(on, run, town, origin);
+      run.walk === 'sections'
+        ? await throughSections(on, run, origin)
+        : run.walk === 'infeasible'
+          ? await toRelaxation(on, run, town)
+          : await toOptions(on, run, town, origin);
+    const mismatch = [...on.problems, ...on.warnings].filter((text) => HYDRATION.test(text));
+    expect(
+      mismatch.length === 0,
+      `the page of the server and the page of the browser disagreed: ${mismatch.join('; ')}`,
+    );
     expect(on.problems.length === 0, `the page reported errors: ${on.problems.join('; ')}`);
     console.log(`ok    ${run.name}: ${said}`);
   } catch (error) {
@@ -559,6 +818,7 @@ async function walk(browser, origin, run, town) {
         ? `FAIL  ${run.name}: ${error instanceof Error ? error.message : String(error)}`
         : `FAIL  ${run.name}: the API is at its limit of Route requests for this address; it takes them again in ${refused.body?.error?.retryAfterSeconds} s`,
     );
+    console.error(`      at ${on.page.url()}`);
     for (const problem of on.problems) console.error(`      the page: ${problem}`);
     for (const [index, { body }] of on.sent.entries()) {
       console.error(`      request ${index + 1}: ${JSON.stringify(body)}`);
@@ -567,6 +827,8 @@ async function walk(browser, origin, run, town) {
       );
     }
   } finally {
+    // What the page warned of is said with the walk, passed or failed.
+    for (const warning of new Set(on.warnings)) console.log(`      warning: ${warning}`);
     await on.context.close();
   }
 }
@@ -604,4 +866,4 @@ if (failures.length > 0) {
   console.error(`${failures.length} of ${RUNS.length} walks failed: ${failures.join(', ')}`);
   process.exit(1);
 }
-console.log(`${RUNS.length} walks, each from the form to what the planner answered`);
+console.log(`${RUNS.length} walks, each from a first launch to what it set out to see`);
