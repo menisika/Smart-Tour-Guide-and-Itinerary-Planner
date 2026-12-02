@@ -59,6 +59,7 @@ export const russian: Language = {
     'error.access.refused': 'У вас нет доступа к этому.',
     'error.server.unexpected':
       'На сервере произошёл сбой, и дело не в вас. Попробуйте ещё раз через минуту.',
+    'error.server.busy': 'Планировщик сейчас занят. Попробуйте ещё раз через минуту.',
     'error.planning.invalid-request':
       'Такой запрос маршрута спланировать нельзя. Проверьте время, начало и конец и попробуйте ещё раз.',
     'error.planning.travel-mode-not-offered':

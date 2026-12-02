@@ -90,6 +90,7 @@ const messages = {
   'error.access.unauthenticated': 'Sign in to go on.',
   'error.access.refused': 'You do not have access to this.',
   'error.server.unexpected': 'The server failed, and it is not your doing. Try again in a minute.',
+  'error.server.busy': 'The planner is busy right now. Try again in a moment.',
   'error.planning.invalid-request':
     'This request for a Route cannot be planned as it is. Check the time, the start and the finish, and try again.',
   'error.planning.travel-mode-not-offered':

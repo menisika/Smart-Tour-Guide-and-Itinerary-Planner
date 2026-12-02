@@ -1144,7 +1144,7 @@ flowchart LR
 - **Requirements:** `RTE-3`, `RTE-4`, `RTE-5`, `RTE-11`, `RTE-15`, `NFR-2`, `NFR-4`, `NFR-13`
 - **Decisions:** ADR-0006 (points 1–3, 10, 12), ADR-0003 (point 4)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed the owner's decision. Decided by default, for the owner to correct — the step's "Owner only": the buffer is a tenth of the time budget, an Outing longer than three hours gets a Break, and a fourth Place of one kind in a row counts as monotony; the pool runs two plans at once and lets eight wait, until the load test of S1.7-03 sets the numbers. All are in configuration, none in code
 - **Was:** `S1-RTE-05`, `F-06`
 
 **Outcome.** `packages/planner` builds one feasible Route by a seeded iterated local search, and on the server every planning run executes in a pool of worker threads inside the API process.
@@ -1167,13 +1167,13 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Write an integer pseudo-random generator seeded from the request hash and the option number (built from `Math.imul` and shifts only).
-- [ ] Write schedule evaluation for an order: arrival times, waiting for an opening interval, pace-scaled visit times, buffer, Breaks. Reject an order that breaks any window.
-- [ ] Construct a start by cheapest feasible insertion with the pinned Places first. Improve with insert, remove, swap and two-opt moves, perturbation and acceptance. Stop on an iteration budget, never on elapsed time. Break ties by Place identifier.
-- [ ] Insert a Break when the Outing exceeds the configured length or the request asks for one: reserved time plus nearby options, with no endorsement (specification §3.2).
-- [ ] Penalise monotony: a run of the same kind longer than the configured length lowers the objective, unless the request asks for that kind (`RTE-15`).
-- [ ] Allow a Route of a single Place (`RTE-11`), and return an empty answer, handed to S1.1-05, when not even that fits.
-- [ ] Replace the PLACEHOLDER planner and keep its existing tests. Search over the preselection of S1.1-03 (`preselect`), report its blocked pins, and plan with the configuration the problem names: look `versions.plannerConfigId` up with `plannerConfigById` and refuse an identifier that names none — until then nothing ties a Route to the numbers it was planned with (`NFR-2`).
+- [x] Write an integer pseudo-random generator seeded from the request hash and the option number (built from `Math.imul` and shifts only).
+- [x] Write schedule evaluation for an order: arrival times, waiting for an opening interval, pace-scaled visit times, buffer, Breaks. Reject an order that breaks any window.
+- [x] Construct a start by cheapest feasible insertion with the pinned Places first. Improve with insert, remove, swap and two-opt moves, perturbation and acceptance. Stop on an iteration budget, never on elapsed time. Break ties by Place identifier.
+- [x] Insert a Break when the Outing exceeds the configured length or the request asks for one: reserved time plus nearby options, with no endorsement (specification §3.2).
+- [x] Penalise monotony: a run of the same kind longer than the configured length lowers the objective, unless the request asks for that kind (`RTE-15`).
+- [x] Allow a Route of a single Place (`RTE-11`), and return an empty answer, handed to S1.1-05, when not even that fits.
+- [x] Replace the PLACEHOLDER planner and keep its existing tests. Search over the preselection of S1.1-03 (`preselect`), report its blocked pins, and plan with the configuration the problem names: look `versions.plannerConfigId` up with `plannerConfigById` and refuse an identifier that names none — until then nothing ties a Route to the numbers it was planned with (`NFR-2`).
 
 **Lane done when**
 
@@ -1196,11 +1196,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add a thread-pool service in `platform/` that loads the planner and verifier bundles once per thread and runs one request per thread at a time; pool size and queue length are configuration.
-- [ ] Route every server-side call of the planner (and of the verifier after it) through the pool; forbid calling `planRoute` directly in the API by an import rule.
-- [ ] Transfer only serialisable integer data (the planning problem of `contracts`) between threads; city data is loaded per thread from the published city version when first needed (a fixture version in this step's tests; S1.1-06 publishes the real one of the fixed town).
-- [ ] When the queue is full, answer with a stable "busy" code of the envelope instead of queueing without bound.
-- [ ] Add a test that the same request gives byte-identical output in the pool and in the main thread, and a test that a health request is answered while every thread runs a long plan.
+- [x] Add a thread-pool service in `platform/` that loads the planner and verifier bundles once per thread and runs one request per thread at a time; pool size and queue length are configuration.
+- [x] Route every server-side call of the planner (and of the verifier after it) through the pool; forbid calling `planRoute` directly in the API by an import rule.
+- [x] Transfer only serialisable integer data (the planning problem of `contracts`) between threads. A thread loads nothing of a city version: by the contract of S1.0-08 a problem carries its own candidates and its own matrix of travel times, so the request's thread builds the problem (S1.1-07) and a planner thread needs nothing else.
+- [x] When the queue is full, answer with a stable "busy" code of the envelope instead of queueing without bound.
+- [x] Add a test that the same request gives byte-identical output in the pool and in the main thread, and a test that a health request is answered while every thread runs a long plan.
 
 **Lane done when**
 
@@ -1481,7 +1481,8 @@ flowchart LR
 
 - [ ] Validate the request with the schema of S1.0-08. Refuse a request that pins more Places than the limit of the preselection: pinned Places are always kept (ADR-0006, point 12), so nothing else bounds the search (found by the review of S1.1-03). The wire request does not require what the planning problem does — a member listed once, a Dealbreaker listed once: refuse or fold the duplicates when the request is turned into a problem, so that they are answered with `planning.invalid-request` and never as an unexpected error (named test). Accept the start or finish as a coarse cell or a picked point, and route from the cell's centre (invariant 8 of §3.6). Write the snapping of a point to a node of the graph — the centre of a cell, a picked point, a Custom Place — in a module that both the API and the app import and that lies outside `planner`, `verifier` and `routing`, because it works with coordinates.
 - [ ] Build the planning problem from the published city version through the places module's interface: candidates, intervals for the requested time, the problem's travel-time matrix (S1.1-01).
-- [ ] Run the planner in the worker-thread pool, then the verifier on every option. Never return an option the verifier rejects: log it as an incident and return the remaining options or the infeasible answer.
+- [ ] Name the planner's current configuration in the problem (`currentPlannerConfig.id`, read through `@promenade/planner/config`, which the import rule of S1.1-04 allows), take the buffer from it (`bufferSecondsOf`), and set `break.required` only when the person asked for a Break — the planner adds the Break of a long Outing itself.
+- [ ] Run the planner in the worker-thread pool (`PlannerPool.plan`, which verifies in the same thread), then check the verifier's answer for every option. Never return an option the verifier rejects: log it as an incident and return the remaining options or the infeasible answer.
 - [ ] Compute the walking line of each leg of every option with the paths port of `routing` — a sequence of graph nodes — and turn it into coordinates outside `routing`, from the node coordinates of the city version. Store the line with the Route offered and return it in the answer (`RTE-19`).
 - [ ] Re-check the status and hours of the chosen Places when the Route is built, and store the check date (`RTE-12`).
 - [ ] Store the request parameters, the city version, the score versions, the planner configuration version and the option number with each Route offered (§3.4).
@@ -8077,6 +8078,11 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-08 | The plural rule of a language is text in CLDR notation, read by the package itself: a third language is texts alone, and a phone's engine without plural data cannot break it; the two rules are tested against the engine's own for 0 to 1 000                                                  | #27          |
 | S1.1-08 | The completeness check catches a renamed placeholder, a missing plural form and a form the language never uses, beside a missing key; an unknown error code shows the general message, never a blank                                                                                             | #27          |
 | S1.1-08 | The page rendered by the server is in the person's language and says so — by the cookie, then by `Accept-Language` — and the browser takes over in that language with no flicker; on a phone nothing is drawn before the stored choice is read                                                   | #27          |
+| S1.1-04 | A Route is compared by an order — less monotony, then a Place over none, then score, then more Places, then an earlier finish — so no penalty weight has to be tuned; an exhaustive check on 200 small problems finds the search at the best Route in all of them                                | PRNUM        |
+| S1.1-04 | When seating the pinned Places one by one fails, an exact search over their orders decides, so "unpin this" is not said while an order exists; a Break is moved to the middle of the Outing, and one added only for length never costs the Route its last Place                                  | PRNUM        |
+| S1.1-04 | A thread of the pool that crashes or cannot be loaded fails only its own request and is replaced; threads start on first need, hold no timer and report their load, ready for the metric of S1.7-01                                                                                              | PRNUM        |
+| S1.1-04 | The planner refuses a configuration it does not know, and its configuration is a subpath any code may read (`@promenade/planner/config`), so the import rule can keep the search itself out of the API without hiding its numbers                                                                | PRNUM        |
+| S1.1-04 | A generator of whole towns for the planner's suites — 12 to 45 Places, missing paths, one-way detours, hours in two intervals — where the shared generator gives at most ten candidates                                                                                                          | PRNUM        |
 
 ## Proposals for the owner
 
@@ -8100,6 +8106,8 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-08                                 | Say whether the web needs a notice for the cookie that keeps the choice of language                                                                                                                                                                      | It is a first-party preference cookie holding a language code for a year; the server cannot render the page in the person's language without it. Whether a notice is wanted is the owner's call (specification §9.3 defers the legal side to a launch)                                        |
 | S1.1-08                                 | An entry "Same as on this device" in the language settings, and each language named in its own language with its own `lang`                                                                                                                              | `choose(null)` and the text exist and no screen uses them; a name read by a screen reader in the wrong language is WCAG 3.1.2. Both belong to the designed settings screen (`S1.2-03`)                                                                                                        |
 | S1.1-08                                 | `expo-localization` for the languages of the device instead of React Native's own settings                                                                                                                                                               | One file changes, but it is a new dependency and needs a rebuild of the development client; the detection is not proven on a device yet                                                                                                                                                       |
+| S1.1-04                                 | A `Retry-After` header on `server.busy`, as ADR-0028 gives for rate limits; the size of the pool from the processor count when it is not set; threads started at boot if the first plan after an idle period comes close to the six seconds of `NFR-4`   | Each is small, and each wants a measurement first: the load test of `S1.7-03` sets the pool, and a cold start is only seen in the cloud                                                                                                                                                       |
+| S1.1-04                                 | For a long Outing, decide that a Break is due from the first Route built and search once, not twice; a smaller budget of iterations for the phone                                                                                                        | Six hours over 709 candidates take about 170 ms on the server because the search runs twice; the time on the phone's engine is not measured yet                                                                                                                                               |
 
 ## Plan change log
 
