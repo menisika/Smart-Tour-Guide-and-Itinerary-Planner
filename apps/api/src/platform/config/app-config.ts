@@ -47,6 +47,7 @@ const environmentSchema = z.object({
   PLANNER_POOL_QUEUE_LENGTH: z.coerce.number().int().min(0).max(1024).default(8),
   FIREBASE_PROJECT_ID: z.string().min(1),
   FIREBASE_AUTH_EMULATOR_HOST: z.string().min(1).optional(),
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(8).default(0),
   RATE_LIMIT_CHEAP_MAX_REQUESTS: z.coerce.number().int().min(1).default(300),
   RATE_LIMIT_CHEAP_WINDOW_SECONDS: z.coerce.number().int().min(1).default(60),
   RATE_LIMIT_ROUTE_REQUESTS_MAX: z.coerce.number().int().min(1).default(60),
@@ -112,6 +113,15 @@ export interface AppConfig {
     /** The emulator, `host:port`, in the local environment; `null` in the cloud. */
     readonly firebaseAuthEmulatorHost: string | null;
   };
+  /**
+   * How many proxies stand between the caller and the API. With none — the
+   * local environment — the network address of a request is the one of its
+   * connection; in the cloud the platform's front end is one hop, and the
+   * address is read from what it forwards. A wrong number makes every caller
+   * without a token share one limit, or lets a caller choose its own key
+   * (ADR-0028, point 1).
+   */
+  readonly trustedProxyHops: number;
   /**
    * The limits of requests the API starts with (ADR-0028). An Administrator
    * changes one without a release by a row of `platform.rate_limit`, which
@@ -201,6 +211,7 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       firebaseProjectId: values.FIREBASE_PROJECT_ID,
       firebaseAuthEmulatorHost: values.FIREBASE_AUTH_EMULATOR_HOST ?? null,
     },
+    trustedProxyHops: values.TRUSTED_PROXY_HOPS,
     rateLimits: {
       cheap: {
         maxRequests: values.RATE_LIMIT_CHEAP_MAX_REQUESTS,

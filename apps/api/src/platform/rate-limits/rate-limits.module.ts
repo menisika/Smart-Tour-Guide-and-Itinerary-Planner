@@ -13,9 +13,9 @@ import { TokenBuckets } from './token-buckets.ts';
  *
  * - `COSTLY_REQUESTS` — the count of costly requests, which a module calls in
  *   the unit of work that does the work;
- * - `RateLimitGuard` — the limiter of the cheap endpoints. The application
- *   registers it for every route, after the authentication guard:
- *   `{ provide: APP_GUARD, useExisting: RateLimitGuard }`;
+ * - `RateLimitGuard` — the limiter of the cheap endpoints, which
+ *   `RateLimitedRoutesModule` registers for every route, after the
+ *   authentication guard;
  * - `RateLimitRefusals` — how many requests were refused, for whoever reports
  *   metrics.
  *

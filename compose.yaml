@@ -134,6 +134,12 @@ services:
     <<: *app
     build:
       context: .
+      # The public web is compiled for the Authentication emulator, at the
+      # address a browser on this machine reaches it by (ADR-0019).
+      args:
+        EXPO_PUBLIC_FIREBASE_PROJECT_ID: demo-promenade
+        EXPO_PUBLIC_FIREBASE_API_KEY: demo-promenade-local
+        EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: http://127.0.0.1:${PROMENADE_FIREBASE_AUTH_PORT:-9099}
     command: ['migrate']
     depends_on:
       postgres:

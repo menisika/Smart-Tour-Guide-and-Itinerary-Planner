@@ -81,7 +81,17 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 RUN pnpm build
 
 # The public web: client files and the server build that renders pages.
-RUN pnpm --filter @promenade/mobile export:web
+# Which Firebase project a Guest belongs to is compiled into the bundle
+# (ADR-0019), so it is an argument of the build: none by default, and then the
+# web has no Guests and does everything that needs none. The emulator is named
+# for the local environment only.
+ARG EXPO_PUBLIC_FIREBASE_PROJECT_ID=""
+ARG EXPO_PUBLIC_FIREBASE_API_KEY=""
+ARG EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL=""
+RUN EXPO_PUBLIC_FIREBASE_PROJECT_ID="${EXPO_PUBLIC_FIREBASE_PROJECT_ID}" \
+    EXPO_PUBLIC_FIREBASE_API_KEY="${EXPO_PUBLIC_FIREBASE_API_KEY}" \
+    EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL="${EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL}" \
+    pnpm --filter @promenade/mobile export:web
 
 # The API with its production dependencies only, workspace packages included.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \

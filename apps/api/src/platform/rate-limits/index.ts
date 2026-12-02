@@ -15,6 +15,7 @@ export { type Clock, RATE_LIMIT_CLOCK } from './clock.ts';
 export { type EndpointClass, endpointClasses } from './endpoint-class.ts';
 export { type LimitKey } from './limit-key.ts';
 export { RateLimitGuard } from './rate-limit.guard.ts';
+export { RateLimitedRoutesModule } from './rate-limited-routes.module.ts';
 export { RateLimitsModule } from './rate-limits.module.ts';
 export { type RefusalCount, RateLimitRefusals } from './refusals.ts';
 export { type LimitId, limitIds, LIMITS_CACHE_SECONDS, RequestLimits } from './request-limits.ts';

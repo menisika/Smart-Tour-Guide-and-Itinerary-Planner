@@ -29,6 +29,7 @@ export const testConfig: AppConfig = {
   // No thread is started until something plans, so the other tests pay nothing.
   plannerPool: { size: 1, queueLength: 4 },
   identity: { firebaseProjectId: 'demo-promenade', firebaseAuthEmulatorHost: null },
+  trustedProxyHops: 0,
   rateLimits: {
     cheap: { maxRequests: 1000, windowSeconds: 60 },
     routeRequest: { maxRequests: 1000, windowSeconds: 3600 },
