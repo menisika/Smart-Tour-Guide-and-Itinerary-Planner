@@ -8,6 +8,9 @@
  * a city's graph are (`PGN`, `docs/development.md`), the snapping of a point
  * to a node, and the walking line of a leg (`RTE-19`).
  */
+export { distanceMeters } from './distance.ts';
+export { type NodesWithEdges, type SnappedPoint, snapToNode } from './snap.ts';
+export { walkingLineOf } from './walking-line.ts';
 export {
   degreesE7,
   type NodeCoordinates,
