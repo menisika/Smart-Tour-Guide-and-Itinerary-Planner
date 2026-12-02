@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 116 todo · 0 in progress · 0 blocked · 22 done · 0 dropped.
+138 steps in 19 increments: 115 todo · 1 in progress · 0 blocked · 22 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -143,7 +143,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
 | S1.1-04 | One feasible Route, planned off the request thread | build | **done** | core ‖ api | S1.1-03, S1.0-03 |
 | S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | todo | core ‖ tools | S1.1-04, S1.0-05 |
-| S1.1-06 | The city version of the fixed town | build | todo | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
+| S1.1-06 | The city version of the fixed town | build | **in progress** | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
 | S1.1-07 | Identity, limits and the planning API | build | todo | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
 | S1.1-09 | The map, the Profile and the request screens | build | todo | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
@@ -858,7 +858,7 @@ flowchart LR
   S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
   S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::done
   S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::todo
-  S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::todo
+  S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::progress
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::todo
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::todo
@@ -1290,7 +1290,7 @@ flowchart LR
 
 ### S1.1-06 · The city version of the fixed town
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.1-01, S1.1-02, S1.0-06, S1.0-08
 - **Requirements:** `NFR-37`, `NFR-23`, `NFR-19`, `PLC-8`, `PLC-5`, `NFR-21`, `RTE-19`
