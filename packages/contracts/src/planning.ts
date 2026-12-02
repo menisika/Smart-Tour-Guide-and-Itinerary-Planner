@@ -261,7 +261,11 @@ export const travelTimesSchema = z
   .readonly();
 export type TravelTimes = z.infer<typeof travelTimesSchema>;
 
-/** Whether the Route must hold a Break (`RTE-5`): the caller has already decided. */
+/**
+ * True when the person asked for a Break: the Route must then hold one
+ * (`RTE-5`), and the verifier checks it. A long Outing gets a Break from the
+ * planner itself, by the length its configuration states, asked for or not.
+ */
 export const breakRequestSchema = z.strictObject({ required: z.boolean() }).readonly();
 export type BreakRequest = z.infer<typeof breakRequestSchema>;
 

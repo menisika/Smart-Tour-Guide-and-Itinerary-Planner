@@ -13,6 +13,7 @@ import { writeFileSync } from 'node:fs';
 
 import { type PlanningProblem, planningProblemSchema } from '@promenade/contracts';
 import { samplePlanningProblems } from '@promenade/contracts/testing';
+import { currentPlannerConfig } from '@promenade/planner/config';
 
 import type { CorpusEntry } from '../src/answer.ts';
 import { canonicalJson } from '../src/canonical-json.ts';
@@ -21,10 +22,18 @@ import { corpusFile } from '../src/engines.ts';
 const SOLO_SEED = 20261126;
 const PARTY_SEED = 20261127;
 
+/**
+ * The generator of `contracts` names a configuration nobody has: it cannot
+ * know the planner's. A request of the corpus names the one that was current
+ * when the corpus was written, as the API does for a request it receives.
+ */
 const numbered = (prefix: string, problems: readonly PlanningProblem[]): CorpusEntry[] =>
   problems.map((problem, index) => ({
     id: `${prefix}-${String(index + 1).padStart(4, '0')}`,
-    problem,
+    problem: {
+      ...problem,
+      versions: { ...problem.versions, plannerConfigId: currentPlannerConfig.id },
+    },
   }));
 
 // One person, as in S1, with enough candidates for an ordering to matter.

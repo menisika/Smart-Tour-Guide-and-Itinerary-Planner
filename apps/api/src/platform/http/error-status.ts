@@ -16,6 +16,7 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'access.unauthenticated': 401,
   'access.refused': 403,
   'server.unexpected': 500,
+  'server.busy': 503,
 
   // Planning (`packages/contracts/src/planning.ts`). The endpoints come with
   // `S1.1-07`, which may revisit these.

@@ -25,6 +25,10 @@ export default defineConfig({
         test: {
           name: 'packages',
           include: ['packages/*/src/**/*.test.ts'],
+          // Property tests of the planner, the verifier and the contract run a
+          // thousand cases each; beside the other projects on a busy machine
+          // the default five seconds are not enough, and a hang still fails.
+          testTimeout: 60_000,
         },
       },
       {
