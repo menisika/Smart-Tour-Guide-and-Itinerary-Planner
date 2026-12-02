@@ -149,11 +149,15 @@ module.exports = {
     {
       name: 'api-modules-not-to-filesystem',
       comment:
-        'A module or a batch job keeps no file on the disk of the container, which is gone with the instance: what it writes goes through the `ObjectStore` port (ADR-0010, points 3 and 5). One file is the exception: the reader of a seed, which reads the files of a town that came with the image and never writes (S1.1-02).',
+        'A module or a batch job keeps no file on the disk of the container, which is gone with the instance: what it writes goes through the `ObjectStore` port (ADR-0010, points 3 and 5). Two files are the exception, and both only read what came with the image or was fetched for the build: the reader of a seed (S1.1-02) and the reader of the extract of streets (S1.1-06).',
       severity: 'error',
       from: {
         path: '^apps/api/src/(modules|jobs)/',
-        pathNot: ['\\.test\\.ts$', '^apps/api/src/modules/places/internal/seed/seed-files\\.ts$'],
+        pathNot: [
+          '\\.test\\.ts$',
+          '^apps/api/src/modules/places/internal/seed/seed-files\\.ts$',
+          '^apps/api/src/modules/places/internal/city-build/graph/street-extract-file\\.ts$',
+        ],
       },
       to: { dependencyTypes: ['core'], path: '^(node:)?fs(/promises)?$' },
     },

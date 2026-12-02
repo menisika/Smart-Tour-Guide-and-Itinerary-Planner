@@ -316,6 +316,9 @@ importers:
       '@promenade/planner':
         specifier: workspace:*
         version: link:../../packages/planner
+      '@promenade/routing':
+        specifier: workspace:*
+        version: link:../../packages/routing
       '@promenade/verifier':
         specifier: workspace:*
         version: link:../../packages/verifier

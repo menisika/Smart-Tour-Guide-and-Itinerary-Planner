@@ -26,6 +26,7 @@
     "@nestjs/platform-express": "^12.6.0",
     "@promenade/contracts": "workspace:*",
     "@promenade/planner": "workspace:*",
+    "@promenade/routing": "workspace:*",
     "@promenade/verifier": "workspace:*",
     "expo-server": "~58.1.0",
     "node-pg-migrate": "^9.0.0",
