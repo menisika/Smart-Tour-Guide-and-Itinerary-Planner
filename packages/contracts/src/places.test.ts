@@ -42,6 +42,7 @@ const place = {
   hidden: false,
   curatorSelected: false,
   themeScores: [{ themeId: 'theme-a', score: 700 }],
+  tags: { 'a-key': 'a value' },
   location: { latitude: 0.15, longitude: 0.15 },
   boundary: null,
   names: [

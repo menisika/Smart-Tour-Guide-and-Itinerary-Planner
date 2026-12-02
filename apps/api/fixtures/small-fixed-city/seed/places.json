@@ -1,0 +1,1183 @@
+[
+  {
+    "key": "botanical-garden",
+    "kindId": "nature",
+    "status": "open",
+    "typicalVisitSeconds": 3600,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "leisure": "garden",
+      "garden:type": "botanical",
+      "fee": "yes"
+    },
+    "themeScores": [
+      {
+        "themeId": "nature",
+        "score": 1000
+      }
+    ],
+    "location": {
+      "latitude": 1.0074,
+      "longitude": 2.0025
+    },
+    "boundary": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [2.001, 1.0064],
+            [2.004, 1.0064],
+            [2.004, 1.0094],
+            [2.001, 1.0094],
+            [2.001, 1.0064]
+          ]
+        ]
+      ]
+    },
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Тальверинский ботанический сад",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Talverin Botanical Garden",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "Mo-Su 10:00-20:00",
+      "hoursConfidence": "known",
+      "price": {
+        "amountMinor": 800,
+        "currency": "XTS"
+      },
+      "ticketRequired": true
+    },
+    "parking": [
+      {
+        "travelMode": "bicycle",
+        "location": {
+          "latitude": 1.0063,
+          "longitude": 2.0024
+        }
+      },
+      {
+        "travelMode": "car",
+        "location": {
+          "latitude": 1.0062,
+          "longitude": 2.0029
+        }
+      }
+    ]
+  },
+  {
+    "key": "greenhouse",
+    "kindId": "nature",
+    "experience": "inside",
+    "status": "open",
+    "typicalVisitSeconds": 1500,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "building": "greenhouse",
+      "tourism": "attraction",
+      "fee": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0086,
+      "longitude": 2.0018
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Пальмовая оранжерея",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Palm Greenhouse",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "Tu-Su 11:00-18:00",
+      "hoursConfidence": "known",
+      "price": {
+        "amountMinor": 500,
+        "currency": "XTS"
+      },
+      "ticketRequired": true
+    },
+    "parking": []
+  },
+  {
+    "key": "rose-garden",
+    "kindId": "nature",
+    "status": "open",
+    "typicalVisitSeconds": 900,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "leisure": "garden",
+      "garden:type": "rosarium"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0089,
+      "longitude": 2.0033
+    },
+    "boundary": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [2.0028, 1.0082],
+            [2.0038, 1.0082],
+            [2.0038, 1.0092],
+            [2.0028, 1.0092],
+            [2.0028, 1.0082]
+          ]
+        ]
+      ]
+    },
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Розарий",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Rose Garden",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "sundial",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 300,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "amenity": "clock",
+      "display": "sundial"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0086,
+      "longitude": 2.0033
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Солнечные часы",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Sundial",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "herbarium-hall",
+    "kindId": "sight",
+    "experience": "inside",
+    "status": "open",
+    "typicalVisitSeconds": 900,
+    "manual": true,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "tourism": "attraction",
+      "indoor": "room"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.007,
+      "longitude": 2.0016
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Гербарный зал",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Herbarium Hall",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "city-park",
+    "kindId": "nature",
+    "status": "open",
+    "typicalVisitSeconds": 1800,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "leisure": "park"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0078,
+      "longitude": 2.009
+    },
+    "boundary": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [2.007, 1.006],
+            [2.011, 1.006],
+            [2.011, 1.0095],
+            [2.007, 1.0095],
+            [2.007, 1.006]
+          ]
+        ]
+      ]
+    },
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Парк на Холме",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Hill Park",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "24/7",
+      "hoursConfidence": "known",
+      "price": {
+        "amountMinor": 0,
+        "currency": "XTS"
+      },
+      "ticketRequired": false
+    },
+    "parking": []
+  },
+  {
+    "key": "park-cafe",
+    "kindId": "venue",
+    "status": "open",
+    "typicalVisitSeconds": 1800,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": true,
+    "tags": {
+      "amenity": "cafe",
+      "outdoor_seating": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.007,
+      "longitude": 2.0082
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Кафе «Беседка»",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Besedka Café",
+        "origin": "transliterated",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "Mo-Su 09:00-21:00",
+      "hoursConfidence": "known",
+      "price": null,
+      "ticketRequired": false
+    },
+    "parking": []
+  },
+  {
+    "key": "viewpoint",
+    "kindId": "nature",
+    "status": "open",
+    "typicalVisitSeconds": 600,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "tourism": "viewpoint"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.009,
+      "longitude": 2.0102
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Смотровая площадка на Холме",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Hilltop Viewpoint",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "market-square",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 600,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "place": "square",
+      "highway": "pedestrian"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0056,
+      "longitude": 2.0064
+    },
+    "boundary": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [2.0058, 1.005],
+            [2.0074, 1.005],
+            [2.0074, 1.0064],
+            [2.0058, 1.0064],
+            [2.0058, 1.005]
+          ]
+        ]
+      ]
+    },
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Рыночная площадь",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Market Square",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "fountain",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 300,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "amenity": "fountain"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0062,
+      "longitude": 2.0072
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Фонтан «Три цапли»",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Three Herons Fountain",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "covered-market",
+    "kindId": "market",
+    "status": "open",
+    "typicalVisitSeconds": 1500,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "amenity": "marketplace",
+      "building": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0053,
+      "longitude": 2.0062
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Крытый рынок",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Covered Market",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "Tu-Sa 08:00-17:00; Su 08:00-14:00; PH off",
+      "hoursConfidence": "known",
+      "price": null,
+      "ticketRequired": false
+    },
+    "parking": []
+  },
+  {
+    "key": "town-hall",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 600,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "amenity": "townhall",
+      "historic": "yes"
+    },
+    "themeScores": [
+      {
+        "themeId": "architecture",
+        "score": 900
+      },
+      {
+        "themeId": "history",
+        "score": 800
+      }
+    ],
+    "location": {
+      "latitude": 1.0052,
+      "longitude": 2.005
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Ратуша",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Town Hall",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "clock-tower",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 600,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "man_made": "tower",
+      "tower:type": "clock",
+      "historic": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0044,
+      "longitude": 2.0052
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Часовая башня",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Clock Tower",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "history-museum",
+    "kindId": "sight",
+    "experience": "inside",
+    "status": "open",
+    "typicalVisitSeconds": 3600,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "tourism": "museum",
+      "museum": "history",
+      "fee": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0046,
+      "longitude": 2.004
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Музей истории Тальверина",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Talverin History Museum",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "We-Su 10:00-18:00; PH 10:00-15:00",
+      "hoursConfidence": "known",
+      "price": {
+        "amountMinor": 600,
+        "currency": "XTS"
+      },
+      "ticketRequired": true
+    },
+    "parking": []
+  },
+  {
+    "key": "memorial-plaque",
+    "kindId": "memorial-plaque",
+    "status": "open",
+    "typicalVisitSeconds": 120,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "historic": "memorial",
+      "memorial": "plaque"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0054,
+      "longitude": 2.0045
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Мемориальная доска на доме часовщика",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Plaque on the Clockmaker's House",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "war-memorial",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 600,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "historic": "memorial",
+      "memorial": "war_memorial"
+    },
+    "themeScores": [
+      {
+        "themeId": "history",
+        "score": 900
+      }
+    ],
+    "location": {
+      "latitude": 1.0044,
+      "longitude": 2.0086
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Мемориал павшим",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Memorial to the Fallen",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "arcade-mosaic",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 300,
+    "manual": true,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "tourism": "artwork",
+      "artwork_type": "mosaic",
+      "indoor": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.004,
+      "longitude": 2.006
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Мозаика в Старом пассаже",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Mosaic in the Old Arcade",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "old-well",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 180,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {},
+    "themeScores": [],
+    "location": {
+      "latitude": 1.004,
+      "longitude": 2.003
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Старый колодец",
+        "origin": "source",
+        "local": true
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "bakery",
+    "kindId": "venue",
+    "status": "open",
+    "typicalVisitSeconds": 1500,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": true,
+    "tags": {
+      "amenity": "cafe",
+      "shop": "bakery"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0049,
+      "longitude": 2.0054
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Пекарня «Корица»",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Cinnamon Bakery",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "Mo-Fr 07:30-19:00; Sa-Su 08:00-17:00",
+      "hoursConfidence": "known",
+      "price": null,
+      "ticketRequired": false
+    },
+    "parking": []
+  },
+  {
+    "key": "tavern",
+    "kindId": "venue",
+    "status": "open",
+    "typicalVisitSeconds": 2700,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "amenity": "restaurant",
+      "cuisine": "regional"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0028,
+      "longitude": 2.0064
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Трактир «У моста»",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Tavern by the Bridge",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "Mo-Th 12:00-23:00; Su 12:00-22:00; Fr-Sa 12:00-01:00",
+      "hoursConfidence": "known",
+      "price": null,
+      "ticketRequired": false
+    },
+    "parking": []
+  },
+  {
+    "key": "tea-room",
+    "kindId": "venue",
+    "status": "open",
+    "typicalVisitSeconds": 1800,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "amenity": "cafe",
+      "cuisine": "tea"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0056,
+      "longitude": 2.0036
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Чайная «Самовар»",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Samovar Tea Room",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": null,
+      "hoursConfidence": "unknown",
+      "price": null,
+      "ticketRequired": null
+    },
+    "parking": []
+  },
+  {
+    "key": "hotel",
+    "kindId": "lodging",
+    "status": "open",
+    "typicalVisitSeconds": 0,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "tourism": "hotel"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0034,
+      "longitude": 2.0044
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Гостиница «Аркелия»",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Arkelia Hotel",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "24/7",
+      "hoursConfidence": "known",
+      "price": null,
+      "ticketRequired": null
+    },
+    "parking": [
+      {
+        "travelMode": "car",
+        "location": {
+          "latitude": 1.0033,
+          "longitude": 2.0045
+        }
+      }
+    ]
+  },
+  {
+    "key": "hostel",
+    "kindId": "lodging",
+    "status": "open",
+    "typicalVisitSeconds": 0,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "tourism": "hostel"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0054,
+      "longitude": 2.0096
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Хостел «Причал»",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Prichal Hostel",
+        "origin": "transliterated",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "planetarium",
+    "kindId": "entertainment",
+    "status": "open",
+    "typicalVisitSeconds": 3000,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "amenity": "planetarium",
+      "fee": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0036,
+      "longitude": 2.01
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Планетарий",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Planetarium",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "по объявлению",
+      "hoursConfidence": "known",
+      "price": {
+        "amountMinor": 600,
+        "currency": "XTS"
+      },
+      "ticketRequired": true
+    },
+    "parking": []
+  },
+  {
+    "key": "cinema",
+    "kindId": "entertainment-by-session",
+    "status": "open",
+    "typicalVisitSeconds": 7200,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "amenity": "cinema"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0034,
+      "longitude": 2.0076
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Кинотеатр «Заря»",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Zarya Cinema",
+        "origin": "transliterated",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "Mo-Su 12:00-24:00",
+      "hoursConfidence": "known",
+      "price": null,
+      "ticketRequired": true
+    },
+    "parking": []
+  },
+  {
+    "key": "old-bridge",
+    "kindId": "sight",
+    "status": "open",
+    "typicalVisitSeconds": 420,
+    "manual": false,
+    "triggerRadiusMeters": 40,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "man_made": "bridge",
+      "historic": "bridge"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0022,
+      "longitude": 2.006
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Старый мост",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Old Bridge",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  },
+  {
+    "key": "watchtower",
+    "kindId": "sight",
+    "experience": "inside",
+    "status": "temporarily-closed",
+    "typicalVisitSeconds": 1200,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "man_made": "tower",
+      "tower:type": "observation",
+      "historic": "yes",
+      "fee": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0026,
+      "longitude": 2.0088
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Пожарная каланча",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Fire Watchtower",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": {
+      "openingHours": "Mo-Su 10:00-19:00",
+      "hoursConfidence": "known",
+      "price": {
+        "amountMinor": 300,
+        "currency": "XTS"
+      },
+      "ticketRequired": true
+    },
+    "parking": []
+  },
+  {
+    "key": "old-bathhouse",
+    "kindId": "sight",
+    "status": "permanently-closed",
+    "typicalVisitSeconds": 300,
+    "manual": false,
+    "triggerRadiusMeters": null,
+    "hidden": false,
+    "curatorSelected": false,
+    "tags": {
+      "disused:amenity": "public_bath",
+      "historic": "yes"
+    },
+    "themeScores": [],
+    "location": {
+      "latitude": 1.0028,
+      "longitude": 2.0022
+    },
+    "boundary": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Старые бани",
+        "origin": "source",
+        "local": true
+      },
+      {
+        "locale": "en",
+        "name": "Old Bathhouse",
+        "origin": "source",
+        "local": false
+      }
+    ],
+    "accessRules": null,
+    "parking": []
+  }
+]

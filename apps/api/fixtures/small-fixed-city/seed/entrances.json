@@ -1,0 +1,37 @@
+[
+  {
+    "territory": "botanical-garden",
+    "location": {
+      "latitude": 1.0064,
+      "longitude": 2.0025
+    }
+  },
+  {
+    "territory": "botanical-garden",
+    "location": {
+      "latitude": 1.008,
+      "longitude": 2.004
+    }
+  },
+  {
+    "territory": "rose-garden",
+    "location": {
+      "latitude": 1.0082,
+      "longitude": 2.0033
+    }
+  },
+  {
+    "territory": "market-square",
+    "location": {
+      "latitude": 1.0056,
+      "longitude": 2.0058
+    }
+  },
+  {
+    "territory": "market-square",
+    "location": {
+      "latitude": 1.005,
+      "longitude": 2.0066
+    }
+  }
+]

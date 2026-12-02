@@ -40,10 +40,12 @@ import { isTimeZone } from './time-zone.ts';
  */
 export const newPlaceSchema = placeSchema
   .unwrap()
-  .omit({ placeId: true, experience: true, curatorSelected: true })
+  .omit({ placeId: true, experience: true, curatorSelected: true, tags: true })
   .extend({
     experience: placeExperienceSchema.optional(),
     curatorSelected: z.boolean().optional(),
+    /** The tags of the source; none when left out. */
+    tags: placeSchema.unwrap().shape.tags.optional(),
   })
   .readonly();
 export type NewPlace = z.infer<typeof newPlaceSchema>;
@@ -119,6 +121,7 @@ interface PlaceRow {
   trigger_radius_meters: number | null;
   hidden: boolean;
   curator_selected: boolean;
+  tags: unknown;
   theme_scores: unknown;
   longitude: number;
   latitude: number;
@@ -328,8 +331,8 @@ export class PlacesBase {
     const inserted = await tx.query<{ place_id: string }>(sql`
       insert into places.place
         (region_id, city_id, kind_id, experience, typical_visit_seconds, status,
-         parent_territory_id, manual, trigger_radius_meters, hidden, curator_selected, location,
-         boundary)
+         parent_territory_id, manual, trigger_radius_meters, hidden, curator_selected, tags,
+         location, boundary)
       select ${draft.regionId}::text,
              ${draft.cityId}::text,
              kind.kind_id,
@@ -341,6 +344,7 @@ export class PlacesBase {
              ${draft.triggerRadiusMeters}::integer,
              ${draft.hidden}::boolean,
              coalesce(${draft.curatorSelected ?? null}::boolean, false),
+             ${JSON.stringify(draft.tags ?? {})}::jsonb,
              ST_SetSRID(ST_MakePoint(${draft.location.longitude}::float8, ${draft.location.latitude}::float8), 4326),
              ST_GeomFromGeoJSON(${draft.boundary === null ? null : JSON.stringify(draft.boundary)}::text)
         from places.place_kind kind
@@ -666,6 +670,7 @@ export class PlacesBase {
              place.trigger_radius_meters,
              place.hidden,
              place.curator_selected,
+             place.tags,
              (select coalesce(
                        jsonb_agg(
                          jsonb_build_object('themeId', scored.theme_id, 'score', scored.score)
@@ -729,6 +734,7 @@ export class PlacesBase {
       triggerRadiusMeters: row.trigger_radius_meters,
       hidden: row.hidden,
       curatorSelected: row.curator_selected,
+      tags: row.tags,
       themeScores: row.theme_scores,
       location: { latitude: row.latitude, longitude: row.longitude },
       boundary: row.boundary,
