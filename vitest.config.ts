@@ -36,8 +36,10 @@ export default defineConfig({
         test: {
           name: 'tools',
           include: ['tools/*/src/**/*.test.{ts,js}'],
-          // The architecture tests start ESLint and dependency-cruiser.
-          testTimeout: 60_000,
+          // The architecture tests start ESLint and dependency-cruiser, and the
+          // suites that gate the planner plan thousands of problems: beside the
+          // other projects on a busy machine one of them takes a minute.
+          testTimeout: 180_000,
         },
       },
       // The Expo application: its screens are rendered as the web renders them.

@@ -45,6 +45,7 @@ tools/
   eslint-plugin/        the lint rules of the repository: `promenade/no-floating-point`, `tokens-only`, `no-literal-text`
   architecture-tests/   proves that each rule fails on a deliberate violation
   engine-parity/        runs a corpus of planning requests on Node.js and on Hermes and compares the bytes
+  planner-suites/       the suites that gate every change of the planner: acceptance, reproducibility, broken planners
 docker/       configuration of the local stand-ins for cloud services
 infra/        Terraform: providers pinned, no resources
 scripts/      the smoke test of the local environment; the check of the work plan
@@ -239,14 +240,29 @@ The named fixtures are in `src/testing/fixtures.ts`, one or more per rule, and t
 
 ## The planner
 
-`packages/planner` turns a planning problem into one feasible Route (ADR-0006), in integers, in one thread, with no clock:
+`packages/planner` answers a planning problem, which asks for one option of a request by its number (ADR-0006), in integers, in one thread, with no clock. The answer is a Route; or `infeasible`, with a reason by a stable code and the ways out; or `no-further-option`, when no Route differs enough from the options with lower numbers. `planFirstOptions` gives what a request is first answered with — the options 0 to 2 that exist — planning each once.
 
 1. **Configuration.** The numbers that are not in a request — the limit and the ceiling of the preselection, the weight of popularity, the share of the budget kept as the buffer, the length of an Outing that gets a Break, the longest run of one kind, the budget of the search in iterations — are a versioned configuration (`src/config.ts`). A problem names the one it is planned with in `versions.plannerConfigId`, and an identifier that names none is refused: a Route is a function of the request, the city data, the scores and these numbers (`NFR-2`). A configuration that has planned a Route is never edited; a change is a new entry. Any code may read the configuration through `@promenade/planner/config`.
 2. **Preselection** (`src/preselect.ts`) leaves out what the request forbids, keeps the pinned Places, and reduces the rest to the limit by score, popularity and identifier under a ceiling per kind.
 3. **The search** (`src/search.ts`) seats the pinned Places, inserts the cheapest feasible stop, and improves by insert, remove, swap and two-opt moves with a shake between rounds. Its generator is seeded from a hash of the request and the option number; ties are broken by Place identifier; it stops on a count of iterations. A Route compares by an order, not a weighted sum: less monotony, then a Place over none, then the score, then more Places, then an earlier finish.
 4. **A Break** is added to an Outing longer than the configuration says, or when the request asks, and placed near the middle.
+5. **Options** come from the weight profiles of the configuration — classic leans to the familiar, unusual away from it, relaxed uses three quarters of the time — and each must differ from the options before it by the share of stops the configuration states; otherwise there are fewer options, never the same Route twice. The same number always gives the same Route.
+6. **"Why it is here"** is a list of features from the planner's own numbers — a theme with what it added to the score, `popular`, `off-the-beaten-path`, `pinned` — and never a text: the client chooses the words by feature and language.
+7. **When nothing fits**, the reason is one of five codes (`no-path`, `budget-below-travel`, `all-closed`, `pinned-do-not-fit`, `nothing-fits`), and every relaxation listed has been tried: applied alone, it gives a Route. A walk from the start to the finish with no Place on it is not a Route; such a request is infeasible.
+
+The texts of the characters, the features, the reasons and the relaxations are keys of `packages/i18n` under `planning.`, and a test of the planner holds every code to the catalogue in both languages.
 
 On the server the planner never runs in the request's thread. `PlannerPool` (`apps/api/src/platform/planner-pool`, with a README of its own) runs each plan and the verification after it in a worker thread, one request per thread; `PLANNER_POOL_SIZE` and `PLANNER_POOL_QUEUE_LENGTH` set how many run and how many wait, and a request beyond that is answered at once with `server.busy`. A thread is started when it is first needed and holds no timer. Only the pool's thread imports the planner — an import rule keeps it out of the rest of the API.
+
+### The suites that gate the planner
+
+`tools/planner-suites` runs in `pnpm test`, and with it in the required check `Lint and tests` (ADR-0027, points 1 and 2):
+
+- **Acceptance** — 1 200 generated problems from a fixed seed: the contract's generator, towns of up to 30 Places, and towns bent to show one thing (pins, Breaks, unknown hours, Territories, Dealbreakers, a budget of one Place, an edge to the second, each reason of "nothing fits"). Every option 0 to 4 must be accepted by the verifier; "nothing fits" may not be said where the verifier accepts a Route of one Place; floors on what the Routes cover keep the suite from passing empty. A failure prints the problem reduced, as a constant to paste into a test.
+- **Reproducibility** — 60 problems, four options each, ten rounds in changing order on fresh copies, and three other orders of the candidates: the same bytes every time.
+- **Broken planners** — one deliberately wrong planner per code the verifier can report, 25 in all: each must fail the acceptance suite and be caught under its code. A new violation code does not pass until it has its broken planner.
+
+The suites add about a minute and a half to `pnpm test`; `ACCEPTANCE_CASES` and `REPRODUCIBILITY_CASES` are the levers.
 
 ## The planner on both engines
 
@@ -256,6 +272,8 @@ The same planning request must give the same bytes on the server's JavaScript en
 2. Each script answers every request of `corpus/problems.jsonl` and writes one line of canonical JSON per request — keys sorted, whole numbers only.
 3. The two outputs are compared byte for byte. On a difference the job prints the first differing request with both results and fails.
 4. The hash of each answer is compared with `corpus/expected.sha256`, so a change of the planner's answers is always a visible change of that file.
+
+The corpus holds 360 requests: the first 166 as they were generated for the placeholder, and towns per scenario of the acceptance suite, two towns asked for the options 0 to 5, 12 and 40, two towns beyond the limit of the preselection, and ten requests with a way out. `src/corpus.test.ts` fails when the answers stop exercising a constraint, so the corpus cannot go quiet.
 
 **The phone's engine** is Hermes at the version the pinned React Native ships, named in `tools/engine-parity/hermes.json` by tag, commit and tree. No command-line binary of the virtual machine is published for it — the releases on GitHub stop at v0.13.0, and the npm package `hermes-compiler` holds only the compiler, which does not execute a script. So `scripts/build-hermes.sh` fetches the pinned commit, checks the commit and its tree, and builds the `hermes` binary without a device or an emulator. The pipeline keeps the binary in its cache until the pin changes. A test fails when React Native is upgraded and the pin is not.
 
