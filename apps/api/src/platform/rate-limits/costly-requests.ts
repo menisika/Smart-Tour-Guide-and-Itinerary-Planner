@@ -16,6 +16,18 @@ export type CostlyRequestClass = (typeof costlyRequestClasses)[number];
  */
 export interface CostlyRequests {
   /**
+   * Refuses, before the costly work starts, a caller who is already at the
+   * limit of the class: it throws the same `ApiError('request.too-many', …)`
+   * as {@link count}. It reads and counts nothing, so it takes no lock and
+   * needs no unit of work; `count` in the unit of work that stores the result
+   * stays the one exact count.
+   *
+   * A handler whose work is long — planning runs for up to seconds — calls
+   * this first, does the work outside any transaction, and then counts in
+   * the short transaction that stores what it did.
+   */
+  check(requestClass: CostlyRequestClass, caller: RequestCaller): Promise<void>;
+  /**
    * Counts one request of the class for the caller — by the person's
    * identifier, or by the coarse prefix of the network address where no
    * person is known — in the given unit of work, so that a request that is

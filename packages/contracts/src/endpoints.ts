@@ -251,4 +251,5 @@ export const endpoints: readonly Endpoint[] = [
   citiesEndpoint,
   cityMapEndpoint,
   placesNearEndpoint,
+  routeRequestEndpoint,
 ];
