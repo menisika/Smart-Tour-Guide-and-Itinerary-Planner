@@ -26,7 +26,20 @@
 // `--only <walk>` runs one walk. Nothing here names a city: the script asks
 // the API which city is published.
 //
-// A run sends eight Route requests, and they count towards the limit of the
+// The walks do not depend on the hour they are run at. Those that expect two
+// or three options state when through the form — «Date and time», the next
+// day, ten in the morning by the clock of the city — because late in the
+// evening and early in the morning most Places of a town are closed and the
+// planner rightly offers one option. One walk, `now-phone`, asks for "now"
+// and takes whatever the planner rightly answers at that hour: one, two or
+// three options, or nothing fits with its message.
+//
+// `--clock HH:MM` runs the walks as if it were that hour of today by the
+// clock of the city: the clock of the browser is moved there, and — the
+// server's "now" being the server's own — a request for "now" is handed to the
+// API as a request for that instant. It is how the night is walked by day.
+//
+// A run sends ten Route requests, and they count towards the limit of the
 // caller's network address (ADR-0028). Over it the walks fail and say so. The
 // walks named `sections-…` send none.
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
@@ -39,10 +52,10 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 
 const require = createRequire(import.meta.url);
-const { translate } = await import('@promenade/i18n');
+const { formatDate, formatTime, translate } = await import('@promenade/i18n');
 
 const { values: options } = parseArgs({
-  options: { shots: { type: 'string' }, only: { type: 'string' } },
+  options: { shots: { type: 'string' }, only: { type: 'string' }, clock: { type: 'string' } },
 });
 const api = (process.env['PROMENADE_API'] ?? 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const exported = resolve(fileURLToPath(new URL('../../../../dist', import.meta.url)));
@@ -66,6 +79,55 @@ const failures = [];
 function expect(condition, message) {
   if (!condition) throw new Error(message);
 }
+
+// ── The clock of the city ───────────────────────────────────────────────────
+
+/** @typedef {{ year: number, month: number, day: number, hour: number, minute: number }} WallClock */
+
+/** What the clock of a time zone shows at an instant. @param {number} epochSeconds @param {string} timeZone @returns {WallClock} */
+function wallClockAt(epochSeconds, timeZone) {
+  const read = { year: 0, month: 0, day: 0, hour: 0, minute: 0 };
+  const parts = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+  }).formatToParts(epochSeconds * 1000);
+  for (const part of parts) if (part.type in read) read[part.type] = Number(part.value);
+  return read;
+}
+
+/** The instant at which the clock of a time zone shows a time. @param {WallClock} wall @param {string} timeZone */
+function instantOf(wall, timeZone) {
+  const asIfUtc = (/** @type {WallClock} */ at) =>
+    Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute) / 1000;
+  const wanted = asIfUtc(wall);
+  // Two rounds settle the offset, also on a day the clock is moved.
+  let instant = wanted;
+  for (let round = 0; round < 2; round += 1) {
+    instant = wanted - (asIfUtc(wallClockAt(instant, timeZone)) - instant);
+  }
+  return instant;
+}
+
+/** The same day of the calendar, a number of days later. @param {WallClock} wall @param {number} days */
+function daysLater(wall, days) {
+  const moved = new Date(Date.UTC(wall.year, wall.month - 1, wall.day + days));
+  return { year: moved.getUTCFullYear(), month: moved.getUTCMonth() + 1, day: moved.getUTCDate() };
+}
+
+/** The hour the walks that expect two or three options start at, by the clock of the city. */
+const MORNING = { hour: 10, minute: 0 };
+
+/**
+ * The instant the walks are told it is (`--clock`), or `null` for the hour it
+ * really is. Set once the time zone of the city is known.
+ * @type {number | null}
+ */
+let toldNow = null;
 
 // ── The web build of this working tree, at one origin with the API ──────────
 
@@ -105,19 +167,28 @@ async function handOn(request, response) {
       headers.set(name, value);
     }
   }
+  let body = chunks.length === 0 ? undefined : Buffer.concat(chunks);
+  if (toldNow !== null && body !== undefined && request.url === '/api/routes/requests') {
+    // The server reads "now" from its own clock, which no walk can move: under
+    // `--clock` a request for "now" reaches it as a request for the told instant.
+    const asked = JSON.parse(body.toString('utf8'));
+    if (asked.when?.kind === 'now') {
+      body = Buffer.from(JSON.stringify({ ...asked, when: { kind: 'at', startAt: toldNow } }));
+    }
+  }
   const answer = await fetch(`${api}${request.url}`, {
     method: request.method,
     headers,
-    ...(chunks.length === 0 ? {} : { body: Buffer.concat(chunks) }),
+    ...(body === undefined ? {} : { body }),
   });
-  const body = Buffer.from(await answer.arrayBuffer());
+  const answered = Buffer.from(await answer.arrayBuffer());
   response.writeHead(answer.status, {
     'content-type': answer.headers.get('content-type') ?? 'application/octet-stream',
     ...(answer.headers.has('retry-after')
       ? { 'retry-after': answer.headers.get('retry-after') }
       : {}),
   });
-  response.end(body);
+  response.end(answered);
 }
 
 async function serveWebBuild() {
@@ -172,6 +243,11 @@ const WIDE = { width: 1280, height: 800 };
  *   skipped set-up keeps the neutral Profile whatever was marked;
  * - `done` — a theme marked as liked, a Dealbreaker switched on, "done".
  *
+ * `when` says when the Outing is: `morning` — stated through the form, the
+ * next day at ten by the clock of the city, where two or three options are
+ * expected whatever the hour of the run; `now` — whatever the planner
+ * rightly answers at the hour of the run.
+ *
  * And `walk` says what follows:
  *
  * - `picked` — the browser gives no position: "near me" asks for a point, and
@@ -189,10 +265,46 @@ const WIDE = { width: 1280, height: 800 };
 const RUNS = [
   { name: 'sections-phone', language: 'ru', viewport: PHONE, walk: 'sections', setUp: 'skipped' },
   { name: 'sections-wide', language: 'en', viewport: WIDE, walk: 'sections', setUp: 'skipped' },
-  { name: 'phone-ru', language: 'ru', viewport: PHONE, walk: 'picked', setUp: 'skipped' },
-  { name: 'wide-ru', language: 'ru', viewport: WIDE, walk: 'picked', setUp: 'done' },
-  { name: 'phone-en', language: 'en', viewport: PHONE, walk: 'position', setUp: 'skipped-later' },
-  { name: 'wide-en', language: 'en', viewport: WIDE, walk: 'infeasible', setUp: 'skipped' },
+  {
+    name: 'phone-ru',
+    language: 'ru',
+    viewport: PHONE,
+    walk: 'picked',
+    setUp: 'skipped',
+    when: 'morning',
+  },
+  {
+    name: 'wide-ru',
+    language: 'ru',
+    viewport: WIDE,
+    walk: 'picked',
+    setUp: 'done',
+    when: 'morning',
+  },
+  {
+    name: 'phone-en',
+    language: 'en',
+    viewport: PHONE,
+    walk: 'position',
+    setUp: 'skipped-later',
+    when: 'morning',
+  },
+  {
+    name: 'wide-en',
+    language: 'en',
+    viewport: WIDE,
+    walk: 'infeasible',
+    setUp: 'skipped',
+    when: 'morning',
+  },
+  {
+    name: 'now-phone',
+    language: 'ru',
+    viewport: PHONE,
+    walk: 'picked',
+    setUp: 'skipped',
+    when: 'now',
+  },
 ].filter((run) => options.only === undefined || run.name === options.only);
 
 /** What the set-up of the walk `done` marks: a theme of `contracts` and a Dealbreaker. */
@@ -232,7 +344,7 @@ function ordered(value) {
 }
 const same = (a, b) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
 
-/** @typedef {{ cityId: string, boundary: any, attribution: string }} Town */
+/** @typedef {{ cityId: string, timeZone: string, boundary: any, attribution: string }} Town */
 
 /** The middle of the boundary of a city. @param {Town} town @param {0 | 1} axis */
 function middleOf(town, axis) {
@@ -278,6 +390,8 @@ async function openPage(browser, origin, run, town) {
     ...(run.walk === 'position' ? { geolocation: here, permissions: ['geolocation'] } : {}),
   });
   await context.addCookies([{ name: 'promenade_language', value: run.language, url: origin }]);
+  // Under `--clock` the browser believes it is the told hour, and its time goes on from there.
+  if (toldNow !== null) await context.clock.install({ time: new Date(toldNow * 1000) });
   const page = await context.newPage();
   page.setDefaultTimeout(STEP_MS);
 
@@ -406,6 +520,61 @@ async function openPage(browser, origin, run, town) {
     expect(box !== null, 'the map has no place on the page');
     await page.mouse.click(box.x + box.width * across, box.y + box.height * down);
   };
+  /** The clock of the browser, in seconds since the epoch: the told hour under `--clock`. */
+  const browserNow = async () => (await page.evaluate(() => Date.now())) / 1000;
+  /** A time of day as the form writes it, by the clock of the city. @param {number} epochSeconds */
+  const clockText = (epochSeconds) => formatTime(run.language, epochSeconds * 1000, town.timeZone);
+
+  /**
+   * States when through the form (`RTE-1`; ADR-0029, point 5): «Date and
+   * time», a day later, and the time stepped — a quarter of an hour at a
+   * press, as a person does it — until the clock of the city shows ten in the
+   * morning. Gives the day the form then shows.
+   */
+  const startInTheMorning = async () => {
+    await page.getByRole('radio', { name: say('request.when.later') }).click();
+    const time = page.getByRole('group', { name: say('request.when.time'), exact: true });
+    await time.waitFor();
+    await button(say('request.when.dayAfter'), true).click();
+    // Ten in the morning is written the same on every day.
+    const ten = clockText(instantOf({ year: 2026, month: 1, day: 15, ...MORNING }, town.timeZone));
+    let presses = 0;
+    while ((await time.getByText(ten, { exact: true }).count()) === 0) {
+      expect(presses < 96, `a day of presses did not bring the start to ${ten}`);
+      await button(say('request.when.later15'), true).click();
+      presses += 1;
+    }
+    await shot('when');
+    const day = page.getByRole('group', { name: say('request.when.day'), exact: true });
+    return (await day.textContent()) ?? '';
+  };
+
+  /**
+   * The request carries the instant the form showed: ten in the morning of
+   * the next day — or of the day after it, when the stepping passed a
+   * midnight — by the clock of the city, in whole seconds.
+   * @param {any} when what the request says of when @param {string} shownDay the day the form showed
+   */
+  const expectMorning = async (when, shownDay) => {
+    expect(
+      when?.kind === 'at' && Number.isInteger(when.startAt),
+      `the request says when as ${JSON.stringify(when)}, where an instant in whole seconds is expected`,
+    );
+    const today = wallClockAt(await browserNow(), town.timeZone);
+    const mornings = [1, 2].map((days) =>
+      instantOf({ ...daysLater(today, days), ...MORNING }, town.timeZone),
+    );
+    expect(
+      mornings.includes(when.startAt),
+      `the request starts at ${when.startAt} — ${JSON.stringify(wallClockAt(when.startAt, town.timeZone))} by the clock of the city —, where ten in the morning of the next day is ${mornings[0]}`,
+    );
+    const said = formatDate(run.language, when.startAt * 1000, town.timeZone);
+    expect(
+      shownDay.includes(said),
+      `the form showed the day as "${shownDay}", and the request starts on ${said}`,
+    );
+  };
+
   /** Waits until the form stands and a Route can be asked for; gives its main action. */
   const formReady = async () => {
     const build = button(say('request.build'));
@@ -503,6 +672,10 @@ async function openPage(browser, origin, run, town) {
     formReady,
     tabsOfPage,
     firstLaunch,
+    browserNow,
+    clockText,
+    startInTheMorning,
+    expectMorning,
   };
 }
 
@@ -567,18 +740,23 @@ async function toOptions(on, run, town, origin) {
     await shot('picked');
   }
 
-  // 4. The request goes off and the options arrive.
+  // When: the next morning, stated through the form — or "now", as the form stands.
+  const shownDay = run.when === 'morning' ? await on.startInTheMorning() : null;
+
+  // 4. The request goes off and is answered.
   await build.click();
-  const choice = page.getByRole('radiogroup', { name: say('options.name') });
-  await choice.waitFor();
-  const variants = await choice.getByRole('radio').count();
-  expect(variants >= 2, `${variants} option, where two or three are expected`);
+  await answered(1);
   expect(sent.length === 1, `${sent.length} requests were sent for the first options`);
   const request = sent[0].body;
   expect(request.cityId === town.cityId, `the request is for "${request.cityId}"`);
   expect(request.optionNumber === 0, 'the first request does not ask for option number 0');
   expect(new URL(sent[0].url).search === '', 'something stands in the address of the request');
   expectMember(on, member);
+  if (shownDay === null) {
+    expect(request.when.kind === 'now', `the request says when as ${JSON.stringify(request.when)}`);
+  } else {
+    await on.expectMorning(request.when, shownDay);
+  }
   if (run.walk === 'picked') {
     // The point is the one tapped: inside the city.
     expect(request.start.kind === 'point', `the start was sent as "${request.start.kind}"`);
@@ -609,10 +787,37 @@ async function toOptions(on, run, town, origin) {
     );
     expect(metres > 0 && metres < 110, `the centre of the cell is ${metres} m from the position`);
   }
-  await answered(1);
   expect(answers[0].status === 201, `the API answered ${answers[0].status}`);
-  const offered = answers[0].body.answer.routes;
+  const answer = answers[0].body.answer;
+  // The hour the planner answered for: the instant the request names, or its own "now".
+  const hour = on.clockText(answers[0].body.startAt);
+  const asked = `${run.when === 'now' ? 'asked for "now"' : 'asked for the next morning'}, planned for ${hour} by the clock of the city`;
+
+  if (answer.outcome === 'infeasible') {
+    // Nothing fits at this hour: right for a request for "now" late at night, and never for
+    // the morning. The message of the reason, every way out the planner named, and the way back.
+    expect(
+      run.when === 'now',
+      `nothing fits a request for ten in the morning: ${JSON.stringify(answer)}`,
+    );
+    await on.heading(say(`options.infeasible.${answer.reason}`)).waitFor();
+    await page.getByText(say(`planning.infeasible.${answer.reason}`)).waitFor();
+    await shot('nothing-fits');
+    await accessible('the state in which nothing fits');
+    await button(say('options.changeRequest')).click();
+    await build.waitFor();
+    return `set-up ${run.setUp}; ${asked}: nothing fits (${answer.reason}), with ${answer.relaxations.length} ways out`;
+  }
+
+  const choice = page.getByRole('radiogroup', { name: say('options.name') });
+  await choice.waitFor();
+  const variants = await choice.getByRole('radio').count();
+  const offered = answer.routes;
   expect(offered.length === variants, 'the options shown are not the options answered');
+  expect(
+    run.when === 'now' ? variants >= 1 : variants >= 2,
+    `${variants} option at ${hour}, where two or three are expected in the morning`,
+  );
 
   // 5. On the map: the stops of the chosen option in order — one mark for each —, the walking
   //    line of every leg, and the attribution the map of the city states.
@@ -657,7 +862,10 @@ async function toOptions(on, run, town, origin) {
 
   // A press on an option leaves no ring of focus on anything; the Tab key puts one on what it
   // reaches, inside that control (the owner's decision of 2 December 2026).
-  await choice.getByRole('radio').nth(1).click();
+  await choice
+    .getByRole('radio')
+    .nth(variants > 1 ? 1 : 0)
+    .click();
   await choice.getByRole('radio', { checked: true }).nth(0).waitFor();
   const afterPress = await on.rings();
   expect(
@@ -680,7 +888,8 @@ async function toOptions(on, run, town, origin) {
   await choice.getByRole('radio').first().click();
   await button(say('options.open')).click();
   const stops = page.getByRole('list', { name: say('options.stops') }).getByRole('listitem');
-  await stops.first().waitFor();
+  if (chosen.route.stops.length > 0) await stops.first().waitFor();
+  else await page.getByRole('list', { name: say('options.stops') }).waitFor({ state: 'attached' });
   expect(
     (await stops.count()) === chosen.route.stops.length,
     `${await stops.count()} stops are listed, the option has ${chosen.route.stops.length}`,
@@ -695,7 +904,7 @@ async function toOptions(on, run, town, origin) {
   await build.waitFor();
 
   const from = run.walk === 'picked' ? 'a point picked on the map' : 'a position sent as its cell';
-  return `set-up ${run.setUp}, member ${JSON.stringify(sent[0].body.members[0])}; ${variants} options from ${from}; another option: ${more}; ${chosen.route.stops.length} stops opened`;
+  return `set-up ${run.setUp}, member ${JSON.stringify(sent[0].body.members[0])}; ${asked}: ${variants} ${variants === 1 ? 'option' : 'options'} from ${from}; another option: ${more}; ${chosen.route.stops.length} stops opened`;
 }
 
 /**
@@ -732,10 +941,14 @@ async function toRelaxation(on, run, town) {
   await page.getByText(say('request.duration.minutes', { minutes: 15 }), { exact: true }).waitFor();
   await shot('form');
 
+  // When: the next morning, stated through the form, so that the hour of the run changes nothing.
+  const shownDay = await on.startInTheMorning();
+
   // 4. Nothing fits: the message of the reason, and how much time to add.
   await build.click();
   await answered(1);
   expectMember(on, member);
+  await on.expectMorning(sent[0].body.when, shownDay);
   const answer = answers[0].body.answer;
   expect(
     answer.outcome === 'infeasible',
@@ -767,7 +980,7 @@ async function toRelaxation(on, run, town) {
   await page.waitForTimeout(300);
   await shot('relaxed');
 
-  return `set-up ${run.setUp}; ${answer.reason}; "${say('planning.relax.time-budget', { minutes })}" tapped; then: ${after}`;
+  return `set-up ${run.setUp}; asked for the next morning, planned for ${on.clockText(answers[0].body.startAt)} by the clock of the city: ${answer.reason}; "${say('planning.relax.time-budget', { minutes })}" tapped; then: ${after}`;
 }
 
 /**
@@ -922,6 +1135,13 @@ const cityMap = await (
 ).json();
 const town = { ...published, attribution: cityMap.attribution };
 
+if (options.clock !== undefined) {
+  const told = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(options.clock);
+  expect(told !== null, `--clock takes an hour as HH:MM, not "${options.clock}"`);
+  const today = wallClockAt(Date.now() / 1000, town.timeZone);
+  toldNow = instantOf({ ...today, hour: Number(told[1]), minute: Number(told[2]) }, town.timeZone);
+}
+
 const { server, origin } = await serveWebBuild();
 const browser = await chromium.launch({
   channel: process.env['CHROME_CHANNEL'] ?? 'chrome',
@@ -931,6 +1151,12 @@ const browser = await chromium.launch({
 });
 try {
   console.log(`The web build of ${exported} at ${origin}, the API at ${api}`);
+  const really = formatTime('en-GB', Date.now(), town.timeZone);
+  console.log(
+    toldNow === null
+      ? `It is ${really} by the clock of the city (${town.timeZone}).`
+      : `It is ${really} by the clock of the city (${town.timeZone}); the walks are told it is ${formatTime('en-GB', toldNow * 1000, town.timeZone)}: the clock of the browser is moved there, and a request for "now" is handed to the API as a request for that instant.`,
+  );
   for (const run of RUNS) await walk(browser, origin, run, town);
 } finally {
   await browser.close();
