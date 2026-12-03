@@ -396,6 +396,7 @@ describe('the candidates of the problem', () => {
       {
         type: 'break',
         breakId: breakIdAt('cafe'),
+        placeId: 'cafe',
         visitSeconds: defaultPlanningSettings.breaks.seconds,
         hours: { confidence: 'known', intervals: daily(8, 22) },
       },

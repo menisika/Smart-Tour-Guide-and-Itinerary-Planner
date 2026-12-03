@@ -279,7 +279,13 @@ export function prepareRequest(input: {
       breakId.length <= LONGEST_IDENTIFIER
     ) {
       breaks.push({
-        option: { type: 'break', breakId, visitSeconds: settings.breaks.seconds, hours },
+        option: {
+          type: 'break',
+          breakId,
+          placeId: place.placeId,
+          visitSeconds: settings.breaks.seconds,
+          hours,
+        },
         index,
       });
     }

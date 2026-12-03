@@ -229,6 +229,13 @@ export const breakCandidateSchema = z
   .strictObject({
     type: z.literal('break'),
     breakId: identifierSchema,
+    /**
+     * The Place the Break is taken at, when it is a Place of the city version.
+     * The planner keeps the Break away from that Place when it is on the
+     * Route, and from the stops beside such a Place: a Break right after a
+     * café is a second café.
+     */
+    placeId: identifierSchema.optional(),
     /** Length of the Break. Pace does not change it. */
     visitSeconds: secondsSchema,
     hours: hoursSchema,
