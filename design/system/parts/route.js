@@ -180,7 +180,7 @@ export function variant(lang, { name, why, route, stops, chosen }) {
   return `<button class="tt-variant" role="radio" aria-checked="${chosen}">
     <span class="tt-variant-head"><b>${name}</b><span class="tt-variant-times">${route.start} — ${route.finish}</span></span>
     <span class="tt-variant-why">${why}</span>
-    <span class="tt-variant-foot"><span class="tt-variant-thumbs">${shown.map((s) => thumb(s, '')).join('')}${stops.length > shown.length ? `<i>+${stops.length - shown.length}</i>` : ''}</span><span class="tt-variant-facts">${t.places(route.stopCount)} · ${format.distance(route.walkingMetres, lang)}<br />${t.reserve(route.reserveMinutes)}</span></span>
+    <span class="tt-variant-foot"><span class="tt-variant-thumbs">${shown.map((s) => thumb(s, '')).join('')}${stops.length > shown.length ? `<i>+${stops.length - shown.length}</i>` : ''}</span><span class="tt-variant-facts"><span>${icons.walk}${t.places(route.stopCount)} · ${format.distance(route.walkingMetres, lang)}</span><span class="tt-variant-reserve">${icons.timer}${t.reserve(route.reserveMinutes)}</span></span></span>
     <span class="tt-option-mark">${icons.check}</span>
   </button>`;
 }
@@ -195,7 +195,7 @@ export const variants = (name, options) =>
  * @param {{ value: string, label: string }[]} items
  */
 export const figures = (items) =>
-  `<dl class="tt-figures">${items.map((f) => `<div><dt>${f.label}</dt><dd>${f.value}</dd></div>`).join('')}</dl>`;
+  `<dl class="tt-figures">${items.map((f) => `<div><dt>${f.icon === undefined ? '' : icons[f.icon]}${f.label}</dt><dd>${f.value}</dd></div>`).join('')}</dl>`;
 
 /**
  * The Place ahead, for the way between two Places (OUT-2): how far, how

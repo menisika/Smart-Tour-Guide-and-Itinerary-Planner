@@ -9,6 +9,7 @@
   --surface-2: #eceef2;
   --ink: #0b0c0f;
   --ink-2: #555a66;
+  --ink-label: #3a5a8c;
   --ink-3: #858a96;
   --rule: #0b0c0f29;
   --accent: #19d36b;
@@ -75,6 +76,7 @@
   --surface-2: #26282f;
   --ink: #f4f5f7;
   --ink-2: #a7abb6;
+  --ink-label: #9db8e8;
   --ink-3: #747986;
   --rule: #f4f5f72e;
   --accent: #2fe57f;
@@ -141,6 +143,7 @@
   --surface-2: #eef0f3;
   --ink: #000000;
   --ink-2: #23262d;
+  --ink-label: #1a3566;
   --ink-3: #5c606b;
   --rule: #000000;
   --accent: #19d36b;

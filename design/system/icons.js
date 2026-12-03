@@ -266,8 +266,24 @@ export const icons = {
 export const platformIcon = (name, os) =>
   icons[/** @type {IconName} */ (`${name}${os === 'android' ? 'Android' : 'Ios'}`)];
 
+/**
+ * The sign of a kind of the base where its name is not the name of an icon:
+ * the kinds of `contracts` are broad, and each takes the sign that says what
+ * most of its Places are. The application keeps the same table
+ * (`apps/mobile/src/ui/route/Thumb.tsx`).
+ * @type {Readonly<Record<string, IconName>>}
+ */
+export const kindSigns = {
+  nature: 'park',
+  venue: 'cup',
+  'memorial-plaque': 'monument',
+  entertainment: 'theatre',
+  'entertainment-by-session': 'theatre',
+};
+
 /** The icon of a kind of Place; a kind without a sign of its own is a building. @param {string} kind */
-export const kindIcon = (kind) => icons[/** @type {IconName} */ (kind)] ?? icons.building;
+export const kindIcon = (kind) =>
+  icons[kindSigns[kind] ?? /** @type {IconName} */ (kind)] ?? icons.building;
 
 /** What a screen reader says when the icon stands alone. */
 export const ICON_NAMES = {
