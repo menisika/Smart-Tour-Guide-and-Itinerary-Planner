@@ -21,6 +21,7 @@ import { useTheme } from '../../ui/theme/theme';
 import { SECONDS_PER_MINUTE } from './city-clock';
 import type { More } from './flow';
 import { nameOf, type ShownOption, type ShownStop } from './offered';
+import { relaxedDuration } from './request-form';
 import { QuietAction } from './QuietAction';
 import { ReadingScroll } from './ReadingScroll';
 import { distanceText, durationText, timeSpanText } from './say';
@@ -401,15 +402,15 @@ export function relaxationText(
 ): { readonly label: string; readonly note?: string } {
   const { t } = translator;
   switch (relaxation.relax) {
-    case 'time-budget':
+    case 'time-budget': {
+      const duration = relaxedDuration(context.budgetSeconds, relaxation.addSeconds);
       return {
         label: t('planning.relax.time-budget', {
-          minutes: Math.ceil(relaxation.addSeconds / SECONDS_PER_MINUTE),
+          minutes: (duration - context.budgetSeconds) / SECONDS_PER_MINUTE,
         }),
-        note: t('options.relax.time-budget.note', {
-          duration: durationText(t, context.budgetSeconds + relaxation.addSeconds),
-        }),
+        note: t('options.relax.time-budget.note', { duration: durationText(t, duration) }),
       };
+    }
     case 'start-time':
       return {
         label: t(

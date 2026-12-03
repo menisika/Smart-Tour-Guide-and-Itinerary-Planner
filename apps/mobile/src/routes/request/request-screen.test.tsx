@@ -353,9 +353,10 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     readonly changes: Partial<RouteRequest>;
   }[] = [
     {
+      // Twenty minutes asked for, offered and sent as the half hour of the form's step.
       relaxation: { relax: 'time-budget', addSeconds: 1200 },
-      label: (say) => say('planning.relax.time-budget', { minutes: 20 }),
-      changes: { durationSeconds: 3 * 3600 + 1200 },
+      label: (say) => say('planning.relax.time-budget', { minutes: 30 }),
+      changes: { durationSeconds: 3 * 3600 + 1800 },
     },
     {
       relaxation: { relax: 'start-time', shiftSeconds: 3600 },
