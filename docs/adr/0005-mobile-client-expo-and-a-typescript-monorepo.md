@@ -5,6 +5,7 @@
 | **Status** | Accepted — confirmed by the product owner on 22 November 2026. Conditional on the device check described below. |
 | **Amended** | 23 November 2026, confirmed by the owner — no Python application; the Beta status of the location interface and the audio rule are part of the device check. See [what changed](README.md#changes-after-the-independent-review) |
 | **Amended** | 30 November 2026, after the owner's decision that the map leaves the Route Pack until S4 — the device check asks whether the phone reads the map from the public bucket; the map from a local file is checked in S4. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
+| **Amended** | 3 December 2026, confirmed by the owner — a seventh shared package, `geo`, which step S1.1-07 built. See [what changed](README.md#changes-of-3-december-2026) |
 | **Fork** | #1 "Mobile client for the Outing" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
 | **Requirements** | `OUT-1…19`, `NFR-5`, `NFR-7`, `NFR-10`, `NFR-24`, `NFR-25`, `NFR-27`, `OUT-9…11`, constraint 5 of §10.1 |
 
@@ -39,7 +40,7 @@
 1. **React Native with Expo**, iOS and Android from one codebase.
 2. **One pnpm monorepo.**
    - Applications: `mobile` (Expo; also the public web, [ADR-0007](0007-web-from-the-expo-codebase-and-a-separate-console.md)), `api` (Node.js, NestJS — the modular monolith of [ADR-0003](0003-backend-shape-modular-monolith-with-workers.md), with the worker and the batch jobs as further entry points), `console`.
-   - Shared TypeScript packages: `planner`, `verifier`, `triggers`, `routing`, `contracts`, `i18n`.
+   - Shared TypeScript packages: `planner`, `verifier`, `triggers`, `routing`, `contracts`, `i18n`, and `geo` — the code that computes with coordinates and that both the API and the app import: where the nodes of a graph are, snapping a point to the graph, the walking line of a leg. Import rules keep it out of `planner`, `verifier` and `routing`, which work on graphs and times only.
 3. **The trigger rules T1–T10 are a pure function** — (state, position fix) → (new state, events) — in the `triggers` package, tested against recorded tracks. The same recordings test any later native port.
 4. **Location** uses the documented session under the "while using the app" permission, started by the explicit tap of `OUT-1`. The "always" permission is never requested. The Expo SDK version is pinned, because the location interface it relies on is still Beta.
 5. **Outing state and the offline journal** live in SQLite on the device (`OUT-13`, `OUT-16`).

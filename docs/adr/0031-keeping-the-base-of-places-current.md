@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Status** | Accepted — confirmed by the product owner on 24 November 2026, after an independent review of the draft and with the owner's four decisions listed at the end |
+| **Amended** | 3 December 2026, confirmed by the owner — the monthly re-read of page views becomes that of the Sources of popularity of ADR-0015. See [what changed](README.md#changes-of-3-december-2026) |
 | **Origin** | The owner narrowed the product to Belarus and asked that the base of Places be kept up to date constantly — automatically, by agents and scheduled jobs — while staying editable by hand, with proposed edits that can be accepted, and with a history. Main focus: tourist sights, cafés, hotels, parks, places of entertainment |
 | **Builds on** | [ADR-0030](0030-base-of-places-gathered-ahead-of-time-and-matched.md), which gathers and matches the base; this record keeps it true afterwards |
 | **Amends** | [ADR-0011](0011-sources-openstreetmap-wikidata-wikipedia-commons.md) point 6 (the schedule of re-reads); [ADR-0024](0024-runtime-rules-under-scale-to-zero-and-the-spending-envelope.md) rule 3 and the spending envelope; [ADR-0029](0029-time-zones-and-opening-hours-as-city-data.md) point 7 (when a city version is published); ADR-0030 points 3, 8 and 11; [ADR-0027](0027-testing-strategy.md) |
@@ -135,7 +136,7 @@ A change record for everything; the full extract as the one way the map is re-re
     |---|---|---|
     | The map: the full extract, compared with the previous snapshot | weekly, as ADR-0011 accepted; the interval is a setting | free |
     | Wikidata: the last revision of every linked item; closure properties | weekly | free |
-    | Page views | monthly | free |
+    | The Sources of popularity ([ADR-0015](0015-interests-fixed-themes-with-precomputed-scores.md), point 7) | monthly | free for the open base; a restricted Source only when the owner switches it on |
     | The state heritage bank | quarterly | free |
     | A Place's own website, in areas opened to a Curator | every Place that has one, once a quarter | free |
 
@@ -150,7 +151,7 @@ A change record for everything; the full extract as the one way the map is re-re
 
 **Cost**
 
-20. **Nothing in this record is paid for.** Every Freshness Check is free; the spending envelope of ADR-0024 does not change.
+20. **Nothing in this record is paid for.** Every Freshness Check is free; the spending envelope of ADR-0024 does not change. A restricted Source of popularity, once the owner switches one on, is paid for under ADR-0015, not under this record.
 
 **What the Curator sees** (`CUR-5`, `CUR-7`, `CUR-8`)
 

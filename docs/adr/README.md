@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and amendments to five records answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)). On 1 December 2026 the owner put the emphasis on local development and on models that are easy to change and to try; three records were amended ([what changed](#changes-after-the-emphasis-moved-to-local-development)).
+These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks) and six cross-cutting questions that an independent review added. Each was put to the product owner with its options, their costs against the requirements, and a recommendation; the owner confirmed every one on 22–23 November 2026. One more record (0030) and a set of amendments followed the first measurements of Minsk; the owner confirmed them on 24 November 2026. On the same day the owner narrowed the product to Belarus and asked for a base of Places that is kept current; record 0031 answers that. On 30 November 2026 the owner moved the focus of the first stage to building the Route and handed directions to the map applications people already use; record 0032 and amendments to five records answer that ([what changed](#changes-after-the-focus-moved-to-building-the-route)). On 1 December 2026 the owner put the emphasis on local development and on models that are easy to change and to try; three records were amended ([what changed](#changes-after-the-emphasis-moved-to-local-development)). On 3 December 2026 the owner made the popularity of a Place a composite of swappable Sources and accepted a seventh shared package; four records and one rule of the specification were amended ([what changed](#changes-of-3-december-2026)).
 
 - One file per decision: context, options considered, decision, consequences, the requirements it serves, and what was not verified.
 - Requirement identifiers (`RTE-4`, `NFR-33`…) are those of the [product specification](../PRODUCT-SPEC.md); capitalised terms are those of the [glossary](../../GLOSSARY.md).
@@ -41,7 +41,7 @@ These records resolve the 22 decision forks of [PRODUCT-SPEC §10.2](../PRODUCT-
 | [0028](0028-abuse-protection-and-rate-limits.md) | Abuse protection and rate limits | — | Accepted |
 | [0029](0029-time-zones-and-opening-hours-as-city-data.md) | Time zones and opening hours as city data | — | Accepted, amended |
 | [0030](0030-base-of-places-gathered-ahead-of-time-and-matched.md) | The base of Places: gathered ahead of time, matched by us, the Curator's decisions on top | 12, 13 | Accepted, amended |
-| [0031](0031-keeping-the-base-of-places-current.md) | Keeping the base of Places current: Freshness Checks, Proposed Changes, history | — | Accepted |
+| [0031](0031-keeping-the-base-of-places-current.md) | Keeping the base of Places current: Freshness Checks, Proposed Changes, history | — | Accepted, amended |
 | [0032](0032-handing-a-route-to-other-map-applications.md) | Handing a Route to other map applications: links and files, built from the stops alone | — | Accepted |
 
 ## The 22 forks
@@ -175,6 +175,20 @@ On 1 December 2026 the owner said three things. The emphasis is on local develop
 
 **What the change costs.** The data is moved once instead of being made in the cloud, and the measurements that need the cloud — idle cost, latency, reachability from Belarus, the sizes against the free allowances, the reference Outing walked with a phone — come later than they did.
 
+## Changes of 3 December 2026
+
+On 3 December 2026 the owner said that the popularity of a Place should rest neither on one source nor on Wikipedia alone; that while the product is local and has no users, data of a service whose terms forbid storing it may be kept, the rights to be bought before anything is published; and accepted the seventh shared package that step S1.1-07 had built by default.
+
+| What the owner decided | What follows in the decisions | Records |
+|---|---|---|
+| Popularity is a composite of swappable Sources behind a port. Which are on is configuration, as for the models. An open base — QRank and significance — always runs; restricted Sources are added above it | *Attention* (QRank; review counts of place services when switched on) and *significance* (heritage category, Wikivoyage, `tourism=attraction`, the languages of a Place's articles, the Key Places) are joined into an integer from 0 to 10 000, so that either raises a Place and neither lowers it. A Place a Source lacks is unknown to it, unless the Source covers that kind there and the Place was looked for. Every observation keeps its Source, snapshot, match and licence; the city version names its configuration. Popularity is a measurement, not a change record | 0015, 0011, 0031 |
+| Data of a service whose terms forbid storing it may be kept while the product is local | A place service may be a restricted Source of popularity: kept apart, never on the request path, licensed or switched off before a city version leaves the local environment. The rule of §4.3 of the specification says so | 0011, 0015; specification §4.3 |
+| A seventh shared package, `geo` | The code that computes with coordinates and that the API and the app both import is a package of its own, kept out of `planner`, `verifier` and `routing` | 0005 |
+
+**What did not change.** The planner and the contract read the same integer, and the planner still tells apart the most popular quarter of a request's candidates. Nothing external is called on the request path (0011, point 7). No restricted Source is switched on: which, if any, is decided after research report 09 and a measurement on a sample of Places.
+
+**How it was decided.** The owner chose the composite over four other options — QRank alone, a composite of open signals with a formula in code, the Curator's Key Places as the main signal, and popularity from the product's own Visits — and then chose, among the options put to the owner, how the number is formed, what a Place missing from a Source counts as, and how provenance is kept.
+
 ## Changes to the specification
 
 Two clarifications were made in [PRODUCT-SPEC.md](../PRODUCT-SPEC.md) on 23 November 2026, at the owner's instruction, and are recorded in its decision log.
@@ -215,6 +229,12 @@ Two may need a change later, and are not changed now:
 | §4.11 | — | `CUR-12` the queue of Proposed Changes, the history of a Place, the table of Freshness Checks |
 | §4.1, account deletion | removes the User's Corrections | adds: the history of changes keeps no text and no author of a Correction |
 | Glossary | — | **Proposed Change**, **Freshness Check** |
+
+**Popularity, 3 December 2026.** Made at the owner's instruction with the amendment of record 0015, and noted in the specification's decision log.
+
+| Where | Before | After |
+|---|---|---|
+| §4.3, the first rule | Data of commercial map services is used only for checking freshness and is not stored against their terms | The same, and while the product runs only in the local environment such data may be kept as a restricted Source of popularity, licensed or switched off before a city version leaves the local environment |
 
 ## Recorded limitations
 
