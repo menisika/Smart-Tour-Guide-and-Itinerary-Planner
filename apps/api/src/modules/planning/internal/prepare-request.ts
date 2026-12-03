@@ -297,6 +297,7 @@ export function prepareRequest(input: {
     start: { type: 'node', node: startNode },
     finish: { type: 'node', node: finishNode },
     candidates: endpoints,
+    startToFinishLimitSeconds: limitSeconds,
   });
   if (travel.outcome !== 'matrix') {
     // The city was loaded for this Travel Mode, so its ports serve it.

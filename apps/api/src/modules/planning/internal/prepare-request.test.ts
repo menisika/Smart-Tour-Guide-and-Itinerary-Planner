@@ -254,15 +254,20 @@ describe('the start and the finish', () => {
     expect(codeOf(() => prepare({ finish: away }))).toBe('planning.outside-any-city');
   });
 
-  it('leaves a finish beyond the walking cut-off of the city to the planner, as "no path"', () => {
+  it('walks to a finish beyond the walking cut-off of the city as far as the budget, and leaves one beyond it to the planner as "no path"', () => {
     const short = publishedTown('town-short-cut-off');
     const near = loadCity({ ...short, matrix: loadCityMatrixWithCutOff(short, 300) }, 'foot');
 
-    const { problem } = prepare({}, { city: near });
+    // Eight stretches of 80 s, two of them by the stairway in 40 s: 520 s, more than the cut-off
+    // of 300 s.
+    const within = prepare({ durationSeconds: 5000 }, { city: near }).problem;
+    const beyond = prepare({ durationSeconds: 500 }, { city: near }).problem;
 
-    // Eight stretches of 80 s: more than the cut-off of 300 s.
-    expect(problem.travel.seconds[START_NODE]?.[FINISH_NODE]).toBeNull();
-    expect(planningProblemSchema.safeParse(problem).success).toBe(true);
+    expect(within.travel.seconds[START_NODE]?.[FINISH_NODE]).toBe(520);
+    expect(within.travel.seconds[FINISH_NODE]?.[START_NODE]).toBe(520);
+    expect(beyond.travel.seconds[START_NODE]?.[FINISH_NODE]).toBeNull();
+    expect(planningProblemSchema.safeParse(within).success).toBe(true);
+    expect(planningProblemSchema.safeParse(beyond).success).toBe(true);
   });
 });
 

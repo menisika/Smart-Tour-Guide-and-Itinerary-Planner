@@ -130,6 +130,28 @@ export function createRouting(city: {
       });
     });
 
+    // The walk between the start and the finish is not cut off at the walking
+    // cut-off: an Outing may end far from where it began. It is searched for
+    // only when the cut-off did not reach it, and no farther than the budget.
+    const limit = query.startToFinishLimitSeconds;
+    if (limit !== undefined && limit > matrix.cutOffSeconds) {
+      for (const [from, to] of [
+        [START_NODE, FINISH_NODE],
+        [FINISH_NODE, START_NODE],
+      ] as const) {
+        const [fromNode, toNode] = [nodes[from], nodes[to]];
+        if (seconds[from]?.[to] !== null || fromNode === undefined || toNode === undefined) {
+          continue;
+        }
+        const search = searchFrom(fromNode, {
+          avoidStairs: query.avoidStairs,
+          cutOffSeconds: limit,
+          until: toNode,
+        });
+        set(from, to, search.secondsTo(toNode));
+      }
+    }
+
     // A point takes no time to reach from itself, wherever the streets lead.
     points.forEach((_, index) => {
       set(index, index, 0);
