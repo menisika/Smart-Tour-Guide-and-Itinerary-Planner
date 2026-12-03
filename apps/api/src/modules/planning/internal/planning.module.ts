@@ -13,6 +13,7 @@ import {
 } from './planning.settings.ts';
 import { RouteRequestCodeGuard } from './route-request-code.guard.ts';
 import { RouteRequestStore } from './route-request.store.ts';
+import { RouteRunsController } from './runs/route-runs.controller.ts';
 
 /**
  * The planning module. It reads the published version of a city through the
@@ -22,7 +23,7 @@ import { RouteRequestStore } from './route-request.store.ts';
  */
 @Module({
   imports: [PlacesModule],
-  controllers: [PlanningController],
+  controllers: [PlanningController, RouteRunsController],
   providers: [
     { provide: PLANNING_SETTINGS, useValue: defaultPlanningSettings },
     { provide: PLANNING_CLOCK, useValue: systemClock },

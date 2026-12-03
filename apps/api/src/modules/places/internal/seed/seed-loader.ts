@@ -1,7 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { sql, type Transaction } from '../../../../platform/database/index.ts';
-import { HOURS_API, type HoursApi, type SeedApi, type SeedSummary } from '../../places.api.ts';
+import {
+  HOURS_API,
+  type HoursApi,
+  type SeedApi,
+  type SeedSource,
+  type SeedSummary,
+} from '../../places.api.ts';
 import { PlacesBase } from '../base/places-base.ts';
 import type { Seed } from '../seed-format.ts';
 import { InconsistentSeedError, newPlaceOf, seedProblems } from './seed-checks.ts';
@@ -80,21 +86,21 @@ export class SeedLoader implements SeedApi {
 
   async ensureSeedLoaded(
     tx: Transaction,
-    seedDir: string,
+    source: SeedSource,
   ): Promise<{ readonly cityId: string; readonly loaded: boolean }> {
-    const seed = await readSeed(seedDir);
+    const { seed, seedDir } = await seedOfSource(source);
     const [city] = seed.cities;
     if (city === undefined) throw new InconsistentSeedError(seedDir, seedProblems(seed));
     if ((await this.base.findCity(city.cityId)) !== null) {
       return { cityId: city.cityId, loaded: false };
     }
 
-    const summary = await this.loadSeed(tx, seedDir);
+    const summary = await this.loadSeed(tx, { seed, origin: seedDir });
     return { cityId: summary.cityId, loaded: true };
   }
 
-  async loadSeed(tx: Transaction, seedDir: string): Promise<SeedSummary> {
-    const seed = await readSeed(seedDir);
+  async loadSeed(tx: Transaction, source: SeedSource): Promise<SeedSummary> {
+    const { seed, seedDir } = await seedOfSource(source);
     const [city] = seed.cities;
     const problems = seedProblems(seed);
     if (city === undefined || problems.length > 0)
@@ -179,4 +185,11 @@ export class SeedLoader implements SeedApi {
         (place) => `places.json, "${place.key}": the base keeps no kind of Place "${place.kindId}"`,
       );
   }
+}
+
+/** The seed of a source, and what messages call it. */
+async function seedOfSource(source: SeedSource): Promise<{ seed: Seed; seedDir: string }> {
+  return typeof source === 'string'
+    ? { seed: await readSeed(source), seedDir: source }
+    : { seed: source.seed, seedDir: source.origin };
 }

@@ -13,6 +13,7 @@ import { healthReportSchema, livenessReportSchema } from './health.ts';
 import { geoPointSchema } from './places.ts';
 import { planningErrorCodes } from './planning.ts';
 import { routeRequestSchema, routeResponseSchema } from './planning-wire.ts';
+import { routeRunListSchema, routeRunSchema } from './route-runs.ts';
 
 /**
  * The endpoints of the API, each defined once (ADR-0025, point 2). The API
@@ -243,6 +244,30 @@ export const routeRequestEndpoint = defineEndpoint({
   errors: [...planningErrorCodes, 'request.too-many', 'server.busy'],
 });
 
+// Service endpoints: what a service page of the web application reads in the
+// local environment (S1.1-10). Elsewhere they answer `request.not-found`, as
+// a route that does not exist; an internal role takes over from S1.3-01.
+
+export const routeRunsEndpoint = defineEndpoint({
+  operationId: 'routeRuns',
+  method: 'GET',
+  path: '/api/service/route-runs',
+  summary:
+    'The stored runs of Route requests, the latest first. Served in the local environment only.',
+  response: routeRunListSchema,
+});
+
+export const routeRunEndpoint = defineEndpoint({
+  operationId: 'routeRun',
+  method: 'GET',
+  path: '/api/service/route-runs/:runId',
+  summary:
+    'A stored run of Route requests: each request with its answer and its timings. Served in the local environment only.',
+  params: z.strictObject({ runId: z.uuid() }),
+  response: routeRunSchema,
+  errors: ['planning.run-unknown'],
+});
+
 /** Every endpoint of the API. A test of the API checks that each route is bound to one of these. */
 export const endpoints: readonly Endpoint[] = [
   healthEndpoint,
@@ -252,4 +277,6 @@ export const endpoints: readonly Endpoint[] = [
   cityMapEndpoint,
   placesNearEndpoint,
   routeRequestEndpoint,
+  routeRunsEndpoint,
+  routeRunEndpoint,
 ];

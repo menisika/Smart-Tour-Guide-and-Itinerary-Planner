@@ -43,6 +43,7 @@ export {
   type ResolvedHours,
   type ResolvedInterval,
   type SeedApi,
+  type SeedSource,
   type SeedSummary,
   type TerritoriesApi,
 } from './places.api.ts';

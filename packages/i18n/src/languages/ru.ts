@@ -253,6 +253,7 @@ export const russian: Language = {
       'Одного из мест этого запроса больше нет в данных города. Уберите его и попробуйте ещё раз.',
     'error.places.city-unknown': 'Такого города здесь нет.',
     'error.places.city-not-published': 'В этом городе маршруты пока не строятся.',
+    'error.planning.run-unknown': 'Такого прогона запросов маршрута нет.',
 
     'planning.character.classic': 'Классический',
     'planning.character.unusual': 'Необычный',

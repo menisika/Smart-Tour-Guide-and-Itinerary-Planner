@@ -182,6 +182,7 @@ export function inMemoryBase(): InMemoryBase {
             .sort((a, b) => (a.cityId < b.cityId ? -1 : 1))
             .map((city) => ({
               cityId: city.cityId,
+              names: [],
               regionId: city.regionId,
               timeZone: city.timeZone,
               languages: [...city.languages],
@@ -190,7 +191,7 @@ export function inMemoryBase(): InMemoryBase {
               areas: [...areas.values()]
                 .filter((area) => area.cityId === city.cityId)
                 .sort((a, b) => (a.areaId < b.areaId ? -1 : 1))
-                .map((area) => ({ areaId: area.areaId, boundary: area.boundary })),
+                .map((area) => ({ areaId: area.areaId, names: [], boundary: area.boundary })),
             })),
         ),
     },

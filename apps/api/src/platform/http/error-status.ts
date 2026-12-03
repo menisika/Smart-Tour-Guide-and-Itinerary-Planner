@@ -30,4 +30,7 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   // Places (`packages/contracts/src/city-version.ts`).
   'places.city-unknown': 404,
   'places.city-not-published': 409,
+
+  // Runs of Route requests (`packages/contracts/src/route-runs.ts`).
+  'planning.run-unknown': 404,
 };

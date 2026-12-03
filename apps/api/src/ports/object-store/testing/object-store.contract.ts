@@ -1,4 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -178,6 +181,50 @@ export function describeObjectStoreContract(makeStore: () => ObjectStore): void 
         [...keys].sort(),
       );
       expect(secondPage.next).toBeNull();
+    });
+
+    it('stores a file under the hash of its content, as put does, and once', async () => {
+      const folder = await mkdtemp(join(tmpdir(), 'object-store-contract-'));
+      const content = unique('a file');
+      const path = join(folder, 'extract.bin');
+      await writeFile(path, content);
+      const request = { bucket: 'private' as const, prefix, path, mediaType: 'text/plain' };
+
+      const first = await store.putFile({ ...request, extension: 'bin' });
+      const second = await store.putFile({ ...request, extension: 'bin' });
+
+      expect(first).toEqual({
+        bucket: 'private',
+        key: `${prefix}/${sha256Hex(content)}.bin`,
+        sha256: sha256Hex(content),
+        size: content.byteLength,
+        written: true,
+      });
+      expect(second).toEqual({ ...first, written: false });
+      expect(text((await store.get(first))?.content ?? new Uint8Array())).toBe(text(content));
+    });
+
+    it('downloads an object into a file, and writes nothing for one that is not there', async () => {
+      const folder = await mkdtemp(join(tmpdir(), 'object-store-contract-'));
+      const content = unique('downloaded');
+      const stored = await store.put({
+        bucket: 'private',
+        prefix,
+        content,
+        mediaType: 'text/plain',
+      });
+
+      const path = join(folder, 'nested', 'copy.txt');
+      const info = await store.download(stored, path);
+      const missing = await store.download(
+        { bucket: 'private', key: `${prefix}/${'0'.repeat(64)}` },
+        join(folder, 'missing.txt'),
+      );
+
+      expect(info).toMatchObject({ bucket: 'private', key: stored.key, size: content.byteLength });
+      expect(text(new Uint8Array(await readFile(path)))).toBe(text(content));
+      expect(missing).toBeNull();
+      expect((await readdir(folder)).sort()).toEqual(['nested']);
     });
 
     it('refuses to list without a named prefix', async () => {

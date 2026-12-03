@@ -157,6 +157,7 @@ export function assembleVersionPlaces(input: {
         fallbackThemeScores(input.rules, place.kindId, place.tags),
       ),
       popularity: one.popularity,
+      breakOnly: false,
       lastCheckedOn: one.lastCheckedOn,
     });
   }

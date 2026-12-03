@@ -1,3 +1,6 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+
 import { contentKey, keysUnder, sha256Hex } from '../content-key.ts';
 import {
   type Bucket,
@@ -9,6 +12,7 @@ import {
   type ObjectPage,
   type ObjectRef,
   type ObjectStore,
+  type PutFileRequest,
   type PutOutcome,
   type PutRequest,
 } from '../object-store.port.ts';
@@ -57,6 +61,21 @@ export class InMemoryObjectStore implements ObjectStore {
     }
 
     return { bucket: request.bucket, key, sha256, size: request.content.byteLength, written };
+  }
+
+  /** Reads the file whole: what a test stores is small. */
+  async putFile(request: PutFileRequest): Promise<PutOutcome> {
+    const { path, ...rest } = request;
+    return this.putNow({ ...rest, content: new Uint8Array(await readFile(path)) });
+  }
+
+  async download(object: ObjectRef, path: string): Promise<ObjectInfo | null> {
+    const stored = this.buckets[object.bucket].get(object.key);
+    if (stored === undefined) return null;
+
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, stored.content);
+    return this.info(object, stored);
   }
 
   head(object: ObjectRef): Promise<ObjectInfo | null> {

@@ -293,6 +293,7 @@ const messages = {
     'A Place in this request is no longer in the data of the city. Remove it and try again.',
   'error.places.city-unknown': 'There is no such city here.',
   'error.places.city-not-published': 'This city is not ready for Routes yet.',
+  'error.planning.run-unknown': 'There is no such run of Route requests.',
 
   // Planning (`RTE-7`, `RTE-9`, `RTE-10`): what a person reads for each part of
   // an answer of the planner. The key ends with the code the answer carries —

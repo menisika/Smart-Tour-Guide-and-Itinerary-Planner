@@ -39,6 +39,10 @@ const ring = (west: number, south: number, east: number, north: number): [number
 
 export const town: CityListing = {
   cityId: 'a-town',
+  names: [
+    { locale: 'ru', name: 'Gorodok' },
+    { locale: 'en', name: 'A Town' },
+  ],
   regionId: 'a-region',
   timeZone: TOWN_TIME_ZONE,
   languages: ['ru', 'en'],
@@ -47,10 +51,18 @@ export const town: CityListing = {
   areas: [
     {
       areaId: 'a-town-gardens',
+      names: [
+        { locale: 'ru', name: 'Sady' },
+        { locale: 'en', name: 'The Gardens' },
+      ],
       boundary: { type: 'MultiPolygon', coordinates: [[ring(2, 1.006, 2.012, 1.011)]] },
     },
     {
       areaId: 'a-town-old-quarter',
+      names: [
+        { locale: 'ru', name: 'Stary kvartal' },
+        { locale: 'en', name: 'The Old Quarter' },
+      ],
       boundary: { type: 'MultiPolygon', coordinates: [[ring(2.002, 1.002, 2.008, 1.006)]] },
     },
   ],
@@ -60,6 +72,10 @@ export const town: CityListing = {
 export const unreadyTown: CityListing = {
   ...town,
   cityId: 'a-town-to-come',
+  names: [
+    { locale: 'ru', name: 'Budushchy gorodok' },
+    { locale: 'en', name: 'A Town to Come' },
+  ],
   versionId: null,
   areas: [],
   boundary: { type: 'MultiPolygon', coordinates: [[ring(5, 5, 5.01, 5.01)]] },

@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { z } from 'zod';
@@ -42,6 +44,10 @@ const environmentSchema = z.object({
   CITY_MAP_SOURCE: z.string().min(1).optional(),
   CITY_STREETS_SOURCE: z.string().min(1).optional(),
   FIXED_CITY_SEED_DIR: z.string().min(1).optional(),
+  SOURCE_CACHE_DIR: z.string().min(1).optional(),
+  DUCKDB_EXTENSION_DIR: z.string().min(1).optional(),
+  SOURCES_USER_AGENT: z.string().min(1).max(256).default('Promenade/0.0 (local development)'),
+  LOCAL_SERVICE_ENDPOINTS: z.enum(['true', 'false']).default('false'),
   PMTILES_BIN: z.string().min(1).optional(),
   PLANNER_POOL_SIZE: z.coerce.number().int().min(1).max(64).default(2),
   PLANNER_POOL_QUEUE_LENGTH: z.coerce.number().int().min(0).max(1024).default(8),
@@ -149,7 +155,29 @@ export interface AppConfig {
     readonly streetsSource: string | null;
     /** The folder of the seed of the fixed town, which the job `fixed-city` loads. */
     readonly fixedCitySeedDir: string | null;
+    /**
+     * Where the files of Source snapshots are cached on this machine (S1.1-10).
+     * Only a cache: every file is kept in the private bucket under its hash,
+     * and a missing or changed one is fetched again from there.
+     */
+    readonly sourceCacheDir: string;
+    /**
+     * Where DuckDB finds its extensions (ADR-0031, point 16). The image brings
+     * the spatial extension with it; elsewhere it is fetched into this folder
+     * at its first use.
+     */
+    readonly duckdbExtensionDir: string;
+    /**
+     * How a request to a Source names the client (the `User-Agent`): a name
+     * and nothing personal, unless the owner sets a contact.
+     */
+    readonly sourcesUserAgent: string;
   };
+  /**
+   * Whether the service endpoints of `/api/service` answer (S1.1-10): `true` in
+   * the local environment only. Elsewhere they answer `request.not-found`.
+   */
+  readonly serviceEndpoints: boolean;
   /** Whether every answer is checked against its schema: everywhere but production. */
   readonly validateResponses: boolean;
   /** Where the replay adapters find recorded responses. */
@@ -227,7 +255,13 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       mapTool: values.PMTILES_BIN ?? null,
       streetsSource: values.CITY_STREETS_SOURCE ?? null,
       fixedCitySeedDir: values.FIXED_CITY_SEED_DIR ?? null,
+      sourceCacheDir: values.SOURCE_CACHE_DIR ?? join(tmpdir(), 'promenade-sources'),
+      duckdbExtensionDir:
+        values.DUCKDB_EXTENSION_DIR ??
+        join(values.SOURCE_CACHE_DIR ?? join(tmpdir(), 'promenade-sources'), 'duckdb-extensions'),
+      sourcesUserAgent: values.SOURCES_USER_AGENT,
     },
+    serviceEndpoints: values.LOCAL_SERVICE_ENDPOINTS === 'true',
     validateResponses: values.NODE_ENV !== 'production',
     recordingsDir: values.RECORDINGS_DIR ?? defaultRecordingsDir,
     publicWebDir: values.PUBLIC_WEB_DIR ?? null,

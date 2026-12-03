@@ -7,9 +7,16 @@ import {
   S3Client,
   S3ServiceException,
 } from '@aws-sdk/client-s3';
+import { randomUUID } from 'node:crypto';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, rename, rm } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
-import { contentKey, keysUnder, sha256Hex } from './content-key.ts';
+import { contentKey, keysUnder, sha256Hex, sha256OfFile } from './content-key.ts';
 import {
   type Bucket,
   type ByteRange,
@@ -22,6 +29,7 @@ import {
   type ObjectStore,
   ObjectStoreError,
   ObjectStoreTimeoutError,
+  type PutFileRequest,
   type PutOutcome,
   type PutRequest,
 } from './object-store.port.ts';
@@ -107,6 +115,60 @@ export class S3ObjectStore implements ObjectStore {
       ),
     );
     return { ...outcome, written: true };
+  }
+
+  async putFile(request: PutFileRequest): Promise<PutOutcome> {
+    const { sha256, size } = await sha256OfFile(request.path);
+    const key = contentKey(request.prefix, sha256, request.extension);
+    const outcome = { bucket: request.bucket, key, sha256, size };
+
+    if ((await this.head({ bucket: request.bucket, key })) !== null) {
+      return { ...outcome, written: false };
+    }
+
+    // One request with the length stated: the client sends the stream as it
+    // is read. S3 takes up to 5 GB so; a larger file would need parts.
+    await this.send('store a file', () =>
+      this.client.send(
+        new PutObjectCommand({
+          Bucket: this.bucketName(request.bucket),
+          Key: key,
+          Body: createReadStream(request.path),
+          ContentLength: size,
+          ContentType: request.mediaType,
+          CacheControl: 'public, max-age=31536000, immutable',
+        }),
+      ),
+    );
+    return { ...outcome, written: true };
+  }
+
+  async download(object: ObjectRef, path: string): Promise<ObjectInfo | null> {
+    // Written beside the file under another name, then renamed: a reader never
+    // finds half a file under the name it asked for.
+    const partial = `${path}.${randomUUID()}.part`;
+    try {
+      const answer = await this.sendUnlessMissing('fetch an object into a file', async () => {
+        const response = await this.client.send(
+          new GetObjectCommand({ Bucket: this.bucketName(object.bucket), Key: object.key }),
+        );
+        if (!(response.Body instanceof Readable)) throw new Error('the answer has no body');
+        await mkdir(dirname(path), { recursive: true });
+        await pipeline(response.Body, createWriteStream(partial));
+        return response;
+      });
+      if (answer === null) return null;
+
+      await rename(partial, path);
+      return {
+        ...object,
+        size: answer.ContentLength ?? 0,
+        mediaType: answer.ContentType ?? DEFAULT_MEDIA_TYPE,
+        lastModified: answer.LastModified ?? new Date(0),
+      };
+    } finally {
+      await rm(partial, { force: true });
+    }
   }
 
   async head(object: ObjectRef): Promise<ObjectInfo | null> {

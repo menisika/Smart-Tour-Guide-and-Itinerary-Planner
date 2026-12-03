@@ -3,6 +3,7 @@ import type {
   PlanningVersions,
   RouteRequest,
   RouteRequestAnswer,
+  RouteRequestTimings,
   RouteResponse,
   WalkingLine,
 } from '@promenade/contracts';
@@ -59,6 +60,8 @@ export interface StoredRouteRequest {
   readonly outcome: RouteRequestAnswer['outcome'];
   /** The Routes offered, in ascending order of option number; empty unless the outcome is `options`. */
   readonly routes: readonly StoredOfferedRoute[];
+  /** How long the planning took, by part; `null` for a request stored before timings were kept. */
+  readonly timings: RouteRequestTimings | null;
 }
 
 export interface PlanningApi {
@@ -78,6 +81,14 @@ export interface PlanningApi {
    * planning thread is taken.
    */
   requestRoutes(request: RouteRequest, caller: RequestCaller): Promise<RouteResponse>;
+
+  /**
+   * Answers a Route request for a job of the server itself — a named run of
+   * requests (S1.1-10) — exactly as `requestRoutes` does and stored the same
+   * way, but counted against no limit: the limits are on callers over the
+   * network (ADR-0028), and a job is none.
+   */
+  requestRoutesForJob(request: RouteRequest): Promise<RouteResponse>;
 
   /** A stored Route request with the Routes it offered, or `null` when there is none. */
   storedRouteRequest(requestId: string): Promise<StoredRouteRequest | null>;
