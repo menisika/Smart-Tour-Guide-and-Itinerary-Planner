@@ -105,7 +105,7 @@ export function describeIdentityProviderContract(makeBench: () => IdentityBench)
     });
 
     describe('linking a permanent credential', () => {
-      it('upgrades the user in place: the identifier and the token stay', async () => {
+      it('upgrades the user in place: the identifier stays', async () => {
         const guest = await bench.signInAnonymously();
 
         const outcome = await provider.link(guest.personId, {
@@ -113,8 +113,17 @@ export function describeIdentityProviderContract(makeBench: () => IdentityBench)
           address: bench.freshAddress(),
         });
 
+        // Not the Guest's old token: the Authentication emulator moves the
+        // user's `validSince` to the current second on a change of e-mail, and
+        // the SDK always checks revocation against the emulator, so that token
+        // is refused whenever the link falls in a later second than the
+        // sign-in. A sign-in after the link is accepted everywhere.
+        const after = await bench.signInWithCustomToken(
+          await provider.createCustomToken(guest.personId),
+        );
         expect(outcome).toEqual({ outcome: 'linked' });
-        expect(await provider.verifyToken(guest.token)).toEqual({ personId: guest.personId });
+        expect(after.personId).toBe(guest.personId);
+        expect(await provider.verifyToken(after.token)).toEqual({ personId: guest.personId });
       });
 
       it('linking the same credential again changes nothing', async () => {
