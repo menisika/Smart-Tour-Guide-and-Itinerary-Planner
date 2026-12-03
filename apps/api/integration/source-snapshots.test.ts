@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe } from 'vitest';
 
 import { applyMigrations } from '../src/migrate.ts';
@@ -32,7 +32,7 @@ describe('the snapshots of Sources against the compose services', () => {
   beforeAll(async () => {
     scratch = await createScratchDatabase();
     await applyMigrations(scratch.url, { quiet: true });
-    pool = new Pool({ connectionString: scratch.url, max: 3 });
+    pool = scratch.pool(3);
     const database = new Database(pool);
     const hours = new HoursService(database, new Territories(database));
     context = {

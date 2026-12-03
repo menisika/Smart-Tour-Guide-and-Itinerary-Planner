@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -41,8 +41,8 @@ describe('the unit of work and domain events against a real database', () => {
 
   beforeAll(async () => {
     scratch = await createScratchDatabase();
-    pool = new Pool({ connectionString: scratch.url, max: 3 });
-    observer = new Pool({ connectionString: scratch.url, max: 1 });
+    pool = scratch.pool(3);
+    observer = scratch.pool(1);
     await pool.query(`
       create schema scratch;
       create table scratch.outing (id text primary key);

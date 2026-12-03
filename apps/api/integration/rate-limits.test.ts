@@ -117,8 +117,8 @@ describe('costly requests and the limits against a real database', () => {
 
     scratch = await createScratchDatabase();
     await applyMigrations(scratch.url, { quiet: true });
-    pool = new Pool({ connectionString: scratch.url, max: 5 });
-    observer = new Pool({ connectionString: scratch.url, max: 1 });
+    pool = scratch.pool(5);
+    observer = scratch.pool(1);
     await pool.query(`
       create schema scratch;
       create table scratch.work (caller text not null);

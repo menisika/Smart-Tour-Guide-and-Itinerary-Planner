@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe } from 'vitest';
 
 import { applyMigrations } from '../src/migrate.ts';
@@ -29,7 +29,7 @@ describe('the first city from its extract, against the compose services', () => 
   beforeAll(async () => {
     scratch = await createScratchDatabase();
     await applyMigrations(scratch.url, { quiet: true });
-    pool = new Pool({ connectionString: scratch.url, max: 3 });
+    pool = scratch.pool(3);
     context = {
       database: new Database(pool),
       unitOfWork: new UnitOfWork(pool),

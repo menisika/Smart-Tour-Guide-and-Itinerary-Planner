@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { applyMigrations } from '../src/migrate.ts';
@@ -41,7 +41,7 @@ describe('popularity against a real database', () => {
   beforeAll(async () => {
     scratch = await createScratchDatabase();
     await applyMigrations(scratch.url, { quiet: true });
-    pool = new Pool({ connectionString: scratch.url, max: 4 });
+    pool = scratch.pool(4);
     database = new Database(pool);
     unitOfWork = new UnitOfWork(pool);
     const base = new PlacesBase(database);

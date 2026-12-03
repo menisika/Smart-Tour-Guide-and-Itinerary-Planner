@@ -10,7 +10,7 @@ import {
   healthEndpoint,
   livenessEndpoint,
 } from '@promenade/contracts';
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { AppModule } from '../src/app.module.ts';
@@ -90,7 +90,7 @@ describe('the record of a person, against the compose database and Authenticatio
 
     unitOfWork = app.get(UnitOfWork, { strict: false });
     identity = app.get<IdentityApi>(IDENTITY_API, { strict: false });
-    observer = new Pool({ connectionString: scratch.url, max: 1 });
+    observer = scratch.pool(1);
   });
 
   beforeEach(async () => {

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { Client } from 'pg';
+import { Client, Pool } from 'pg';
 
 /**
  * The integration tests run against the Postgres of the compose environment
@@ -14,7 +14,30 @@ const serverUrl =
 
 export interface ScratchDatabase {
   readonly url: string;
+  /**
+   * A pool on the scratch database. Use it, not `new Pool`, for every pool a
+   * test opens on it: `pool.end()` resolves once each idle connection has been
+   * told to close, before its socket has, and `drop` then ends those backends
+   * by force. The pool answers the error they raise, which would otherwise be
+   * thrown as an unhandled error and fail the run although every test passed.
+   */
+  readonly pool: (max: number) => Pool;
   readonly drop: () => Promise<void>;
+}
+
+/** The code Postgres gives a connection it ends by force: "terminating connection due to administrator command". */
+const ENDED_BY_FORCE = '57P01';
+
+function scratchPool(url: string, max: number): Pool {
+  const pool = new Pool({ connectionString: url, max });
+  pool.on('error', (error: Error & { code?: string }) => {
+    if (error.code === ENDED_BY_FORCE) return;
+    // Any other failure of an idle connection is the test's to see.
+    queueMicrotask(() => {
+      throw error;
+    });
+  });
+  return pool;
 }
 
 async function onServer(statement: string): Promise<void> {
@@ -44,6 +67,7 @@ export async function createScratchDatabase(): Promise<ScratchDatabase> {
 
   return {
     url: url.toString(),
+    pool: (max) => scratchPool(url.toString(), max),
     drop: () => onServer(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`),
   };
 }
