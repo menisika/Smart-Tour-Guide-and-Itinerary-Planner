@@ -19,6 +19,16 @@
     "timeZone": "Etc/GMT-3",
     "holidayCalendarId": "arkelia-holidays",
     "graphMarginMeters": 200,
-    "languages": ["ru", "en"]
+    "languages": ["ru", "en"],
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Талверин"
+      },
+      {
+        "locale": "en",
+        "name": "Talverin"
+      }
+    ]
   }
 ]

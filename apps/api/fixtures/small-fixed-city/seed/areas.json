@@ -17,7 +17,17 @@
         ]
       ]
     },
-    "openedToCurator": true
+    "openedToCurator": true,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Старый город"
+      },
+      {
+        "locale": "en",
+        "name": "Old Town"
+      }
+    ]
   },
   {
     "areaId": "talverin-gardens",
@@ -37,7 +47,17 @@
         ]
       ]
     },
-    "openedToCurator": false
+    "openedToCurator": false,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Сады"
+      },
+      {
+        "locale": "en",
+        "name": "The Gardens"
+      }
+    ]
   },
   {
     "areaId": "arkelia-north-countryside",
@@ -57,6 +77,16 @@
         ]
       ]
     },
-    "openedToCurator": false
+    "openedToCurator": false,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Окрестности Северной Аркелии"
+      },
+      {
+        "locale": "en",
+        "name": "North Arkelia countryside"
+      }
+    ]
   }
 ]

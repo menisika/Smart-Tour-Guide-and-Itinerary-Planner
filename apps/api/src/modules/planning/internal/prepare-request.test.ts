@@ -405,6 +405,30 @@ describe('the candidates of the problem', () => {
     ).toBe(0);
   });
 
+  it('hold a Venue no Curator selected as a Break option and never as a stop, pinned or not (PLC-6)', () => {
+    const breakOnly = loadCity(
+      publishedTown('town-break-only', (listed) =>
+        listed.map((one) =>
+          one.placeId === 'cafe' ? { ...one, place: { ...one.place, breakOnly: true } } : one,
+        ),
+      ),
+      'foot',
+    );
+    const ids = candidateIds(prepare({}, { city: breakOnly }));
+
+    expect(ids).toContain(breakIdAt('cafe'));
+    expect(ids).not.toContain('cafe');
+    expect(candidateIds(prepare({ break: 'requested' }, { city: breakOnly }))).toContain(
+      breakIdAt('cafe'),
+    );
+    expect(codeOf(() => prepare({ pinnedPlaceIds: ['cafe'] }, { city: breakOnly }))).toBe(
+      'planning.invalid-request',
+    );
+    // The same cafe, selected by a Curator, is a stop and a Break option both.
+    expect(candidateIds(prepare())).toEqual(expect.arrayContaining(['cafe', breakIdAt('cafe')]));
+    expect(codeOf(() => prepare({ pinnedPlaceIds: ['cafe'] }))).toBe('accepted');
+  });
+
   it('hold no Break option at a Place that is closed for now or that breaks a Dealbreaker of the Party', () => {
     const townWhere = (place: Partial<(typeof town.places)[number]>) =>
       loadCity(
