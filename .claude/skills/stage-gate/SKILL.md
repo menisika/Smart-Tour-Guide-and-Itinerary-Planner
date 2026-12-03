@@ -39,11 +39,16 @@ Done when every row has one of the three marks and its evidence.
 
 Done when no confirmed `blocking` finding is open and every other confirmed finding is corrected, planned or proposed.
 
-## 5. Re-read the next increment
+## 5. Score the screens
+
+Once the critic has returned, run the `ui-review` skill over every screen the increment built, in every state its steps name.
+Done when the last round scored every screen at 8 of 10 or more, with no cap in force.
+
+## 6. Re-read the next increment
 
 Read the next increment of the plan against what this one really left behind and against the critic's "The next increment". Correct its steps, lanes, dependencies and order where they no longer fit, and record each change in the plan change log.
 
-## 6. Write the report
+## 7. Write the report
 
 `docs/reviews/<increment>.md`, from the critic's report, with your work added — the critic's words stay as they were written:
 
@@ -53,6 +58,7 @@ Read the next increment of the plan against what this one really left behind and
 | | |
 |---|---|
 | Critic's verdict | … |
+| UI review | <first> → <last> / 10 in <n> rounds (lowest screen: …) |
 | Closed at | commit <sha>, pull request #<n> |
 
 ## Findings
@@ -68,7 +74,7 @@ Read the next increment of the plan against what this one really left behind and
 <the critic's text>
 
 ## Changes to the next increment
-<what step 5 changed, or "none">
+<what step 6 changed, or "none">
 
 ## Not checked
 <the critic's list, and what of it remains open>
@@ -76,8 +82,8 @@ Read the next increment of the plan against what this one really left behind and
 
 For the gate that closes a stage, add the record §7.4 of the specification asks for: the scenarios and how each passed, the thresholds measured, the known limitations.
 
-## 7. Close
+## 8. Close
 
 Set the gate to `done` with `- **Review:** docs/reviews/<increment>.md — <n> findings, <how they ended>` and `- **Asked:** <what was put to the owner at this gate and what was answered, or that nothing needed a decision>`, tick its tasks, run `pnpm plan:update`, open the pull request and merge it when the checks pass.
 
-Tell the owner, in Russian: the critic's verdict, what was found and corrected, what is proposed and what waits for their decision, what changed in the plan of the next increment, and which step is ready now.
+Tell the owner, in Russian: the critic's verdict, what was found and corrected, what is proposed and what waits for their decision, the screens' score, what changed in the plan of the next increment, and which step is ready now.

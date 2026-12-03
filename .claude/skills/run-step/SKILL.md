@@ -15,7 +15,7 @@ Done when you can name the step and say why it is ready.
 
 ## 2. Read
 
-The step with its lanes; every requirement it names in `docs/PRODUCT-SPEC.md` with the rules, edge cases and acceptance criteria of its area; every point of every decision record it names; the glossary terms it uses; the code it will touch. For a screen, its image under `design/approved/`.
+The step with its lanes; every requirement it names in `docs/PRODUCT-SPEC.md` with the rules, edge cases and acceptance criteria of its area; every point of every decision record it names; the glossary terms it uses; the code it will touch. For a screen, its image under `design/approved/` and `docs/ui-rules.md`.
 
 Done when you could explain to the owner what the step delivers and what it leaves out.
 
@@ -88,10 +88,12 @@ Check every finding yourself before acting on it — run it, read the line. Corr
 Write the result into the step's field with the number of the pull request, which `pnpm lint` asks for — open the pull request first if it has none yet:
 `- **Review:** 7 findings — 5 corrected, 2 answered — #24`.
 
-Done when no confirmed `blocking` finding is open.
+When the step adds or changes a screen, run the `ui-review` skill as well, once the step reviewer's corrections are in: the step closes with its screens at 8 of 10 or more, and its score goes under "Review" in the pull request.
+
+Done when no confirmed `blocking` finding is open and, for a step with screens, the last UI review scored 8 or more.
 
 ## 10. Close
 
 Set the status to `done`, add what you made better to the improvement log and what you propose to "Proposals for the owner", run `pnpm plan:update`. Tick every task: a closed step with an open task is refused. Open the pull request with the template: the proofs of "Done when" under "How it was checked", what was asked and proposed, the review's findings and what became of each, and what is left for the owner. Merge by squash when the checks pass.
 
-Tell the owner, in Russian: what now works and how to see it, what the review found, what you made better, what you propose, and what only they can do. When the step was the last build step of its increment, say that its gate is next.
+Tell the owner, in Russian: what now works and how to see it, what the review found and the screens' score, what you made better, what you propose, and what only they can do. When the step was the last build step of its increment, say that its gate is next.
