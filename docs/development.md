@@ -239,7 +239,7 @@ Run again on the same extract and file, the job asks the Source nothing, reads t
 
 Every request names the client by `SOURCES_USER_AGENT` only. An address never carries a key or a token; one that does is refused before anything is sent.
 
-**How long it takes**, measured on the owner's machine with the extract of 22 November 2026 (6 560 Places, 109 Territories, 295 Entrances, 9 areas): the download as long as the line allows; reading the seed about 21 seconds, with about 3 GB of memory; reading the streets about 7 seconds; the network and the matrix of about 5 700 Places about two minutes. Popularity and the rest of the build add their own time (their parts of this guide).
+**How long it takes**, measured on 3 December 2026 on the owner's machine with the pinned extract of 1 December 2026 (6 561 Places, 110 Territories, 304 Entrances, 9 areas): the first run took 13½ minutes with at most 2.8 GB of memory — the download of the extract 250 s, reading the seed 25 s, loading it 1 s, popularity 322 s (most of it the download of QRank), the build 214 s. Run again on the same extract it took 3½ minutes and fetched and loaded nothing: reading the seed 21 s, popularity 47 s, the build 138 s, and the same version.
 
 ```bash
 docker compose run --rm job city-from-extract <city>
