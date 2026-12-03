@@ -612,14 +612,15 @@ The server build that Expo exports has the mirror-image trait: it is CommonJS in
 
 `docker compose up --build --wait` starts everything in [`compose.yaml`](../compose.yaml). Every published port is bound to `127.0.0.1` and can be moved with a variable:
 
-| Service                       | Address                                                               | Variable                                             |
-| ----------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------- |
-| API and public web            | http://localhost:8080                                                 | `PROMENADE_API_PORT`                                 |
-| Postgres                      | `localhost:5433`, user and password `promenade`, database `promenade` | `PROMENADE_POSTGRES_PORT`                            |
-| Authentication emulator       | http://localhost:9099                                                 | `PROMENADE_FIREBASE_AUTH_PORT`                       |
-| Emulator interface            | http://localhost:4000                                                 | `PROMENADE_FIREBASE_UI_PORT`                         |
-| Object storage (S3 interface) | http://localhost:8333                                                 | `PROMENADE_OBJECT_STORAGE_PORT`                      |
-| Mail catcher                  | http://localhost:8025 (interface), `localhost:1025` (SMTP)            | `PROMENADE_MAIL_UI_PORT`, `PROMENADE_MAIL_SMTP_PORT` |
+| Service                       | Address                                                               | Variable                                                         |
+| ----------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| API and public web            | http://localhost:8080                                                 | `PROMENADE_API_PORT`                                             |
+| Postgres                      | `localhost:5433`, user and password `promenade`, database `promenade` | `PROMENADE_POSTGRES_PORT`                                        |
+| Authentication emulator       | http://localhost:9099                                                 | `PROMENADE_FIREBASE_AUTH_PORT`                                   |
+| Emulator interface            | http://localhost:4000                                                 | `PROMENADE_FIREBASE_UI_PORT`                                     |
+| Emulator hub and logs         | `localhost:4400`, `localhost:4500`                                    | `PROMENADE_FIREBASE_HUB_PORT`, `PROMENADE_FIREBASE_LOGGING_PORT` |
+| Object storage (S3 interface) | http://localhost:8333                                                 | `PROMENADE_OBJECT_STORAGE_PORT`                                  |
+| Mail catcher                  | http://localhost:8025 (interface), `localhost:1025` (SMTP)            | `PROMENADE_MAIL_UI_PORT`, `PROMENADE_MAIL_SMTP_PORT`             |
 
 Postgres is published on 5433, not 5432, so that it does not collide with a Postgres already running on the machine.
 

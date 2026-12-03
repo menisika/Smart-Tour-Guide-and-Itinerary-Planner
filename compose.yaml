@@ -93,8 +93,8 @@ services:
     ports:
       - 127.0.0.1:${PROMENADE_FIREBASE_AUTH_PORT:-9099}:9099
       - 127.0.0.1:${PROMENADE_FIREBASE_UI_PORT:-4000}:4000
-      - 127.0.0.1:4400:4400
-      - 127.0.0.1:4500:4500
+      - 127.0.0.1:${PROMENADE_FIREBASE_HUB_PORT:-4400}:4400
+      - 127.0.0.1:${PROMENADE_FIREBASE_LOGGING_PORT:-4500}:4500
     healthcheck:
       test:
         - CMD
