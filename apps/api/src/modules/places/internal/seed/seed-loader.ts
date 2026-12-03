@@ -117,8 +117,11 @@ export class SeedLoader implements SeedApi {
       await this.calendars.putHolidayCalendarDays(tx, calendar.holidayCalendarId, calendar.days);
     }
     for (const region of seed.regions) await this.base.addRegion(tx, region);
-    await this.base.addCity(tx, city);
-    for (const area of seed.areas) await this.base.addArea(tx, area);
+    // The names of the city and its areas are kept by the lane of S1.1-10
+    // that loads a city beside others; until then the base takes the rest.
+    const { names: _cityNames, ...cityWithoutNames } = city;
+    await this.base.addCity(tx, cityWithoutNames);
+    for (const { names: _areaNames, ...area } of seed.areas) await this.base.addArea(tx, area);
 
     const placeIds = new Map<string, string>();
     for (const place of seed.places) {

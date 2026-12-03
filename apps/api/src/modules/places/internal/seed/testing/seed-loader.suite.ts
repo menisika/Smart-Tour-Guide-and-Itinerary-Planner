@@ -102,8 +102,12 @@ export function describeSeedLoader(context: () => SeedLoaderContext): void {
         expect(await base.listRegions()).toEqual(
           [...town.regions].sort((a, b) => a.regionId.localeCompare(b.regionId)),
         );
-        expect(await base.findCity(cityOfTown().cityId)).toEqual(cityOfTown());
-        for (const area of town.areas) expect(await base.findArea(area.areaId)).toEqual(area);
+        // The names are kept apart from the city and the area (S1.1-10).
+        const { names: _cityNames, ...city } = cityOfTown();
+        expect(await base.findCity(city.cityId)).toEqual(city);
+        for (const { names: _areaNames, ...area } of town.areas) {
+          expect(await base.findArea(area.areaId)).toEqual(area);
+        }
       });
 
       it('leaves the days of the calendar the city follows', async () => {
