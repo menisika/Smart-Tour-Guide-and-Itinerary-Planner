@@ -3,6 +3,8 @@ import {
   dealbreakers,
   infeasibleReasons,
   stopWarnings,
+  type CityListing,
+  type LocalizedName,
   type Relaxation,
   type RequestMember,
   type RouteRequest,
@@ -53,8 +55,16 @@ import {
   TOWN_TIME_ZONE,
   townMap,
   unreachable,
+  unreadyTown,
   type PlanningDouble,
 } from './testing/answers';
+
+/** The name the data gives in a language; the fixtures name everything in each of the interface's. */
+function nameIn(names: readonly LocalizedName[], locale: Locale): string {
+  const found = names.find((one) => one.locale === locale);
+  if (found === undefined) throw new Error(`the fixture names nothing in ${locale}`);
+  return found.name;
+}
 
 // The map component is another lane's: here it is a double that remembers
 // what the screen gave it and lets a test tap it.
@@ -480,11 +490,12 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
 
     await press(say('options.chooseCity'));
     const cities = within(screen.getByRole('dialog', { name: say('request.where') }));
+    const townName = nameIn(town.names, locale);
     expect(cities.getAllByRole('radio').map((item) => item.textContent)).toEqual([
       say('request.where.nearMe'),
-      town.cityId,
-      `${town.areas[0]?.areaId}${town.cityId}`,
-      `${town.areas[1]?.areaId}${town.cityId}`,
+      townName,
+      `${nameIn(town.areas[0]?.names ?? [], locale)}${townName}`,
+      `${nameIn(town.areas[1]?.names ?? [], locale)}${townName}`,
     ]);
   });
 
@@ -595,12 +606,13 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     await click(row(say('request.where')));
     const cities = within(screen.getByRole('dialog', { name: say('request.where') }));
     // A city whose data is not published cannot be asked for.
-    expect(cities.queryByText('a-town-to-come')).toBeNull();
-    await click(cities.getByRole('radio', { name: new RegExp('a-town-old-quarter') }));
+    expect(cities.queryByText(nameIn(unreadyTown.names, locale))).toBeNull();
+    const quarter = nameIn(town.areas[1]?.names ?? [], locale);
+    await click(cities.getByRole('radio', { name: new RegExp(`^${quarter}`) }));
 
     // The map shows the area, and the start is to be picked.
     expect(map.props?.bounds).toEqual([2.002, 1.002, 2.008, 1.006]);
-    expect(screen.getByText('a-town-old-quarter')).toBeTruthy();
+    expect(screen.getByText(quarter)).toBeTruthy();
     expect(screen.getByText(say('request.end.pick'))).toBeTruthy();
 
     await press(say('request.build'));
@@ -612,6 +624,50 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
       cityId: town.cityId,
       start: { kind: 'point', longitude: 2.004, latitude: 1.004 },
     });
+  });
+
+  it('says where by the names of the city and of its areas, in the language of the interface', async () => {
+    const { say } = open(locale);
+    await ready(say);
+    const townName = nameIn(town.names, locale);
+    const gardens = nameIn(town.areas[0]?.names ?? [], locale);
+
+    await click(row(say('request.where')));
+    const cities = within(screen.getByRole('dialog', { name: say('request.where') }));
+    // Each name is read out in the language it is written in.
+    const city = cities.getByRole('radio', { name: townName });
+    expect(city.querySelector('[lang]')?.getAttribute('lang')).toBe(locale);
+    await click(cities.getByRole('radio', { name: new RegExp(`^${gardens}`) }));
+
+    // The row of the form names the area chosen, in the same language.
+    expect(row(say('request.where')).textContent).toContain(gardens);
+    expect(screen.queryByText(town.areas[0]?.areaId ?? '')).toBeNull();
+  });
+
+  it('says where by the first name the data has, and by its identifier where it has none', async () => {
+    const [gardens, quarter] = town.areas;
+    if (gardens === undefined || quarter === undefined) throw new Error('the town has two areas');
+    // A town named in one language other than the interface's, with an area named in none.
+    const partly: CityListing = {
+      ...town,
+      names: [{ locale: 'de', name: 'Kleinstadt' }],
+      areas: [{ ...gardens, names: [] }, quarter],
+    };
+    const { say } = open(locale, {
+      api: planningDouble(undefined, () => ok({ cities: [partly] })),
+    });
+    await ready(say);
+
+    await click(row(say('request.where')));
+    const cities = within(screen.getByRole('dialog', { name: say('request.where') }));
+    expect(cities.getAllByRole('radio').map((item) => item.textContent)).toEqual([
+      say('request.where.nearMe'),
+      'Kleinstadt',
+      `${gardens.areaId}Kleinstadt`,
+      `${nameIn(quarter.names, locale)}Kleinstadt`,
+    ]);
+    const city = cities.getByRole('radio', { name: 'Kleinstadt' });
+    expect(city.querySelector('[lang]')?.getAttribute('lang')).toBe('de');
   });
 
   it('states a start and another finish, each picked on the map', async () => {

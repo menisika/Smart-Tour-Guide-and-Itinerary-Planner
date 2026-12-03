@@ -491,7 +491,7 @@ export function RequestScreen({
     body = (
       <RequestBody
         form={form}
-        whereText={whereText(t, form.where)}
+        whereText={whereText(translator, form.where, published)}
         timeZone={cityTime}
         now={clock}
         notice={notice}
