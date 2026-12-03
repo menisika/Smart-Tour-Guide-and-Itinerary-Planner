@@ -567,19 +567,43 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
     };
   };
 
+  /** The Place a stop is, or the Place a Break option is taken at when it is one. */
+  const placeIdOf = (stop: GroundStop): string | undefined =>
+    'place' in stop.source ? stop.source.place.placeId : stop.source.option.placeId;
+
   /**
    * Moves the Break to where it lies nearest the middle of the Outing, by any
    * of its options: the search seats it wherever it costs least, which may be
    * the first minutes of the Route. The Places and their order stay, and
    * monotony may not grow.
+   *
+   * Before the middle comes the meal: the Break is taken neither at a Place
+   * the Route already visits nor beside a Place a Break could be taken at —
+   * a Break right after a café is a second café. Where every way of seating
+   * it does one of the two, the one nearest the middle is taken all the same.
    */
   const centreBreak = (): void => {
     const others = order.filter((stopIndex) => !stopAt(stopIndex).isBreak);
+    const breakPlaces = new Set<string>();
+    for (let stopIndex = placeCount; stopIndex < stopCount; stopIndex += 1) {
+      const placeId = placeIdOf(stopAt(stopIndex));
+      if (placeId !== undefined) breakPlaces.add(placeId);
+    }
+    const visited = new Set(others.map((stopIndex) => placeIdOf(stopAt(stopIndex))));
+    const eatsAt = (stopIndex: number | undefined): boolean => {
+      if (stopIndex === undefined) return false;
+      const placeId = placeIdOf(stopAt(stopIndex));
+      return placeId !== undefined && breakPlaces.has(placeId);
+    };
+
     let pick: number[] | null = null;
+    let pickClash = false;
     let pickOffCentre = 0;
     let pickFinishAt = 0;
 
     for (let stopIndex = placeCount; stopIndex < stopCount; stopIndex += 1) {
+      const at = placeIdOf(stopAt(stopIndex));
+      const again = at !== undefined && visited.has(at);
       for (let position = 0; position <= others.length; position += 1) {
         const trial = [...others.slice(0, position), stopIndex, ...others.slice(position)];
         const timetable = timetableOf(ground, trial);
@@ -587,16 +611,20 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
         if (timetable === null || taken === undefined) continue;
         if (runExcess(ground, trial, rules.runLength) > excess) continue;
 
+        const clash = again || eatsAt(others[position - 1]) || eatsAt(others[position]);
         // Twice the distance between the middle of the Break and the middle of the Outing.
         const offCentre = Math.abs(
           taken.visitStartAt + taken.departAt - startAt - timetable.finishAt,
         );
-        if (
+        const better =
           pick === null ||
-          offCentre < pickOffCentre ||
-          (offCentre === pickOffCentre && timetable.finishAt < pickFinishAt)
-        ) {
+          (clash !== pickClash
+            ? !clash
+            : offCentre < pickOffCentre ||
+              (offCentre === pickOffCentre && timetable.finishAt < pickFinishAt));
+        if (better) {
           pick = trial;
+          pickClash = clash;
           pickOffCentre = offCentre;
           pickFinishAt = timetable.finishAt;
         }

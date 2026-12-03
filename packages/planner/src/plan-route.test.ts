@@ -947,6 +947,46 @@ describe('the Break (RTE-5)', () => {
     });
   });
 
+  it('is taken neither at a café the Route visits nor right beside one', () => {
+    // A café pinned to the middle of five hours, where a Break may be taken
+    // too, and a bakery to take it at instead.
+    const middle = known(START_AT + 2 * HOUR + 600, START_AT + 3 * HOUR - 600);
+    const cafe = placeOf('cafe', { visitSeconds: 1800, hours: middle, kind: 'kind-cafe' });
+    const problemWith = (placeIds: { cafe?: string; bakery?: string }) =>
+      problemOf(
+        [
+          ...neutralPlaces(40, 900),
+          cafe,
+          breakOf('break-cafe', {
+            visitSeconds: 900,
+            ...(placeIds.cafe && { placeId: placeIds.cafe }),
+          }),
+          breakOf('break-bakery', {
+            visitSeconds: 900,
+            ...(placeIds.bakery && { placeId: placeIds.bakery }),
+          }),
+        ],
+        { ...fiveHours, pinnedPlaceIds: ['cafe'] },
+      );
+    const besideTheCafe = (route: PlannedRoute): string[] => {
+      const at = route.stops.findIndex((stop) => stop.type === 'place' && stop.placeId === 'cafe');
+      return [route.stops[at - 1], route.stops[at + 1]].flatMap((stop) =>
+        stop?.type === 'break' ? [stop.breakId] : [],
+      );
+    };
+
+    // Told nothing of where its options are, the planner puts the Break
+    // against the café: that is where the middle of the Outing is.
+    expect(besideTheCafe(routeOf(planRoute(problemWith({}))))).toHaveLength(1);
+
+    const problem = problemWith({ cafe: 'cafe', bakery: 'bakery' });
+    const route = routeOf(planRoute(problem));
+    expect(placeIdsOf(route)).toContain('cafe');
+    expect(breakIdsOf(route)).toEqual(['break-bakery']);
+    expect(besideTheCafe(route)).toEqual([]);
+    expect(verifyRoute(problem, route)).toEqual([]);
+  });
+
   it('takes the option that costs the Outing less when both lie as near the middle', () => {
     // One Place, so the Break stands before it or after it, and by either
     // option as far from the middle; the far option is three minutes from
