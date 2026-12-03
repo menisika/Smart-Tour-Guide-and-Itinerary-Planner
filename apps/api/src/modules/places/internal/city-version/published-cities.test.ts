@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { FaultyObjectStore } from '../../../../ports/object-store/testing/faulty-object-store.ts';
 import { InMemoryObjectStore } from '../../../../ports/object-store/testing/in-memory-object-store.ts';
 import { PlacesService } from '../places.service.ts';
+import { FixedPopularity } from '../popularity/testing/fixed-popularity.ts';
+import { InMemorySourceSnapshots } from '../sources/testing/in-memory-source-snapshots.ts';
 import { CityBuild, defaultCityBuildSettings } from './city-build.ts';
 import { CityVersionBlobs } from './city-version-blobs.ts';
 import { PublishedCities } from './published-cities.ts';
@@ -50,6 +52,8 @@ describe('the published version of a city, read', () => {
       networks,
       mapCutterDouble(files),
       defaultCityBuildSettings,
+      new FixedPopularity(),
+      new InMemorySourceSnapshots('/nonexistent/cache-of-snapshots'),
     );
 
     published = new PublishedCities(town.register, new CityVersionBlobs(faulty));

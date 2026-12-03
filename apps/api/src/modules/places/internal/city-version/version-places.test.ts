@@ -115,17 +115,20 @@ describe('a version holds routable Places only', () => {
     });
   });
 
-  it('leaves out a Venue no Curator has selected, and keeps a selected one as a stop (PLC-6)', () => {
+  it('carries a Venue no Curator has selected as a Break option only, and a selected one as a stop (PLC-6)', () => {
     const assembled = assemble([
       placeOfBase('7', { kindId: KIND_SELECTED_BY_CURATOR, curatorSelected: false }),
       placeOfBase('8', { kindId: KIND_SELECTED_BY_CURATOR, curatorSelected: true }),
     ]);
 
-    expect(assembled.leftOut).toEqual([{ placeId: '7', reason: 'venue-not-selected' }]);
-    expect(assembled.places.map((place) => [place.placeId, place.role])).toEqual([['8', 'stop']]);
+    expect(assembled.leftOut).toEqual([]);
+    expect(assembled.places.map((place) => [place.placeId, place.role, place.breakOnly])).toEqual([
+      ['7', 'stop', true],
+      ['8', 'stop', false],
+    ]);
   });
 
-  it('asks the selection of a Venue only: every other kind is in without it', () => {
+  it('asks the selection of a Venue only: every other kind is in as itself without it', () => {
     const others = placeKinds.filter((kind) => kind.kindId !== KIND_SELECTED_BY_CURATOR);
     const assembled = assemble(
       others.map((kind, index) =>
@@ -135,6 +138,19 @@ describe('a version holds routable Places only', () => {
 
     expect(assembled.leftOut).toEqual([]);
     expect(assembled.places).toHaveLength(others.length);
+    expect(assembled.places.filter((place) => place.breakOnly)).toEqual([]);
+  });
+
+  it('leaves out a hidden Venue no Curator has selected: hidden comes first', () => {
+    expect(
+      assemble([
+        placeOfBase('7', {
+          kindId: KIND_SELECTED_BY_CURATOR,
+          curatorSelected: false,
+          hidden: true,
+        }),
+      ]).leftOut,
+    ).toEqual([{ placeId: '7', reason: 'hidden' }]);
   });
 
   it('leaves out a nested Place that is no stop, and keeps a manual Place standing in no Territory', () => {

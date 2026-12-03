@@ -1,10 +1,15 @@
+import { performance } from 'node:perf_hooks';
+
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type CityNetwork,
+  type CityVersionInput,
   type CityVersionManifest,
   type TravelMode,
   travelModes,
 } from '@promenade/contracts';
+import { readNodeCoordinates } from '@promenade/geo';
+import { readGraph, readMatrix } from '@promenade/routing';
 
 import { UnitOfWork } from '../../../../platform/database/index.ts';
 import {
@@ -22,11 +27,29 @@ import {
   type CityNetworkBuilder,
 } from '../city-build/city-build.api.ts';
 import { dayNumberOf } from '../hours/civil-day.ts';
+import { POPULARITY_API, type PopularityApi } from '../popularity/popularity.api.ts';
+import { SOURCE_SNAPSHOTS, type SourceSnapshots } from '../sources/source-snapshots.ts';
+import {
+  type CityMeasures,
+  snapMeasures,
+  type SnapMeasures,
+  sunHoursMeasures,
+} from './city-measures.ts';
 import { CityVersionBlobs } from './city-version-blobs.ts';
 import { CityVersionRegister } from './city-version-register.ts';
 import { currentFallbackRules } from './fallback-rules.ts';
 import { manifestOf } from './manifest.ts';
 import { assembleVersionPlaces, type LeftOutPlace, type PlaceOfBase } from './version-places.ts';
+
+/**
+ * The role of the input a city's map is cut from: the build of the world map
+ * it records (S1.1-10). A city that records none is cut from the one the
+ * configuration names for every city.
+ */
+export const MAP_INPUT_ROLE = 'map';
+
+/** The highest popularity value a composite gives (ADR-0015, point 7). */
+export const MAX_POPULARITY = 10_000;
 
 /** The numbers of a build that are neither data of the city nor part of the request. */
 export interface CityBuildSettings {
@@ -78,6 +101,18 @@ export interface CityBuildReport {
     readonly travelMode: TravelMode;
     readonly placeIds: readonly string[];
   }[];
+  /**
+   * How long each part of the build took, in the order they ran, in whole
+   * milliseconds: what a build of thousands of Places spends its minutes on.
+   */
+  readonly phases: readonly CityBuildPhase[];
+}
+
+/** One part of a build, and how long it took. */
+export interface CityBuildPhase {
+  readonly phase:
+    'parents' | 'hours' | 'read' | 'places' | `network ${TravelMode}` | 'map' | 'publish';
+  readonly milliseconds: number;
 }
 
 /**
@@ -91,6 +126,15 @@ export interface CityBuildApi {
    * nothing then.
    */
   buildCity(request: CityBuildRequest): Promise<CityBuildReport>;
+
+  /**
+   * Measures the published version of the city, for S1.2-05 (S1.1-10): how
+   * far its Places stand from the streets they are joined to, per network,
+   * and how many opening hours depend on sunrise or sunset. It reads and
+   * changes nothing else; `cityMeasureLines` (`city-measures.ts`) writes the
+   * answer as lines to print. Fails when the city has no published version.
+   */
+  measureCity(cityId: string): Promise<CityMeasures>;
 }
 export const CITY_BUILD_API = Symbol('CityBuildApi');
 
@@ -118,6 +162,38 @@ export class NoNetworkBuiltError extends Error {
   }
 }
 
+/** The city has no published version to measure. */
+export class NoPublishedVersionError extends Error {
+  constructor(readonly cityId: string) {
+    super(`The city "${cityId}" has no published version. Build it first.`);
+    this.name = 'NoPublishedVersionError';
+  }
+}
+
+/** The popularity composed for a Place is not a value from 0 to 10 000. */
+export class PopularityOutOfRangeError extends Error {
+  constructor(
+    readonly placeId: string,
+    readonly value: number,
+  ) {
+    super(
+      `The popularity of the Place "${placeId}" is ${value}; a value is a whole number from 0 to ${MAX_POPULARITY}.`,
+    );
+    this.name = 'PopularityOutOfRangeError';
+  }
+}
+
+/** A city records two inputs in one role: which of them the version is built from is not known. */
+export class AmbiguousCityInputError extends Error {
+  constructor(
+    readonly cityId: string,
+    readonly role: string,
+  ) {
+    super(`The city "${cityId}" records more than one input in the role "${role}".`);
+    this.name = 'AmbiguousCityInputError';
+  }
+}
+
 /** A Place the hours were resolved for is gone from the base before it was read. */
 export class BaseChangedDuringBuildError extends Error {
   constructor(readonly placeId: string) {
@@ -142,12 +218,54 @@ export function dayInZone(timeZone: string, instant: Date): string {
   return `${(shown['year'] ?? '').padStart(4, '0')}-${shown['month'] ?? ''}-${shown['day'] ?? ''}`;
 }
 
-/** What the build asks of the base of Places. */
-export type CityBuildBase = Pick<PlacesBase, 'findCity' | 'findPlace' | 'listKinds'>;
+/** What the build asks of the base of Places: a whole city at a time. */
+export type CityBuildBase = Pick<
+  PlacesBase,
+  'findCity' | 'placesOfCity' | 'combinedAccessRulesOfCity' | 'listKinds'
+>;
 /** What the build asks of the register of versions. */
-export type CityBuildRegister = Pick<CityVersionRegister, 'publish'>;
+export type CityBuildRegister = Pick<CityVersionRegister, 'publish' | 'publishedManifest'>;
 /** What the build asks of the files of a version. */
-export type CityBuildBlobs = Pick<CityVersionBlobs, 'writePlaces'>;
+export type CityBuildBlobs = Pick<CityVersionBlobs, 'writePlaces' | 'read' | 'readPlaces'>;
+/** What the build asks of popularity. */
+export type CityBuildPopularity = Pick<PopularityApi, 'valuesOfCity'>;
+/** What the build asks of the snapshots of Sources. */
+export type CityBuildSnapshots = Pick<SourceSnapshots, 'cityInputs'>;
+
+/** The inputs of a city as a manifest names them; fails on a role recorded twice. */
+function manifestInputsOf(
+  cityId: string,
+  inputs: Awaited<ReturnType<SourceSnapshots['cityInputs']>>,
+): CityVersionInput[] {
+  const roles = new Set<string>();
+  return inputs.map(({ role, snapshot }) => {
+    if (roles.has(role)) throw new AmbiguousCityInputError(cityId, role);
+    roles.add(role);
+    return {
+      role,
+      sourceId: snapshot.sourceId,
+      snapshotId: snapshot.snapshotId,
+      sha256: snapshot.kept?.sha256 ?? null,
+    };
+  });
+}
+
+/** Runs the parts of a build and keeps how long each took. */
+class Stopwatch {
+  readonly phases: CityBuildPhase[] = [];
+
+  async time<Result>(phase: CityBuildPhase['phase'], work: () => Promise<Result>): Promise<Result> {
+    const started = performance.now();
+    const result = await work();
+    this.record(phase, started);
+    return result;
+  }
+
+  /** Keeps a part that started at the instant `performance.now()` gave then. */
+  record(phase: CityBuildPhase['phase'], started: number): void {
+    this.phases.push({ phase, milliseconds: Math.round(performance.now() - started) });
+  }
+}
 
 /**
  * Builds and publishes the version of one city (ADR-0009, point 9; ADR-0010,
@@ -161,9 +279,14 @@ export type CityBuildBlobs = Pick<CityVersionBlobs, 'writePlaces'>;
  * the base is built with no change of code.
  *
  * The version is a function of the base, the horizon, the settings, the
- * table that scores unprepared Places, and what the two builders make of the
- * streets and of the map. Built twice from the same of each, it is the same
- * bytes under the same identifier, and publishing it again changes nothing.
+ * table that scores unprepared Places, the popularity values and their
+ * provenance, the inputs the city records, and what the two builders make of
+ * the streets and of the map. Built twice from the same of each, it is the
+ * same bytes under the same identifier, and publishing it again changes
+ * nothing.
+ *
+ * A city of thousands of Places is read in a handful of statements — its
+ * Places, the Access Rules that bind them, their hours — never one per Place.
  */
 @Injectable()
 export class CityBuild implements CityBuildApi {
@@ -177,6 +300,8 @@ export class CityBuild implements CityBuildApi {
     @Inject(CITY_NETWORK_BUILDER) private readonly networks: CityNetworkBuilder,
     @Inject(CITY_MAP_CUTTER) private readonly maps: CityMapCutter,
     @Inject(CITY_BUILD_SETTINGS) private readonly settings: CityBuildSettings,
+    @Inject(POPULARITY_API) private readonly popularity: CityBuildPopularity,
+    @Inject(SOURCE_SNAPSHOTS) private readonly snapshots: CityBuildSnapshots,
   ) {}
 
   async buildCity(request: CityBuildRequest): Promise<CityBuildReport> {
@@ -187,47 +312,71 @@ export class CityBuild implements CityBuildApi {
     if (dayNumberOf(firstDay) === null) throw new NotADayError(firstDay);
     const horizon: HoursHorizon = { firstDay, days: this.settings.horizonDays };
 
+    const watch = new Stopwatch();
+
     // The parents are what the boundaries say now. Computing them again
     // changes nothing when they are current, so a build never rests on
     // whoever loaded the Places having remembered to.
-    await this.unitOfWork.run((tx) => this.territories.assignParents(tx, city.cityId));
-
-    const kinds = await this.base.listKinds();
-    const rejectedAsStops = new Set(
-      await this.territories.nestedPlacesRejectedAsStops(city.cityId),
+    await watch.time('parents', () =>
+      this.unitOfWork.run((tx) => this.territories.assignParents(tx, city.cityId)),
     );
 
-    // In ascending order of Place identifier: the order of the version.
-    const resolved = await this.hours.resolveHoursOfCity(city.cityId, horizon);
-    const read: PlaceOfBase[] = [];
-    for (const hours of resolved) {
-      const place = await this.base.findPlace(hours.placeId);
-      if (place === null) throw new BaseChangedDuringBuildError(hours.placeId);
+    // In ascending order of Place identifier: the order of the version. The
+    // Places are read after their hours, so that a Place that left the base
+    // in between is noticed, and one that came into it waits for the next build.
+    const resolved = await watch.time('hours', () =>
+      this.hours.resolveHoursOfCity(city.cityId, horizon),
+    );
 
-      read.push({
+    const [kinds, rejectedAsStops, inBase, access, popularity, inputs] = await watch.time(
+      'read',
+      () =>
+        Promise.all([
+          this.base.listKinds(),
+          this.territories.nestedPlacesRejectedAsStops(city.cityId),
+          this.base.placesOfCity(city.cityId),
+          this.base.combinedAccessRulesOfCity(city.cityId),
+          this.popularity.valuesOfCity(city.cityId),
+          this.snapshots.cityInputs(city.cityId),
+        ]),
+    );
+    const manifestInputs = manifestInputsOf(city.cityId, inputs);
+
+    const placeOf = new Map(inBase.map((place) => [place.placeId, place]));
+    const read: PlaceOfBase[] = resolved.map((hours) => {
+      const place = placeOf.get(hours.placeId);
+      if (place === undefined) throw new BaseChangedDuringBuildError(hours.placeId);
+
+      const value = popularity?.values.get(place.placeId) ?? 0;
+      if (!Number.isInteger(value) || value < 0 || value > MAX_POPULARITY) {
+        throw new PopularityOutOfRangeError(place.placeId, value);
+      }
+      return {
         place,
         hours,
-        access: await this.territories.combinedAccessRules(place.placeId),
-        // The base holds neither yet: the popularity value arrives with the
-        // page views of a Place's articles (`S1.3-03`), and the day a Place
-        // was last checked with the change records (`S1.3-02`).
-        popularity: 0,
+        access: access.get(place.placeId) ?? null,
+        // A Place of the city the composite has no value for counts as 0.
+        popularity: value,
+        // The base holds no such day yet: it arrives with the change records (`S1.3-02`).
         lastCheckedOn: null,
-      });
-    }
+      };
+    });
 
     const rules = currentFallbackRules;
-    const { places, leftOut } = assembleVersionPlaces({
-      kinds,
-      places: read,
-      rejectedAsStops,
-      rules,
+    const { places, leftOut, placesBlob } = await watch.time('places', async () => {
+      const assembled = assembleVersionPlaces({
+        kinds,
+        places: read,
+        rejectedAsStops: new Set(rejectedAsStops),
+        rules,
+      });
+      return { ...assembled, placesBlob: await this.blobs.writePlaces(assembled.places) };
     });
-    const placesBlob = await this.blobs.writePlaces(places);
 
     const built: CityNetwork[] = [];
     const unreachable: CityBuildReport['unreachable'][number][] = [];
     for (const travelMode of travelModes) {
+      const started = performance.now();
       const network = await this.networks.buildNetwork({
         city,
         travelMode,
@@ -236,6 +385,7 @@ export class CityBuild implements CityBuildApi {
       });
       // A mode that is not built yet has no entry: only `foot` is before S4 (`NFR-37`).
       if (network.outcome === 'mode-not-built') continue;
+      watch.record(`network ${travelMode}`, started);
 
       built.push({
         travelMode,
@@ -250,7 +400,14 @@ export class CityBuild implements CityBuildApi {
     }
     if (built.length === 0) throw new NoNetworkBuiltError(city.cityId);
 
-    const map = await this.maps.cutMap(city);
+    // A city that records the build of the world map it is cut from is cut
+    // from that one; any other, from the one the configuration names.
+    const mapInput = inputs.find((input) => input.role === MAP_INPUT_ROLE);
+    const map = await watch.time('map', () =>
+      mapInput === undefined
+        ? this.maps.cutMap(city)
+        : this.maps.cutMap(city, mapInput.snapshot.address),
+    );
 
     const manifest = manifestOf({
       cityId: city.cityId,
@@ -261,9 +418,65 @@ export class CityBuild implements CityBuildApi {
       networks: built,
       map,
       scoreVersions: [rules.id],
+      inputs: manifestInputs,
+      popularity: popularity?.provenance ?? null,
     });
-    const outcome = await this.unitOfWork.run((tx) => this.register.publish(tx, manifest));
+    const outcome = await watch.time('publish', () =>
+      this.unitOfWork.run((tx) => this.register.publish(tx, manifest)),
+    );
 
-    return { manifest, outcome, placesInBase: read.length, leftOut, unreachable };
+    return {
+      manifest,
+      outcome,
+      placesInBase: read.length,
+      leftOut,
+      unreachable,
+      phases: watch.phases,
+    };
+  }
+
+  async measureCity(cityId: string): Promise<CityMeasures> {
+    const manifest = await this.register.publishedManifest(cityId);
+    if (manifest === null) throw new NoPublishedVersionError(cityId);
+
+    const [inVersion, inBase, access] = await Promise.all([
+      this.blobs.readPlaces(manifest.places),
+      this.base.placesOfCity(cityId),
+      this.base.combinedAccessRulesOfCity(cityId),
+    ]);
+    const territories = new Set(
+      inBase.filter((place) => place.boundary !== null).map((place) => place.placeId),
+    );
+
+    const snapping: SnapMeasures[] = [];
+    for (const network of manifest.networks) {
+      const [graphBytes, nodesBytes, matrixBytes] = await Promise.all([
+        this.blobs.read(network.graph),
+        this.blobs.read(network.nodes),
+        this.blobs.read(network.matrix),
+      ]);
+      const graph = readGraph(graphBytes, network.travelMode);
+      snapping.push(
+        snapMeasures({
+          travelMode: network.travelMode,
+          placeIds: inVersion.map((place) => place.placeId),
+          territories,
+          graph,
+          nodes: readNodeCoordinates(nodesBytes, graph.nodeCount),
+          placeNode: readMatrix(matrixBytes, network.travelMode).placeNode,
+        }),
+      );
+    }
+
+    return {
+      cityId,
+      versionId: manifest.versionId,
+      snapping,
+      sunHours: sunHoursMeasures({
+        places: inBase,
+        access,
+        inVersion: new Set(inVersion.map((place) => place.placeId)),
+      }),
+    };
   }
 }

@@ -6,9 +6,10 @@ import { fallbackThemeScores, tagFlags, themeScoresOf } from './fallback-scores.
 
 /**
  * The kind whose Places are stops only once a Curator has selected them
- * (`PLC-6`): the Venues. The base says which Place is selected; that the rule
- * binds this kind and no other is said here, because a kind carries no such
- * attribute yet.
+ * (`PLC-6`): the Venues. One that no Curator selected is in the version as
+ * the place of a Break only (S1.1-10). The base says which Place is
+ * selected; that the rule binds this kind and no other is said here, because
+ * a kind carries no such attribute yet.
  */
 export const KIND_SELECTED_BY_CURATOR = 'venue';
 
@@ -31,8 +32,6 @@ export type LeftOutReason =
   | 'hidden'
   /** Closed for good: such a Place is never offered (specification §4.3). */
   | 'permanently-closed'
-  /** A Venue no Curator has selected: an option of a Break, never a stop (`PLC-6`). */
-  | 'venue-not-selected'
   /** Nested and manual: positioning cannot find it inside its Territory (§3.2). */
   | 'nested-and-manual'
   /** By the glossary a Place is named; this one has no name in any language. */
@@ -83,12 +82,18 @@ function leftOutReason(
   const { place } = one;
   if (place.hidden) return 'hidden';
   if (place.status === 'permanently-closed') return 'permanently-closed';
-  if (place.kindId === KIND_SELECTED_BY_CURATOR && !place.curatorSelected) {
-    return 'venue-not-selected';
-  }
   if (rejectedAsStops.has(place.placeId)) return 'nested-and-manual';
   if (place.names.length === 0) return 'unnamed';
   return null;
+}
+
+/**
+ * Whether a Place is in the version as the place of a Break and nothing else:
+ * a Venue no Curator has selected (`PLC-6`; S1.1-10). Planning offers a Break
+ * at it and never makes it a stop.
+ */
+export function isBreakOnly(place: Pick<Place, 'kindId' | 'curatorSelected'>): boolean {
+  return place.kindId === KIND_SELECTED_BY_CURATOR && !place.curatorSelected;
 }
 
 /**
@@ -99,7 +104,9 @@ function leftOutReason(
  * - **Role.** What a Place may be — a stop, the start or the finish only,
  *   shown near a Route — is what its kind says, and so is whether Routes
  *   leave it out unless asked (`PLC-5`). Nothing here knows a kind by name
- *   but the one rule of {@link KIND_SELECTED_BY_CURATOR}.
+ *   but the one rule of {@link KIND_SELECTED_BY_CURATOR}: a Venue no Curator
+ *   selected keeps the role of its kind and is marked `breakOnly`, so that
+ *   its hours still bound a Break there.
  * - **Hours.** The confidence is that of the Place's own hours; the intervals
  *   are what binds a visit, which a Territory above may do while the Place
  *   itself states nothing. Both are kept, as they are.
@@ -157,7 +164,7 @@ export function assembleVersionPlaces(input: {
         fallbackThemeScores(input.rules, place.kindId, place.tags),
       ),
       popularity: one.popularity,
-      breakOnly: false,
+      breakOnly: isBreakOnly(place),
       lastCheckedOn: one.lastCheckedOn,
     });
   }

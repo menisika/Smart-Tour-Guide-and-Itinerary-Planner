@@ -4,7 +4,8 @@ import type { seedFiles } from '../../seed-format.ts';
 
 /**
  * A seed small enough to read at a glance, for the tests of the loader: one
- * city with a Territory, a Place inside it and a Place outside. Everything in
+ * city named in two languages, with an area, a Territory, a Place inside it
+ * and a Place outside. Everything in
  * it is invented and lies at a point of open sea; its language and its time
  * zone belong to no city.
  *
@@ -69,6 +70,10 @@ export function smallSeed(): SeedContent {
         holidayCalendarId: 'calendar-a',
         graphMarginMeters: 100,
         languages: ['eo', 'en'],
+        names: [
+          { locale: 'eo', name: 'Local name of the city' },
+          { locale: 'en', name: 'City A' },
+        ],
       },
     ],
     'areas.json': [
@@ -78,6 +83,10 @@ export function smallSeed(): SeedContent {
         cityId: 'city-a',
         boundary: rectangle(0.12, 0.12, 0.15, 0.15),
         openedToCurator: true,
+        names: [
+          { locale: 'eo', name: 'Local name of the centre' },
+          { locale: 'en', name: 'Centre' },
+        ],
       },
     ],
     'places.json': [
@@ -123,4 +132,42 @@ export function smallSeed(): SeedContent {
 /** The same seed with one of its files replaced. */
 export function smallSeedWith(file: SeedFileName, content: unknown): SeedContent {
   return { ...smallSeed(), [file]: content };
+}
+
+/**
+ * A seed of another city in the region and under the calendar of the small
+ * seed, which it states as the small seed does: the second city of a country
+ * whose first one the base holds already. Its own city, area and Places are
+ * its own; their points lie in open sea too.
+ */
+export function neighbourSeed(cityId = 'city-a2'): SeedContent {
+  const small = smallSeed();
+  const shifted = (places: unknown): unknown =>
+    (
+      places as { readonly location: { readonly latitude: number; readonly longitude: number } }[]
+    ).map((one) => ({
+      ...one,
+      location: { ...one.location, latitude: one.location.latitude + 0.5 },
+    }));
+
+  return {
+    ...small,
+    'cities.json': [
+      {
+        cityId,
+        regionId: 'province-a1',
+        boundary: rectangle(0.1, 0.6, 0.2, 0.7),
+        timeZone: 'Etc/GMT-3',
+        holidayCalendarId: 'calendar-a',
+        graphMarginMeters: 100,
+        languages: ['eo'],
+        names: [{ locale: 'eo', name: 'Local name of the second city' }],
+      },
+    ],
+    'areas.json': [],
+    'places.json': (shifted(small['places.json']) as Record<string, unknown>[]).map((place) =>
+      place['key'] === 'yard' ? { ...place, boundary: rectangle(0.12, 0.62, 0.14, 0.64) } : place,
+    ),
+    'entrances.json': [{ territory: 'yard', location: { latitude: 0.62, longitude: 0.13 } }],
+  };
 }

@@ -2,12 +2,18 @@ import {
   type Area,
   type City,
   type CityVersionManifest,
+  type LocalizedName,
   type Place,
   placeKinds,
 } from '@promenade/contracts';
 
 import type { Transaction } from '../../../../../platform/database/index.ts';
-import type { HoursApi, ResolvedHours, TerritoriesApi } from '../../../places.api.ts';
+import type {
+  CombinedAccessRules,
+  HoursApi,
+  ResolvedHours,
+  TerritoriesApi,
+} from '../../../places.api.ts';
 import { dayNumberOf, SECONDS_PER_DAY } from '../../hours/civil-day.ts';
 import type { CityBuildBase, CityBuildRegister } from '../city-build.ts';
 import type { CityVersionRegister } from '../city-version-register.ts';
@@ -32,8 +38,9 @@ export interface InMemoryBase {
     InMemoryRegister;
   /** What was asked of the doubles, in order: `assignParents city-a`, `resolveHoursOfCity city-a`. */
   readonly log: string[];
-  putCity(city: City): void;
-  putArea(area: Area): void;
+  /** Puts the city, with its names in the languages it has. */
+  putCity(city: City, names?: readonly LocalizedName[]): void;
+  putArea(area: Area, names?: readonly LocalizedName[]): void;
   putPlace(place: Place): void;
 }
 
@@ -51,9 +58,15 @@ function byNumber(a: string, b: string): number {
   return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
 }
 
+/** By locale, as the base lists names. */
+function byLocale(names: readonly LocalizedName[]): LocalizedName[] {
+  return [...names].sort((a, b) => (a.locale < b.locale ? -1 : a.locale > b.locale ? 1 : 0));
+}
+
 export function inMemoryBase(): InMemoryBase {
   const cities = new Map<string, City>();
   const areas = new Map<string, Area>();
+  const names = new Map<string, readonly LocalizedName[]>();
   const places = new Map<string, Place>();
   const versions = new Map<string, CityVersionManifest>();
   const published = new Map<string, string>();
@@ -74,6 +87,19 @@ export function inMemoryBase(): InMemoryBase {
       at = at.parentTerritoryId === null ? undefined : places.get(at.parentTerritoryId);
     }
     return levels;
+  };
+
+  const combinedOf = (placeId: string): CombinedAccessRules | null => {
+    const levels = levelsOf(placeId);
+    return levels.length === 0
+      ? null
+      : {
+          placeId,
+          levels: levels.map((level) => ({ placeId: level.placeId, rules: level.accessRules })),
+          prices: [],
+          pricesComplete: false,
+          ticketRequired: null,
+        };
   };
 
   /** Open ten hours of every day of the horizon where the Place says its hours are known. */
@@ -98,13 +124,27 @@ export function inMemoryBase(): InMemoryBase {
 
   return {
     log,
-    putCity: (city) => cities.set(city.cityId, city),
-    putArea: (area) => areas.set(area.areaId, area),
+    putCity: (city, given = []) => {
+      cities.set(city.cityId, city);
+      names.set(`city ${city.cityId}`, byLocale(given));
+    },
+    putArea: (area, given = []) => {
+      areas.set(area.areaId, area);
+      names.set(`area ${area.areaId}`, byLocale(given));
+    },
     putPlace: (place) => places.set(place.placeId, place),
 
     base: {
       findCity: (cityId) => Promise.resolve(cities.get(cityId) ?? null),
-      findPlace: (placeId) => Promise.resolve(places.get(placeId) ?? null),
+      placesOfCity: (cityId) => Promise.resolve(placesOf(cityId)),
+      combinedAccessRulesOfCity: (cityId) => {
+        const combined = new Map<string, CombinedAccessRules>();
+        for (const place of placesOf(cityId)) {
+          const rules = combinedOf(place.placeId);
+          if (rules !== null) combined.set(place.placeId, rules);
+        }
+        return Promise.resolve(combined);
+      },
       listKinds: () => Promise.resolve(placeKinds),
     },
 
@@ -114,23 +154,7 @@ export function inMemoryBase(): InMemoryBase {
         return Promise.resolve(0);
       },
       territoriesWithoutEntrance: () => Promise.resolve([]),
-      combinedAccessRules: (placeId) => {
-        const levels = levelsOf(placeId);
-        return Promise.resolve(
-          levels.length === 0
-            ? null
-            : {
-                placeId,
-                levels: levels.map((level) => ({
-                  placeId: level.placeId,
-                  rules: level.accessRules,
-                })),
-                prices: [],
-                pricesComplete: false,
-                ticketRequired: null,
-              },
-        );
-      },
+      combinedAccessRules: (placeId) => Promise.resolve(combinedOf(placeId)),
       nestedPlacesRejectedAsStops: (cityId) =>
         Promise.resolve(
           placesOf(cityId)
@@ -182,7 +206,7 @@ export function inMemoryBase(): InMemoryBase {
             .sort((a, b) => (a.cityId < b.cityId ? -1 : 1))
             .map((city) => ({
               cityId: city.cityId,
-              names: [],
+              names: [...(names.get(`city ${city.cityId}`) ?? [])],
               regionId: city.regionId,
               timeZone: city.timeZone,
               languages: [...city.languages],
@@ -191,7 +215,11 @@ export function inMemoryBase(): InMemoryBase {
               areas: [...areas.values()]
                 .filter((area) => area.cityId === city.cityId)
                 .sort((a, b) => (a.areaId < b.areaId ? -1 : 1))
-                .map((area) => ({ areaId: area.areaId, names: [], boundary: area.boundary })),
+                .map((area) => ({
+                  areaId: area.areaId,
+                  names: [...(names.get(`area ${area.areaId}`) ?? [])],
+                  boundary: area.boundary,
+                })),
             })),
         ),
     },

@@ -96,6 +96,29 @@ describe('the Places near a point', () => {
     ]);
   });
 
+  it('leave out a Venue no Curator selected, which the version holds only for a Break (PLC-6)', () => {
+    const withVenues = assembleVersionPlaces({
+      kinds: placeKinds,
+      places: [
+        placeOfBase('1', { location: origin }),
+        placeOfBase('2', { kindId: 'venue', curatorSelected: false, location: origin }),
+        placeOfBase('3', { kindId: 'venue', curatorSelected: true, location: origin }),
+      ],
+      rejectedAsStops: new Set(),
+      rules: fallbackRules1,
+    }).places;
+
+    expect(withVenues.map((place) => [place.placeId, place.breakOnly])).toEqual([
+      ['1', false],
+      ['2', true],
+      ['3', false],
+    ]);
+    expect(placesNear(withVenues, origin, 100, 200).map((place) => place.placeId)).toEqual([
+      '1',
+      '3',
+    ]);
+  });
+
   it('show what a map and a list show of a Place, as the contract writes it', () => {
     const [nearest] = placesNear(places, origin, 5000, 1);
 

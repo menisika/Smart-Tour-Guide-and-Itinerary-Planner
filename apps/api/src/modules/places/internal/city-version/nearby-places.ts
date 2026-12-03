@@ -37,6 +37,10 @@ function byIdentifier(a: string, b: string): number {
  * with the numbers it shows: no Place is listed farther than the radius, and
  * two Places at the same number of metres are in the order of their
  * identifiers.
+ *
+ * A Venue that no Curator selected is not listed: the version carries it only
+ * as the place of a Break (S1.1-10), and Venues become Places only by a
+ * Curator's selection (`PLC-6`).
  */
 export function placesNear(
   places: readonly CityVersionPlace[],
@@ -45,6 +49,7 @@ export function placesNear(
   limit: number,
 ): NearbyPlace[] {
   return places
+    .filter((place) => !place.breakOnly)
     .map((place) => ({
       place,
       distanceMeters: Math.round(straightDistanceMeters(point, place.location)),

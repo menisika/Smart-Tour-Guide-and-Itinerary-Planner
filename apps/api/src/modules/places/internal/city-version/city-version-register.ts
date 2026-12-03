@@ -23,6 +23,7 @@ interface ListingRow {
   languages: string[];
   boundary: unknown;
   version_id: string | null;
+  names: unknown;
   areas: unknown;
 }
 
@@ -117,9 +118,10 @@ export class CityVersionRegister {
   }
 
   /**
-   * The cities of the base as a client reads them: each with the areas that
-   * belong to it and its published version, if it has one. In ascending order
-   * of city, the areas of a city in ascending order of area.
+   * The cities of the base as a client reads them: each with its names, the
+   * areas that belong to it with theirs, and its published version, if it has
+   * one. In ascending order of city, the areas of a city in ascending order of
+   * area, the names of each in ascending order of language.
    */
   async listCities(): Promise<readonly CityListing[]> {
     const found = await this.database.query<ListingRow>(sql`
@@ -131,8 +133,23 @@ export class CityVersionRegister {
              published.version_id,
              (select coalesce(
                        jsonb_agg(
+                         jsonb_build_object('locale', named.locale, 'name', named.name)
+                         order by named.locale),
+                       '[]'::jsonb)
+                from places.city_name named
+               where named.city_id = city.city_id) as names,
+             (select coalesce(
+                       jsonb_agg(
                          jsonb_build_object(
                            'areaId', area.area_id,
+                           'names', (select coalesce(
+                                              jsonb_agg(
+                                                jsonb_build_object(
+                                                  'locale', named.locale, 'name', named.name)
+                                                order by named.locale),
+                                              '[]'::jsonb)
+                                       from places.area_name named
+                                      where named.area_id = area.area_id),
                            'boundary', ST_AsGeoJSON(area.boundary, 15)::jsonb)
                          order by area.area_id),
                        '[]'::jsonb)
@@ -146,6 +163,7 @@ export class CityVersionRegister {
     return found.rows.map((row) =>
       cityListingSchema.parse({
         cityId: row.city_id,
+        names: row.names,
         regionId: row.region_id,
         timeZone: row.time_zone,
         languages: row.languages,

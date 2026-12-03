@@ -23,6 +23,8 @@ import { HttpBoundaryModule } from '../../../../platform/http/http.module.ts';
 import { OBJECT_STORE } from '../../../../ports/object-store/index.ts';
 import { InMemoryObjectStore } from '../../../../ports/object-store/testing/in-memory-object-store.ts';
 import { testConfig } from '../../../../testing/start-api.ts';
+import { FixedPopularity } from '../popularity/testing/fixed-popularity.ts';
+import { InMemorySourceSnapshots } from '../sources/testing/in-memory-source-snapshots.ts';
 import { CityBuild, defaultCityBuildSettings } from './city-build.ts';
 import { cityVersionControllers } from './city-version.providers.ts';
 import { CityVersionBlobs } from './city-version-blobs.ts';
@@ -59,15 +61,21 @@ describe('what a client reads of a published city', () => {
     files = new InMemoryObjectStore();
     const blobs = new CityVersionBlobs(files);
 
-    town.putCity(inventedCity(PUBLISHED));
+    town.putCity(inventedCity(PUBLISHED), [
+      { locale: 'en', name: 'City A' },
+      { locale: 'eo', name: 'Urbo A' },
+    ]);
     town.putCity(inventedCity(NOT_PUBLISHED, { languages: ['ia'] }));
-    town.putArea({
-      areaId: 'area-old-town',
-      regionId: 'province-a1',
-      cityId: PUBLISHED,
-      boundary: rectangle(0.12, 0.12, 0.15, 0.15),
-      openedToCurator: true,
-    });
+    town.putArea(
+      {
+        areaId: 'area-old-town',
+        regionId: 'province-a1',
+        cityId: PUBLISHED,
+        boundary: rectangle(0.12, 0.12, 0.15, 0.15),
+        openedToCurator: true,
+      },
+      [{ locale: 'eo', name: 'Malnova urbo' }],
+    );
     town.putArea({
       areaId: 'area-gardens',
       regionId: 'province-a1',
@@ -103,6 +111,8 @@ describe('what a client reads of a published city', () => {
       networkBuilderDouble(files),
       mapCutterDouble(files),
       defaultCityBuildSettings,
+      new FixedPopularity(),
+      new InMemorySourceSnapshots('/nonexistent/cache-of-snapshots'),
     );
     ({ manifest } = await build.buildCity({
       cityId: PUBLISHED,
@@ -173,6 +183,20 @@ describe('what a client reads of a published city', () => {
         'area-old-town',
       ]);
       expect(cities[1]?.areas).toEqual([]);
+    });
+
+    it('are listed with the names of each city and area, one per language, and none where none is kept', async () => {
+      const { cities } = cityListSchema.parse(await (await get(citiesEndpoint.path)).json());
+
+      expect(cities[0]?.names).toEqual([
+        { locale: 'en', name: 'City A' },
+        { locale: 'eo', name: 'Urbo A' },
+      ]);
+      expect(cities[0]?.areas.map((area) => [area.areaId, area.names])).toEqual([
+        ['area-gardens', []],
+        ['area-old-town', [{ locale: 'eo', name: 'Malnova urbo' }]],
+      ]);
+      expect(cities[1]?.names).toEqual([]);
     });
 
     it('ask a client for its version, as every endpoint does', async () => {

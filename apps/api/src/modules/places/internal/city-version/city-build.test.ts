@@ -8,13 +8,21 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { InMemoryObjectStore } from '../../../../ports/object-store/testing/in-memory-object-store.ts';
 import {
+  FixedPopularity,
+  TEST_POPULARITY_PROVENANCE,
+} from '../popularity/testing/fixed-popularity.ts';
+import { InMemorySourceSnapshots } from '../sources/testing/in-memory-source-snapshots.ts';
+import {
+  AmbiguousCityInputError,
   CityBuild,
   type CityBuildRequest,
   type CityBuildSettings,
   dayInZone,
   defaultCityBuildSettings,
+  MAP_INPUT_ROLE,
   NoNetworkBuiltError,
   NotADayError,
+  PopularityOutOfRangeError,
   UnknownCityError,
 } from './city-build.ts';
 import { CityVersionBlobs } from './city-version-blobs.ts';
@@ -39,6 +47,8 @@ interface World {
   readonly blobs: CityVersionBlobs;
   readonly networks: NetworkBuilderDouble;
   readonly maps: MapCutterDouble;
+  readonly popularity: FixedPopularity;
+  readonly snapshots: InMemorySourceSnapshots;
   settings: CityBuildSettings;
   build(request?: Partial<CityBuildRequest>): ReturnType<CityBuild['buildCity']>;
   /** Builds with no first day given: the horizon starts on the day of the instant. */
@@ -59,6 +69,9 @@ function world(city: City = inventedCity(CITY)): World {
   const blobs = new CityVersionBlobs(files);
   const networks = networkBuilderDouble(files);
   const maps = mapCutterDouble(files);
+  const popularity = new FixedPopularity();
+  // Nothing here asks for a file on the machine: the folder of the cache is never made.
+  const snapshots = new InMemorySourceSnapshots('/nonexistent/cache-of-snapshots');
 
   town.putCity(city);
   for (const one of [
@@ -84,6 +97,8 @@ function world(city: City = inventedCity(CITY)): World {
       networks,
       maps,
       made.settings,
+      popularity,
+      snapshots,
     );
   const made: World = {
     town,
@@ -91,6 +106,8 @@ function world(city: City = inventedCity(CITY)): World {
     blobs,
     networks,
     maps,
+    popularity,
+    snapshots,
     settings: defaultCityBuildSettings,
     build: (request = {}) => cityBuild().buildCity({ cityId: CITY, firstDay, now, ...request }),
     buildAt: (instant) => cityBuild().buildCity({ cityId: CITY, now: instant }),
@@ -130,8 +147,11 @@ describe('the build of a city version', () => {
         cityId: CITY,
         timeZone: 'Etc/GMT-3',
         horizon: { firstDay, days: 14 },
-        placeCount: 4,
+        placeCount: 5,
         scoreVersions: [currentFallbackRules.id],
+        // A city that records no inputs and has no popularity yet: the fixed town, for one.
+        inputs: [],
+        popularity: null,
       });
       expect(manifest.networks.map((network) => network.travelMode)).toEqual(['foot']);
       expect(manifest.networks[0]?.cutOffSeconds).toBe(
@@ -159,11 +179,10 @@ describe('the build of a city version', () => {
       const report = await given.build();
       const places = await given.blobs.readPlaces(report.manifest.places);
 
-      // "10" after "3": by number, as the base issued them, not by their text.
-      expect(places.map((one) => one.placeId)).toEqual(['1', '2', '3', '10']);
+      // "10" after "4": by number, as the base issued them, not by their text.
+      expect(places.map((one) => one.placeId)).toEqual(['1', '2', '3', '4', '10']);
       expect(report.placesInBase).toBe(7);
       expect(report.leftOut).toEqual([
-        { placeId: '4', reason: 'venue-not-selected' },
         { placeId: '5', reason: 'hidden' },
         { placeId: '6', reason: 'nested-and-manual' },
       ]);
@@ -227,6 +246,8 @@ describe('the build of a city version', () => {
         networkBuilderDouble(files, ['foot', 'bicycle', 'car']),
         mapCutterDouble(files),
         defaultCityBuildSettings,
+        later.popularity,
+        later.snapshots,
       );
       const { manifest } = await build.buildCity({ cityId: CITY, firstDay, now });
 
@@ -244,7 +265,7 @@ describe('the build of a city version', () => {
 
       expect(request?.city.cityId).toBe(CITY);
       expect(request?.cutOffSeconds).toBe(1200);
-      expect(request?.places.map((one) => one.placeId)).toEqual(['1', '2', '3', '10']);
+      expect(request?.places.map((one) => one.placeId)).toEqual(['1', '2', '3', '4', '10']);
       expect(request?.places[0]?.location).toEqual({ latitude: 0.15, longitude: 0.15 });
     });
 
@@ -316,6 +337,8 @@ describe('the build of a city version', () => {
         networkBuilderDouble(files, []),
         mapCutterDouble(files),
         defaultCityBuildSettings,
+        given.popularity,
+        given.snapshots,
       );
 
       await expect(build.buildCity({ cityId: CITY, firstDay, now })).rejects.toBeInstanceOf(
@@ -323,6 +346,210 @@ describe('the build of a city version', () => {
       );
       expect(await given.town.register.publishedManifest(CITY)).toBeNull();
     });
+  });
+});
+
+describe('a Venue no Curator selected', () => {
+  it('is in the version as a Break option only; a selected one is a stop as before (PLC-6)', async () => {
+    const given = world();
+    const { manifest } = await given.build();
+    const places = await given.blobs.readPlaces(manifest.places);
+
+    expect(
+      places
+        .filter((one) => one.kindId === 'venue')
+        .map((one) => [one.placeId, one.role, one.breakOnly]),
+    ).toEqual([
+      ['3', 'stop', false],
+      ['4', 'stop', true],
+    ]);
+    expect(places.filter((one) => one.kindId !== 'venue').every((one) => !one.breakOnly)).toBe(
+      true,
+    );
+  });
+});
+
+describe('the popularity of the Places', () => {
+  it('is the value the composite gives each Place, and 0 for a Place it gives none', async () => {
+    const given = world();
+    given.popularity.set(CITY, { '1': 7200, '3': 150, '10': 0, '999': 10_000 });
+    const { manifest } = await given.build();
+    const places = await given.blobs.readPlaces(manifest.places);
+
+    expect(places.map((one) => [one.placeId, one.popularity])).toEqual([
+      ['1', 7200],
+      ['2', 0],
+      ['3', 150],
+      ['4', 0],
+      ['10', 0],
+    ]);
+  });
+
+  it('is named in the manifest by the configuration and the Sources it was composed from', async () => {
+    const given = world();
+    given.popularity.set(CITY, { '1': 7200 });
+    const { manifest } = await given.build();
+
+    expect(manifest.popularity).toEqual(TEST_POPULARITY_PROVENANCE);
+  });
+
+  it('marks a version that used a restricted Source', async () => {
+    const given = world();
+    given.popularity.set(
+      CITY,
+      { '1': 7200 },
+      {
+        configId: 'with-reviews-1',
+        sources: [
+          { sourceId: 'reviews', licence: 'restricted', snapshotId: 'reviews/run-1' },
+          { sourceId: 'osm-tags', licence: 'open', snapshotId: null },
+        ],
+        restricted: true,
+      },
+    );
+    const { manifest } = await given.build();
+
+    expect(manifest.popularity).toEqual({
+      configId: 'with-reviews-1',
+      // In ascending order of Source, whatever order the composite gave them in.
+      sources: [
+        { sourceId: 'osm-tags', licence: 'open', snapshotId: null },
+        { sourceId: 'reviews', licence: 'restricted', snapshotId: 'reviews/run-1' },
+      ],
+      restricted: true,
+    });
+  });
+
+  it('is 0 for every Place, and named by nothing, while the city has no run of the composite', async () => {
+    const given = world();
+    const { manifest } = await given.build();
+    const places = await given.blobs.readPlaces(manifest.places);
+
+    expect(places.every((one) => one.popularity === 0)).toBe(true);
+    expect(manifest.popularity).toBeNull();
+  });
+
+  it.each([-1, 10_001, 7.5, Number.NaN])(
+    'refuses a value of %s, naming the Place, and publishes nothing',
+    async (value) => {
+      const given = world();
+      given.popularity.set(CITY, { '3': value });
+
+      await expect(given.build()).rejects.toThrow(PopularityOutOfRangeError);
+      await expect(given.build()).rejects.toThrow(/"3"/);
+      expect(await given.town.register.publishedManifest(CITY)).toBeNull();
+    },
+  );
+});
+
+describe('the files the version is built from', () => {
+  /** Records an extract and a seed kept in the bucket, and a map read where it is. */
+  async function recordInputs(given: World): Promise<void> {
+    const extract = await given.snapshots.keep({
+      sourceId: 'extract-of-region',
+      address: 'https://extracts.invalid/region-a.osm.pbf',
+      file: { content: new TextEncoder().encode('the streets of region a') },
+      mediaType: 'application/octet-stream',
+    });
+    const seed = await given.snapshots.keep({
+      sourceId: 'seed-of-extract',
+      address: `derived:${extract.snapshotId}`,
+      file: { content: new TextEncoder().encode('the places of city a') },
+      mediaType: 'application/json',
+    });
+    const map = await given.snapshots.reference({
+      sourceId: 'world-map',
+      address: 'https://maps.invalid/20310101.pmtiles',
+      upstreamDate: '2031-01-01',
+    });
+    // Recorded in no particular order: the manifest names them by role.
+    await given.snapshots.recordCityInput(CITY, 'seed', seed.snapshotId);
+    await given.snapshots.recordCityInput(CITY, MAP_INPUT_ROLE, map.snapshotId);
+    await given.snapshots.recordCityInput(CITY, 'extract', extract.snapshotId);
+  }
+
+  it('are named in the manifest in ascending order of role, each with the hash it is kept under', async () => {
+    const given = world();
+    await recordInputs(given);
+    const { manifest } = await given.build();
+    const [extract, map, seed] = await given.snapshots.cityInputs(CITY);
+
+    expect(manifest.inputs).toEqual([
+      {
+        role: 'extract',
+        sourceId: 'extract-of-region',
+        snapshotId: extract?.snapshot.snapshotId,
+        sha256: extract?.snapshot.kept?.sha256,
+      },
+      // Read where it is and not kept: no hash, its address and day pin it.
+      { role: 'map', sourceId: 'world-map', snapshotId: 'world-map/2031-01-01', sha256: null },
+      {
+        role: 'seed',
+        sourceId: 'seed-of-extract',
+        snapshotId: seed?.snapshot.snapshotId,
+        sha256: seed?.snapshot.kept?.sha256,
+      },
+    ]);
+    expect(map?.role).toBe(MAP_INPUT_ROLE);
+  });
+
+  it('give the map: a city that records one is cut from its address', async () => {
+    const given = world();
+    await recordInputs(given);
+    await given.build();
+
+    expect(given.maps.sources).toEqual(['https://maps.invalid/20310101.pmtiles']);
+  });
+
+  it('leave the map to the configuration for a city that records none', async () => {
+    const given = world();
+    await given.build();
+
+    expect(given.maps.sources).toEqual([null]);
+  });
+
+  it('are refused when one role is recorded twice: which file the version is of is not known', async () => {
+    const given = world();
+    await recordInputs(given);
+    const [one] = await given.snapshots.cityInputs(CITY);
+    if (one === undefined) throw new Error('No input was recorded.');
+    const build = new CityBuild(
+      given.town.base,
+      given.town.territories,
+      given.town.hours,
+      given.town.unitOfWork,
+      given.town.register,
+      given.blobs,
+      given.networks,
+      given.maps,
+      given.settings,
+      given.popularity,
+      { cityInputs: () => Promise.resolve([one, one]) },
+    );
+
+    await expect(build.buildCity({ cityId: CITY, firstDay, now })).rejects.toBeInstanceOf(
+      AmbiguousCityInputError,
+    );
+    expect(await given.town.register.publishedManifest(CITY)).toBeNull();
+  });
+});
+
+describe('how long the build takes', () => {
+  it('is reported by part, in the order the parts ran, the networks that were built among them', async () => {
+    const { phases } = await world().build();
+
+    expect(phases.map((one) => one.phase)).toEqual([
+      'parents',
+      'hours',
+      'read',
+      'places',
+      'network foot',
+      'map',
+      'publish',
+    ]);
+    expect(phases.every((one) => Number.isInteger(one.milliseconds) && one.milliseconds >= 0)).toBe(
+      true,
+    );
   });
 });
 
@@ -357,106 +584,153 @@ describe('the same inputs give the same version, and any other input another', (
   });
 
   /** One input changed at a time, each in a world of its own. */
-  const changes: Readonly<Record<string, (given: World) => Partial<CityBuildRequest> | undefined>> =
-    {
-      'the name of a Place': (given) => {
-        given.town.putPlace(
-          place('2', {
-            parentTerritoryId: '1',
-            tags: { amenity: 'fountain' },
-            names: [{ locale: 'eo', name: 'Nova fontano', origin: 'curator', local: true }],
-          }),
-        );
-        return undefined;
-      },
-      'a tag of a Place': (given) => {
-        given.town.putPlace(place('2', { parentTerritoryId: '1', tags: { amenity: 'clock' } }));
-        return undefined;
-      },
-      'the status of a Place': (given) => {
-        given.town.putPlace(
-          place('2', { parentTerritoryId: '1', tags: { amenity: 'fountain' }, status: 'unknown' }),
-        );
-        return undefined;
-      },
-      'where a Place stands': (given) => {
-        given.town.putPlace(
-          place('2', {
-            parentTerritoryId: '1',
-            tags: { amenity: 'fountain' },
-            location: { latitude: 0.1501, longitude: 0.15 },
-          }),
-        );
-        return undefined;
-      },
-      'the hours of a Territory': (given) => {
-        given.town.putPlace(place('1', { kindId: 'nature', tags: { leisure: 'garden' } }));
-        return undefined;
-      },
-      'a price': (given) => {
-        given.town.putPlace(
-          place('1', {
-            kindId: 'nature',
-            tags: { leisure: 'garden' },
-            accessRules: { ...known, price: { amountMinor: 800, currency: 'XTS' } },
-          }),
-        );
-        return undefined;
-      },
-      'a score a Curator set': (given) => {
-        given.town.putPlace(
-          place('2', {
-            parentTerritoryId: '1',
-            tags: { amenity: 'fountain' },
-            themeScores: [{ themeId: 'art', score: 900 }],
-          }),
-        );
-        return undefined;
-      },
-      'a Place a Curator hides': (given) => {
-        given.town.putPlace(place('3', { kindId: 'venue', curatorSelected: true, hidden: true }));
-        return undefined;
-      },
-      'a Venue a Curator selects': (given) => {
-        given.town.putPlace(place('4', { kindId: 'venue', curatorSelected: true }));
-        return undefined;
-      },
-      'a new Place': (given) => {
-        given.town.putPlace(place('11'));
-        return undefined;
-      },
-      'the first day of the horizon': () => ({ firstDay: '2031-01-07' }),
-      'the length of the horizon': (given) => {
-        given.settings = { ...given.settings, horizonDays: 7 };
-        return undefined;
-      },
-      'the walking cut-off': (given) => {
-        given.settings = { ...given.settings, walkingCutOffSeconds: 1800 };
-        return undefined;
-      },
-      'the streets': (given) => {
-        given.networks.streets = 'the streets with a new bridge';
-        return undefined;
-      },
-      'the source of the map': (given) => {
-        given.maps.source = 'the map of another day';
-        return undefined;
-      },
-      'the margin of the city': (given) => {
-        given.town.putCity(inventedCity(CITY, { graphMarginMeters: 250 }));
-        return undefined;
-      },
-      'the time zone of the city': (given) => {
-        given.town.putCity(inventedCity(CITY, { timeZone: 'Etc/GMT-4' }));
-        return undefined;
-      },
-    };
+  const changes: Readonly<
+    Record<string, (given: World) => Partial<CityBuildRequest> | undefined | Promise<undefined>>
+  > = {
+    'the name of a Place': (given) => {
+      given.town.putPlace(
+        place('2', {
+          parentTerritoryId: '1',
+          tags: { amenity: 'fountain' },
+          names: [{ locale: 'eo', name: 'Nova fontano', origin: 'curator', local: true }],
+        }),
+      );
+      return undefined;
+    },
+    'a tag of a Place': (given) => {
+      given.town.putPlace(place('2', { parentTerritoryId: '1', tags: { amenity: 'clock' } }));
+      return undefined;
+    },
+    'the status of a Place': (given) => {
+      given.town.putPlace(
+        place('2', { parentTerritoryId: '1', tags: { amenity: 'fountain' }, status: 'unknown' }),
+      );
+      return undefined;
+    },
+    'where a Place stands': (given) => {
+      given.town.putPlace(
+        place('2', {
+          parentTerritoryId: '1',
+          tags: { amenity: 'fountain' },
+          location: { latitude: 0.1501, longitude: 0.15 },
+        }),
+      );
+      return undefined;
+    },
+    'the hours of a Territory': (given) => {
+      given.town.putPlace(place('1', { kindId: 'nature', tags: { leisure: 'garden' } }));
+      return undefined;
+    },
+    'a price': (given) => {
+      given.town.putPlace(
+        place('1', {
+          kindId: 'nature',
+          tags: { leisure: 'garden' },
+          accessRules: { ...known, price: { amountMinor: 800, currency: 'XTS' } },
+        }),
+      );
+      return undefined;
+    },
+    'a score a Curator set': (given) => {
+      given.town.putPlace(
+        place('2', {
+          parentTerritoryId: '1',
+          tags: { amenity: 'fountain' },
+          themeScores: [{ themeId: 'art', score: 900 }],
+        }),
+      );
+      return undefined;
+    },
+    'a Place a Curator hides': (given) => {
+      given.town.putPlace(place('3', { kindId: 'venue', curatorSelected: true, hidden: true }));
+      return undefined;
+    },
+    'a Venue a Curator selects': (given) => {
+      given.town.putPlace(place('4', { kindId: 'venue', curatorSelected: true }));
+      return undefined;
+    },
+    'a new Place': (given) => {
+      given.town.putPlace(place('11'));
+      return undefined;
+    },
+    'the first day of the horizon': () => ({ firstDay: '2031-01-07' }),
+    'the length of the horizon': (given) => {
+      given.settings = { ...given.settings, horizonDays: 7 };
+      return undefined;
+    },
+    'the walking cut-off': (given) => {
+      given.settings = { ...given.settings, walkingCutOffSeconds: 1800 };
+      return undefined;
+    },
+    'the streets': (given) => {
+      given.networks.streets = 'the streets with a new bridge';
+      return undefined;
+    },
+    'the source of the map': (given) => {
+      given.maps.source = 'the map of another day';
+      return undefined;
+    },
+    'the margin of the city': (given) => {
+      given.town.putCity(inventedCity(CITY, { graphMarginMeters: 250 }));
+      return undefined;
+    },
+    'the time zone of the city': (given) => {
+      given.town.putCity(inventedCity(CITY, { timeZone: 'Etc/GMT-4' }));
+      return undefined;
+    },
+    'the popularity of a Place': (given) => {
+      given.popularity.set(CITY, { '1': 1 });
+      return undefined;
+    },
+    'the configuration popularity was composed with': (given) => {
+      given.popularity.set(
+        CITY,
+        {},
+        { ...TEST_POPULARITY_PROVENANCE, configId: 'test-open-base-2' },
+      );
+      return undefined;
+    },
+    'a restricted Source of popularity': (given) => {
+      given.popularity.set(
+        CITY,
+        {},
+        {
+          configId: TEST_POPULARITY_PROVENANCE.configId,
+          sources: [
+            ...TEST_POPULARITY_PROVENANCE.sources,
+            { sourceId: 'reviews', licence: 'restricted', snapshotId: 'reviews/run-1' },
+          ],
+          restricted: true,
+        },
+      );
+      return undefined;
+    },
+    'an input the city records': async (given) => {
+      const extract = await given.snapshots.keep({
+        sourceId: 'extract-of-region',
+        address: 'https://extracts.invalid/region-a.osm.pbf',
+        file: { content: new TextEncoder().encode('the streets of region a') },
+        mediaType: 'application/octet-stream',
+      });
+      await given.snapshots.recordCityInput(CITY, 'extract', extract.snapshotId);
+      return undefined;
+    },
+    'the map input the city records': async (given) => {
+      const map = await given.snapshots.reference({
+        sourceId: 'world-map',
+        address: 'https://maps.invalid/20310101.pmtiles',
+        upstreamDate: '2031-01-01',
+      });
+      await given.snapshots.recordCityInput(CITY, MAP_INPUT_ROLE, map.snapshotId);
+      return undefined;
+    },
+  };
 
   it.each(Object.keys(changes))('%s changed gives a new identifier', async (what) => {
     const unchanged = await world().build();
 
     const given = world();
-    const request = changes[what]?.(given);
+    const request = await changes[what]?.(given);
     const changed = await given.build(request);
 
     expect(changed.manifest.versionId).not.toBe(unchanged.manifest.versionId);
@@ -466,7 +740,7 @@ describe('the same inputs give the same version, and any other input another', (
     const identifiers = [(await world().build()).manifest.versionId];
     for (const change of Object.values(changes)) {
       const given = world();
-      identifiers.push((await given.build(change(given))).manifest.versionId);
+      identifiers.push((await given.build(await change(given))).manifest.versionId);
     }
 
     expect(new Set(identifiers).size).toBe(identifiers.length);
