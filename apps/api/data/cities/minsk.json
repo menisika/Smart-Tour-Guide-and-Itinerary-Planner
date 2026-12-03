@@ -1,0 +1,71 @@
+{
+  "about": "The first city (S1.1-10): what makes it of the extract of its country. Read by the job city-from-extract (docs/development.md). Its boundary, areas, Places and streets come from the extract; its names from the tags of its boundary. The calendar holds the public holidays of Decree No. 157 and the days the Council of Ministers moved for 2026 and 2027: a moved day off is a holiday, the Saturday worked in its place a working day. The margin of the graph joins the two parts of the city that lie apart from it: measured on the extract of 22 November 2026, 2 of its 5 690 Places reach no other within 45 minutes at 3 500 m, against 21 at 2 000 m and 39 at none, for a graph of 10.2 MB against 9.6 and 8.3. S1.3-12 completes the file with the country and its regions.",
+  "cityId": "minsk",
+  "regions": [
+    { "regionId": "by", "parentRegionId": null },
+    { "regionId": "by-hm", "parentRegionId": "by" }
+  ],
+  "regionId": "by-hm",
+  "boundaryRelation": 59195,
+  "graphMarginMeters": 3500,
+  "timeZone": "Europe/Minsk",
+  "languages": ["be", "ru", "en"],
+  "holidayCalendar": {
+    "holidayCalendarId": "by",
+    "sources": [
+      {
+        "title": "Decree of the President No. 157 of 26 March 1998 «О государственных праздниках, праздничных днях и памятных датах в Республике Беларусь»",
+        "address": "https://pravo.by/gosudarstvo-i-pravo/gosudarstvennye-prazdniki/"
+      },
+      {
+        "title": "Resolution of the Council of Ministers No. 397 of 22 July 2025 «О переносе рабочего дня в 2026 году»",
+        "address": "https://pravo.by/document/?guid=12551&p0=C22500397"
+      },
+      {
+        "title": "Resolution of the Council of Ministers No. 499 of 3 October 2026 «О переносе рабочего дня в 2027 году»",
+        "address": "https://pravo.by/document/?guid=12551&p0=C22600499"
+      }
+    ],
+    "days": [
+      { "day": "2026-01-01", "kind": "holiday" },
+      { "day": "2026-01-02", "kind": "holiday" },
+      { "day": "2026-01-07", "kind": "holiday" },
+      { "day": "2026-03-08", "kind": "holiday" },
+      { "day": "2026-04-20", "kind": "holiday" },
+      { "day": "2026-04-21", "kind": "holiday" },
+      { "day": "2026-04-25", "kind": "working-day" },
+      { "day": "2026-05-01", "kind": "holiday" },
+      { "day": "2026-05-09", "kind": "holiday" },
+      { "day": "2026-07-03", "kind": "holiday" },
+      { "day": "2026-11-07", "kind": "holiday" },
+      { "day": "2026-12-25", "kind": "holiday" },
+      { "day": "2027-01-01", "kind": "holiday" },
+      { "day": "2027-01-02", "kind": "holiday" },
+      { "day": "2027-01-07", "kind": "holiday" },
+      { "day": "2027-03-08", "kind": "holiday" },
+      { "day": "2027-05-01", "kind": "holiday" },
+      { "day": "2027-05-08", "kind": "working-day" },
+      { "day": "2027-05-09", "kind": "holiday" },
+      { "day": "2027-05-10", "kind": "holiday" },
+      { "day": "2027-05-11", "kind": "holiday" },
+      { "day": "2027-07-03", "kind": "holiday" },
+      { "day": "2027-11-07", "kind": "holiday" },
+      { "day": "2027-12-25", "kind": "holiday" }
+    ]
+  },
+  "areas": { "adminLevel": "9", "openedToCurator": [] },
+  "currency": "BYN",
+  "embankmentWords": ["набережная", "набярэжная"],
+  "extract": {
+    "sourceId": "geofabrik",
+    "address": "https://download.geofabrik.de/europe/belarus/belarus-261201.osm.pbf",
+    "checksumAddress": "https://download.geofabrik.de/europe/belarus/belarus-261201.osm.pbf.md5",
+    "upstreamDate": "2026-12-01",
+    "approximateSizeBytes": 353022163
+  },
+  "map": {
+    "sourceId": "protomaps-builds",
+    "address": "https://build.protomaps.com/20261202.pmtiles",
+    "upstreamDate": "2026-12-02"
+  }
+}
