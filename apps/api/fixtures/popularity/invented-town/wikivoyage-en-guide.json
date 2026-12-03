@@ -1,0 +1,25 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 501,
+        "ns": 0,
+        "title": "Talverin",
+        "revisions": [
+          {
+            "revid": 70001,
+            "parentid": 70000,
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "content": "'''Talverin''' is an invented town.\n{{geo|1.006|2.005}}\n== See ==\n* {{see | name=Old Mill | alt=The mill | lat=1.00500 | long=2.00500 | wikidata=Q900000001 | content=A mill on the river.<ref>A note.</ref>}}\n* {{see | name=Fountain of Seasons | lat=1.00405 | long=2.00605 | content=Four statues around a basin.}}\n* {{see | name=Poet Plaque | lat=1.00310 | long=2.00700 }}\n* {{see | name=Clock-Tower Square | lat=1.00600 | long=2.00400 | content=Only similar to a name of the base.}}\n* {{see | name=Lost Gate | lat=1.10000 | long=2.10000 }}\n== Eat ==\n* {{eat | name=[[Blue Cup Café]] | lat=1.00202 | long=2.00801 | hours=08:00-20:00 | content=Coffee {{price|3}}.}}\n== Get around ==\n* {{marker | type=go | name=Bus station | lat=1.0000 | long=2.0000 }}\n* {{marker | lat=1.0010 | long=2.0010 }}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

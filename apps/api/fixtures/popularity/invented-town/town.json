@@ -1,0 +1,82 @@
+{
+  "about": "The Places of an invented town as a run of popularity reads them from the base: kinds, areas, tags, positions and names. The town is the fixed town's, so that no other name of a place enters the repository. Read by the tests of the connectors of popularity.",
+  "cityId": "talverin",
+  "cityNames": [
+    { "locale": "en", "name": "Talverin" },
+    { "locale": "ru", "name": "Тальверин" }
+  ],
+  "places": [
+    {
+      "placeId": "11",
+      "kindId": "sight",
+      "areaIds": ["old-town"],
+      "tags": { "wikidata": "Q900000001", "tourism": "attraction", "heritage": "2" },
+      "location": { "latitude": 1.005, "longitude": 2.005 },
+      "names": ["Old Mill", "Старая мельница"]
+    },
+    {
+      "placeId": "12",
+      "kindId": "sight",
+      "areaIds": ["old-town"],
+      "tags": { "wikidata": "Q900000002" },
+      "location": { "latitude": 1.006, "longitude": 2.004 },
+      "names": ["Clock Tower", "Часовая башня"]
+    },
+    {
+      "placeId": "13",
+      "kindId": "sight",
+      "areaIds": [],
+      "tags": { "wikidata": "Q900000003" },
+      "location": { "latitude": 1.007, "longitude": 2.003 },
+      "names": ["Lost Gate"]
+    },
+    {
+      "placeId": "14",
+      "kindId": "sight",
+      "areaIds": [],
+      "tags": { "wikidata": "Q900000004" },
+      "location": { "latitude": 1.008, "longitude": 2.002 },
+      "names": ["River Bridge", "Речной мост"]
+    },
+    {
+      "placeId": "15",
+      "kindId": "sight",
+      "areaIds": ["old-town"],
+      "tags": { "amenity": "fountain" },
+      "location": { "latitude": 1.004, "longitude": 2.006 },
+      "names": ["Fountain of Seasons", "Фонтан времён года"]
+    },
+    {
+      "placeId": "16",
+      "kindId": "memorial-plaque",
+      "areaIds": [],
+      "tags": { "memorial": "plaque" },
+      "location": { "latitude": 1.003, "longitude": 2.007 },
+      "names": ["Poet Plaque"]
+    },
+    {
+      "placeId": "17",
+      "kindId": "memorial-plaque",
+      "areaIds": [],
+      "tags": { "memorial": "plaque" },
+      "location": { "latitude": 1.00315, "longitude": 2.007 },
+      "names": ["Poet Plaque"]
+    },
+    {
+      "placeId": "18",
+      "kindId": "venue",
+      "areaIds": [],
+      "tags": { "amenity": "cafe" },
+      "location": { "latitude": 1.002, "longitude": 2.008 },
+      "names": ["Blue Cup Café", "Голубая чашка"]
+    },
+    {
+      "placeId": "19",
+      "kindId": "nature",
+      "areaIds": [],
+      "tags": { "wikidata": "Q900000006", "leisure": "park" },
+      "location": { "latitude": 1.009, "longitude": 2.001 },
+      "names": ["Ёлочный парк"]
+    }
+  ]
+}

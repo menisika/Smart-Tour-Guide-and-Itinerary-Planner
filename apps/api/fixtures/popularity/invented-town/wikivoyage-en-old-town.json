@@ -1,0 +1,25 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 502,
+        "ns": 0,
+        "title": "Talverin/Old Town",
+        "revisions": [
+          {
+            "revid": 70002,
+            "parentid": 0,
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "content": "== Do ==\n* {{listing | type=do | name=River Bridge | lat=1.00800 | long=2.00200 | content=Walk across at dusk.}}\n* {{do | name=Old Mill | lat=1.00500 | long=2.00500 }}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
