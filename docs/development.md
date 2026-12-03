@@ -791,7 +791,7 @@ There is no shared package for the tokens: one source with generated copies need
 - `controls/`, `states/`, `sheets/`, `layout/`, `platform/`, `lists/`, `route/`, `map/`, `player/`, `web/`, `party/` — the components, named as in `design/system/parts/`.
 - `specimens/` and `page/` — the components page.
 
-A screen is built from these components and takes anything else it needs from `useTheme()`. A component holds no words: every label is a prop, and the screen passes a text of `packages/i18n`.
+A screen is built from these components and takes anything else it needs from `useTheme()`; what it must do beyond them — signs, a glance, its states, its words — is in [the rules of a screen](ui-rules.md). A component holds no words: every label is a prop, and the screen passes a text of `packages/i18n`.
 
 ### In the console (`apps/console/src/ui`)
 

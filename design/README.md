@@ -84,7 +84,7 @@ Recorded in full in the [screens' README](screens/README.md#the-owners-acceptanc
 - **A city is data.** The city appears in `data/`, never in a script or a style sheet.
 - **Everything shipped has a licence that allows it**, recorded in [the brief](brief.md#8-licences). A font is added as files under `assets/fonts/<family>/` with its licence text beside them, a `@font-face` rule in `system/css/fonts.css`, and a line in that table.
 - **A map treatment uses only what a MapLibre style can express** ([ADR-0008](../docs/adr/0008-maps-openstreetmap-pmtiles-and-maplibre.md)): fills, fill patterns, lines with widths, casings and dashes, symbols, text along a line.
-- **Pictographic characters are not icons.** Icons are drawn, in `system/icons.js`, each with its name in both languages.
+- **Signs follow [the rules of a screen](../docs/ui-rules.md#1-signs).** They are drawn in `system/icons.js`, or taken from Lucide or Tabler in the same hand, each with its name in both languages; a pictographic character is never one. A brand mark is its owner's artwork, used as published.
 - **Glass is the layer of controls over the content**, never the ground of text that is read; `system/css/materials.css` holds the material and its solid form for Android, for bright sunlight, for the saver mode and for "reduce transparency".
 - **A colour, a size, a duration is a token.** It is written once, in `system/tokens.json`, and nowhere else.
 - **A photograph is shown with its author and its licence**, taken from `data/photos.json`.
