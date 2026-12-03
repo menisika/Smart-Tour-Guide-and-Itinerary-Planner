@@ -10,6 +10,7 @@ import {
   ENTRANCE_DISTANCE_METERS,
   experienceOf,
   isTerritory,
+  isWorkingNotableBuilding,
   keptTags,
   localizedNamesOf,
   MINIMUM_AREA_SQUARE_METERS,
@@ -17,6 +18,7 @@ import {
   type Tags,
   typicalVisitSecondsOf,
 } from './extract-rules.ts';
+import { repeatedKeys } from './repeats.ts';
 
 /**
  * The seed of a city read from the map extract of its country (S1.1-10;
@@ -41,6 +43,10 @@ export interface ExtractSeedReport {
   readonly areas: number;
   /** Objects a rule took for a Place that have no name in any language of the city: no Place. */
   readonly unnamed: number;
+  /** Buildings notable by a Wikidata item alone that serve as offices, schools, shops, homes: no sight. */
+  readonly workingBuildings: number;
+  /** Objects that repeat another Place of their kind nearby, by its Wikidata item or its name: no Place. */
+  readonly repeats: number;
   /** Places whose name on the spot differs from the name of every language, each of which has one. */
   readonly localNamesLost: number;
 }
@@ -347,6 +353,7 @@ function assembleSeed(
   const places: SeedPlace[] = [];
   const placesByKind: Record<string, number> = {};
   let unnamed = 0;
+  let workingBuildings = 0;
   let localNamesLost = 0;
 
   // An embankment is one street drawn as many ways: one Place per name, the longest way.
@@ -360,7 +367,10 @@ function assembleSeed(
   for (const row of read.candidates) {
     const tags = tagsOf(row['tags'] ?? null);
     const classified = classify(tags, numberOf(row['area_m2'] ?? null), city.embankmentWords);
-    if (classified === null) continue;
+    if (classified === null) {
+      if (isWorkingNotableBuilding(tags)) workingBuildings += 1;
+      continue;
+    }
     if (classified.rule === 'embankment') {
       const name = tags['name'] ?? '';
       const length = numberOf(row['length_m'] ?? null) ?? 0;
@@ -375,19 +385,32 @@ function assembleSeed(
   }
   kept.sort((a, b) => compareObjects(a.row, b.row));
 
-  const territoryKeys = new Set<string>();
-  for (const { row, tags, kindId, rule } of kept) {
-    const { names, localNameLost } = namesOf(tags, city.languages);
+  const named = kept.flatMap((object) => {
+    const { names, localNameLost } = namesOf(object.tags, city.languages);
     if (names.length === 0) {
       unnamed += 1;
-      continue;
+      return [];
     }
-    if (localNameLost) localNamesLost += 1;
-
-    const key = keyOf(row);
-    const boundary = isTerritory(tags, numberOf(row['area_m2'] ?? null))
-      ? boundaryOf(row['boundary'] ?? null)
+    const boundary = isTerritory(object.tags, numberOf(object.row['area_m2'] ?? null))
+      ? boundaryOf(object.row['boundary'] ?? null)
       : null;
+    return [{ ...object, names, localNameLost, key: keyOf(object.row), boundary }];
+  });
+  const repeated = repeatedKeys(
+    named.map(({ row, tags, kindId, names, key, boundary }) => ({
+      key,
+      kindId,
+      wikidata: tags['wikidata'],
+      names: names.map(({ name }) => name),
+      location: pointOf(row),
+      territory: boundary !== null,
+    })),
+  );
+
+  const territoryKeys = new Set<string>();
+  for (const { row, tags, kindId, rule, names, localNameLost, key, boundary } of named) {
+    if (repeated.has(key)) continue;
+    if (localNameLost) localNamesLost += 1;
     if (boundary !== null) territoryKeys.add(key);
     const experience = experienceOf(rule);
 
@@ -474,6 +497,8 @@ function assembleSeed(
       entrances: entrances.length,
       areas: areas.length,
       unnamed,
+      workingBuildings,
+      repeats: repeated.size,
       localNamesLost,
     },
   };

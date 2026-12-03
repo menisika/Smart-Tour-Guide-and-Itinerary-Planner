@@ -62,6 +62,10 @@ describe('a seed read from an extract (ADR-0031, point 16)', () => {
       entrances: 3,
       areas: 2,
       unnamed: 1,
+      // The office of the town council, known by its Wikidata item, and the
+      // memorial drawn a second time four metres from the first.
+      workingBuildings: 1,
+      repeats: 1,
       localNamesLost: 1,
     });
   });

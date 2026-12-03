@@ -779,6 +779,31 @@
         "name": "Кафе за городом",
         "name:en": "Café Out of Town"
       }
+    },
+    {
+      "type": "node",
+      "id": 5161,
+      "lat": 1.005,
+      "lon": 2.007,
+      "tags": {
+        "building": "yes",
+        "office": "government",
+        "wikidata": "Q900001",
+        "name": "Городская управа",
+        "name:en": "Town Council Office"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5162,
+      "lat": 1.00444,
+      "lon": 2.0086,
+      "tags": {
+        "historic": "memorial",
+        "memorial": "war_memorial",
+        "name": "Мемориал павшим",
+        "name:en": "Memorial to the Fallen"
+      }
     }
   ]
 }
