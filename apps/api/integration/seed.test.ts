@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe } from 'vitest';
 
 import { applyMigrations } from '../src/migrate.ts';
@@ -40,7 +40,7 @@ describe('the seed of the fixed town against a real database', () => {
     beforeAll(async () => {
       scratch = await createScratchDatabase();
       await applyMigrations(scratch.url, { quiet: true });
-      pool = new Pool({ connectionString: scratch.url, max: 3 });
+      pool = scratch.pool(3);
       folder = await mkdtemp(join(tmpdir(), 'promenade-seed-'));
       const database = new Database(pool);
       let folders = 0;
@@ -77,7 +77,7 @@ describe('the seed of the fixed town against a real database', () => {
     beforeAll(async () => {
       scratch = await createScratchDatabase();
       await applyMigrations(scratch.url, { quiet: true });
-      pool = new Pool({ connectionString: scratch.url, max: 3 });
+      pool = scratch.pool(3);
       const database = new Database(pool);
       const territories = new Territories(database);
       const hours = new HoursService(database, territories);
