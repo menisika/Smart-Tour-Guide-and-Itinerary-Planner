@@ -126,6 +126,10 @@ RUN apt-get update \
 
 COPY --from=pmtiles /usr/local/bin/pmtiles /usr/local/bin/pmtiles
 
+# The cache of Source snapshots of a job (S1.1-10), owned by the user the
+# image runs as, so that a volume mounted here is writable.
+RUN mkdir -p /var/cache/promenade/sources && chown -R node:node /var/cache/promenade
+
 WORKDIR /app
 
 COPY --from=build --chown=node:node /out/api ./
