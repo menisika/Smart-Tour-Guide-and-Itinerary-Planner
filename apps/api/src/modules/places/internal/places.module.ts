@@ -7,10 +7,7 @@ import { PlacesBase } from './base/places-base.ts';
 import { CITY_NETWORK_BUILDER } from './city-build/city-build.api.ts';
 import { PedestrianNetworkBuilder } from './city-build/graph/pedestrian-network-builder.ts';
 import { StreetExtractFile } from './city-build/graph/street-extract-file.ts';
-import {
-  STREET_EXTRACT_SOURCE,
-  type StreetExtractSource,
-} from './city-build/graph/street-extract.ts';
+import type { StreetExtractSource } from './city-build/graph/street-extract.ts';
 import { CITY_MAP_SETTINGS, cityMapSettings } from './city-build/map/map-settings.ts';
 import { cityMapProviders } from './city-build/map/map.providers.ts';
 import {
@@ -20,7 +17,13 @@ import {
 } from './city-version/city-version.providers.ts';
 import { HoursService } from './hours/hours.service.ts';
 import { PlacesService } from './places.service.ts';
+import { popularityExports, popularityProviders } from './popularity/popularity.providers.ts';
 import { SeedLoader } from './seed/seed-loader.ts';
+import {
+  extractStreetsProvider,
+  sourcesExports,
+  sourcesProviders,
+} from './sources/sources.providers.ts';
 import { Territories } from './territories/territories.ts';
 
 /** The build of a network was asked for, and the configuration names no streets to read. */
@@ -36,8 +39,10 @@ export class StreetsSourceNotConfiguredError extends Error {
 /**
  * Offers the module to the others through its interfaces only — `PLACES_API`,
  * the three parts of the base behind `TERRITORIES_API`, `HOURS_API` and
- * `SEED_API`, and the build of a city version behind `CITY_BUILD_API`; the
- * classes and the tables of the base (`PlacesBase`) stay inside.
+ * `SEED_API`, the build of a city version behind `CITY_BUILD_API`, the city
+ * made from its extract behind `CITY_FROM_EXTRACT` and its popularity behind
+ * `POPULARITY_API`; the classes and the tables of the base (`PlacesBase`)
+ * stay inside.
  *
  * The build reads two things the configuration names — the streets and the
  * source of the map. The API serves without either; a build without the one
@@ -56,16 +61,14 @@ export class StreetsSourceNotConfiguredError extends Error {
     { provide: HOURS_API, useExisting: HoursService },
     SeedLoader,
     { provide: SEED_API, useExisting: SeedLoader },
-    {
-      provide: STREET_EXTRACT_SOURCE,
-      inject: [APP_CONFIG],
-      useFactory: (config: AppConfig): StreetExtractSource => {
-        const path = config.cityData.streetsSource;
-        return path === null
-          ? { streetsOf: () => Promise.reject(new StreetsSourceNotConfiguredError()) }
-          : new StreetExtractFile(path);
-      },
-    },
+    // The streets of the extract a city records; for a city that records none — the
+    // fixed town — the file the configuration names.
+    extractStreetsProvider((config: AppConfig): StreetExtractSource => {
+      const path = config.cityData.streetsSource;
+      return path === null
+        ? { streetsOf: () => Promise.reject(new StreetsSourceNotConfiguredError()) }
+        : new StreetExtractFile(path);
+    }),
     PedestrianNetworkBuilder,
     { provide: CITY_NETWORK_BUILDER, useExisting: PedestrianNetworkBuilder },
     {
@@ -79,7 +82,17 @@ export class StreetsSourceNotConfiguredError extends Error {
     },
     ...cityMapProviders,
     ...cityVersionProviders,
+    ...sourcesProviders,
+    ...popularityProviders,
   ],
-  exports: [PLACES_API, TERRITORIES_API, HOURS_API, SEED_API, ...cityVersionExports],
+  exports: [
+    PLACES_API,
+    TERRITORIES_API,
+    HOURS_API,
+    SEED_API,
+    ...cityVersionExports,
+    ...sourcesExports,
+    ...popularityExports,
+  ],
 })
 export class PlacesModule {}

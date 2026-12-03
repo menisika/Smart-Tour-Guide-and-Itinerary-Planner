@@ -33,6 +33,10 @@ export {
 } from './internal/city-version/city-build.ts';
 export { cityMeasureLines, type CityMeasures } from './internal/city-version/city-measures.ts';
 export {
+  CITY_FROM_EXTRACT,
+  type CityFromExtractApi,
+} from './internal/sources/city-from-extract.ts';
+export {
   HOURS_API,
   SEED_API,
   TERRITORIES_API,

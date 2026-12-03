@@ -2,7 +2,9 @@ import type { INestApplicationContext } from '@nestjs/common';
 
 import {
   CITY_BUILD_API,
+  CITY_FROM_EXTRACT,
   type CityBuildApi,
+  type CityFromExtractApi,
   cityMeasureLines,
   SEED_API,
   type SeedApi,
@@ -11,6 +13,7 @@ import { APP_CONFIG, type AppConfig } from '../platform/config/app-config.ts';
 import { UnitOfWork } from '../platform/database/index.ts';
 import type { BatchJob } from './batch-job.ts';
 import { createCityBuildJob } from './city-build.job.ts';
+import { createCityFromExtractJob } from './city-from-extract.job.ts';
 import { createCityMeasureJob } from './city-measure.job.ts';
 import { environmentReportJob } from './environment-report.job.ts';
 import { createFixedCityJob } from './fixed-city.job.ts';
@@ -29,6 +32,9 @@ const cityBuildOf = (app: INestApplicationContext): CityBuildApi =>
 export const batchJobs: readonly BatchJob[] = [
   environmentReportJob,
   createCityBuildJob(cityBuildOf),
+  createCityFromExtractJob({
+    runnerOf: (app) => app.get<CityFromExtractApi>(CITY_FROM_EXTRACT, { strict: false }),
+  }),
   createCityMeasureJob((app) => ({
     measureCityLines: async (cityId) =>
       cityMeasureLines(await cityBuildOf(app).measureCity(cityId)),
