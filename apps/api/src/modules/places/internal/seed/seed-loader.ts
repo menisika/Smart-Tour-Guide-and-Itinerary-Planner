@@ -125,6 +125,10 @@ export class SeedLoader implements SeedApi {
     const [city] = seed.cities;
     if (city === undefined) throw new InconsistentSeedError(seedDir, seedProblems(seed));
     if ((await this.base.findCity(city.cityId)) !== null) {
+      // A base loaded before the names of cities and areas were kept (S1.1-10)
+      // takes the names it lacks from its seed; a name it holds stays as it is.
+      await this.base.addCityNames(tx, city.cityId, city.names);
+      for (const area of seed.areas) await this.base.addAreaNames(tx, area.areaId, area.names);
       return { cityId: city.cityId, loaded: false };
     }
 

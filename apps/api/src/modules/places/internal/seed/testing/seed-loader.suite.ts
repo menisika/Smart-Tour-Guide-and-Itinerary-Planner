@@ -1,7 +1,7 @@
 import type { Boundary, LocalizedName, Place } from '@promenade/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import type { Database, UnitOfWork } from '../../../../../platform/database/index.ts';
+import { type Database, sql, type UnitOfWork } from '../../../../../platform/database/index.ts';
 import type { HoursApi, SeedSummary } from '../../../places.api.ts';
 import { PlacesBase } from '../../base/places-base.ts';
 import type { Seed, SeedPlace } from '../../seed-format.ts';
@@ -49,6 +49,7 @@ const bowTie: Boundary = {
 export function describeSeedLoader(context: () => SeedLoaderContext): void {
   describe('loading a seed into the base of Places', () => {
     let base: PlacesBase;
+    let database: Database;
     let unitOfWork: UnitOfWork;
     let hours: SeedLoaderContext['hours'];
     let loader: SeedLoader;
@@ -62,6 +63,7 @@ export function describeSeedLoader(context: () => SeedLoaderContext): void {
 
     beforeAll(async () => {
       const given = context();
+      database = given.database;
       unitOfWork = given.unitOfWork;
       hours = given.hours;
       writeSeed = given.writeSeed;
@@ -202,6 +204,46 @@ export function describeSeedLoader(context: () => SeedLoaderContext): void {
             places: town.places.length,
           },
         ]);
+      });
+
+      it('gives a city loaded before its names were kept the names it lacks, and keeps the others', async () => {
+        const city = cityOfTown();
+        const [area] = town.areas;
+        const [kept, lacking] = [...city.names].sort((a, b) => a.locale.localeCompare(b.locale));
+        if (area === undefined || kept === undefined || lacking === undefined) {
+          throw new Error('The fixed town needs an area and a city named in two languages.');
+        }
+        const renamed = `${kept.name} (renamed)`;
+        await database.query(sql`
+          delete from places.city_name where city_id = ${city.cityId} and locale = ${lacking.locale}
+        `);
+        await database.query(sql`
+          update places.city_name set name = ${renamed}
+           where city_id = ${city.cityId} and locale = ${kept.locale}
+        `);
+        await database.query(sql`delete from places.area_name where area_id = ${area.areaId}`);
+
+        const outcome = await unitOfWork.run((tx) => loader.ensureSeedLoaded(tx, townSeedDir));
+
+        expect(outcome).toEqual({ cityId: city.cityId, loaded: false });
+        expect(await base.namesOfCity(city.cityId)).toEqual(
+          [{ locale: kept.locale, name: renamed }, lacking].sort((a, b) =>
+            a.locale.localeCompare(b.locale),
+          ),
+        );
+        expect(await base.namesOfArea(area.areaId)).toEqual(
+          [...area.names].sort((a, b) => a.locale.localeCompare(b.locale)),
+        );
+        expect((await base.countPlaces()).find((count) => count.cityId === city.cityId)).toEqual({
+          regionId: city.regionId,
+          cityId: city.cityId,
+          places: town.places.length,
+        });
+
+        await database.query(sql`
+          update places.city_name set name = ${kept.name}
+           where city_id = ${city.cityId} and locale = ${kept.locale}
+        `);
       });
 
       it('leaves nothing behind when the database refuses one of its Places', async () => {

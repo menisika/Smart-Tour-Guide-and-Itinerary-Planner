@@ -201,8 +201,10 @@ export interface SeedApi {
   loadSeed(tx: Transaction, source: SeedSource): Promise<SeedSummary>;
   /**
    * Loads the seed unless the base already holds its city, and says which
-   * city that is. A city that is there is left exactly as it is: a seed is
-   * never merged. This is what a job that may run twice calls.
+   * city that is. A city that is there keeps its Places as they are: a seed
+   * is never merged. It only takes from the seed the names of the city and
+   * of its areas it lacks, in a language it has none in. This is what a job
+   * that may run twice calls.
    */
   ensureSeedLoaded(
     tx: Transaction,

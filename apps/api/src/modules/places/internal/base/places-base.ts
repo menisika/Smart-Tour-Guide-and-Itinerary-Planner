@@ -358,7 +358,8 @@ export class PlacesBase {
 
   /**
    * Adds the names of a city, one per language (`PLC-8`): what a person reads
-   * where a request names the city. Which languages it has is data.
+   * where a request names the city. Which languages it has is data. A
+   * language the city has a name in already keeps that name.
    */
   async addCityNames(
     tx: Transaction,
@@ -372,6 +373,7 @@ export class PlacesBase {
       insert into places.city_name (city_id, locale, name)
       select ${cityId}::text, given.locale, given.name
         from jsonb_to_recordset(${JSON.stringify(given)}::jsonb) as given(locale text, name text)
+      on conflict (city_id, locale) do nothing
     `);
   }
 
@@ -384,7 +386,11 @@ export class PlacesBase {
     return found.rows.map(({ locale, name }) => localizedNameSchema.parse({ locale, name }));
   }
 
-  /** Adds the names of an area, one per language: the part of a city a Route starts in. */
+  /**
+   * Adds the names of an area, one per language: the part of a city a Route
+   * starts in. A language it has a name in keeps that name; an area the base
+   * does not hold gets none.
+   */
   async addAreaNames(
     tx: Transaction,
     areaId: string,
@@ -397,6 +403,8 @@ export class PlacesBase {
       insert into places.area_name (area_id, locale, name)
       select ${areaId}::text, given.locale, given.name
         from jsonb_to_recordset(${JSON.stringify(given)}::jsonb) as given(locale text, name text)
+       where exists (select 1 from places.area held where held.area_id = ${areaId})
+      on conflict (area_id, locale) do nothing
     `);
   }
 
