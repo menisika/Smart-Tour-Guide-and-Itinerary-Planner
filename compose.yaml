@@ -52,6 +52,14 @@ x-app: &app
     FIXED_CITY_SEED_DIR: fixtures/small-fixed-city/seed
     CITY_STREETS_SOURCE: fixtures/small-fixed-city/streets/streets.osm.json
     CITY_MAP_SOURCE: fixtures/map-archives/small-fixed-city.pmtiles
+    # A real city is built from the extract of its country (S1.1-10):
+    # `docker compose run --rm job city-from-extract <city>`. What it fetches is
+    # kept in the private bucket under its hash; this folder only caches it,
+    # and losing the volume loses nothing.
+    SOURCE_CACHE_DIR: /var/cache/promenade/sources
+    # The service endpoints that the service pages read — the stored runs of
+    # Route requests that /routes-check draws. In the local environment only.
+    LOCAL_SERVICE_ENDPOINTS: 'true'
     SMTP_URL: smtp://mail:1025
 
 services:
@@ -194,6 +202,8 @@ services:
     profiles: ['jobs']
     entrypoint: ['node', 'dist/entrypoint.js', 'job']
     command: ['environment-report']
+    volumes:
+      - source-cache:/var/cache/promenade/sources
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -201,3 +211,4 @@ services:
 volumes:
   postgres-data:
   object-storage-data:
+  source-cache:

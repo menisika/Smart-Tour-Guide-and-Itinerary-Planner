@@ -302,12 +302,15 @@ describe('what is stored with a Route offered (§3.4)', () => {
       'city_version_id',
       'created_at',
       'outcome',
+      'plan_millis',
       'planner_config_id',
+      'prepare_millis',
       'request',
       'request_id',
       'score_versions',
       'settings',
       'start_at',
+      'total_millis',
     ]);
 
     const stored = await api.app

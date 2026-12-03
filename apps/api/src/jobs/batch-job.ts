@@ -8,5 +8,6 @@ export interface BatchJob {
   /** The name given on the command line: `job <name>`. */
   readonly name: string;
   readonly description: string;
-  run(app: INestApplicationContext): Promise<void>;
+  /** @param args what follows the name on the command line: `job city-from-extract <city>`. */
+  run(app: INestApplicationContext, args: readonly string[]): Promise<void>;
 }

@@ -97,13 +97,26 @@ RUN EXPO_PUBLIC_FIREBASE_PROJECT_ID="${EXPO_PUBLIC_FIREBASE_PROJECT_ID}" \
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @promenade/api deploy --prod /out/api
 
+# The spatial extension of DuckDB, with which a job reads the extract of a
+# country (ADR-0031, point 16). DuckDB fetches an extension from its own site,
+# signed, at its first use; it is fetched here, once per build, so that a job
+# downloads nothing but the files its Sources name. Loading it proves that the
+# binding of DuckDB runs on this platform.
+RUN cd /out/api && node --input-type=module --eval " \
+      import { DuckDBInstance } from '@duckdb/node-api'; \
+      const instance = await DuckDBInstance.create(':memory:', { extension_directory: '/out/duckdb-extensions' }); \
+      const connection = await instance.connect(); \
+      await connection.run('INSTALL spatial; LOAD spatial;'); \
+      console.log('DuckDB', (await (await connection.run('SELECT version()')).getRows())[0][0], 'with spatial');"
+
 # ── run ──────────────────────────────────────────────────────────────────────
 FROM node:${NODE_VERSION}-trixie-slim AS runtime
 
 ENV NODE_ENV=production \
     PORT=8080 \
     PUBLIC_WEB_DIR=/app/public-web \
-    RECORDINGS_DIR=/app/recordings
+    RECORDINGS_DIR=/app/recordings \
+    DUCKDB_EXTENSION_DIR=/app/duckdb-extensions
 
 # The certificates of the authorities: `pmtiles` reads a published build over
 # HTTPS and, unlike Node.js, carries none of its own.
@@ -113,10 +126,15 @@ RUN apt-get update \
 
 COPY --from=pmtiles /usr/local/bin/pmtiles /usr/local/bin/pmtiles
 
+# The cache of Source snapshots of a job (S1.1-10), owned by the user the
+# image runs as, so that a volume mounted here is writable.
+RUN mkdir -p /var/cache/promenade/sources && chown -R node:node /var/cache/promenade
+
 WORKDIR /app
 
 COPY --from=build --chown=node:node /out/api ./
 COPY --from=build --chown=node:node /repo/apps/mobile/dist ./public-web
+COPY --from=build --chown=node:node /out/duckdb-extensions ./duckdb-extensions
 
 USER node
 EXPOSE 8080

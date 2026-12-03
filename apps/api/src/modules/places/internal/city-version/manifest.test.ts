@@ -1,9 +1,17 @@
-import { type CityBlob, cityVersionManifestSchema } from '@promenade/contracts';
+import {
+  type CityBlob,
+  cityVersionManifestSchema,
+  type CityVersionPopularity,
+} from '@promenade/contracts';
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
 import { canonicalJsonBytes, sha256Hex } from './canonical-json.ts';
 import { manifestOf, type ManifestParts } from './manifest.ts';
+
+function sha(content: string): string {
+  return sha256Hex(new TextEncoder().encode(content));
+}
 
 /** A blob as the object store would name the given content. */
 function blob(content: string, bucket: CityBlob['bucket'] = 'private'): CityBlob {
@@ -35,6 +43,29 @@ const car = {
   cutOffSeconds: 2700,
 } as const;
 
+const seedInput = {
+  role: 'seed',
+  sourceId: 'seed-of-extract',
+  snapshotId: 'seed-of-extract/1',
+  sha256: sha('seed'),
+} as const;
+
+const extractInput = {
+  role: 'extract',
+  sourceId: 'extract-of-region',
+  snapshotId: 'extract-of-region/1',
+  sha256: sha('extract'),
+} as const;
+
+const openPopularity: CityVersionPopularity = {
+  configId: 'open-base-1',
+  sources: [
+    { sourceId: 'tags', licence: 'open', snapshotId: null },
+    { sourceId: 'page-ranks', licence: 'open', snapshotId: 'page-ranks/1' },
+  ],
+  restricted: false,
+};
+
 const parts: ManifestParts = {
   cityId: 'city-a',
   timeZone: 'Etc/GMT-3',
@@ -44,6 +75,8 @@ const parts: ManifestParts = {
   networks: [foot],
   map: { archive: blob('the map', 'public'), attribution: 'the people who drew the map' },
   scoreVersions: ['fallback-themes-1'],
+  inputs: [seedInput, extractInput],
+  popularity: openPopularity,
 };
 
 describe('the manifest of a city version', () => {
@@ -51,7 +84,30 @@ describe('the manifest of a city version', () => {
     const manifest = manifestOf(parts);
 
     expect(cityVersionManifestSchema.safeParse(manifest).error).toBeUndefined();
-    expect(manifest).toMatchObject({ formatVersion: 1, ...parts });
+    const { inputs: _inputs, popularity: _popularity, ...rest } = parts;
+    expect(manifest).toMatchObject({ formatVersion: 1, ...rest });
+    expect(manifest.inputs).toEqual([extractInput, seedInput]);
+    expect(manifest.popularity).toEqual({
+      ...openPopularity,
+      sources: [...openPopularity.sources].reverse(),
+    });
+  });
+
+  it('names the inputs in ascending order of role, and the Sources of popularity by identifier', () => {
+    const manifest = manifestOf(parts);
+
+    expect(manifest.inputs.map((input) => input.role)).toEqual(['extract', 'seed']);
+    expect(manifest.popularity?.sources.map((source) => source.sourceId)).toEqual([
+      'page-ranks',
+      'tags',
+    ]);
+  });
+
+  it('holds no inputs and no popularity for a city built from the files beside the code', () => {
+    const manifest = manifestOf({ ...parts, inputs: [], popularity: null });
+
+    expect(manifest.inputs).toEqual([]);
+    expect(manifest.popularity).toBeNull();
   });
 
   it('is identified by the hash of everything else in it', () => {
@@ -63,6 +119,12 @@ describe('the manifest of a city version', () => {
 
   it('gets the same identifier from the same parts, however they were put together', () => {
     const again: ManifestParts = {
+      popularity: {
+        restricted: openPopularity.restricted,
+        sources: [...openPopularity.sources].reverse(),
+        configId: openPopularity.configId,
+      },
+      inputs: [extractInput, seedInput],
       scoreVersions: [...parts.scoreVersions],
       map: { attribution: parts.map.attribution, archive: { ...parts.map.archive } },
       networks: [{ ...foot }],
@@ -103,6 +165,30 @@ describe('the manifest of a city version', () => {
     },
     'the attribution of the map': { ...parts, map: { ...parts.map, attribution: 'others' } },
     'what scored the Places': { ...parts, scoreVersions: ['fallback-themes-2'] },
+    'the snapshot of an input': {
+      ...parts,
+      inputs: [
+        seedInput,
+        { ...extractInput, snapshotId: 'extract-of-region/2', sha256: sha('extract 2') },
+      ],
+    },
+    'one input fewer': { ...parts, inputs: [seedInput] },
+    'the configuration of popularity': {
+      ...parts,
+      popularity: { ...openPopularity, configId: 'open-base-2' },
+    },
+    'a restricted Source of popularity': {
+      ...parts,
+      popularity: {
+        configId: 'open-base-1',
+        sources: [
+          ...openPopularity.sources,
+          { sourceId: 'reviews', licence: 'restricted', snapshotId: 'reviews/1' },
+        ],
+        restricted: true,
+      },
+    },
+    'no popularity at all': { ...parts, popularity: null },
   };
 
   it.each(Object.keys(changed))('%s changed gives another identifier', (what) => {

@@ -34,6 +34,7 @@ const boundary: Boundary = {
 
 const city = (cityId: string, shape: Boundary, versionId: string | null): CityListing => ({
   cityId,
+  names: [],
   regionId: 'a-region',
   timeZone: 'UTC',
   languages: ['en'],

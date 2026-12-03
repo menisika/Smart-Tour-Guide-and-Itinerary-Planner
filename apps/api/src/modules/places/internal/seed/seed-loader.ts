@@ -1,8 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { sql, type Transaction } from '../../../../platform/database/index.ts';
-import { HOURS_API, type HoursApi, type SeedApi, type SeedSummary } from '../../places.api.ts';
-import { PlacesBase } from '../base/places-base.ts';
+import {
+  type HolidayCalendarDay,
+  HOURS_API,
+  type HoursApi,
+  type SeedApi,
+  type SeedSource,
+  type SeedSummary,
+} from '../../places.api.ts';
+import { PlaceBoundaryRefusedError, PlacesBase } from '../base/places-base.ts';
 import type { Seed } from '../seed-format.ts';
 import { InconsistentSeedError, newPlaceOf, seedProblems } from './seed-checks.ts';
 import { problemLines, readSeed } from './seed-files.ts';
@@ -11,22 +18,27 @@ import { problemLines, readSeed } from './seed-files.ts';
 export type SeedBase = Pick<
   PlacesBase,
   | 'findCity'
+  | 'findAreaIds'
   | 'listRegions'
   | 'listKinds'
   | 'addHolidayCalendar'
   | 'addRegion'
   | 'addCity'
+  | 'addCityNames'
   | 'addArea'
-  | 'createPlace'
-  | 'addEntrance'
+  | 'addAreaNames'
+  | 'createPlaces'
+  | 'addEntrances'
 >;
 
 /** What the loader asks of the part of the module that keeps the calendars. */
-export type SeedCalendars = Pick<HoursApi, 'putHolidayCalendarDays'>;
+export type SeedCalendars = Pick<HoursApi, 'putHolidayCalendarDays' | 'holidayCalendarDays'>;
 
 /**
- * The base already holds something the seed would write. A seed is loaded
- * into an empty place and never merged: what is there stays as it is.
+ * The base already holds something the seed would write: the city of the
+ * seed, an area of it, or a region or a calendar the seed states otherwise
+ * than the base holds it. A seed is loaded beside the cities the base holds
+ * and never merged into one: what is there stays as it is.
  */
 export class SeedNotIntoEmptyBaseError extends Error {
   constructor(
@@ -36,7 +48,7 @@ export class SeedNotIntoEmptyBaseError extends Error {
   ) {
     super(
       `The seed in ${seedDir} is not loaded: the base already holds\n${problemLines(held)}\n` +
-        'A seed is loaded into an empty place, never merged.',
+        'A seed is loaded beside the cities of the base, never merged into one.',
     );
     this.name = 'SeedNotIntoEmptyBaseError';
   }
@@ -57,16 +69,43 @@ export class SeedPlaceRefusedError extends Error {
   }
 }
 
+/** What of a seed the base holds already, and what of that it shares as it is. */
+interface HeldAlready {
+  /** What the seed would write over, one phrase each: the seed is refused for these. */
+  readonly held: readonly string[];
+  /** The regions the base holds as the seed states them: taken as they are. */
+  readonly sharedRegions: ReadonlySet<string>;
+  /** The calendars the base holds with the days the seed states: taken as they are. */
+  readonly sharedCalendars: ReadonlySet<string>;
+}
+
+/** Whether two lists of days of a calendar say the same, in whatever order. */
+function sameDays(a: readonly HolidayCalendarDay[], b: readonly HolidayCalendarDay[]): boolean {
+  const written = (days: readonly HolidayCalendarDay[]) =>
+    days.map(({ day, kind }) => `${day} ${kind}`).sort();
+  const [first, second] = [written(a), written(b)];
+
+  return first.length === second.length && first.every((one, index) => one === second[index]);
+}
+
 /**
- * Loads a town from a seed straight into the base of Places, with no Source
+ * Loads a city from a seed straight into the base of Places, with no Source
  * in between (S1.1-02): the fixed town of the local environment, and any city
- * a command writes in the same format.
+ * a command writes in the same format — the first city of S1.1-10 among them.
  *
- * It knows no city. It reads the folder, refuses a seed whose files do not
- * agree or whose city, regions or calendars the base already holds, and then
- * writes each thing after what it refers to. Places are written in the order
- * of their file, so the identifiers the base issues rise in that order. No
- * parent is written: `TerritoriesApi.assignParents` computes them afterwards.
+ * It knows no city. It reads the seed, refuses one whose files do not agree,
+ * and loads it beside the cities the base holds already (S1.1-10). It refuses
+ * a seed of a city the base holds, or of an area it holds; a region or a
+ * calendar the base holds is shared — two cities of one country lie in one
+ * region and follow one calendar — and is taken as it is, unless the seed
+ * states it otherwise, which is refused too: a seed is never merged.
+ *
+ * Then it writes each thing after what it refers to: the calendars and the
+ * regions that are new, the city and its areas with their names in every
+ * language, the Places — all of them in a handful of statements, in the
+ * order of their file, so the identifiers the base issues rise in that order
+ * — and the Entrances. No parent is written:
+ * `TerritoriesApi.assignParents` computes them afterwards.
  *
  * Everything is written in the caller's unit of work, so a seed is loaded
  * whole or not at all.
@@ -80,51 +119,66 @@ export class SeedLoader implements SeedApi {
 
   async ensureSeedLoaded(
     tx: Transaction,
-    seedDir: string,
+    source: SeedSource,
   ): Promise<{ readonly cityId: string; readonly loaded: boolean }> {
-    const seed = await readSeed(seedDir);
+    const { seed, seedDir } = await seedOfSource(source);
     const [city] = seed.cities;
     if (city === undefined) throw new InconsistentSeedError(seedDir, seedProblems(seed));
     if ((await this.base.findCity(city.cityId)) !== null) {
+      // A base loaded before the names of cities and areas were kept (S1.1-10)
+      // takes the names it lacks from its seed; a name it holds stays as it is.
+      await this.base.addCityNames(tx, city.cityId, city.names);
+      for (const area of seed.areas) await this.base.addAreaNames(tx, area.areaId, area.names);
       return { cityId: city.cityId, loaded: false };
     }
 
-    const summary = await this.loadSeed(tx, seedDir);
+    const summary = await this.loadSeed(tx, { seed, origin: seedDir });
     return { cityId: summary.cityId, loaded: true };
   }
 
-  async loadSeed(tx: Transaction, seedDir: string): Promise<SeedSummary> {
-    const seed = await readSeed(seedDir);
+  async loadSeed(tx: Transaction, source: SeedSource): Promise<SeedSummary> {
+    const { seed, seedDir } = await seedOfSource(source);
     const [city] = seed.cities;
     const problems = seedProblems(seed);
     if (city === undefined || problems.length > 0)
       throw new InconsistentSeedError(seedDir, problems);
 
-    const held = await this.heldAlready(tx, seed);
+    const { held, sharedRegions, sharedCalendars } = await this.heldAlready(tx, seed);
     if (held.length > 0) throw new SeedNotIntoEmptyBaseError(seedDir, held);
 
     const unknownKinds = await this.unknownKinds(seed);
     if (unknownKinds.length > 0) throw new InconsistentSeedError(seedDir, unknownKinds);
 
     for (const calendar of seed.holidayCalendars) {
+      if (sharedCalendars.has(calendar.holidayCalendarId)) continue;
       await this.base.addHolidayCalendar(tx, calendar.holidayCalendarId);
       await this.calendars.putHolidayCalendarDays(tx, calendar.holidayCalendarId, calendar.days);
     }
-    for (const region of seed.regions) await this.base.addRegion(tx, region);
-    await this.base.addCity(tx, city);
-    for (const area of seed.areas) await this.base.addArea(tx, area);
-
-    const placeIds = new Map<string, string>();
-    for (const place of seed.places) {
-      try {
-        const stored = await this.base.createPlace(tx, newPlaceOf(place, city));
-        placeIds.set(place.key, stored.placeId);
-      } catch (error) {
-        throw new SeedPlaceRefusedError(place.key, error);
-      }
+    for (const region of seed.regions) {
+      if (!sharedRegions.has(region.regionId)) await this.base.addRegion(tx, region);
+    }
+    const { names: cityNames, ...cityItself } = city;
+    await this.base.addCity(tx, cityItself);
+    await this.base.addCityNames(tx, city.cityId, cityNames);
+    for (const { names: areaNames, ...area } of seed.areas) {
+      await this.base.addArea(tx, area);
+      await this.base.addAreaNames(tx, area.areaId, areaNames);
     }
 
-    for (const entrance of seed.entrances) {
+    const issued = await this.base
+      .createPlaces(
+        tx,
+        seed.places.map((place) => newPlaceOf(place, city)),
+      )
+      .catch((error: unknown) => {
+        // The base tells a boundary it refuses before it writes anything, by position.
+        const refused =
+          error instanceof PlaceBoundaryRefusedError ? seed.places[error.index] : undefined;
+        throw refused === undefined ? error : new SeedPlaceRefusedError(refused.key, error);
+      });
+    const placeIds = new Map(seed.places.map((place, index) => [place.key, issued[index] ?? '']));
+
+    const entrances = seed.entrances.map((entrance) => {
       const territoryId = placeIds.get(entrance.territory);
       if (territoryId === undefined) {
         // Out of reach: `seedProblems` has found every Entrance its Territory.
@@ -132,8 +186,9 @@ export class SeedLoader implements SeedApi {
           `entrances.json: no Place of the seed has the key "${entrance.territory}"`,
         ]);
       }
-      await this.base.addEntrance(tx, territoryId, entrance.location);
-    }
+      return { territoryId, location: entrance.location };
+    });
+    await this.base.addEntrances(tx, entrances);
 
     return {
       cityId: city.cityId,
@@ -144,17 +199,37 @@ export class SeedLoader implements SeedApi {
     };
   }
 
-  /** What of the seed the base holds already: its city, its regions, its calendars. */
-  private async heldAlready(tx: Transaction, seed: Seed): Promise<string[]> {
+  /**
+   * What of the seed the base holds already. Its city and its areas are the
+   * seed's own and are refused when the base holds them; a region or a
+   * calendar may be shared with the cities the base holds, and is refused
+   * only when the seed states it otherwise.
+   */
+  private async heldAlready(tx: Transaction, seed: Seed): Promise<HeldAlready> {
     const held: string[] = [];
 
     for (const city of seed.cities) {
       if ((await this.base.findCity(city.cityId)) !== null) held.push(`the city "${city.cityId}"`);
     }
 
-    const regionsInBase = new Set((await this.base.listRegions()).map((region) => region.regionId));
+    const areasInBase = await this.base.findAreaIds(seed.areas.map((area) => area.areaId));
+    for (const areaId of areasInBase) held.push(`the area "${areaId}"`);
+
+    const regionsInBase = new Map(
+      (await this.base.listRegions()).map((region) => [region.regionId, region.parentRegionId]),
+    );
+    const sharedRegions = new Set<string>();
     for (const region of seed.regions) {
-      if (regionsInBase.has(region.regionId)) held.push(`the region "${region.regionId}"`);
+      if (!regionsInBase.has(region.regionId)) continue;
+      const parentInBase = regionsInBase.get(region.regionId) ?? null;
+      if (parentInBase === region.parentRegionId) {
+        sharedRegions.add(region.regionId);
+      } else {
+        held.push(
+          `the region "${region.regionId}" in ${parentInBase === null ? 'no region' : `"${parentInBase}"`}, ` +
+            `where the seed puts it in ${region.parentRegionId === null ? 'no region' : `"${region.parentRegionId}"`}`,
+        );
+      }
     }
 
     const calendarIds = seed.holidayCalendars.map((calendar) => calendar.holidayCalendarId);
@@ -164,9 +239,20 @@ export class SeedLoader implements SeedApi {
        where holiday_calendar_id = any(${calendarIds}::text[])
        order by holiday_calendar_id
     `);
-    for (const row of calendarsInBase.rows) held.push(`the calendar "${row.holiday_calendar_id}"`);
+    const sharedCalendars = new Set<string>();
+    for (const { holiday_calendar_id: calendarId } of calendarsInBase.rows) {
+      const stated = seed.holidayCalendars.find(
+        (calendar) => calendar.holidayCalendarId === calendarId,
+      );
+      const kept = await this.calendars.holidayCalendarDays(calendarId);
+      if (stated !== undefined && sameDays(stated.days, kept)) {
+        sharedCalendars.add(calendarId);
+      } else {
+        held.push(`the calendar "${calendarId}" with other days than the seed states`);
+      }
+    }
 
-    return held;
+    return { held, sharedRegions, sharedCalendars };
   }
 
   /** The Places of the seed whose kind the base does not keep: a kind is a row, not a type. */
@@ -179,4 +265,11 @@ export class SeedLoader implements SeedApi {
         (place) => `places.json, "${place.key}": the base keeps no kind of Place "${place.kindId}"`,
       );
   }
+}
+
+/** The seed of a source, and what messages call it. */
+async function seedOfSource(source: SeedSource): Promise<{ seed: Seed; seedDir: string }> {
+  return typeof source === 'string'
+    ? { seed: await readSeed(source), seedDir: source }
+    : { seed: source.seed, seedDir: source.origin };
 }

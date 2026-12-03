@@ -15,6 +15,7 @@ import {
   boundarySchema,
   geoPointSchema,
   hoursConfidenceSchema,
+  localizedNamesSchema,
   placeKindRoleSchema,
   placeThemeScoreSchema,
 } from './places.ts';
@@ -75,6 +76,64 @@ export const cityMapSchema = z
   .readonly();
 export type CityMap = z.infer<typeof cityMapSchema>;
 
+/**
+ * A file a version was built from (S1.1-10): the snapshot of what was fetched
+ * from outside, or made here from such a file, as the base keeps a record of
+ * it (`places.source_snapshot`). The extract of a country and the seed made
+ * from it are kept in the private bucket under their hashes; the build of the
+ * world map is read where it is, by range requests, and its address and date
+ * pin it.
+ */
+export const cityVersionInputSchema = z
+  .strictObject({
+    /** What the file was to the build: `extract`, `seed`, `map`. An open identifier. */
+    role: identifierSchema,
+    /** The Source the file came from. */
+    sourceId: identifierSchema,
+    /** The record of the snapshot in the base. */
+    snapshotId: identifierSchema,
+    /** The hash of the file as it is kept; `null` for a file read where it is and not kept. */
+    sha256: sha256Schema.nullable(),
+  })
+  .readonly();
+export type CityVersionInput = z.infer<typeof cityVersionInputSchema>;
+
+/** Whether a Source's data is open, or may be kept only by a licence (ADR-0015, point 7). */
+export const licenceClasses = ['open', 'restricted'] as const;
+export const licenceClassSchema = z.enum(licenceClasses);
+export type LicenceClass = z.infer<typeof licenceClassSchema>;
+
+/**
+ * What the popularity values of a version were composed from (ADR-0015,
+ * point 7; `NFR-39`): the configuration in force, and each Source that took
+ * part with the snapshot of its observations.
+ */
+export const cityVersionPopularitySchema = z
+  .strictObject({
+    /** The versioned row of the configuration the values were composed with. */
+    configId: identifierSchema,
+    /** In ascending order of Source. */
+    sources: z
+      .array(
+        z
+          .strictObject({
+            sourceId: identifierSchema,
+            licence: licenceClassSchema,
+            /** The snapshot its observations were read from; `null` for a Source read from the base itself, such as a tag. */
+            snapshotId: identifierSchema.nullable(),
+          })
+          .readonly(),
+      )
+      .readonly(),
+    /**
+     * True when a restricted Source took part: the version stays in the local
+     * environment until the configuration records the rights to that Source.
+     */
+    restricted: z.boolean(),
+  })
+  .readonly();
+export type CityVersionPopularity = z.infer<typeof cityVersionPopularitySchema>;
+
 /** The manifest of a version: everything it consists of, by hash. */
 export const cityVersionManifestSchema = z
   .strictObject({
@@ -105,6 +164,13 @@ export const cityVersionManifestSchema = z
     map: cityMapSchema,
     /** What scored the Places: the versions of the models, or of the fallback rule. */
     scoreVersions: z.array(identifierSchema).readonly(),
+    /**
+     * The files the version was built from, in ascending order of role. Empty
+     * for a city built from the files beside the code, as the fixed town is.
+     */
+    inputs: z.array(cityVersionInputSchema).readonly().default([]),
+    /** What the popularity values were composed from; `null` when no value was. */
+    popularity: cityVersionPopularitySchema.nullable().default(null),
   })
   .readonly();
 export type CityVersionManifest = z.infer<typeof cityVersionManifestSchema>;
@@ -114,8 +180,8 @@ export type CityVersionManifest = z.infer<typeof cityVersionManifestSchema>;
 /**
  * A Place as a version holds it: what planning, the map and a list need, and
  * nothing that is only the base's. A version holds routable Places only — no
- * hidden Place, no Venue a Curator has not selected, no nested Place that is
- * no stop.
+ * hidden Place, no nested Place that is no stop — and a Venue that no
+ * Curator selected only as the place of a Break (`breakOnly`).
  */
 export const cityVersionPlaceSchema = z
   .strictObject({
@@ -145,8 +211,16 @@ export const cityVersionPlaceSchema = z
     /** What the Dealbreakers read. */
     flags: candidateFlagsSchema,
     themeScores: z.array(placeThemeScoreSchema),
-    /** The popularity value as it is, not cut to a quarter (ADR-0015, point 7). */
+    /**
+     * The popularity value as it is, not cut to a quarter (ADR-0015, point 7):
+     * from 0 to 10 000 when it was composed, 0 when nothing is known.
+     */
     popularity: z.int().min(0),
+    /**
+     * True for a Venue that no Curator selected: planning offers a Break at it
+     * and never makes it a stop (S1.1-10).
+     */
+    breakOnly: z.boolean().default(false),
     /** The day the Place was last checked, `null` when it never was (`RTE-12`). */
     lastCheckedOn: z.iso.date().nullable(),
   })
@@ -161,13 +235,21 @@ export const cityVersionPlacesSchema = z.array(cityVersionPlaceSchema).readonly(
 /** A city a person can ask for a Route in, or will be able to. */
 export const cityListingSchema = z.strictObject({
   cityId: identifierSchema,
+  /** Its names, one per language; a client shows the one of the interface, or the first. */
+  names: localizedNamesSchema.default([]),
   regionId: identifierSchema,
   timeZone: z.string().min(1).max(64),
   languages: z.array(localeCodeSchema).min(1),
   boundary: boundarySchema,
   /** The published version, or `null` while the city has none. */
   versionId: identifierSchema.nullable(),
-  areas: z.array(z.strictObject({ areaId: identifierSchema, boundary: boundarySchema })),
+  areas: z.array(
+    z.strictObject({
+      areaId: identifierSchema,
+      names: localizedNamesSchema.default([]),
+      boundary: boundarySchema,
+    }),
+  ),
 });
 export type CityListing = z.infer<typeof cityListingSchema>;
 

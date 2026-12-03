@@ -9,11 +9,13 @@ import {
   type ObjectStore,
   ObjectStoreError,
   ObjectStoreTimeoutError,
+  type PutFileRequest,
   type PutOutcome,
   type PutRequest,
 } from '../object-store.port.ts';
 
-export type ObjectStoreOperation = 'put' | 'head' | 'get' | 'delete' | 'list' | 'signedLink';
+export type ObjectStoreOperation =
+  'put' | 'putFile' | 'download' | 'head' | 'get' | 'delete' | 'list' | 'signedLink';
 
 /** What the double does to an operation instead of, or before, passing it on. */
 export type Fault =
@@ -61,7 +63,16 @@ export class FaultyObjectStore implements ObjectStore {
 
   /** Applies `fault` to every operation until `clear`: the store as a whole is down or slow. */
   injectAll(fault: Fault): void {
-    for (const operation of ['put', 'head', 'get', 'delete', 'list', 'signedLink'] as const) {
+    for (const operation of [
+      'put',
+      'putFile',
+      'download',
+      'head',
+      'get',
+      'delete',
+      'list',
+      'signedLink',
+    ] as const) {
       this.inject(operation, fault, Infinity);
     }
   }
@@ -72,6 +83,14 @@ export class FaultyObjectStore implements ObjectStore {
 
   put(request: PutRequest): Promise<PutOutcome> {
     return this.through('put', () => this.inner.put(request));
+  }
+
+  putFile(request: PutFileRequest): Promise<PutOutcome> {
+    return this.through('putFile', () => this.inner.putFile(request));
+  }
+
+  download(object: ObjectRef, path: string): Promise<ObjectInfo | null> {
+    return this.through('download', () => this.inner.download(object, path));
   }
 
   head(object: ObjectRef): Promise<ObjectInfo | null> {

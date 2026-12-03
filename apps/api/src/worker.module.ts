@@ -1,9 +1,12 @@
 import { Module } from '@nestjs/common';
 
 import { PlacesModule } from './modules/places/index.ts';
+import { PlanningModule } from './modules/planning/index.ts';
 import { ConfigModule } from './platform/config/config.module.ts';
 import { DatabaseModule } from './platform/database/database.module.ts';
 import { DomainEventsModule } from './platform/events/index.ts';
+import { PlannerPoolModule } from './platform/planner-pool/index.ts';
+import { RateLimitsModule } from './platform/rate-limits/index.ts';
 import { ModelPortsModule } from './ports/model-ports.module.ts';
 import { ObjectStoreModule } from './ports/object-store/index.ts';
 
@@ -20,6 +23,12 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     ObjectStoreModule,
     // The build of a city version is a job, and it lives in the places module.
     PlacesModule,
+    // A run of Route requests is a job of the planning module (S1.1-10). It
+    // plans in a pool of its own and is never limited; the module still binds
+    // the count of costly requests, so the worker offers it.
+    PlannerPoolModule,
+    RateLimitsModule,
+    PlanningModule,
   ],
 })
 export class WorkerModule {}

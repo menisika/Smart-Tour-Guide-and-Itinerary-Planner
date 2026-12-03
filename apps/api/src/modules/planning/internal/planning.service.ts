@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { RouteRequest, RouteResponse } from '@promenade/contracts';
+import type { RouteRequest, RouteRequestTimings, RouteResponse } from '@promenade/contracts';
 import { currentPlannerConfig } from '@promenade/planner/config';
 
 import { UnitOfWork } from '../../../platform/database/index.ts';
@@ -35,7 +35,11 @@ interface PlannedOnPublished {
   readonly planned: PlannedRequest;
   /** When the published version was read again and the Places checked against it. */
   readonly checkedAt: number;
+  readonly timings: RouteRequestTimings;
 }
+
+/** Milliseconds since `since`, whole. */
+const millisSince = (since: number): number => Math.round(performance.now() - since);
 
 @Injectable()
 export class PlanningService implements PlanningApi {
@@ -65,10 +69,21 @@ export class PlanningService implements PlanningApi {
    */
   async requestRoutes(request: RouteRequest, caller: RequestCaller): Promise<RouteResponse> {
     await this.costly.check('route-request', caller);
+    return this.answer(request, caller);
+  }
 
+  requestRoutesForJob(request: RouteRequest): Promise<RouteResponse> {
+    return this.answer(request, null);
+  }
+
+  /** Plans, stores and answers; `caller` is counted against its limit, a job (`null`) is not. */
+  private async answer(
+    request: RouteRequest,
+    caller: RequestCaller | null,
+  ): Promise<RouteResponse> {
     const requestId = randomUUID();
     const startAt = request.when.kind === 'now' ? this.clock() : request.when.startAt;
-    const { prepared, planned, checkedAt } = await this.planOnPublished(request, startAt);
+    const { prepared, planned, checkedAt, timings } = await this.planOnPublished(request, startAt);
     const { answer } = planned;
     const { versions } = prepared.problem;
 
@@ -102,9 +117,10 @@ export class PlanningService implements PlanningApi {
               checkedAt,
             }))
           : [],
+      timings,
     };
     await this.unitOfWork.run(async (tx) => {
-      await this.costly.count(tx, 'route-request', caller);
+      if (caller !== null) await this.costly.count(tx, 'route-request', caller);
       await this.store.insert(tx, stored);
     });
 
@@ -139,6 +155,10 @@ export class PlanningService implements PlanningApi {
     request: RouteRequest,
     startAt: number,
   ): Promise<PlannedOnPublished> {
+    const began = performance.now();
+    let prepareMillis = 0;
+    let planMillis = 0;
+
     for (let round = 0; round < this.settings.plansPerRequest; round += 1) {
       const city = await this.cities.published(request.cityId, request.travelMode);
       if (city === null) {
@@ -148,16 +168,29 @@ export class PlanningService implements PlanningApi {
         );
       }
 
-      const prepare = (reach: CandidateReach): PreparedRequest =>
-        prepareRequest({
-          request,
-          startAt,
-          city,
-          settings: this.settings,
-          config: currentPlannerConfig,
-          reach,
-        });
-      const plan: Plan = (problem) => this.pool.plan(problem);
+      const prepare = (reach: CandidateReach): PreparedRequest => {
+        const since = performance.now();
+        try {
+          return prepareRequest({
+            request,
+            startAt,
+            city,
+            settings: this.settings,
+            config: currentPlannerConfig,
+            reach,
+          });
+        } finally {
+          prepareMillis += millisSince(since);
+        }
+      };
+      const plan: Plan = async (problem) => {
+        const since = performance.now();
+        try {
+          return await this.pool.plan(problem);
+        } finally {
+          planMillis += millisSince(since);
+        }
+      };
 
       let prepared = prepare('time-budget');
       let planned = await planRequest(prepared, plan);
@@ -174,7 +207,12 @@ export class PlanningService implements PlanningApi {
 
       const publishedNow = await this.cities.publishedVersionId(request.cityId);
       if (publishedNow === city.manifest.versionId) {
-        return { prepared, planned, checkedAt: this.clock() };
+        return {
+          prepared,
+          planned,
+          checkedAt: this.clock(),
+          timings: { prepareMillis, planMillis, totalMillis: millisSince(began) },
+        };
       }
     }
 

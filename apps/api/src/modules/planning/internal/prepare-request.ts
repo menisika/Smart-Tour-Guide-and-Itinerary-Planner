@@ -166,7 +166,7 @@ function placeCandidate(place: CityVersionPlace, hours: PlaceCandidate['hours'])
  * - `planning.invalid-request` — a member listed twice; more pinned Places
  *   than the search can hold (pinned Places are always kept, so nothing else
  *   bounds it; ADR-0006, point 12); a pinned Place that is no stop by its
- *   kind; a time the calendar does not reach;
+ *   kind, or a Venue no Curator selected; a time the calendar does not reach;
  * - `planning.unknown-place` — a pinned Place the version does not hold;
  * - `planning.outside-any-city` — a start or a finish with no street of the
  *   city within the snap limit.
@@ -212,6 +212,11 @@ export function prepareRequest(input: {
       );
     }
     if (place.role !== 'stop') refuse('A pinned Place is of a kind that is no stop of a Route.');
+    if (place.breakOnly) {
+      refuse(
+        'A pinned Place is a Venue no Curator selected: a Break is taken there, it is no stop.',
+      );
+    }
     pinned.add(index);
   }
 
@@ -260,7 +265,8 @@ export function prepareRequest(input: {
     if (!isPinned && !within(index)) return;
 
     const hours = requestedHours(place, hoursShiftSeconds);
-    if (place.role === 'stop') {
+    // A Venue no Curator selected is in the version for its Break only (`PLC-6`; S1.1-10).
+    if (place.role === 'stop' && !place.breakOnly) {
       candidates.push(placeCandidate(place, hours));
       endpoints.push({ type: 'place', place: index });
       nodeOfCandidate.set(place.placeId, matrix.placeNode[index] ?? 0);
@@ -291,6 +297,7 @@ export function prepareRequest(input: {
     start: { type: 'node', node: startNode },
     finish: { type: 'node', node: finishNode },
     candidates: endpoints,
+    startToFinishLimitSeconds: limitSeconds,
   });
   if (travel.outcome !== 'matrix') {
     // The city was loaded for this Travel Mode, so its ports serve it.

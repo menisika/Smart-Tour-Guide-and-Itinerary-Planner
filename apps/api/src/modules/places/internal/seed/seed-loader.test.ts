@@ -6,8 +6,7 @@ import {
   type Area,
   type City,
   type Entrance,
-  type GeoPoint,
-  type Place,
+  type LocalizedName,
   type PlaceKind,
   placeKinds,
   type Region,
@@ -16,7 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { SqlQuery, Transaction } from '../../../../platform/database/index.ts';
 import type { HolidayCalendarDay } from '../../places.api.ts';
-import type { NewPlace } from '../base/places-base.ts';
+import { type NewEntrance, type NewPlace, PlaceBoundaryRefusedError } from '../base/places-base.ts';
 import { InconsistentSeedError } from './seed-checks.ts';
 import { SeedFilesError } from './seed-files.ts';
 import {
@@ -33,15 +32,24 @@ class RecordingBase implements SeedBase {
   readonly log: string[] = [];
   readonly created: NewPlace[] = [];
   readonly transactions = new Set<Transaction>();
+  /** How many times Places were written, and how many at once. */
+  readonly batches: number[] = [];
   cities: string[] = [];
+  areas: string[] = [];
   regions: Region[] = [];
   kinds: readonly PlaceKind[] = placeKinds;
-  /** The key of a Place the base refuses to store. */
-  refuses: string | null = null;
+  /** The key of a Place whose boundary the base refuses, telling its position. */
+  refusesBoundaryOf: string | null = null;
+  /** The key of a Place the base fails on in some other way. */
+  failsOn: string | null = null;
   private issued = 100;
 
   findCity(cityId: string): Promise<City | null> {
     return Promise.resolve(this.cities.includes(cityId) ? ({ cityId } as City) : null);
+  }
+
+  findAreaIds(areaIds: readonly string[]): Promise<readonly string[]> {
+    return Promise.resolve(this.areas.filter((areaId) => areaIds.includes(areaId)).sort());
   }
 
   listRegions(): Promise<readonly Region[]> {
@@ -61,29 +69,55 @@ class RecordingBase implements SeedBase {
   }
 
   addCity(tx: Transaction, city: City): Promise<void> {
+    expect(city).not.toHaveProperty('names');
     return this.note(tx, `city ${city.cityId}`);
   }
 
+  addCityNames(tx: Transaction, cityId: string, names: readonly LocalizedName[]): Promise<void> {
+    return this.note(tx, `names of ${cityId}: ${names.map(({ name }) => name).join(', ')}`);
+  }
+
   addArea(tx: Transaction, area: Area): Promise<void> {
+    expect(area).not.toHaveProperty('names');
     return this.note(tx, `area ${area.areaId}`);
   }
 
-  async createPlace(tx: Transaction, place: NewPlace): Promise<Place> {
-    const name = place.names[0]?.name ?? '';
-    if (this.refuses !== null && name.includes(this.refuses)) {
-      throw new Error('the database said no');
-    }
-    this.issued += 1;
-    this.created.push(place);
-    await this.note(tx, `place ${this.issued}: ${name}`);
-
-    return { ...place, placeId: String(this.issued) } as Place;
+  addAreaNames(tx: Transaction, areaId: string, names: readonly LocalizedName[]): Promise<void> {
+    return this.note(tx, `names of ${areaId}: ${names.map(({ name }) => name).join(', ')}`);
   }
 
-  async addEntrance(tx: Transaction, territoryId: string, location: GeoPoint): Promise<Entrance> {
-    await this.note(tx, `entrance into ${territoryId}`);
+  async createPlaces(tx: Transaction, places: readonly NewPlace[]): Promise<readonly string[]> {
+    const nameOf = (place: NewPlace) => place.names[0]?.name ?? '';
+    const refused = places.findIndex(
+      (place) => this.refusesBoundaryOf !== null && nameOf(place).includes(this.refusesBoundaryOf),
+    );
+    if (refused >= 0) throw new PlaceBoundaryRefusedError(refused, 'Self-intersection');
+    if (places.some((place) => this.failsOn !== null && nameOf(place).includes(this.failsOn))) {
+      throw new Error('the database said no');
+    }
 
-    return { entranceId: '1', territoryId, location };
+    this.batches.push(places.length);
+    const issued: string[] = [];
+    for (const place of places) {
+      this.issued += 1;
+      this.created.push(place);
+      issued.push(String(this.issued));
+      await this.note(tx, `place ${this.issued}: ${nameOf(place)}`);
+    }
+    return issued;
+  }
+
+  async addEntrances(
+    tx: Transaction,
+    entrances: readonly NewEntrance[],
+  ): Promise<readonly Entrance[]> {
+    for (const { territoryId } of entrances) await this.note(tx, `entrance into ${territoryId}`);
+
+    return entrances.map(({ territoryId, location }, index) => ({
+      entranceId: String(index + 1),
+      territoryId,
+      location,
+    }));
   }
 
   private note(tx: Transaction, line: string): Promise<void> {
@@ -148,6 +182,8 @@ describe('loading a seed', () => {
         calendarDays.set(holidayCalendarId, days);
         return Promise.resolve();
       },
+      holidayCalendarDays: (holidayCalendarId) =>
+        Promise.resolve(calendarDays.get(holidayCalendarId) ?? []),
     };
     loader = new SeedLoader(base, calendars);
   }
@@ -164,12 +200,18 @@ describe('loading a seed', () => {
         'region country-a',
         'region province-a1',
         'city city-a',
+        'names of city-a: Local name of the city, City A',
         'area area-centre',
+        'names of area-centre: Local name of the centre, Centre',
         'place 101: Local name of the yard',
         'place 102: Local name of the statue',
         'place 103: Local name of the kiosk',
         'entrance into 101',
       ]);
+    });
+
+    it('writes every Place of the seed at once, not one by one', () => {
+      expect(base.batches).toEqual([3]);
     });
 
     it('writes everything in the unit of work it was given', () => {
@@ -212,7 +254,7 @@ describe('loading a seed', () => {
     });
   });
 
-  describe('a seed is loaded into an empty place, never merged', () => {
+  describe('a seed is loaded beside the cities of the base, never merged into one', () => {
     it('is refused when the base holds the city, before anything is written', async () => {
       setUp();
       base.cities = ['city-a'];
@@ -222,44 +264,77 @@ describe('loading a seed', () => {
         .catch((error: unknown) => error);
 
       expect(refused).toBeInstanceOf(SeedNotIntoEmptyBaseError);
-      expect((refused as Error).message).toContain('the city "city-a"');
+      expect((refused as SeedNotIntoEmptyBaseError).held).toEqual(['the city "city-a"']);
       expect(base.log).toEqual([]);
     });
 
-    it('is refused when the base holds one of its regions', async () => {
+    it('is refused when the base holds one of its areas', async () => {
+      setUp();
+      base.areas = ['area-centre', 'area-elsewhere'];
+
+      const refused = await loader
+        .loadSeed(tx, await folderOf(smallSeed()))
+        .catch((error: unknown) => error);
+
+      expect((refused as SeedNotIntoEmptyBaseError).held).toEqual(['the area "area-centre"']);
+      expect(base.log).toEqual([]);
+    });
+
+    it('shares the regions of another city of the base, and writes only those that are new', async () => {
       setUp();
       base.regions = [
         { regionId: 'country-a', parentRegionId: null },
         { regionId: 'country-b', parentRegionId: null },
       ];
 
-      const refused = await loader
-        .loadSeed(tx, await folderOf(smallSeed()))
-        .catch((error: unknown) => error);
+      await loader.loadSeed(tx, await folderOf(smallSeed()));
 
-      expect(refused).toBeInstanceOf(SeedNotIntoEmptyBaseError);
-      expect((refused as SeedNotIntoEmptyBaseError).held).toEqual(['the region "country-a"']);
-      expect(base.log).toEqual([]);
+      expect(base.log.filter((line) => line.startsWith('region '))).toEqual(['region province-a1']);
+      expect(base.log).toContain('city city-a');
     });
 
-    it('is refused when the base holds one of its calendars', async () => {
+    it('shares the calendar of another city of the base when it holds the same days', async () => {
       setUp();
       calendarsInBase = ['calendar-a', 'calendar-b'];
+      calendarDays.set('calendar-a', [
+        { day: '2031-03-08', kind: 'working-day' },
+        { day: '2031-03-03', kind: 'holiday' },
+      ]);
+
+      await loader.loadSeed(tx, await folderOf(smallSeed()));
+
+      expect(asked.map((query) => query.values)).toEqual([[['calendar-a']]]);
+      expect(base.log).not.toContain('calendar calendar-a');
+      expect(base.log).not.toContain('days of calendar-a');
+      expect(base.log).toContain('city city-a');
+    });
+
+    it('is refused when a region or a calendar of the base is not what the seed states', async () => {
+      setUp();
+      base.regions = [
+        { regionId: 'country-b', parentRegionId: null },
+        { regionId: 'province-a1', parentRegionId: 'country-b' },
+      ];
+      calendarsInBase = ['calendar-a'];
+      calendarDays.set('calendar-a', [{ day: '2031-03-03', kind: 'holiday' }]);
 
       const refused = await loader
         .loadSeed(tx, await folderOf(smallSeed()))
         .catch((error: unknown) => error);
 
       expect(refused).toBeInstanceOf(SeedNotIntoEmptyBaseError);
-      expect((refused as SeedNotIntoEmptyBaseError).held).toEqual(['the calendar "calendar-a"']);
-      expect(asked.map((query) => query.values)).toEqual([[['calendar-a']]]);
+      expect((refused as SeedNotIntoEmptyBaseError).held).toEqual([
+        'the region "province-a1" in "country-b", where the seed puts it in "country-a"',
+        'the calendar "calendar-a" with other days than the seed states',
+      ]);
       expect(base.log).toEqual([]);
     });
 
     it('names everything the base holds already', async () => {
       setUp();
       base.cities = ['city-a'];
-      base.regions = [{ regionId: 'province-a1', parentRegionId: 'country-a' }];
+      base.areas = ['area-centre'];
+      base.regions = [{ regionId: 'country-a', parentRegionId: 'country-z' }];
       calendarsInBase = ['calendar-a'];
 
       const refused = await loader
@@ -268,8 +343,9 @@ describe('loading a seed', () => {
 
       expect((refused as SeedNotIntoEmptyBaseError).held).toEqual([
         'the city "city-a"',
-        'the region "province-a1"',
-        'the calendar "calendar-a"',
+        'the area "area-centre"',
+        'the region "country-a" in "country-z", where the seed puts it in no region',
+        'the calendar "calendar-a" with other days than the seed states',
       ]);
     });
   });
@@ -319,7 +395,7 @@ describe('loading a seed', () => {
 
     it('says which Place the base refused, by its key, and keeps the cause', async () => {
       setUp();
-      base.refuses = 'statue';
+      base.refusesBoundaryOf = 'statue';
 
       const refused = await loader
         .loadSeed(tx, await folderOf(smallSeed()))
@@ -327,10 +403,21 @@ describe('loading a seed', () => {
 
       expect(refused).toBeInstanceOf(SeedPlaceRefusedError);
       expect((refused as SeedPlaceRefusedError).key).toBe('statue');
-      expect((refused as Error).message).toContain('the database said no');
-      expect((refused as Error).cause).toBeInstanceOf(Error);
-      // Nothing after the refused Place is attempted: the unit of work is lost.
-      expect(base.log.at(-1)).toBe('place 101: Local name of the yard');
+      expect((refused as Error).message).toContain('Self-intersection');
+      expect((refused as Error).cause).toBeInstanceOf(PlaceBoundaryRefusedError);
+      // No Place is written when one is refused, and nothing after them is attempted.
+      expect(base.created).toEqual([]);
+      expect(base.log.at(-1)).toBe('names of area-centre: Local name of the centre, Centre');
+    });
+
+    it('lets any other failure of the base through as it is: the unit of work is lost with it', async () => {
+      setUp();
+      base.failsOn = 'kiosk';
+
+      await expect(loader.loadSeed(tx, await folderOf(smallSeed()))).rejects.toThrow(
+        'the database said no',
+      );
+      expect(base.log.some((line) => line.startsWith('entrance'))).toBe(false);
     });
   });
 });

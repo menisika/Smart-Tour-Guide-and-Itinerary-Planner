@@ -26,10 +26,16 @@ export {
 } from './places.api.ts';
 export {
   CITY_BUILD_API,
+  NoPublishedVersionError,
   type CityBuildApi,
   type CityBuildReport,
   type CityBuildRequest,
 } from './internal/city-version/city-build.ts';
+export { cityMeasureLines, type CityMeasures } from './internal/city-version/city-measures.ts';
+export {
+  CITY_FROM_EXTRACT,
+  type CityFromExtractApi,
+} from './internal/sources/city-from-extract.ts';
 export {
   HOURS_API,
   SEED_API,
@@ -43,6 +49,7 @@ export {
   type ResolvedHours,
   type ResolvedInterval,
   type SeedApi,
+  type SeedSource,
   type SeedSummary,
   type TerritoriesApi,
 } from './places.api.ts';

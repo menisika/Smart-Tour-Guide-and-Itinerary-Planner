@@ -69,6 +69,26 @@ export const regionSchema = z
   .readonly();
 export type Region = z.infer<typeof regionSchema>;
 
+/**
+ * The name of a city or of an area in one language (`PLC-8`, `NFR-26`): what a
+ * person reads where a request names the city, or the part of it a Route
+ * starts in. A language is any BCP 47 code, and which languages a city has is
+ * data.
+ */
+export const localizedNameSchema = z
+  .strictObject({ locale: localeCodeSchema, name: z.string().min(1).max(256) })
+  .readonly();
+export type LocalizedName = z.infer<typeof localizedNameSchema>;
+
+/** At most one name per language, in any order. */
+export const localizedNamesSchema = z
+  .array(localizedNameSchema)
+  .refine(
+    (names) => new Set(names.map((one) => one.locale)).size === names.length,
+    'A language has one name.',
+  )
+  .readonly();
+
 /** A city, with everything about it that code would otherwise assume (ADR-0029, point 1). */
 export const citySchema = z
   .strictObject({

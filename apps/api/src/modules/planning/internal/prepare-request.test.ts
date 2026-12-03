@@ -254,15 +254,20 @@ describe('the start and the finish', () => {
     expect(codeOf(() => prepare({ finish: away }))).toBe('planning.outside-any-city');
   });
 
-  it('leaves a finish beyond the walking cut-off of the city to the planner, as "no path"', () => {
+  it('walks to a finish beyond the walking cut-off of the city as far as the budget, and leaves one beyond it to the planner as "no path"', () => {
     const short = publishedTown('town-short-cut-off');
     const near = loadCity({ ...short, matrix: loadCityMatrixWithCutOff(short, 300) }, 'foot');
 
-    const { problem } = prepare({}, { city: near });
+    // Eight stretches of 80 s, two of them by the stairway in 40 s: 520 s, more than the cut-off
+    // of 300 s.
+    const within = prepare({ durationSeconds: 5000 }, { city: near }).problem;
+    const beyond = prepare({ durationSeconds: 500 }, { city: near }).problem;
 
-    // Eight stretches of 80 s: more than the cut-off of 300 s.
-    expect(problem.travel.seconds[START_NODE]?.[FINISH_NODE]).toBeNull();
-    expect(planningProblemSchema.safeParse(problem).success).toBe(true);
+    expect(within.travel.seconds[START_NODE]?.[FINISH_NODE]).toBe(520);
+    expect(within.travel.seconds[FINISH_NODE]?.[START_NODE]).toBe(520);
+    expect(beyond.travel.seconds[START_NODE]?.[FINISH_NODE]).toBeNull();
+    expect(planningProblemSchema.safeParse(within).success).toBe(true);
+    expect(planningProblemSchema.safeParse(beyond).success).toBe(true);
   });
 });
 
@@ -403,6 +408,30 @@ describe('the candidates of the problem', () => {
         candidateNode(ids.indexOf(breakIdAt('cafe')))
       ],
     ).toBe(0);
+  });
+
+  it('hold a Venue no Curator selected as a Break option and never as a stop, pinned or not (PLC-6)', () => {
+    const breakOnly = loadCity(
+      publishedTown('town-break-only', (listed) =>
+        listed.map((one) =>
+          one.placeId === 'cafe' ? { ...one, place: { ...one.place, breakOnly: true } } : one,
+        ),
+      ),
+      'foot',
+    );
+    const ids = candidateIds(prepare({}, { city: breakOnly }));
+
+    expect(ids).toContain(breakIdAt('cafe'));
+    expect(ids).not.toContain('cafe');
+    expect(candidateIds(prepare({ break: 'requested' }, { city: breakOnly }))).toContain(
+      breakIdAt('cafe'),
+    );
+    expect(codeOf(() => prepare({ pinnedPlaceIds: ['cafe'] }, { city: breakOnly }))).toBe(
+      'planning.invalid-request',
+    );
+    // The same cafe, selected by a Curator, is a stop and a Break option both.
+    expect(candidateIds(prepare())).toEqual(expect.arrayContaining(['cafe', breakIdAt('cafe')]));
+    expect(codeOf(() => prepare({ pinnedPlaceIds: ['cafe'] }))).toBe('accepted');
   });
 
   it('hold no Break option at a Place that is closed for now or that breaks a Dealbreaker of the Party', () => {

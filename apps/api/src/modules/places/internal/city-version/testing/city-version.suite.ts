@@ -14,9 +14,12 @@ import type {
 import { PlacesBase } from '../../base/places-base.ts';
 import type { CityMapCutter, CityNetworkBuilder } from '../../city-build/city-build.api.ts';
 import { PlacesService } from '../../places.service.ts';
+import { FixedPopularity } from '../../popularity/testing/fixed-popularity.ts';
 import type { Seed } from '../../seed-format.ts';
 import { readSeed } from '../../seed/seed-files.ts';
+import { generatedSeed } from '../../seed/testing/generated-seed.ts';
 import { type SeedContent, smallSeed } from '../../seed/testing/small-seed.ts';
+import { InMemorySourceSnapshots } from '../../sources/testing/in-memory-source-snapshots.ts';
 import {
   type TownExpectations,
   townExpectationsSchema,
@@ -35,9 +38,11 @@ import { KIND_SELECTED_BY_CURATOR } from '../version-places.ts';
 /**
  * The published city version against a real Postgres (S1.1-06): the fixed
  * town loaded from its seed into an empty base, built and published; built
- * again; changed and built again; and a second invented city added by loading
- * its data and nothing else. `apps/api/integration/` runs this suite with the
- * migrations applied and nothing in the database.
+ * again; changed and built again; a second invented city added by loading
+ * its data and nothing else, after which the town is built again the same but
+ * for its popularity; and a city of thousands of generated Places loaded and
+ * built in bulk, each timed (S1.1-10). `apps/api/integration/` runs this suite
+ * with the migrations applied and nothing in the database.
  *
  * The towns are data: the suite is handed the folder of the fixed town and
  * what is expected of it, names its Places by the keys of the seed, and takes
@@ -45,7 +50,8 @@ import { KIND_SELECTED_BY_CURATOR } from '../version-places.ts';
  *
  * The network and the map come from whatever the context hands over — the
  * doubles of `builders-double.ts`, or the real builders once they are bound.
- * Nothing here reads what their files hold.
+ * Nothing here reads what their files hold. Popularity and the snapshots of
+ * Sources are the doubles of their parts, set by the suite itself.
  */
 export interface CityVersionContext {
   readonly database: Database;
@@ -69,6 +75,14 @@ export interface CityVersionContext {
 const firstDay = '2031-01-06';
 const now = new Date('2031-01-06T09:00:00Z');
 
+/**
+ * The generated city: about as many Places as the base holds for the first
+ * city (research report 06 counts some four thousand routable ones).
+ */
+const LARGE_CITY = { cityId: 'city-large', places: 6000, territories: 150 } as const;
+/** "Minutes, not hours": what loading or building the generated city may take at most. */
+const LARGE_CITY_LIMIT_MS = 5 * 60_000;
+
 export function describeCityVersion(context: () => CityVersionContext): void {
   describe('the city version of a town loaded from its seed', () => {
     let base: PlacesBase;
@@ -79,6 +93,8 @@ export function describeCityVersion(context: () => CityVersionContext): void {
     let blobs: CityVersionBlobs;
     let build: CityBuild;
     let places: PlacesApi;
+    let popularity: FixedPopularity;
+    let territories: TerritoriesApi;
 
     let town: Seed;
     let expected: TownExpectations;
@@ -99,6 +115,8 @@ export function describeCityVersion(context: () => CityVersionContext): void {
       base = new PlacesBase(given.database);
       register = new CityVersionRegister(given.database);
       blobs = new CityVersionBlobs(files);
+      popularity = new FixedPopularity();
+      territories = given.territories;
       build = new CityBuild(
         base,
         given.territories,
@@ -109,6 +127,9 @@ export function describeCityVersion(context: () => CityVersionContext): void {
         given.networks,
         given.maps,
         defaultCityBuildSettings,
+        popularity,
+        // No city here records a snapshot, and nothing asks for a file of one.
+        new InMemorySourceSnapshots('/nonexistent/cache-of-snapshots'),
       );
       places = new PlacesService(new PublishedCities(register, blobs));
 
@@ -207,6 +228,36 @@ export function describeCityVersion(context: () => CityVersionContext): void {
       });
     });
 
+    describe('the town read whole, as the build reads it (S1.1-10)', () => {
+      it('gives every Place of the city as it gives each by itself, in ascending order of identifier', async () => {
+        const whole = await base.placesOfCity(cityId);
+
+        expect(whole.map((place) => place.placeId)).toEqual(
+          town.places.map((place) => idOf(place.key)),
+        );
+        for (const place of whole) expect(place).toEqual(await base.findPlace(place.placeId));
+      });
+
+      it('gives the Access Rules that bind every Place in one query, as they are for each by itself', async () => {
+        const whole = await base.combinedAccessRulesOfCity(cityId);
+
+        expect(whole.size).toBe(town.places.length);
+        for (const place of town.places) {
+          const placeId = idOf(place.key);
+          expect(whole.get(placeId), place.key).toEqual(
+            await territories.combinedAccessRules(placeId),
+          );
+        }
+        // The town nests Places in Territories: some Place is bound by more than itself.
+        expect([...whole.values()].some((rules) => rules.levels.length > 1)).toBe(true);
+      });
+
+      it('gives nothing for a city the base does not hold', async () => {
+        expect(await base.placesOfCity('city-nobody-loaded')).toEqual([]);
+        expect((await base.combinedAccessRulesOfCity('city-nobody-loaded')).size).toBe(0);
+      });
+    });
+
     describe('the Places of the version', () => {
       it('are the routable ones, in ascending order of the identifiers the base issued', () => {
         const leftOut = new Set(first.leftOut.map((one) => one.placeId));
@@ -217,23 +268,33 @@ export function describeCityVersion(context: () => CityVersionContext): void {
         );
       });
 
-      it('leave out the Venue nobody selected, the Place closed for good and the nested Place that is no stop, and say so', () => {
-        const venuesNotSelected = town.places
-          .filter((place) => place.kindId === KIND_SELECTED_BY_CURATOR && !place.curatorSelected)
-          .map((place) => place.key);
+      it('leave out the Place closed for good and the nested Place that is no stop, and say so', () => {
         const closedForGood = town.places
           .filter((place) => place.status === 'permanently-closed')
           .map((place) => place.key);
 
-        expect(venuesNotSelected.length).toBeGreaterThan(0);
         expect(closedForGood.length).toBeGreaterThan(0);
         expect(first.leftOut.map((one) => [keyOf(one.placeId), one.reason]).sort()).toEqual(
           [
-            ...venuesNotSelected.map((key) => [key, 'venue-not-selected']),
             ...closedForGood.map((key) => [key, 'permanently-closed']),
             ...expected.nestedPlacesRejectedAsStops.map((key) => [key, 'nested-and-manual']),
           ].sort(),
         );
+      });
+
+      it('carry each Venue nobody selected as a Break option only, and no other Place so (PLC-6)', () => {
+        const venuesNotSelected = town.places
+          .filter((place) => place.kindId === KIND_SELECTED_BY_CURATOR && !place.curatorSelected)
+          .map((place) => place.key);
+
+        expect(venuesNotSelected.length).toBeGreaterThan(0);
+        expect(
+          version
+            .filter((place) => place.breakOnly)
+            .map((place) => keyOf(place.placeId))
+            .sort(),
+        ).toEqual([...venuesNotSelected].sort());
+        for (const key of venuesNotSelected) expect(inVersion(key).role).toBe('stop');
       });
 
       it('land with the role of their kind, kind by kind, for every kind the base keeps', async () => {
@@ -391,6 +452,18 @@ export function describeCityVersion(context: () => CityVersionContext): void {
         );
         expect(town.areas.some((area) => area.cityId === null)).toBe(true);
       });
+
+      it('the city and its areas are listed with the names the seed gives them, by language', async () => {
+        const listed = (await register.listCities()).find((city) => city.cityId === cityId);
+        const byLocale = (names: readonly { locale: string; name: string }[]) =>
+          [...names].sort((a, b) => (a.locale < b.locale ? -1 : 1));
+
+        expect(listed?.names).toEqual(byLocale(town.cities[0]?.names ?? []));
+        for (const area of listed?.areas ?? []) {
+          const seeded = town.areas.find((one) => one.areaId === area.areaId);
+          expect(area.names).toEqual(byLocale(seeded?.names ?? []));
+        }
+      });
     });
 
     describe('the same inputs twice, and a changed input', () => {
@@ -517,6 +590,159 @@ export function describeCityVersion(context: () => CityVersionContext): void {
 
         expect(listed.get(cityId)).toBe(first.manifest.versionId);
         expect(listed.get(second.cityId)).toBe(built.manifest.versionId);
+      });
+
+      it('is listed with its names and those of its area, by language', async () => {
+        const listed = (await register.listCities()).find((city) => city.cityId === second.cityId);
+
+        expect(listed?.names).toEqual([
+          { locale: 'en', name: 'City A' },
+          { locale: 'eo', name: 'Local name of the city' },
+        ]);
+        expect(listed?.areas.map((area) => [area.areaId, area.names])).toEqual([
+          [
+            'area-centre',
+            [
+              { locale: 'en', name: 'Centre' },
+              { locale: 'eo', name: 'Local name of the centre' },
+            ],
+          ],
+        ]);
+      });
+    });
+
+    describe('the town built again beside the other cities, with popularity', () => {
+      let rebuilt: CityBuildReport;
+      let rebuiltPlaces: readonly CityVersionPlace[];
+      let listedBefore: readonly { cityId: string; versionId: string | null }[];
+      /** The value the composite is set to give each Place of the town, by key. */
+      const valueOf = (index: number): number => (index * 1231) % 10_001;
+
+      beforeAll(async () => {
+        popularity.set(
+          cityId,
+          Object.fromEntries(town.places.map((place, index) => [idOf(place.key), valueOf(index)])),
+        );
+        listedBefore = await register.listCities();
+        rebuilt = await build.buildCity({ cityId, firstDay, now });
+        rebuiltPlaces = await blobs.readPlaces(rebuilt.manifest.places);
+      });
+
+      it('holds the same Places as the first build, each the same apart from its popularity', () => {
+        const withoutPopularity = (list: readonly CityVersionPlace[]) =>
+          list.map((place) => ({ ...place, popularity: 0 }));
+
+        expect(rebuilt.outcome).toBe('published');
+        expect(withoutPopularity(rebuiltPlaces)).toEqual(withoutPopularity(version));
+        expect(rebuilt.leftOut).toEqual(first.leftOut);
+      });
+
+      it('gives each Place the value the composite gave it', () => {
+        for (const place of rebuiltPlaces) {
+          const index = town.places.findIndex((one) => idOf(one.key) === place.placeId);
+          expect(place.popularity, keyOf(place.placeId)).toBe(valueOf(index));
+        }
+        expect(rebuiltPlaces.some((place) => place.popularity > 0)).toBe(true);
+      });
+
+      it('has the manifest of the first build but for the Places, the popularity and the identifier', () => {
+        const apart = (manifest: CityVersionManifest) => ({
+          ...manifest,
+          versionId: null,
+          places: null,
+          popularity: null,
+        });
+
+        expect(apart(rebuilt.manifest)).toEqual(apart(first.manifest));
+        expect(first.manifest.popularity).toBeNull();
+        expect(rebuilt.manifest.popularity).not.toBeNull();
+        expect(rebuilt.manifest.popularity?.restricted).toBe(false);
+        expect(rebuilt.manifest.inputs).toEqual([]);
+        expect(rebuilt.manifest.versionId).not.toBe(first.manifest.versionId);
+      });
+
+      it('is the published version of the town, and every other city keeps its own', async () => {
+        const after = new Map(
+          (await register.listCities()).map((city) => [city.cityId, city.versionId]),
+        );
+
+        expect(after.get(cityId)).toBe(rebuilt.manifest.versionId);
+        for (const other of listedBefore.filter((city) => city.cityId !== cityId)) {
+          expect(after.get(other.cityId), other.cityId).toBe(other.versionId);
+        }
+        expect(listedBefore.length).toBeGreaterThan(1);
+      });
+    });
+
+    describe('a city of thousands of Places beside the others, loaded and built in bulk', () => {
+      const seed: Seed = generatedSeed(LARGE_CITY);
+      let loaded: SeedSummary;
+      let report: CityBuildReport;
+
+      it(
+        `is loaded in minutes, not hours: ${String(LARGE_CITY.places)} Places in one unit of work`,
+        async () => {
+          const given = context();
+          const started = performance.now();
+          loaded = await unitOfWork.run((tx) =>
+            given.seed.loadSeed(tx, { seed, origin: '(generated)' }),
+          );
+          const elapsed = performance.now() - started;
+
+          expect(loaded.cityId).toBe(LARGE_CITY.cityId);
+          expect(Object.keys(loaded.placeIds)).toHaveLength(LARGE_CITY.places);
+          expect(elapsed, `loading took ${String(Math.round(elapsed))} ms`).toBeLessThan(
+            LARGE_CITY_LIMIT_MS,
+          );
+        },
+        LARGE_CITY_LIMIT_MS,
+      );
+
+      it(
+        'is built in minutes, not hours, and every part of the build is timed',
+        async () => {
+          const started = performance.now();
+          report = await build.buildCity({ cityId: LARGE_CITY.cityId, firstDay, now });
+          const elapsed = performance.now() - started;
+
+          expect(report.outcome).toBe('published');
+          expect(report.placesInBase).toBe(LARGE_CITY.places);
+          expect(report.manifest.placeCount + report.leftOut.length).toBe(LARGE_CITY.places);
+          expect(report.phases.map((one) => one.phase)).toContain('hours');
+          expect(elapsed, `building took ${String(Math.round(elapsed))} ms`).toBeLessThan(
+            LARGE_CITY_LIMIT_MS,
+          );
+        },
+        LARGE_CITY_LIMIT_MS,
+      );
+
+      it('carries its Venues nobody selected as Break options, and binds Places inside its parks', async () => {
+        const built = await blobs.readPlaces(report.manifest.places);
+        const keyOfLarge = new Map(Object.entries(loaded.placeIds).map(([key, id]) => [id, key]));
+        const unselected = seed.places.filter(
+          (place) => place.kindId === KIND_SELECTED_BY_CURATOR && !place.curatorSelected,
+        );
+
+        expect(built.filter((place) => place.breakOnly)).toHaveLength(
+          unselected.filter((place) => !place.hidden).length,
+        );
+        // A Place on the grid inside a park takes the park's hours when it states none of its own.
+        const bound = built.filter(
+          (place) =>
+            place.intervals !== null &&
+            seed.places.find((one) => one.key === keyOfLarge.get(place.placeId))?.accessRules ===
+              null,
+        );
+        expect(bound.length).toBeGreaterThan(0);
+      });
+
+      it('leaves the town as it was', async () => {
+        expect((await places.publishedCityVersion(cityId))?.versionId).toBe(
+          (await register.publishedManifest(cityId))?.versionId,
+        );
+        expect((await register.listCities()).map((city) => city.cityId)).toContain(
+          LARGE_CITY.cityId,
+        );
       });
     });
   });

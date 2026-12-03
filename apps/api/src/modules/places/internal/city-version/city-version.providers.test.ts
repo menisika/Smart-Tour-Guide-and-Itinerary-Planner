@@ -9,6 +9,10 @@ import { PlacesBase } from '../base/places-base.ts';
 import { CITY_MAP_CUTTER, CITY_NETWORK_BUILDER } from '../city-build/city-build.api.ts';
 import { HoursService } from '../hours/hours.service.ts';
 import { PlacesService } from '../places.service.ts';
+import { POPULARITY_API } from '../popularity/popularity.api.ts';
+import { FixedPopularity } from '../popularity/testing/fixed-popularity.ts';
+import { SOURCE_SNAPSHOTS } from '../sources/source-snapshots.ts';
+import { InMemorySourceSnapshots } from '../sources/testing/in-memory-source-snapshots.ts';
 import { Territories } from '../territories/territories.ts';
 import { CitiesController } from './cities.controller.ts';
 import { CITY_BUILD_API, CityBuild, type CityBuildApi } from './city-build.ts';
@@ -22,8 +26,8 @@ import { mapCutterDouble, networkBuilderDouble } from './testing/builders-double
 /**
  * The places module as it is bound once the published city versions are part
  * of it: what `places.module.ts` binds today, the two lists of
- * `city-version.providers.ts`, and the two builders of the other parts of the
- * build. Nothing is asked of the database — the test is that the framework
+ * `city-version.providers.ts`, the two builders of the other parts of the
+ * build, and the popularity and the snapshots of Sources it reads. Nothing is asked of the database — the test is that the framework
  * finds everything each class needs.
  */
 describe('the bindings of the published city versions', () => {
@@ -48,6 +52,12 @@ describe('the bindings of the published city versions', () => {
         ...cityVersionProviders,
         { provide: CITY_NETWORK_BUILDER, useValue: networkBuilderDouble(files) },
         { provide: CITY_MAP_CUTTER, useValue: mapCutterDouble(files) },
+        // What the build reads besides the base (S1.1-10), bound by their own parts.
+        { provide: POPULARITY_API, useValue: new FixedPopularity() },
+        {
+          provide: SOURCE_SNAPSHOTS,
+          useValue: new InMemorySourceSnapshots('/nonexistent/cache-of-snapshots'),
+        },
       ],
     }).compile();
 

@@ -5,6 +5,7 @@
   "description": "The modular monolith (ADR-0003): API, worker, batch jobs and migrations as entry points of one image.",
   "type": "module",
   "files": [
+    "data",
     "dist",
     "fixtures",
     "migrations",
@@ -22,6 +23,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1177.0",
     "@aws-sdk/s3-request-presigner": "^3.1177.0",
+    "@duckdb/node-api": "2.0.1-r.1",
     "@nestjs/common": "^12.6.0",
     "@nestjs/core": "^12.6.0",
     "@nestjs/platform-express": "^12.6.0",

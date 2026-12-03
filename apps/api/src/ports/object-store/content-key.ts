@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 
 const PREFIX = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)*$/;
 const EXTENSION = /^[a-z0-9]+$/;
@@ -6,6 +7,18 @@ const EXTENSION = /^[a-z0-9]+$/;
 /** Lower-case hexadecimal SHA-256. */
 export function sha256Hex(content: Uint8Array): string {
   return createHash('sha256').update(content).digest('hex');
+}
+
+/** The SHA-256 and the size of a file, read in a stream. */
+export async function sha256OfFile(path: string): Promise<{ sha256: string; size: number }> {
+  const hash = createHash('sha256');
+  let size = 0;
+  for await (const chunk of createReadStream(path)) {
+    const bytes = chunk as Buffer;
+    hash.update(bytes);
+    size += bytes.byteLength;
+  }
+  return { sha256: hash.digest('hex'), size };
 }
 
 /**

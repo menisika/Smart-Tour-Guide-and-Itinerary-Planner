@@ -1,4 +1,4 @@
-import { offeredTravelModes, type CityListing } from '@promenade/contracts';
+import { offeredTravelModes, type CityListing, type LocalizedName } from '@promenade/contracts';
 import { ScrollView } from 'react-native';
 
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
@@ -15,19 +15,72 @@ import type { FinishChoice, RequestForm, StartChoice, Where } from './request-fo
  * ends, and the Travel Mode.
  */
 
+/** A name in words, and the language it is in, for a screen reader. */
+export interface ShownName {
+  readonly name: string;
+  readonly lang: string;
+}
+
 /**
- * Where the Outing is, in words. A city and an area are named by their
- * identifiers: the listing of cities carries no names yet.
+ * The name of a city or of an area in the language of the interface where
+ * the data has it, then in another variant of that language, then its first
+ * name — the local one (`PLC-8`, `I18N-2`); its identifier when the data
+ * names it in no language.
  */
-export function whereText(t: Translator['t'], where: Where): string {
+export function nameIn(
+  names: readonly LocalizedName[],
+  locale: string,
+  identifier: string,
+): ShownName {
+  const wanted = locale.toLowerCase();
+  const language = wanted.split('-')[0];
+  const found =
+    names.find((one) => one.locale.toLowerCase() === wanted) ??
+    names.find((one) => one.locale.toLowerCase().split('-')[0] === language) ??
+    names[0];
+  return found === undefined
+    ? { name: identifier, lang: locale }
+    : { name: found.name, lang: found.locale };
+}
+
+/** The name of a city of the listing, or its identifier when the listing does not hold it. */
+export function cityName(
+  cities: readonly CityListing[],
+  cityId: string,
+  locale: string,
+): ShownName {
+  return nameIn(cities.find((city) => city.cityId === cityId)?.names ?? [], locale, cityId);
+}
+
+/** Where the Outing is, in words, and the language they are in. */
+function whereName(
+  { t, locale }: Translator,
+  where: Where,
+  cities: readonly CityListing[],
+): ShownName {
   switch (where.kind) {
     case 'near-me':
-      return t('request.where.nearMe');
+      return { name: t('request.where.nearMe'), lang: locale };
     case 'city':
-      return where.cityId;
-    case 'area':
-      return where.areaId;
+      return cityName(cities, where.cityId, locale);
+    case 'area': {
+      const areas = cities.find((city) => city.cityId === where.cityId)?.areas ?? [];
+      const area = areas.find((one) => one.areaId === where.areaId);
+      return nameIn(area?.names ?? [], locale, where.areaId);
+    }
   }
+}
+
+/**
+ * Where the Outing is, in words: around the person, or the name of the city
+ * or of its area in the language of the interface.
+ */
+export function whereText(
+  translator: Translator,
+  where: Where,
+  cities: readonly CityListing[],
+): string {
+  return whereName(translator, where, cities).name;
 }
 
 function sameWhere(a: Where, b: Where): boolean {
@@ -52,7 +105,8 @@ export function WhereChoice({
   readonly onChoose: (where: Where) => void;
   readonly onClose: () => void;
 }) {
-  const { t } = useTranslator();
+  const translator = useTranslator();
+  const { t, locale } = translator;
   const { space } = useTheme();
   const choices: { readonly where: Where; readonly note?: string }[] = [
     { where: { kind: 'near-me' } },
@@ -60,10 +114,12 @@ export function WhereChoice({
       { where: { kind: 'city', cityId: city.cityId } as const },
       ...city.areas.map((area) => ({
         where: { kind: 'area', cityId: city.cityId, areaId: area.areaId } as const,
-        note: city.cityId,
+        // An area is told apart from one of the same name in another city by its city.
+        note: nameIn(city.names, locale, city.cityId).name,
       })),
     ]),
   ];
+  const named = choices.map((choice) => whereName(translator, choice.where, cities));
 
   return (
     <Over label={t('request.where')} closeLabel={t('request.close')} onClose={onClose}>
@@ -71,8 +127,9 @@ export function WhereChoice({
       <ScrollView showsVerticalScrollIndicator={false}>
         <Options
           name={t('request.where')}
-          items={choices.map((choice) => ({
-            label: whereText(t, choice.where),
+          langs={named.map((one) => one.lang)}
+          items={choices.map((choice, index) => ({
+            label: named[index]?.name ?? '',
             ...(choice.note === undefined ? {} : { note: choice.note }),
           }))}
           chosen={choices.findIndex((choice) => sameWhere(choice.where, where))}

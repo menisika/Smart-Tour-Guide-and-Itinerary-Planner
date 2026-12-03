@@ -656,10 +656,29 @@
 
 .tt-variant-facts {
   flex: none;
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
   font: var(--type-caption);
   font-weight: 500;
   color: var(--ink-2);
   text-align: right;
+}
+
+.tt-variant-facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tt-variant-facts .icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* What is left of the budget is "on time" said in words. */
+.tt-variant-reserve {
+  color: var(--accent-ink);
 }
 
 .tt-variant .tt-option-mark {
@@ -704,10 +723,19 @@
   flex: none;
 }
 
+/* The name of a measure is a label: the ink of names, with its sign. */
 .tt-figures dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   font: var(--type-caption);
   font-weight: 500;
-  color: var(--ink-2);
+  color: var(--ink-label);
+}
+
+.tt-figures dt .icon {
+  width: 14px;
+  height: 14px;
 }
 
 .tt-figures dd {

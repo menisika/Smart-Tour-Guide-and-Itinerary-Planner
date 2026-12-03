@@ -13,6 +13,7 @@ export {
   type ObjectPage,
   type ObjectRef,
   type ObjectStore,
+  type PutFileRequest,
   type PutOutcome,
   type PutRequest,
 } from './object-store.port.ts';

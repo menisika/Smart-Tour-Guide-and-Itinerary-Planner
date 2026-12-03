@@ -10,6 +10,8 @@ import {
   createCityBuildJob,
 } from '../../../../jobs/city-build.job.ts';
 import { InMemoryObjectStore } from '../../../../ports/object-store/testing/in-memory-object-store.ts';
+import { FixedPopularity } from '../popularity/testing/fixed-popularity.ts';
+import { InMemorySourceSnapshots } from '../sources/testing/in-memory-source-snapshots.ts';
 import { CityBuild, defaultCityBuildSettings } from './city-build.ts';
 import { CityVersionBlobs } from './city-version-blobs.ts';
 import { mapCutterDouble, networkBuilderDouble } from './testing/builders-double.ts';
@@ -37,8 +39,8 @@ const summary: CityBuildSummary = {
   placesInBase: 28,
   leftOut: [
     { placeId: '5', reason: 'hidden' },
-    { placeId: '20', reason: 'venue-not-selected' },
-    { placeId: '21', reason: 'venue-not-selected' },
+    { placeId: '20', reason: 'unnamed' },
+    { placeId: '21', reason: 'unnamed' },
     { placeId: '6', reason: 'nested-and-manual' },
   ],
   unreachable: [],
@@ -80,7 +82,7 @@ describe('what the job prints of a build', () => {
       lines: [
         'City "city-a": published version version-1',
         'Horizon: 14 days from 2031-01-06',
-        'Places: 24 of 28 in the base (left out: 1 hidden, 1 nested-and-manual, 2 venue-not-selected)',
+        'Places: 24 of 28 in the base (left out: 1 hidden, 1 nested-and-manual, 2 unnamed)',
         'Networks: foot',
       ],
       warnings: [],
@@ -126,7 +128,7 @@ describe('the job city-build', () => {
       () => ['city-a', '2031-01-06'],
     );
 
-    await job.run(noApp);
+    await job.run(noApp, []);
 
     expect(asked).toEqual([
       { cityId: 'city-a', firstDay: '2031-01-06', now: new Date('2031-01-05T22:30:00Z') },
@@ -145,7 +147,7 @@ describe('the job city-build', () => {
       () => [],
     );
 
-    await expect(job.run(noApp)).rejects.toBeInstanceOf(CityBuildUsageError);
+    await expect(job.run(noApp, [])).rejects.toBeInstanceOf(CityBuildUsageError);
     expect(built).toBe(0);
   });
 
@@ -155,7 +157,7 @@ describe('the job city-build', () => {
       () => ['city-a'],
     );
 
-    await expect(job.run(noApp)).rejects.toThrow('the base is gone');
+    await expect(job.run(noApp, [])).rejects.toThrow('the base is gone');
   });
 
   it('publishes a city with the build of the places module behind it', async () => {
@@ -173,6 +175,8 @@ describe('the job city-build', () => {
       networkBuilderDouble(files),
       mapCutterDouble(files),
       defaultCityBuildSettings,
+      new FixedPopularity(),
+      new InMemorySourceSnapshots('/nonexistent/cache-of-snapshots'),
     );
 
     // The build is a builder as the job writes it: this line is checked by the compiler.
@@ -181,7 +185,7 @@ describe('the job city-build', () => {
     await createCityBuildJob(
       () => builder,
       () => ['city-a'],
-    ).run(noApp);
+    ).run(noApp, []);
 
     const published = await town.register.publishedManifest('city-a');
     expect(published?.placeCount).toBe(1);

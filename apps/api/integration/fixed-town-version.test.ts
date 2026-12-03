@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { INestApplicationContext } from '@nestjs/common';
@@ -79,6 +80,9 @@ describe('the city version of the fixed town, built against the compose environm
         streetsSource: join(fixtures, 'small-fixed-city/streets/streets.osm.json'),
         mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
         mapTool: toolIsThere ? tool : null,
+        sourceCacheDir: join(tmpdir(), 'promenade-sources-test'),
+        duckdbExtensionDir: join(tmpdir(), 'promenade-sources-test', 'duckdb-extensions'),
+        sourcesUserAgent: 'Promenade/0.0 (test)',
       },
     };
 

@@ -60,6 +60,14 @@ export interface ProblemNodesQuery extends Way {
   readonly finish: Endpoint;
   /** Where each candidate of the problem is, in the order of its candidates. */
   readonly candidates: readonly Endpoint[];
+  /**
+   * How far the walk between the start and the finish is searched for when
+   * the walking cut-off does not reach it: the walk of the whole budget, in
+   * seconds at normal pace. Left out, the cut-off bounds it as it bounds the
+   * rest — and an Outing whose ends lie farther apart than the cut-off would
+   * have no path whatever its budget.
+   */
+  readonly startToFinishLimitSeconds?: number;
 }
 
 export interface TravelTimesPort {
@@ -76,7 +84,8 @@ export interface TravelTimesPort {
    * finish (index 1) and its candidates (index 2 onward), with `null` for "no
    * path" and a zero diagonal. Pairs of Places come from the sparse matrix;
    * the rest is searched for from the points that are nodes — as a rule the
-   * start and the finish — with the same cut-off.
+   * start and the finish — with the same cut-off, except the walk between the
+   * start and the finish, which goes as far as `startToFinishLimitSeconds`.
    */
   amongProblemNodes(query: ProblemNodesQuery): ProblemTravelTimesResult;
 }

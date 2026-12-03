@@ -1,0 +1,322 @@
+{
+  "entities": {
+    "Q900000001": {
+      "type": "item",
+      "id": "Q900000001",
+      "claims": {
+        "P1435": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P0",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 900000100,
+                  "id": "Q900000100"
+                },
+                "type": "wikibase-entityid"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
+        ],
+        "P632": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P0",
+              "datavalue": {
+                "value": "712Г000010",
+                "type": "string"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
+        ],
+        "P31": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P0",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 900000200,
+                  "id": "Q900000200"
+                },
+                "type": "wikibase-entityid"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
+        ]
+      },
+      "sitelinks": {
+        "enwiki": {
+          "site": "enwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "ruwiki": {
+          "site": "ruwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "bewiki": {
+          "site": "bewiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "commonswiki": {
+          "site": "commonswiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "enwikivoyage": {
+          "site": "enwikivoyage",
+          "title": "Invented page",
+          "badges": []
+        }
+      }
+    },
+    "Q900000002": {
+      "type": "item",
+      "id": "Q900000002",
+      "claims": {
+        "P632": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P0",
+              "datavalue": {
+                "value": "713Г000110_3",
+                "type": "string"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          },
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P0",
+              "datavalue": {
+                "value": "711Г000001",
+                "type": "string"
+              }
+            },
+            "type": "statement",
+            "rank": "deprecated"
+          }
+        ]
+      },
+      "sitelinks": {
+        "ruwiki": {
+          "site": "ruwiki",
+          "title": "Invented page",
+          "badges": []
+        }
+      }
+    },
+    "Q900000003": {
+      "id": "Q900000003",
+      "missing": ""
+    },
+    "Q900000004": {
+      "type": "item",
+      "id": "Q900000005",
+      "redirects": {
+        "from": "Q900000004",
+        "to": "Q900000005"
+      },
+      "claims": {
+        "P632": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P0",
+              "datavalue": {
+                "value": "721А000112",
+                "type": "string"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
+        ]
+      },
+      "sitelinks": {}
+    },
+    "Q900000006": {
+      "type": "item",
+      "id": "Q900000006",
+      "claims": {
+        "P1435": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P0",
+              "datavalue": {
+                "value": {
+                  "entity-type": "item",
+                  "numeric-id": 9259,
+                  "id": "Q9259"
+                },
+                "type": "wikibase-entityid"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
+        ]
+      },
+      "sitelinks": {
+        "afwiki": {
+          "site": "afwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "arwiki": {
+          "site": "arwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "bewiki": {
+          "site": "bewiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "bgwiki": {
+          "site": "bgwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "cawiki": {
+          "site": "cawiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "cswiki": {
+          "site": "cswiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "dawiki": {
+          "site": "dawiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "dewiki": {
+          "site": "dewiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "elwiki": {
+          "site": "elwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "enwiki": {
+          "site": "enwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "eswiki": {
+          "site": "eswiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "etwiki": {
+          "site": "etwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "fawiki": {
+          "site": "fawiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "fiwiki": {
+          "site": "fiwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "frwiki": {
+          "site": "frwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "hewiki": {
+          "site": "hewiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "huwiki": {
+          "site": "huwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "itwiki": {
+          "site": "itwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "jawiki": {
+          "site": "jawiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "kowiki": {
+          "site": "kowiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "ltwiki": {
+          "site": "ltwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "lvwiki": {
+          "site": "lvwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "nlwiki": {
+          "site": "nlwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "plwiki": {
+          "site": "plwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "ruwiki": {
+          "site": "ruwiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "commonswiki": {
+          "site": "commonswiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "specieswiki": {
+          "site": "specieswiki",
+          "title": "Invented page",
+          "badges": []
+        },
+        "enwikiquote": {
+          "site": "enwikiquote",
+          "title": "Invented page",
+          "badges": []
+        }
+      }
+    }
+  },
+  "success": 1
+}

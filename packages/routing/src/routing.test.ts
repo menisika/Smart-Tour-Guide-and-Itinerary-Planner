@@ -214,6 +214,28 @@ describe('the travel-times port: the matrix of a planning problem', () => {
     expect(answer.travel.avoidsStairs).toBe(true);
   });
 
+  it('searches the walk between the start and the finish beyond the cut-off, as far as the budget', () => {
+    // Round the stairs, node 0 → node 3 is 80 s, beyond the cut-off of a minute.
+    const far = { ...roundStairs, start: node(0), finish: node(3), candidates: [place(1)] };
+    const cutOff = travelTimes.amongProblemNodes(far);
+    const withinBudget = travelTimes.amongProblemNodes({ ...far, startToFinishLimitSeconds: 120 });
+    const belowTheWalk = travelTimes.amongProblemNodes({ ...far, startToFinishLimitSeconds: 70 });
+    if (
+      cutOff.outcome !== 'matrix' ||
+      withinBudget.outcome !== 'matrix' ||
+      belowTheWalk.outcome !== 'matrix'
+    ) {
+      throw new Error('The walk is served.');
+    }
+
+    expect(cutOff.travel.seconds[START]?.[FINISH]).toBeNull();
+    expect(withinBudget.travel.seconds[START]?.[FINISH]).toBe(80);
+    expect(withinBudget.travel.seconds[FINISH]?.[START]).toBe(80);
+    expect(belowTheWalk.travel.seconds[START]?.[FINISH]).toBeNull();
+    // A candidate is still reached within the cut-off only, as the matrix reaches a Place.
+    expect(withinBudget.travel.seconds[START]?.[candidateNode(0)]).toBeNull();
+  });
+
   it('avoids stairs in the stored times and in the searched ones', () => {
     const answer = travelTimes.amongProblemNodes({ ...roundStairs, ...problem });
     if (answer.outcome !== 'matrix') throw new Error('The walk is served.');

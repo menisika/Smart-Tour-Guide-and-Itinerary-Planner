@@ -141,6 +141,7 @@ function placeOf({ placeId, street, place }: TownPlace, index: number): CityVers
     flags: { ...noFlags, inside: experience === 'inside' },
     themeScores: [],
     popularity: 0,
+    breakOnly: false,
     lastCheckedOn: null,
     ...place,
   };
@@ -214,6 +215,8 @@ export function publishedTown(
     ],
     map: { archive: { ...blob('map'), bucket: 'public' }, attribution: 'Drawn for a test.' },
     scoreVersions: ['fallback-1'],
+    inputs: [],
+    popularity: null,
   };
 
   return {

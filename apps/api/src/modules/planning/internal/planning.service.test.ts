@@ -249,6 +249,11 @@ describe('what is stored with a Route offered (§3.4)', () => {
         legLines,
         checkedAt: clock.now,
       })),
+      timings: {
+        prepareMillis: expect.any(Number) as number,
+        planMillis: expect.any(Number) as number,
+        totalMillis: expect.any(Number) as number,
+      },
     });
     expect(response.checkedAt).toBe(clock.now);
     expect(await planning.storedRouteRequest(response.requestId)).toEqual(stored);

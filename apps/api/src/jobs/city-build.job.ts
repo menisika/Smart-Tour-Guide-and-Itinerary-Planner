@@ -31,6 +31,8 @@ export interface CityBuildSummary {
     readonly travelMode: string;
     readonly placeIds: readonly string[];
   }[];
+  /** How long each part of the build took, in its order. */
+  readonly phases?: readonly { readonly phase: string; readonly milliseconds: number }[];
 }
 
 const USAGE = 'Usage: job city-build <city> [<first day of the horizon, YYYY-MM-DD>]';
@@ -87,6 +89,13 @@ export function cityBuildLines(summary: CityBuildSummary): {
       `Places: ${manifest.placeCount} of ${summary.placesInBase} in the base` +
         (leftOut === '' ? '' : ` (left out: ${leftOut})`),
       `Networks: ${manifest.networks.map((network) => network.travelMode).join(', ')}`,
+      ...(summary.phases === undefined || summary.phases.length === 0
+        ? []
+        : [
+            `Build took ${summary.phases
+              .map(({ phase, milliseconds }) => `${phase} ${(milliseconds / 1000).toFixed(1)} s`)
+              .join(', ')}`,
+          ]),
     ],
     warnings: summary.unreachable.map(
       ({ travelMode, placeIds }) =>

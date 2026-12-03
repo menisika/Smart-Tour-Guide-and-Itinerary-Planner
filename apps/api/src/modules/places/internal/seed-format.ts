@@ -3,6 +3,7 @@ import {
   areaSchema,
   citySchema,
   geoPointSchema,
+  localizedNamesSchema,
   parkingPointSchema,
   placeNameSchema,
   placeSchema,
@@ -52,9 +53,23 @@ export const seedHolidayCalendarsSchema = z.array(
   }),
 );
 
-export const seedCitiesSchema = z.array(citySchema).length(1);
+/** A city of a seed, with its names in the languages it has (S1.1-10). */
+export const seedCitySchema = z.strictObject({
+  ...citySchema.unwrap().shape,
+  names: localizedNamesSchema.default([]),
+});
+export type SeedCity = z.infer<typeof seedCitySchema>;
 
-export const seedAreasSchema = z.array(areaSchema);
+export const seedCitiesSchema = z.array(seedCitySchema).length(1);
+
+/** An area of a seed, with its names (S1.1-10). */
+export const seedAreaSchema = z.strictObject({
+  ...areaSchema.unwrap().shape,
+  names: localizedNamesSchema.default([]),
+});
+export type SeedArea = z.infer<typeof seedAreaSchema>;
+
+export const seedAreasSchema = z.array(seedAreaSchema);
 
 const place = placeSchema.unwrap().shape;
 
@@ -104,6 +119,15 @@ export const seedFiles = {
   'places.json': seedPlacesSchema,
   'entrances.json': seedEntrancesSchema,
 } as const;
+
+/**
+ * A whole seed as one JSON document: each member holds what the file of the
+ * same name holds. The job `city-from-extract` writes a seed so and keeps it
+ * in the private bucket under its hash (S1.1-10); `seedOfContent` reads it.
+ */
+export type SeedDocument = {
+  readonly [Name in keyof typeof seedFiles]: z.input<(typeof seedFiles)[Name]>;
+};
 
 /** A whole seed, read and checked. */
 export interface Seed {

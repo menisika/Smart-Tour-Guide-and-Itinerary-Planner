@@ -64,7 +64,8 @@ export class MapSourceLacksCityError extends Error {
 /**
  * Cuts the base map of a city (ADR-0008, point 1): the box around its
  * boundary and its margin, out of the configured source, into the public
- * bucket by the hash of its content.
+ * bucket by the hash of its content. The source is the one the city records,
+ * or else the one configured for every city.
  *
  * The answer is a function of the city, the source and the tool: the same
  * three give the same bytes, the same object and the same hash, so a version
@@ -80,8 +81,8 @@ export class PmtilesCityMapCutter implements CityMapCutter {
     @Inject(CITY_MAP_SETTINGS) private readonly settings: CityMapSettings,
   ) {}
 
-  async cutMap(city: City): Promise<CityMap> {
-    const { source } = this.settings;
+  async cutMap(city: City, sourceOfCity?: string): Promise<CityMap> {
+    const source = sourceOfCity ?? this.settings.source;
     if (source === null) throw new MapSourceNotConfiguredError();
 
     const area = mapAreaOf(city.boundary, city.graphMarginMeters);

@@ -8,6 +8,9 @@ import {
   entranceSchema,
   type GeoPoint,
   geoPointSchema,
+  type LocalizedName,
+  localizedNameSchema,
+  localizedNamesSchema,
   type Place,
   placeExperienceSchema,
   type PlaceKind,
@@ -28,6 +31,8 @@ import {
   sql,
   type Transaction,
 } from '../../../../platform/database/index.ts';
+import type { CombinedAccessRules } from '../../places.api.ts';
+import { combinedAccessRulesOfCity } from './city-access-rules.ts';
 import { issuedKeyOf } from './place-key.ts';
 import type { PlaceReferences } from './provenance.ts';
 import { isTimeZone } from './time-zone.ts';
@@ -88,6 +93,34 @@ export class NotATerritoryError extends Error {
     super(`"${placeId}" is not a Territory: no Place with a boundary has this identifier.`);
     this.name = 'NotATerritoryError';
   }
+}
+
+/**
+ * The boundary of a new Place is not one the base keeps: it crosses itself,
+ * or it is empty. Told before anything is written, with the position of the
+ * Place among those given, so that whoever gave them can name it.
+ */
+export class PlaceBoundaryRefusedError extends Error {
+  constructor(
+    /** The position of the Place among those given, from 0. */
+    readonly index: number,
+    /** What the database says is wrong with it. */
+    readonly reason: string,
+  ) {
+    super(`The boundary of the new Place at position ${index} is not valid: ${reason}.`);
+    this.name = 'PlaceBoundaryRefusedError';
+  }
+}
+
+/** An Entrance to add, at the Territory it leads into. */
+export interface NewEntrance {
+  readonly territoryId: string;
+  readonly location: GeoPoint;
+}
+
+/** As the base issues identifiers: whole numbers, compared as numbers. */
+function byIssuedNumber(a: string, b: string): number {
+  return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
 }
 
 interface CityRow {
@@ -157,6 +190,30 @@ function areaOf(row: AreaRow): Area {
     cityId: row.city_id,
     boundary: row.boundary,
     openedToCurator: row.opened_to_curator,
+  });
+}
+
+function placeOf(row: PlaceRow): Place {
+  return placeSchema.parse({
+    placeId: row.place_id,
+    regionId: row.region_id,
+    cityId: row.city_id,
+    kindId: row.kind_id,
+    experience: row.experience,
+    status: row.status,
+    typicalVisitSeconds: row.typical_visit_seconds,
+    parentTerritoryId: row.parent_territory_id,
+    manual: row.manual,
+    triggerRadiusMeters: row.trigger_radius_meters,
+    hidden: row.hidden,
+    curatorSelected: row.curator_selected,
+    tags: row.tags,
+    themeScores: row.theme_scores,
+    location: { latitude: row.latitude, longitude: row.longitude },
+    boundary: row.boundary,
+    names: row.names,
+    accessRules: row.access_rules,
+    parking: row.parking,
   });
 }
 
@@ -288,6 +345,78 @@ export class PlacesBase {
     return row === undefined ? null : areaOf(row);
   }
 
+  /** The areas the base holds of these, in ascending order of identifier. */
+  async findAreaIds(areaIds: readonly string[]): Promise<readonly string[]> {
+    const found = await this.database.query<{ area_id: string }>(sql`
+      select area_id from places.area where area_id = any(${[...areaIds]}::text[]) order by area_id
+    `);
+
+    return found.rows.map((row) => row.area_id);
+  }
+
+  // ── Names of cities and areas (S1.1-10) ───────────────────────────────────
+
+  /**
+   * Adds the names of a city, one per language (`PLC-8`): what a person reads
+   * where a request names the city. Which languages it has is data. A
+   * language the city has a name in already keeps that name.
+   */
+  async addCityNames(
+    tx: Transaction,
+    cityId: string,
+    names: readonly LocalizedName[],
+  ): Promise<void> {
+    const given = localizedNamesSchema.parse(names);
+    if (given.length === 0) return;
+
+    await tx.query(sql`
+      insert into places.city_name (city_id, locale, name)
+      select ${cityId}::text, given.locale, given.name
+        from jsonb_to_recordset(${JSON.stringify(given)}::jsonb) as given(locale text, name text)
+      on conflict (city_id, locale) do nothing
+    `);
+  }
+
+  /** The names of a city, in ascending order of language; none for a city the base does not hold. */
+  async namesOfCity(cityId: string): Promise<readonly LocalizedName[]> {
+    const found = await this.database.query<{ locale: string; name: string }>(sql`
+      select locale, name from places.city_name where city_id = ${cityId} order by locale
+    `);
+
+    return found.rows.map(({ locale, name }) => localizedNameSchema.parse({ locale, name }));
+  }
+
+  /**
+   * Adds the names of an area, one per language: the part of a city a Route
+   * starts in. A language it has a name in keeps that name; an area the base
+   * does not hold gets none.
+   */
+  async addAreaNames(
+    tx: Transaction,
+    areaId: string,
+    names: readonly LocalizedName[],
+  ): Promise<void> {
+    const given = localizedNamesSchema.parse(names);
+    if (given.length === 0) return;
+
+    await tx.query(sql`
+      insert into places.area_name (area_id, locale, name)
+      select ${areaId}::text, given.locale, given.name
+        from jsonb_to_recordset(${JSON.stringify(given)}::jsonb) as given(locale text, name text)
+       where exists (select 1 from places.area held where held.area_id = ${areaId})
+      on conflict (area_id, locale) do nothing
+    `);
+  }
+
+  /** The names of an area, in ascending order of language. */
+  async namesOfArea(areaId: string): Promise<readonly LocalizedName[]> {
+    const found = await this.database.query<{ locale: string; name: string }>(sql`
+      select locale, name from places.area_name where area_id = ${areaId} order by locale
+    `);
+
+    return found.rows.map(({ locale, name }) => localizedNameSchema.parse({ locale, name }));
+  }
+
   // ── Kinds ─────────────────────────────────────────────────────────────────
 
   /** The kinds the base keeps: rows, so that a new kind is data (`PLC-5`). */
@@ -321,103 +450,212 @@ export class PlacesBase {
    * to a second Place, whatever became of the first (ADR-0030, point 1).
    */
   async createPlace(tx: Transaction, place: NewPlace): Promise<Place> {
-    const draft = newPlaceSchema.parse(place);
-    const parentKey =
-      draft.parentTerritoryId === null ? null : issuedKeyOf(draft.parentTerritoryId);
-    if (draft.parentTerritoryId !== null && parentKey === null) {
-      throw new UnknownPlaceError(draft.parentTerritoryId);
-    }
+    const [key] = await this.createPlaces(tx, [place]);
+    const stored = key === undefined ? null : await this.readPlace(tx, key);
+    if (stored === null) throw new UnknownPlaceError(key ?? '');
+    return stored;
+  }
 
-    const inserted = await tx.query<{ place_id: string }>(sql`
+  /**
+   * Stores new Places and issues their identifiers, as {@link createPlace}
+   * does for one — in a handful of statements however many there are, so
+   * that a city of thousands of Places is written in seconds (S1.1-10).
+   *
+   * The identifiers come from the same sequence and rise in the order the
+   * Places are given; the answer holds them in that order. Everything that
+   * can be told before writing is told first, and nothing is written then: a
+   * kind the base does not keep (`UnknownPlaceKindError`), a parent that is
+   * no identifier of ours (`UnknownPlaceError`), a boundary the base would
+   * refuse (`PlaceBoundaryRefusedError`, which says which Place).
+   */
+  async createPlaces(tx: Transaction, places: readonly NewPlace[]): Promise<readonly string[]> {
+    if (places.length === 0) return [];
+    const drafts = places.map((place) => newPlaceSchema.parse(place));
+
+    const parentKeys = drafts.map((draft) => {
+      if (draft.parentTerritoryId === null) return null;
+      const parentKey = issuedKeyOf(draft.parentTerritoryId);
+      if (parentKey === null) throw new UnknownPlaceError(draft.parentTerritoryId);
+      return parentKey;
+    });
+
+    const kindIds = [...new Set(drafts.map((draft) => draft.kindId))];
+    const kinds = await tx.query<{ kind_id: string }>(sql`
+      select kind_id from places.place_kind where kind_id = any(${kindIds}::text[])
+    `);
+    const known = new Set(kinds.rows.map((row) => row.kind_id));
+    const unknownKind = kindIds.find((kindId) => !known.has(kindId));
+    if (unknownKind !== undefined) throw new UnknownPlaceKindError(unknownKind);
+
+    await this.refuseInvalidBoundaries(tx, drafts);
+
+    // The identifiers are taken first and handed out in ascending order, so
+    // that they rise in the order of the Places whatever order the database
+    // evaluates the sequence in.
+    const issued = await tx.query<{ place_id: string }>(sql`
+      select nextval(pg_get_serial_sequence('places.place', 'place_id'))::text as place_id
+        from generate_series(1, ${drafts.length}::integer)
+    `);
+    const keys = issued.rows.map((row) => row.place_id).sort(byIssuedNumber);
+
+    const rows = drafts.map((draft, index) => ({
+      place_id: keys[index],
+      region_id: draft.regionId,
+      city_id: draft.cityId,
+      kind_id: draft.kindId,
+      experience: draft.experience ?? null,
+      typical_visit_seconds: draft.typicalVisitSeconds,
+      status: draft.status,
+      parent_territory_id: parentKeys[index],
+      manual: draft.manual,
+      trigger_radius_meters: draft.triggerRadiusMeters,
+      hidden: draft.hidden,
+      curator_selected: draft.curatorSelected ?? false,
+      tags: draft.tags ?? {},
+      longitude: draft.location.longitude,
+      latitude: draft.location.latitude,
+      boundary: draft.boundary,
+    }));
+    await tx.query(sql`
       insert into places.place
-        (region_id, city_id, kind_id, experience, typical_visit_seconds, status,
+        (place_id, region_id, city_id, kind_id, experience, typical_visit_seconds, status,
          parent_territory_id, manual, trigger_radius_meters, hidden, curator_selected, tags,
          location, boundary)
-      select ${draft.regionId}::text,
-             ${draft.cityId}::text,
+      overriding system value
+      select given.place_id,
+             given.region_id,
+             given.city_id,
              kind.kind_id,
-             coalesce(${draft.experience ?? null}::text, kind.default_experience),
-             ${draft.typicalVisitSeconds}::integer,
-             ${draft.status}::text,
-             ${parentKey}::bigint,
-             ${draft.manual}::boolean,
-             ${draft.triggerRadiusMeters}::integer,
-             ${draft.hidden}::boolean,
-             coalesce(${draft.curatorSelected ?? null}::boolean, false),
-             ${JSON.stringify(draft.tags ?? {})}::jsonb,
-             ST_SetSRID(ST_MakePoint(${draft.location.longitude}::float8, ${draft.location.latitude}::float8), 4326),
-             ST_GeomFromGeoJSON(${draft.boundary === null ? null : JSON.stringify(draft.boundary)}::text)
-        from places.place_kind kind
-       where kind.kind_id = ${draft.kindId}::text
-      returning place_id
+             coalesce(given.experience, kind.default_experience),
+             given.typical_visit_seconds,
+             given.status,
+             given.parent_territory_id,
+             given.manual,
+             given.trigger_radius_meters,
+             given.hidden,
+             given.curator_selected,
+             given.tags,
+             ST_SetSRID(ST_MakePoint(given.longitude, given.latitude), 4326),
+             ST_GeomFromGeoJSON(given.boundary::text)
+        from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb)
+             as given(place_id bigint, region_id text, city_id text, kind_id text,
+                      experience text, typical_visit_seconds integer, status text,
+                      parent_territory_id bigint, manual boolean, trigger_radius_meters integer,
+                      hidden boolean, curator_selected boolean, tags jsonb, longitude float8,
+                      latitude float8, boundary jsonb)
+        join places.place_kind kind on kind.kind_id = given.kind_id
+       order by given.place_id
     `);
-    const key = inserted.rows[0]?.place_id;
-    if (key === undefined) throw new UnknownPlaceKindError(draft.kindId);
 
-    if (draft.names.length > 0) {
-      const names = draft.names.map((name) => ({
+    const names = drafts.flatMap((draft, index) =>
+      draft.names.map((name) => ({
+        place_id: keys[index],
         locale: name.locale,
         name: name.name,
         origin: name.origin,
         is_local: name.local,
-      }));
+      })),
+    );
+    if (names.length > 0) {
       await tx.query(sql`
         insert into places.place_name (place_id, locale, name, origin, is_local)
-        select ${key}::bigint, given.locale, given.name, given.origin, given.is_local
+        select given.place_id, given.locale, given.name, given.origin, given.is_local
           from jsonb_to_recordset(${JSON.stringify(names)}::jsonb)
-               as given(locale text, name text, origin text, is_local boolean)
+               as given(place_id bigint, locale text, name text, origin text, is_local boolean)
       `);
     }
 
-    if (draft.accessRules !== null) {
-      const rules = draft.accessRules;
+    const rules = drafts.flatMap((draft, index) =>
+      draft.accessRules === null
+        ? []
+        : [
+            {
+              place_id: keys[index],
+              opening_hours: draft.accessRules.openingHours,
+              hours_confidence: draft.accessRules.hoursConfidence,
+              price_amount_minor: draft.accessRules.price?.amountMinor ?? null,
+              price_currency: draft.accessRules.price?.currency ?? null,
+              ticket_required: draft.accessRules.ticketRequired,
+            },
+          ],
+    );
+    if (rules.length > 0) {
       await tx.query(sql`
         insert into places.place_access_rules
           (place_id, opening_hours, hours_confidence, price_amount_minor, price_currency,
            ticket_required)
-        values (
-          ${key},
-          ${rules.openingHours},
-          ${rules.hoursConfidence},
-          ${rules.price?.amountMinor ?? null},
-          ${rules.price?.currency ?? null},
-          ${rules.ticketRequired}
-        )
+        select given.place_id, given.opening_hours, given.hours_confidence,
+               given.price_amount_minor, given.price_currency, given.ticket_required
+          from jsonb_to_recordset(${JSON.stringify(rules)}::jsonb)
+               as given(place_id bigint, opening_hours text, hours_confidence text,
+                        price_amount_minor integer, price_currency text, ticket_required boolean)
       `);
     }
 
-    if (draft.parking.length > 0) {
-      const parking = draft.parking.map((point) => ({
+    const parking = drafts.flatMap((draft, index) =>
+      draft.parking.map((point) => ({
+        place_id: keys[index],
         travel_mode: point.travelMode,
         longitude: point.location.longitude,
         latitude: point.location.latitude,
-      }));
+      })),
+    );
+    if (parking.length > 0) {
       await tx.query(sql`
         insert into places.place_parking (place_id, travel_mode, location)
-        select ${key}::bigint,
+        select given.place_id,
                given.travel_mode,
                ST_SetSRID(ST_MakePoint(given.longitude, given.latitude), 4326)
           from jsonb_to_recordset(${JSON.stringify(parking)}::jsonb)
-               as given(travel_mode text, longitude float8, latitude float8)
+               as given(place_id bigint, travel_mode text, longitude float8, latitude float8)
       `);
     }
 
-    if (draft.themeScores.length > 0) {
-      const scores = draft.themeScores.map((given) => ({
+    const scores = drafts.flatMap((draft, index) =>
+      draft.themeScores.map((given) => ({
+        place_id: keys[index],
         theme_id: given.themeId,
         score: given.score,
-      }));
+      })),
+    );
+    if (scores.length > 0) {
       await tx.query(sql`
         insert into places.place_theme_score (place_id, theme_id, score)
-        select ${key}::bigint, given.theme_id, given.score
+        select given.place_id, given.theme_id, given.score
           from jsonb_to_recordset(${JSON.stringify(scores)}::jsonb)
-               as given(theme_id text, score integer)
+               as given(place_id bigint, theme_id text, score integer)
       `);
     }
 
-    const stored = await this.readPlace(tx, key);
-    if (stored === null) throw new UnknownPlaceError(key);
-    return stored;
+    return keys;
+  }
+
+  /**
+   * Refuses the first boundary the base would refuse — one that crosses
+   * itself or is empty — before anything is written, naming its position:
+   * the check of the table would abort the unit of work without saying which
+   * row it was.
+   */
+  private async refuseInvalidBoundaries(
+    tx: Transaction,
+    drafts: readonly NewPlace[],
+  ): Promise<void> {
+    const boundaries = drafts.flatMap((draft, index) =>
+      draft.boundary === null ? [] : [{ position: index, boundary: draft.boundary }],
+    );
+    if (boundaries.length === 0) return;
+
+    const refused = await tx.query<{ position: number; reason: string }>(sql`
+      select given.position, ST_IsValidReason(shape.geometry) as reason
+        from jsonb_to_recordset(${JSON.stringify(boundaries)}::jsonb)
+             as given(position integer, boundary jsonb)
+        cross join lateral (select ST_GeomFromGeoJSON(given.boundary::text) as geometry) as shape
+       where not ST_IsValid(shape.geometry) or ST_IsEmpty(shape.geometry)
+       order by given.position
+       limit 1
+    `);
+    const [first] = refused.rows;
+    if (first !== undefined) throw new PlaceBoundaryRefusedError(first.position, first.reason);
   }
 
   /**
@@ -449,6 +687,25 @@ export class PlacesBase {
     const key = issuedKeyOf(placeId);
 
     return key === null ? null : this.readPlace(this.database, key);
+  }
+
+  /**
+   * Every Place of a city with everything it holds, in ascending order of
+   * identifier, in one query (S1.1-10): what the build of a city version
+   * reads, where asking Place by Place would cost a statement each. Each is
+   * as {@link findPlace} gives it.
+   */
+  async placesOfCity(cityId: string): Promise<readonly Place[]> {
+    return this.readPlaces(this.database, { key: null, cityId });
+  }
+
+  /**
+   * The Access Rules that bind every Place of a city — its own and those of
+   * each Territory above it — by Place, in one query (S1.1-10): for each
+   * Place what `TerritoriesApi.combinedAccessRules` gives for it alone.
+   */
+  combinedAccessRulesOfCity(cityId: string): Promise<ReadonlyMap<string, CombinedAccessRules>> {
+    return combinedAccessRulesOfCity(this.database, cityId);
   }
 
   /**
@@ -512,23 +769,67 @@ export class PlacesBase {
 
   /** Adds an Entrance to a Territory and issues its identifier. */
   async addEntrance(tx: Transaction, territoryId: string, location: GeoPoint): Promise<Entrance> {
-    const point = geoPointSchema.parse(location);
-    const key = issuedKeyOf(territoryId);
-    if (key === null) throw new NotATerritoryError(territoryId);
+    const [added] = await this.addEntrances(tx, [{ territoryId, location }]);
+    if (added === undefined) throw new NotATerritoryError(territoryId);
+    return added;
+  }
 
+  /**
+   * Adds Entrances to Territories in one statement and issues their
+   * identifiers, rising in the order given; the answer holds them in that
+   * order. Nothing is written when one of them leads into a Place that is no
+   * Territory (`NotATerritoryError`, naming the first).
+   */
+  async addEntrances(
+    tx: Transaction,
+    entrances: readonly NewEntrance[],
+  ): Promise<readonly Entrance[]> {
+    if (entrances.length === 0) return [];
+    const given = entrances.map(({ territoryId, location }) => {
+      const key = issuedKeyOf(territoryId);
+      if (key === null) throw new NotATerritoryError(territoryId);
+      return { territoryId, key, point: geoPointSchema.parse(location) };
+    });
+
+    const keys = [...new Set(given.map((one) => one.key))];
+    const territories = await tx.query<{ place_id: string }>(sql`
+      select place_id::text as place_id
+        from places.place
+       where place_id = any(${keys}::bigint[])
+         and boundary is not null
+    `);
+    const found = new Set(territories.rows.map((row) => row.place_id));
+    const notATerritory = given.find((one) => !found.has(one.key));
+    if (notATerritory !== undefined) throw new NotATerritoryError(notATerritory.territoryId);
+
+    // Taken first and handed out in ascending order, as the identifiers of Places are.
+    const issued = await tx.query<{ entrance_id: string }>(sql`
+      select nextval(pg_get_serial_sequence('places.entrance', 'entrance_id'))::text as entrance_id
+        from generate_series(1, ${given.length}::integer)
+    `);
+    const ids = issued.rows.map((row) => row.entrance_id).sort(byIssuedNumber);
+
+    const rows = given.map((one, index) => ({
+      entrance_id: ids[index],
+      territory_id: one.key,
+      longitude: one.point.longitude,
+      latitude: one.point.latitude,
+    }));
     const inserted = await tx.query<EntranceRow>(sql`
-      insert into places.entrance (territory_id, location)
-      select place.place_id,
-             ST_SetSRID(ST_MakePoint(${point.longitude}::float8, ${point.latitude}::float8), 4326)
-        from places.place place
-       where place.place_id = ${key}::bigint
-         and place.boundary is not null
+      insert into places.entrance (entrance_id, territory_id, location)
+      overriding system value
+      select given.entrance_id,
+             given.territory_id,
+             ST_SetSRID(ST_MakePoint(given.longitude, given.latitude), 4326)
+        from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb)
+             as given(entrance_id bigint, territory_id bigint, longitude float8, latitude float8)
+       order by given.entrance_id
       returning entrance_id, territory_id, ST_X(location) as longitude, ST_Y(location) as latitude
     `);
-    const [row] = inserted.rows;
-    if (row === undefined) throw new NotATerritoryError(territoryId);
 
-    return entranceOf(row);
+    return [...inserted.rows]
+      .sort((a, b) => byIssuedNumber(a.entrance_id, b.entrance_id))
+      .map(entranceOf);
   }
 
   /** The Entrances of a Territory, in the order they were added. */
@@ -652,11 +953,23 @@ export class PlacesBase {
     };
   }
 
-  /**
-   * One Place with everything it holds. The local name comes first, then
-   * names by language; theme scores are in the order of their identifiers.
-   */
+  /** One Place with everything it holds, as {@link readPlaces} reads it. */
   private async readPlace(queryable: Queryable, key: string): Promise<Place | null> {
+    const [place] = await this.readPlaces(queryable, { key, cityId: null });
+    return place ?? null;
+  }
+
+  /**
+   * The Places of one identifier or of one city, with everything they hold,
+   * in ascending order of identifier. The local name comes first, then names
+   * by language; theme scores are in the order of their identifiers.
+   */
+  private async readPlaces(
+    queryable: Queryable,
+    which:
+      | { readonly key: string; readonly cityId: null }
+      | { readonly key: null; readonly cityId: string },
+  ): Promise<Place[]> {
     const found = await queryable.query<PlaceRow>(sql`
       select place.place_id,
              place.region_id,
@@ -716,31 +1029,11 @@ export class PlacesBase {
                 from places.place_parking parked
                where parked.place_id = place.place_id) as parking
         from places.place place
-       where place.place_id = ${key}::bigint
+       where (${which.key}::bigint is null or place.place_id = ${which.key}::bigint)
+         and (${which.cityId}::text is null or place.city_id = ${which.cityId}::text)
+       order by place.place_id
     `);
-    const [row] = found.rows;
-    if (row === undefined) return null;
 
-    return placeSchema.parse({
-      placeId: row.place_id,
-      regionId: row.region_id,
-      cityId: row.city_id,
-      kindId: row.kind_id,
-      experience: row.experience,
-      status: row.status,
-      typicalVisitSeconds: row.typical_visit_seconds,
-      parentTerritoryId: row.parent_territory_id,
-      manual: row.manual,
-      triggerRadiusMeters: row.trigger_radius_meters,
-      hidden: row.hidden,
-      curatorSelected: row.curator_selected,
-      tags: row.tags,
-      themeScores: row.theme_scores,
-      location: { latitude: row.latitude, longitude: row.longitude },
-      boundary: row.boundary,
-      names: row.names,
-      accessRules: row.access_rules,
-      parking: row.parking,
-    });
+    return found.rows.map((row) => placeOf(row));
   }
 }

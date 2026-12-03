@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { placesErrorCodes } from './city-version.ts';
 import { planningErrorCodes } from './planning.ts';
+import { routeRunErrorCodes } from './route-runs.ts';
 
 /**
  * The one envelope every error answer of the API uses (ADR-0025, point 5).
@@ -82,6 +83,7 @@ export const errorCodes = [
   ...platformErrorCodes,
   ...planningErrorCodes,
   ...placesErrorCodes,
+  ...routeRunErrorCodes,
 ] as const;
 
 export const errorCodeSchema = z.enum(errorCodes);

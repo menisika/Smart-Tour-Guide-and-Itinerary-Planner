@@ -43,6 +43,18 @@ export interface PutRequest {
   readonly extension?: string;
 }
 
+/**
+ * A file of this machine to store under its hash, as {@link PutRequest} says,
+ * without holding it in memory: the extract of a country, a seed.
+ */
+export interface PutFileRequest extends Omit<PutRequest, 'content'> {
+  /**
+   * The path of the file. It is read twice — for its hash, then to send it —
+   * and must not change in between.
+   */
+  readonly path: string;
+}
+
 export interface PutOutcome extends ObjectRef {
   /** Lower-case hexadecimal SHA-256 of the content: what a device verifies after download. */
   readonly sha256: string;
@@ -83,6 +95,19 @@ export const DEFAULT_SIGNED_LINK_LIFETIME_SECONDS = 24 * 60 * 60;
 export interface ObjectStore {
   /** Stores the content under its hash. Idempotent: an existing object is not rewritten. */
   put(request: PutRequest): Promise<PutOutcome>;
+
+  /**
+   * Stores a file under its hash, as `put` does, reading it from the disk in a
+   * stream and never whole: for files too large to hold in memory.
+   */
+  putFile(request: PutFileRequest): Promise<PutOutcome>;
+
+  /**
+   * Writes an object into a file, in a stream, and answers what it wrote; with
+   * no such object it answers `null` and writes nothing. The file appears
+   * whole or not at all: a download that fails leaves no part of it behind.
+   */
+  download(object: ObjectRef, path: string): Promise<ObjectInfo | null>;
 
   /** What is known about an object without fetching it, or `null` when there is none. */
   head(object: ObjectRef): Promise<ObjectInfo | null>;

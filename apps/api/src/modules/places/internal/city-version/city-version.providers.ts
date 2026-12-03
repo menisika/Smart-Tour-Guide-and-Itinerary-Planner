@@ -17,9 +17,11 @@ import { PublishedCities } from './published-cities.ts';
  * published version through `PublishedCities`, so the module cannot start
  * without these.
  *
- * Two bindings are not here, because they belong to other parts of the
+ * Four bindings are not here, because they belong to other parts of the
  * module: `CITY_NETWORK_BUILDER` and `CITY_MAP_CUTTER`
- * (`city-build/city-build.api.ts`), which `CityBuild` calls. The base of
+ * (`city-build/city-build.api.ts`), which `CityBuild` calls, and
+ * `POPULARITY_API` (`popularity/popularity.api.ts`) and `SOURCE_SNAPSHOTS`
+ * (`sources/source-snapshots.ts`), which it reads (S1.1-10). The base of
  * Places, the tree of Territories and the hours are bound by the module
  * already; the database and the object store are global.
  */

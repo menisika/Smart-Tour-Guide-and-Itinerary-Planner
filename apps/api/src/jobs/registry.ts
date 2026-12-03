@@ -2,16 +2,23 @@ import type { INestApplicationContext } from '@nestjs/common';
 
 import {
   CITY_BUILD_API,
+  CITY_FROM_EXTRACT,
   type CityBuildApi,
+  type CityFromExtractApi,
+  cityMeasureLines,
   SEED_API,
   type SeedApi,
 } from '../modules/places/index.ts';
+import { ROUTE_RUNS_API, type RouteRunsApi } from '../modules/planning/index.ts';
 import { APP_CONFIG, type AppConfig } from '../platform/config/app-config.ts';
 import { UnitOfWork } from '../platform/database/index.ts';
 import type { BatchJob } from './batch-job.ts';
 import { createCityBuildJob } from './city-build.job.ts';
+import { createCityFromExtractJob } from './city-from-extract.job.ts';
+import { createCityMeasureJob } from './city-measure.job.ts';
 import { environmentReportJob } from './environment-report.job.ts';
 import { createFixedCityJob } from './fixed-city.job.ts';
+import { createRouteRunJob } from './route-run.job.ts';
 
 const cityBuildOf = (app: INestApplicationContext): CityBuildApi =>
   app.get<CityBuildApi>(CITY_BUILD_API, { strict: false });
@@ -27,6 +34,13 @@ const cityBuildOf = (app: INestApplicationContext): CityBuildApi =>
 export const batchJobs: readonly BatchJob[] = [
   environmentReportJob,
   createCityBuildJob(cityBuildOf),
+  createCityFromExtractJob({
+    runnerOf: (app) => app.get<CityFromExtractApi>(CITY_FROM_EXTRACT, { strict: false }),
+  }),
+  createCityMeasureJob((app) => ({
+    measureCityLines: async (cityId) =>
+      cityMeasureLines(await cityBuildOf(app).measureCity(cityId)),
+  })),
   createFixedCityJob({
     seedDirOf: (app) => app.get<AppConfig>(APP_CONFIG, { strict: false }).cityData.fixedCitySeedDir,
     seedOf: (app) => {
@@ -38,4 +52,5 @@ export const batchJobs: readonly BatchJob[] = [
     },
     builderOf: cityBuildOf,
   }),
+  createRouteRunJob((app) => app.get<RouteRunsApi>(ROUTE_RUNS_API, { strict: false })),
 ];

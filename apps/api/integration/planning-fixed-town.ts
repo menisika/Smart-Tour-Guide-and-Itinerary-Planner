@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { Global, Module, type ModuleMetadata } from '@nestjs/common';
@@ -139,6 +140,9 @@ export async function publishFixedTown(): Promise<FixedTown> {
       streetsSource: join(fixtures, 'small-fixed-city/streets/streets.osm.json'),
       mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
       mapTool: toolIsThere ? tool : null,
+      sourceCacheDir: join(tmpdir(), 'promenade-sources-test'),
+      duckdbExtensionDir: join(tmpdir(), 'promenade-sources-test', 'duckdb-extensions'),
+      sourcesUserAgent: 'Promenade/0.0 (test)',
     },
   };
   const running: NestExpressApplication[] = [];

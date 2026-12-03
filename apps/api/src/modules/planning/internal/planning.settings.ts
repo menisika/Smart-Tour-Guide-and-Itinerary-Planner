@@ -33,6 +33,10 @@ export interface PlanningSettings {
      * The kinds of Place a Break can be taken at: a Place of one of them in
      * the city version is a Break option of every request it can be reached
      * in, open when the Place is. Empty for "no Break is ever planned".
+     *
+     * A Venue no Curator selected is in the version as a Break option only
+     * (`breakOnly`; S1.1-10): it is never a stop, so with `venue` left out
+     * of this list it is offered for nothing.
      */
     readonly kindIds: readonly string[];
     /** The length of a Break, in seconds. Pace does not change it. */

@@ -1,0 +1,233 @@
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+
+import type { IconName } from '../../ui/icons.generated';
+
+import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
+import { Icon } from '../../ui/base/Icon';
+import { Txt } from '../../ui/base/Txt';
+import { Thumb } from '../../ui/route/Thumb';
+import { withAlpha } from '../../ui/theme/colour';
+import { useTheme } from '../../ui/theme/theme';
+import { whyText } from '../request/OptionsBody';
+import type { ShownOption, ShownStop } from '../request/offered';
+import { distanceText, durationText } from '../request/say';
+import type { ShownLeg } from './shown-run';
+
+/**
+ * The stops of a Route in order, as the chart of a Route draws them
+ * (`ui/route/Chart`; the approved screen `web-route`): the clock time in a
+ * column of its own, a capsule with the number on the line, the walk of each
+ * leg between them. Where the chart gives every minute the same height, a
+ * row here is as tall as what it says, so that every reason and every
+ * warning is read in full — the page is for judging the Routes, not for
+ * walking them.
+ */
+
+/**
+ * The measures of the chart, so that the two read as one — but for the
+ * column of clock times: "12:24" in bold figures of even width is 46 points
+ * wide, more than the 44 the chart's column leaves it, and is cut to "12:…".
+ * A language that writes "10:00 AM" needs more still.
+ */
+const TIME_COLUMN = 60;
+const TIME_COLUMN_12_HOUR = 96;
+const DWELL_COLUMN = 30;
+const DWELL = 24;
+const SPINE = 4;
+const LEG_HEIGHT = 34;
+const END = { width: 24, height: 20 } as const;
+const SIGN = 14;
+const THUMB = 40;
+
+/** The sign of why a stop is on the Route, by what led to it. */
+function whySign(shown: ShownStop): IconName {
+  if (shown.type === 'break') return 'cup';
+  switch (shown.why[0]?.feature) {
+    case 'theme':
+      return 'like';
+    case 'popular':
+      return 'star';
+    case 'off-the-beaten-path':
+      return 'compass';
+    case 'pinned':
+      return 'tack';
+    default:
+      return 'info';
+  }
+}
+
+/**
+ * The least walk a leg is said to take: a walk of a few steps is "1 min",
+ * not "0 min"; only no walk at all is none.
+ */
+const LEAST_WALK_SECONDS = 60;
+
+/** The walk of a leg in words: "13 min · 970 m". */
+function legText(translator: Translator, leg: ShownLeg): string {
+  const seconds = leg.seconds > 0 ? Math.max(leg.seconds, LEAST_WALK_SECONDS) : 0;
+  return `${durationText(translator.t, seconds)} · ${distanceText(translator, leg.meters)}`;
+}
+
+export function Timeline({
+  label,
+  option,
+  legs,
+  timeZone,
+}: {
+  /** What the list is, for a screen reader. */
+  readonly label: string;
+  readonly option: ShownOption;
+  /** The leg to each stop, then the one back. */
+  readonly legs: readonly ShownLeg[];
+  readonly timeZone: string;
+}) {
+  const translator = useTranslator();
+  const { t } = translator;
+  const theme = useTheme();
+  const { color, space } = theme;
+  const twelveHour = /[^\d\s:.]/.test(translator.time(option.startAt * 1000, timeZone));
+  const timeColumn = theme.scaled(twelveHour ? TIME_COLUMN_12_HOUR : TIME_COLUMN, 'body');
+  const spine = theme.scheme === 'sun' ? color.ink3 : withAlpha(color.ink, 0.16);
+  const clock = (epochSeconds: number) => translator.time(epochSeconds * 1000, timeZone);
+
+  const time = (text: string) => (
+    <View style={{ width: timeColumn, paddingRight: space[8] }}>
+      <Txt type="bodyStrong" numberOfLines={1} style={{ textAlign: 'right' }}>
+        {text}
+      </Txt>
+    </View>
+  );
+
+  const leg = (key: string, shown: ShownLeg | undefined) => (
+    <View key={key} aria-hidden style={{ flexDirection: 'row', minHeight: LEG_HEIGHT }}>
+      <View style={{ width: timeColumn }} />
+      <View style={{ width: DWELL_COLUMN, alignItems: 'center' }}>
+        <View style={{ flex: 1, width: SPINE, backgroundColor: spine }} />
+      </View>
+      {shown === undefined ? null : (
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space[4],
+            paddingLeft: space[8],
+          }}
+        >
+          <Icon name="walk" tone="ink2" size={SIGN} />
+          <Txt type="caption" tone="ink2" numberOfLines={1}>
+            {legText(translator, shown)}
+          </Txt>
+        </View>
+      )}
+    </View>
+  );
+
+  const end = (key: string, at: number, word: string, icon: 'flag' | 'pin') => (
+    <View key={key} role="listitem" style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {time(clock(at))}
+      <View style={{ width: DWELL_COLUMN, alignItems: 'center' }}>
+        <View
+          style={{
+            width: END.width,
+            height: END.height,
+            borderRadius: theme.radius.xs,
+            backgroundColor: color.ink,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={icon} tone="surface" size={SIGN} />
+        </View>
+      </View>
+      <Txt type="bodyStrong" style={{ flex: 1, paddingLeft: space[8] }}>
+        {word}
+      </Txt>
+    </View>
+  );
+
+  const stop = (shown: ShownStop) => {
+    const why = whyText(t, shown);
+    return (
+      <View key={`stop-${shown.order}`} role="listitem" style={{ flexDirection: 'row' }}>
+        {time(clock(shown.arriveAt))}
+        <View style={{ width: DWELL_COLUMN, alignItems: 'center' }}>
+          <View
+            style={{
+              flex: 1,
+              width: DWELL,
+              minHeight: DWELL,
+              borderRadius: DWELL / 2,
+              backgroundColor: color.ink,
+              alignItems: 'center',
+            }}
+          >
+            <View style={{ height: 22, justifyContent: 'center' }}>
+              {shown.type === 'break' ? (
+                <Icon name="cup" tone="surface" size={SIGN} />
+              ) : (
+                <Txt type="numeral" tone="surface">
+                  {shown.order}
+                </Txt>
+              )}
+            </View>
+          </View>
+        </View>
+        <View style={{ flex: 1, minWidth: 0, paddingLeft: space[8], gap: space[2] }}>
+          <Txt type="row" lang={shown.lang}>
+            {shown.name}
+          </Txt>
+          {why === null ? null : (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
+              <View style={{ marginTop: space[2] }}>
+                <Icon name={whySign(shown)} tone="ink2" size={SIGN} />
+              </View>
+              <Txt type="guideAside" tone="ink2" style={{ flex: 1 }}>
+                {why}
+              </Txt>
+            </View>
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
+            <Icon name="clock" tone="ink2" size={SIGN} />
+            <Txt type="caption" tone="ink2">
+              {t('runs.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
+            </Txt>
+          </View>
+          {shown.warnings.map((warning) => (
+            <View
+              key={warning}
+              style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}
+            >
+              <View style={{ marginTop: space[2] }}>
+                <Icon name="warning" tone="warn" size={SIGN} />
+              </View>
+              <Txt type="caption" tone="warn" style={{ flex: 1 }}>
+                {t(`options.warning.${warning}`)}
+              </Txt>
+            </View>
+          ))}
+        </View>
+        <Thumb
+          kind={shown.type === 'break' ? 'cup' : (shown.place?.kindId ?? 'building')}
+          size={THUMB}
+          style={{ marginLeft: space[8], marginTop: space[2] }}
+        />
+      </View>
+    );
+  };
+
+  const rows: ReactNode[] = [end('start', option.startAt, t('options.leave'), 'pin')];
+  option.stops.forEach((shown, index) => {
+    rows.push(leg(`leg-${shown.order}`, legs[index]));
+    rows.push(stop(shown));
+  });
+  rows.push(leg('leg-back', legs[option.stops.length]));
+  rows.push(end('finish', option.finishAt, t('options.return'), 'flag'));
+
+  return (
+    <View role="list" aria-label={label}>
+      {rows}
+    </View>
+  );
+}

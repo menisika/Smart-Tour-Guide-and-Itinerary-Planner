@@ -1,13 +1,13 @@
-import type { Boundary, Place } from '@promenade/contracts';
+import type { Boundary, LocalizedName, Place } from '@promenade/contracts';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import type { Database, UnitOfWork } from '../../../../../platform/database/index.ts';
+import { type Database, sql, type UnitOfWork } from '../../../../../platform/database/index.ts';
 import type { HoursApi, SeedSummary } from '../../../places.api.ts';
 import { PlacesBase } from '../../base/places-base.ts';
 import type { Seed, SeedPlace } from '../../seed-format.ts';
 import { readSeed } from '../seed-files.ts';
 import { SeedLoader, SeedNotIntoEmptyBaseError, SeedPlaceRefusedError } from '../seed-loader.ts';
-import { type SeedContent, smallSeed, smallSeedWith } from './small-seed.ts';
+import { neighbourSeed, type SeedContent, smallSeed, smallSeedWith } from './small-seed.ts';
 
 /**
  * What loading a seed must leave in the base, shown against a real Postgres
@@ -49,6 +49,7 @@ const bowTie: Boundary = {
 export function describeSeedLoader(context: () => SeedLoaderContext): void {
   describe('loading a seed into the base of Places', () => {
     let base: PlacesBase;
+    let database: Database;
     let unitOfWork: UnitOfWork;
     let hours: SeedLoaderContext['hours'];
     let loader: SeedLoader;
@@ -62,6 +63,7 @@ export function describeSeedLoader(context: () => SeedLoaderContext): void {
 
     beforeAll(async () => {
       const given = context();
+      database = given.database;
       unitOfWork = given.unitOfWork;
       hours = given.hours;
       writeSeed = given.writeSeed;
@@ -102,8 +104,21 @@ export function describeSeedLoader(context: () => SeedLoaderContext): void {
         expect(await base.listRegions()).toEqual(
           [...town.regions].sort((a, b) => a.regionId.localeCompare(b.regionId)),
         );
-        expect(await base.findCity(cityOfTown().cityId)).toEqual(cityOfTown());
-        for (const area of town.areas) expect(await base.findArea(area.areaId)).toEqual(area);
+        const { names: _cityNames, ...city } = cityOfTown();
+        expect(await base.findCity(city.cityId)).toEqual(city);
+        for (const { names: _areaNames, ...area } of town.areas) {
+          expect(await base.findArea(area.areaId)).toEqual(area);
+        }
+      });
+
+      it('keeps the names of the city and of its areas, one per language (S1.1-10)', async () => {
+        const byLocale = (names: readonly LocalizedName[]) =>
+          [...names].sort((a, b) => a.locale.localeCompare(b.locale));
+
+        expect(await base.namesOfCity(cityOfTown().cityId)).toEqual(byLocale(cityOfTown().names));
+        for (const area of town.areas) {
+          expect(await base.namesOfArea(area.areaId), area.areaId).toEqual(byLocale(area.names));
+        }
       });
 
       it('leaves the days of the calendar the city follows', async () => {
@@ -191,6 +206,46 @@ export function describeSeedLoader(context: () => SeedLoaderContext): void {
         ]);
       });
 
+      it('gives a city loaded before its names were kept the names it lacks, and keeps the others', async () => {
+        const city = cityOfTown();
+        const [area] = town.areas;
+        const [kept, lacking] = [...city.names].sort((a, b) => a.locale.localeCompare(b.locale));
+        if (area === undefined || kept === undefined || lacking === undefined) {
+          throw new Error('The fixed town needs an area and a city named in two languages.');
+        }
+        const renamed = `${kept.name} (renamed)`;
+        await database.query(sql`
+          delete from places.city_name where city_id = ${city.cityId} and locale = ${lacking.locale}
+        `);
+        await database.query(sql`
+          update places.city_name set name = ${renamed}
+           where city_id = ${city.cityId} and locale = ${kept.locale}
+        `);
+        await database.query(sql`delete from places.area_name where area_id = ${area.areaId}`);
+
+        const outcome = await unitOfWork.run((tx) => loader.ensureSeedLoaded(tx, townSeedDir));
+
+        expect(outcome).toEqual({ cityId: city.cityId, loaded: false });
+        expect(await base.namesOfCity(city.cityId)).toEqual(
+          [{ locale: kept.locale, name: renamed }, lacking].sort((a, b) =>
+            a.locale.localeCompare(b.locale),
+          ),
+        );
+        expect(await base.namesOfArea(area.areaId)).toEqual(
+          [...area.names].sort((a, b) => a.locale.localeCompare(b.locale)),
+        );
+        expect((await base.countPlaces()).find((count) => count.cityId === city.cityId)).toEqual({
+          regionId: city.regionId,
+          cityId: city.cityId,
+          places: town.places.length,
+        });
+
+        await database.query(sql`
+          update places.city_name set name = ${kept.name}
+           where city_id = ${city.cityId} and locale = ${kept.locale}
+        `);
+      });
+
       it('leaves nothing behind when the database refuses one of its Places', async () => {
         const [yard, ...others] = smallSeed()['places.json'] as Record<string, unknown>[];
         const broken = await writeSeed(
@@ -242,16 +297,83 @@ export function describeSeedLoader(context: () => SeedLoaderContext): void {
         expect(kiosk?.curatorSelected).toBe(true);
       });
 
-      it('is refused a second time too, and the refusal names everything the base holds of it', async () => {
+      it("keeps its names in two languages, the same names in nobody else's", async () => {
+        expect(await base.namesOfCity('city-a')).toEqual([
+          { locale: 'en', name: 'City A' },
+          { locale: 'eo', name: 'Local name of the city' },
+        ]);
+        expect(await base.namesOfArea('area-centre')).toEqual([
+          { locale: 'en', name: 'Centre' },
+          { locale: 'eo', name: 'Local name of the centre' },
+        ]);
+        expect(await base.namesOfCity(cityOfTown().cityId)).toEqual(
+          [...cityOfTown().names].sort((a, b) => a.locale.localeCompare(b.locale)),
+        );
+      });
+
+      it('is refused a second time too, and the refusal names its city and its area', async () => {
         const refused = await load(await writeSeed(smallSeed())).catch((error: unknown) => error);
 
         expect(refused).toBeInstanceOf(SeedNotIntoEmptyBaseError);
         expect((refused as SeedNotIntoEmptyBaseError).held).toEqual([
           'the city "city-a"',
-          'the region "country-a"',
-          'the region "province-a1"',
-          'the calendar "calendar-a"',
+          'the area "area-centre"',
         ]);
+      });
+    });
+
+    describe('a city of the same region, following the same calendar', () => {
+      let third: SeedSummary;
+
+      beforeAll(async () => {
+        third = await load(await writeSeed(neighbourSeed()));
+      });
+
+      it('is loaded beside the city it shares them with', async () => {
+        expect(third.cityId).toBe('city-a2');
+        expect(await base.findCity('city-a2')).toMatchObject({
+          regionId: 'province-a1',
+          holidayCalendarId: 'calendar-a',
+        });
+        expect(await base.countPlaces()).toContainEqual({
+          regionId: 'province-a1',
+          cityId: 'city-a2',
+          places: 3,
+        });
+      });
+
+      it('leaves the region and the calendar as they were', async () => {
+        expect(
+          (await base.listRegions()).filter((region) => region.regionId.startsWith('country-a')),
+        ).toEqual([{ regionId: 'country-a', parentRegionId: null }]);
+        expect(await hours.holidayCalendarDays('calendar-a')).toEqual([
+          { day: '2031-03-03', kind: 'holiday' },
+          { day: '2031-03-08', kind: 'working-day' },
+        ]);
+      });
+
+      it('issues its identifiers after those of every city loaded before it', () => {
+        const before = Object.values(summary.placeIds).map(BigInt);
+        const after = Object.values(third.placeIds).map(BigInt);
+
+        expect(after.every((id) => before.every((earlier) => id > earlier))).toBe(true);
+      });
+
+      it('is refused when it states the calendar it shares with other days, and nothing is written', async () => {
+        const content = neighbourSeed('city-a3');
+        const refused = await load(
+          await writeSeed({
+            ...content,
+            'holiday-calendars.json': [
+              { holidayCalendarId: 'calendar-a', days: [{ day: '2031-03-03', kind: 'holiday' }] },
+            ],
+          }),
+        ).catch((error: unknown) => error);
+
+        expect((refused as SeedNotIntoEmptyBaseError).held).toEqual([
+          'the calendar "calendar-a" with other days than the seed states',
+        ]);
+        expect(await base.findCity('city-a3')).toBeNull();
       });
     });
   });

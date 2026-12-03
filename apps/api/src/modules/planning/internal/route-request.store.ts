@@ -15,6 +15,9 @@ interface RequestRow {
   settings: PlanningSettings;
   start_at: string;
   outcome: StoredRouteRequest['outcome'];
+  prepare_millis: number | null;
+  plan_millis: number | null;
+  total_millis: number | null;
 }
 
 interface RouteRow {
@@ -39,11 +42,13 @@ export class RouteRequestStore {
     await tx.query(sql`
       insert into planning.route_request
         (request_id, city_id, city_version_id, score_versions, planner_config_id,
-         request, settings, start_at, outcome)
+         request, settings, start_at, outcome, prepare_millis, plan_millis, total_millis)
       values (${stored.requestId}, ${versions.cityVersion.cityId},
               ${versions.cityVersion.versionId}, ${JSON.stringify(versions.scoreVersions)}::jsonb,
               ${versions.plannerConfigId}, ${JSON.stringify(stored.request)}::jsonb,
-              ${JSON.stringify(stored.settings)}::jsonb, ${stored.startAt}, ${stored.outcome})`);
+              ${JSON.stringify(stored.settings)}::jsonb, ${stored.startAt}, ${stored.outcome},
+              ${stored.timings?.prepareMillis ?? null}, ${stored.timings?.planMillis ?? null},
+              ${stored.timings?.totalMillis ?? null})`);
     if (stored.routes.length === 0) return;
 
     const routes = JSON.stringify(
@@ -66,7 +71,7 @@ export class RouteRequestStore {
   async read(requestId: string): Promise<StoredRouteRequest | null> {
     const requests = await this.database.query<RequestRow>(sql`
       select request_id, city_id, city_version_id, score_versions, planner_config_id,
-             request, settings, start_at, outcome
+             request, settings, start_at, outcome, prepare_millis, plan_millis, total_millis
         from planning.route_request
        where request_id = ${requestId}`);
     const [row] = requests.rows;
@@ -97,6 +102,14 @@ export class RouteRequestStore {
         legLines: offered.leg_lines,
         checkedAt: Number(offered.checked_at),
       })),
+      timings:
+        row.prepare_millis === null || row.plan_millis === null || row.total_millis === null
+          ? null
+          : {
+              prepareMillis: row.prepare_millis,
+              planMillis: row.plan_millis,
+              totalMillis: row.total_millis,
+            },
     };
   }
 }

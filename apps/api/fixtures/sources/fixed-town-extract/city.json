@@ -1,0 +1,43 @@
+{
+  "about": "The city file of the fixed town, as a city built from an extract would have one. Its Places and areas are drawn in places.osm.json; its streets are those of ../../small-fixed-city/streets/streets.osm.json. Read by the tests of src/modules/places/internal/sources.",
+  "cityId": "talverin",
+  "regions": [
+    { "regionId": "arkelia", "parentRegionId": null },
+    { "regionId": "arkelia-north", "parentRegionId": "arkelia" }
+  ],
+  "regionId": "arkelia-north",
+  "boundaryRelation": 7001,
+  "graphMarginMeters": 200,
+  "timeZone": "Etc/GMT-3",
+  "languages": ["ru", "en"],
+  "holidayCalendar": {
+    "holidayCalendarId": "arkelia-holidays",
+    "sources": [
+      {
+        "title": "The calendar of the fixed town, invented for tests",
+        "address": "https://calendar.example.test/arkelia"
+      }
+    ],
+    "days": [
+      { "day": "2026-11-05", "kind": "holiday" },
+      { "day": "2026-11-06", "kind": "holiday" },
+      { "day": "2027-01-01", "kind": "holiday" },
+      { "day": "2027-01-02", "kind": "holiday" },
+      { "day": "2027-06-19", "kind": "working-day" }
+    ]
+  },
+  "areas": { "adminLevel": "10", "openedToCurator": [7002] },
+  "currency": "XTS",
+  "embankmentWords": ["riverside", "набережная"],
+  "extract": {
+    "sourceId": "invented-extracts",
+    "address": "https://extracts.example.test/arkelia/arkelia-261201.osm.pbf",
+    "checksumAddress": "https://extracts.example.test/arkelia/arkelia-261201.osm.pbf.md5",
+    "upstreamDate": "2026-12-01"
+  },
+  "map": {
+    "sourceId": "invented-map-builds",
+    "address": "https://maps.example.test/20261202.pmtiles",
+    "upstreamDate": "2026-12-02"
+  }
+}

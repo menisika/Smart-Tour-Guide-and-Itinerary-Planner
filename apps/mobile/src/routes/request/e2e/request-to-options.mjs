@@ -344,7 +344,24 @@ function ordered(value) {
 }
 const same = (a, b) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
 
-/** @typedef {{ cityId: string, timeZone: string, boundary: any, attribution: string }} Town */
+/** @typedef {{ cityId: string, names?: { locale: string, name: string }[], timeZone: string, boundary: any, attribution: string }} Town */
+
+/**
+ * The name "Where" shows a city by, as the screen chooses it
+ * (`routes/request/Choices.tsx`, `nameIn`): in the language of the walk,
+ * then in another variant of it, then its first name; its identifier only
+ * when the data names it in no language.
+ * @param {Town} town @param {string} language
+ */
+function cityNameIn(town, language) {
+  const names = town.names ?? [];
+  const wanted = language.toLowerCase();
+  const found =
+    names.find((one) => one.locale.toLowerCase() === wanted) ??
+    names.find((one) => one.locale.toLowerCase().split('-')[0] === wanted.split('-')[0]) ??
+    names[0];
+  return found?.name ?? town.cityId;
+}
 
 /** The middle of the boundary of a city. @param {Town} town @param {0 | 1} axis */
 function middleOf(town, axis) {
@@ -920,7 +937,7 @@ async function toRelaxation(on, run, town) {
   const cities = page.getByRole('dialog', { name: say('request.where') });
   await shot('where');
   await accessible('the choice of where');
-  await cities.getByRole('radio', { name: town.cityId, exact: true }).click();
+  await cities.getByRole('radio', { name: cityNameIn(town, run.language), exact: true }).click();
 
   // 2. The start near one corner of the city, the finish near the opposite one.
   await build.click();

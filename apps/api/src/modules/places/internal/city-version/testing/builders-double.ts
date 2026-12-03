@@ -108,18 +108,25 @@ export function networkBuilderDouble(
 export interface MapCutterDouble extends CityMapCutter {
   /** The cities it was asked to cut the map of, in order. */
   readonly cut: string[];
+  /** The source each cut was asked to be made from, in order: `null` for the configured one. */
+  readonly sources: (string | null)[];
   /** What stands for the configured source of the map: change it, and every archive changes. */
   source: string;
 }
 
-/** Cuts a "map": an archive in the public bucket that is a function of the city and the source. */
+/**
+ * Cuts a "map": an archive in the public bucket that is a function of the
+ * city and of the source — the one it is handed, or else the configured one.
+ */
 export function mapCutterDouble(files: ObjectStore): MapCutterDouble {
   const double: MapCutterDouble = {
     cut: [],
+    sources: [],
     source: 'the map as it was first drawn',
 
-    async cutMap(city) {
+    async cutMap(city, source) {
       double.cut.push(city.cityId);
+      double.sources.push(source ?? null);
 
       return {
         archive: await stored(
@@ -129,7 +136,7 @@ export function mapCutterDouble(files: ObjectStore): MapCutterDouble {
           'pmtiles',
           canonicalJsonBytes({
             file: 'map',
-            source: double.source,
+            source: source ?? double.source,
             cityId: city.cityId,
             marginMeters: city.graphMarginMeters,
             boundary: city.boundary,

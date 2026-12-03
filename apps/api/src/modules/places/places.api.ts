@@ -24,6 +24,7 @@ import type {
 } from '@promenade/contracts';
 
 import type { Transaction } from '../../platform/database/index.ts';
+import type { Seed } from './internal/seed-format.ts';
 
 export type {
   AccessRules,
@@ -184,21 +185,30 @@ export interface SeedSummary {
 }
 
 /** Loads a town from a seed: files of data, in the format of `internal/seed-format.ts`. */
+/**
+ * A seed to load: the folder of its files — the fixed town beside the code —
+ * or a seed already read, with a name for messages: the one document the job
+ * `city-from-extract` keeps in the private bucket (S1.1-10).
+ */
+export type SeedSource = string | { readonly seed: Seed; readonly origin: string };
+
 export interface SeedApi {
   /**
-   * Writes the seed in the folder into the base, in the given unit of work.
-   * It is refused when the base already holds the city of the seed: a seed
-   * is loaded into an empty place, never merged.
+   * Writes the seed into the base, in the given unit of work. It is refused
+   * when the base already holds the city of the seed: a seed is loaded into
+   * an empty place, never merged.
    */
-  loadSeed(tx: Transaction, seedDir: string): Promise<SeedSummary>;
+  loadSeed(tx: Transaction, source: SeedSource): Promise<SeedSummary>;
   /**
    * Loads the seed unless the base already holds its city, and says which
-   * city that is. A city that is there is left exactly as it is: a seed is
-   * never merged. This is what a job that may run twice calls.
+   * city that is. A city that is there keeps its Places as they are: a seed
+   * is never merged. It only takes from the seed the names of the city and
+   * of its areas it lacks, in a language it has none in. This is what a job
+   * that may run twice calls.
    */
   ensureSeedLoaded(
     tx: Transaction,
-    seedDir: string,
+    source: SeedSource,
   ): Promise<{ readonly cityId: string; readonly loaded: boolean }>;
 }
 export const SEED_API = Symbol('SeedApi');

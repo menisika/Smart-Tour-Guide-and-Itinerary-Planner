@@ -38,7 +38,7 @@ describe('the job fixed-city', () => {
       now: () => new Date('2030-01-07T08:00:00Z'),
     });
 
-    await job.run(app);
+    await job.run(app, []);
 
     expect(order).toEqual(['seed a/seed', 'build city-a 2030-01-07T08:00:00.000Z']);
   });
@@ -53,7 +53,7 @@ describe('the job fixed-city', () => {
       builderOf: () => ({ buildCity }),
     });
 
-    await expect(job.run(app)).resolves.toBeUndefined();
+    await expect(job.run(app, [])).resolves.toBeUndefined();
     expect(buildCity).toHaveBeenCalledTimes(1);
   });
 
@@ -65,7 +65,7 @@ describe('the job fixed-city', () => {
       builderOf: () => ({ buildCity: vi.fn() }),
     });
 
-    await expect(job.run(app)).rejects.toBeInstanceOf(FixedCitySeedNotConfiguredError);
+    await expect(job.run(app, [])).rejects.toBeInstanceOf(FixedCitySeedNotConfiguredError);
     expect(ensureLoaded).not.toHaveBeenCalled();
   });
 });

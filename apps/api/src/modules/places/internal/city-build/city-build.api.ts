@@ -59,7 +59,13 @@ export const CITY_NETWORK_BUILDER = Symbol('CityNetworkBuilder');
 
 /** Cuts the base map of a city and puts the archive into the public bucket. */
 export interface CityMapCutter {
-  /** The archive covers the boundary of the city and its margin. */
-  cutMap(city: City): Promise<CityMap>;
+  /**
+   * The archive covers the boundary of the city and its margin.
+   *
+   * @param source the archive to cut from — the build of the world map a city
+   *   records as its input (S1.1-10) — or nothing for the one the
+   *   configuration names for every city.
+   */
+  cutMap(city: City, source?: string): Promise<CityMap>;
 }
 export const CITY_MAP_CUTTER = Symbol('CityMapCutter');

@@ -1,0 +1,429 @@
+{
+  "about": "Ten Route requests in the first city (S1.1-10), for the owner and the critic of the gate to read on the map as outings. They differ in their starts — the railway station, the metro stations of the centre, a market, a park far from the centre — in their lengths from forty-five minutes to four hours, in their days and hours — a Monday, a weekend, a lunchtime, after dark — and in their Profiles: neutral, liked and disliked themes, Dealbreakers, the three paces, a Party of three, a Break asked for, plaques asked for, places with known hours only. Requests 5 and 6 differ only in the familiar–unusual setting (RTE-14). The starts were read from the extract of the city-data spike of research report 06: the stations of the metro as OpenStreetMap places them, the covered market, the edge of Lošyca park, and the square of the railway station of its §8.1. The instants are in the city's time zone; a date outside the horizon of the published version is moved by whole weeks into it.",
+  "cityId": "minsk",
+  "requests": [
+    {
+      "label": "Two hours from the railway station and back, Saturday late morning, neutral Profile",
+      "leavesAt": "2026-12-12T11:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [],
+            "dealbreakers": [],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.89056,
+          "longitude": 27.55118
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.89056,
+          "longitude": 27.55118
+        },
+        "durationSeconds": 7200,
+        "goInside": true,
+        "unusualPercent": 50,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "Three hours from Niamiha to Kastryčnickaja, history and architecture liked, plaques asked for",
+      "leavesAt": "2026-12-13T14:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "history",
+                "attitude": "like"
+              },
+              {
+                "themeId": "architecture",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.90584,
+          "longitude": 27.55403
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "durationSeconds": 10800,
+        "goInside": true,
+        "unusualPercent": 50,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": ["memorial-plaque"],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "One hour at lunchtime around Kupalaŭskaja, brisk, nothing inside",
+      "leavesAt": "2026-12-09T13:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [],
+            "dealbreakers": ["no-inside"],
+            "pace": "brisk"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.90093,
+          "longitude": 27.56181
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.90093,
+          "longitude": 27.56181
+        },
+        "durationSeconds": 3600,
+        "goInside": false,
+        "unusualPercent": 50,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "Four hours from Victory Square to Čaliuskincaŭ Park with a Break, nature and views liked, relaxed",
+      "leavesAt": "2026-12-12T10:30:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "nature",
+                "attitude": "like"
+              },
+              {
+                "themeId": "views",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "relaxed"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.90947,
+          "longitude": 27.57624
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.92422,
+          "longitude": 27.61372
+        },
+        "durationSeconds": 14400,
+        "goInside": true,
+        "unusualPercent": 50,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "requested",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "Ninety minutes from Kastryčnickaja off the beaten path, art and legends liked",
+      "leavesAt": "2026-12-10T15:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "art",
+                "attitude": "like"
+              },
+              {
+                "themeId": "legends",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "durationSeconds": 5400,
+        "goInside": true,
+        "unusualPercent": 90,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "The same ninety minutes from Kastryčnickaja, the familiar sights",
+      "leavesAt": "2026-12-10T15:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "art",
+                "attitude": "like"
+              },
+              {
+                "themeId": "legends",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "durationSeconds": 5400,
+        "goInside": true,
+        "unusualPercent": 10,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "Two hours from Independence Square to Niamiha, a Party of three with different tastes",
+      "leavesAt": "2026-12-11T16:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "first",
+            "interests": [
+              {
+                "themeId": "history",
+                "attitude": "like"
+              },
+              {
+                "themeId": "science",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "normal"
+          },
+          {
+            "memberId": "second",
+            "interests": [
+              {
+                "themeId": "food",
+                "attitude": "like"
+              },
+              {
+                "themeId": "markets",
+                "attitude": "like"
+              },
+              {
+                "themeId": "soviet-heritage",
+                "attitude": "dislike"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "normal"
+          },
+          {
+            "memberId": "third",
+            "interests": [],
+            "dealbreakers": ["no-religious"],
+            "pace": "relaxed"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.89276,
+          "longitude": 27.54781
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.90584,
+          "longitude": 27.55403
+        },
+        "durationSeconds": 7200,
+        "goInside": true,
+        "unusualPercent": 50,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "Two hours after dark from Jakub Kolas Square, food and nightlife liked, nothing paid, known hours only",
+      "leavesAt": "2026-12-11T19:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "food",
+                "attitude": "like"
+              },
+              {
+                "themeId": "nightlife",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": ["no-paid-entry"],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.91583,
+          "longitude": 27.58405
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.91583,
+          "longitude": 27.58405
+        },
+        "durationSeconds": 7200,
+        "goInside": true,
+        "unusualPercent": 50,
+        "excludeUnknownHours": true,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "Three hours on a Monday from the Kamaroŭka market to the station, Soviet heritage liked, nothing paid, no stairs",
+      "leavesAt": "2026-12-07T12:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "soviet-heritage",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": ["no-paid-entry", "no-stairs"],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.91991,
+          "longitude": 27.57858
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.89056,
+          "longitude": 27.55118
+        },
+        "durationSeconds": 10800,
+        "goInside": true,
+        "unusualPercent": 50,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "Forty-five minutes at Lošyca park, far from the centre, nature liked, religion disliked",
+      "leavesAt": "2026-12-13T12:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "nature",
+                "attitude": "like"
+              },
+              {
+                "themeId": "religion",
+                "attitude": "dislike"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.854,
+          "longitude": 27.58
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.854,
+          "longitude": 27.58
+        },
+        "durationSeconds": 2700,
+        "goInside": true,
+        "unusualPercent": 50,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    }
+  ]
+}
