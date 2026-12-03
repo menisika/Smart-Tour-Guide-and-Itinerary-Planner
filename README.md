@@ -2,7 +2,7 @@
 
 Promenade (a working name) is a planner of city outings for a company of one or more people: it builds a walking route, tells stories about the places on it, starts them by location, and works without a network. The product is described in [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md), its terms in [GLOSSARY.md](GLOSSARY.md), and the decisions about how it is built in the [Architecture Decision Records](docs/adr/README.md).
 
-**This repository holds the foundations, not yet the product.** It runs, and it enforces the rules of the architecture; what stands on them is built step by step along [docs/WORK-PLAN.md](docs/WORK-PLAN.md), whose status board says what exists today. So far: the error envelope and the client version at the boundary of the API, a Postgres schema and a unit of work per module, the object store with signed links, the design system in code, the shared description of a planning problem, the shell of the application in two languages, and the arrival trigger rules — with stubs where the planner, the verifier and the travel times will be.
+**The product is being built, step by step.** It runs, and it enforces the rules of the architecture; what stands on them is built along [docs/WORK-PLAN.md](docs/WORK-PLAN.md), whose status board says what exists today. So far, on the web build in the local environment, a person sets up or skips a Profile, asks for a Route in the fixed town or in the first city, and gets two or three verified options drawn on the map with the reason for each stop. Beneath that: the error envelope and the client version at the boundary of the API, a Postgres schema and a unit of work per module, the object store with signed links, the base of Places and its city versions, walking times on a pedestrian graph, the planner and the independent verifier in a pool of worker threads, the identity of a Guest and the limits of requests, the design system in code, two interface languages, and the arrival trigger rules. The Android build compiles in the pipeline.
 
 ## Start
 
@@ -28,6 +28,8 @@ Publish the fixed town — an invented town that comes with the image, for every
 ```bash
 docker compose run --rm job fixed-city
 ```
+
+The first real city is built from the extract of its country, which takes a quarter of an hour and about 500 MB of downloads the first time ([how](docs/development.md#a-city-from-the-extract-of-its-country)).
 
 Check it all with the smoke test, which asks every service one question:
 
@@ -72,7 +74,7 @@ pnpm test
 Neither command needs the Docker environment, a build, or a network. Neither calls a paid service: language models and speech are replayed from recordings.
 
 - `pnpm lint` — ESLint, the import boundaries, the type check of every package, the work plan, the design system, and the formatting check.
-- `pnpm test` — unit tests, the property-based tests of the planner stub, and the tests that prove each architecture rule fails on a deliberate violation.
+- `pnpm test` — unit tests, the property-based tests of the planner and the verifier, and the tests that prove each architecture rule fails on a deliberate violation.
 - `node scripts/smoke.mjs` — the running environment, after `docker compose up`.
 
 The same three run in the pipeline, [.github/workflows/ci.yml](.github/workflows/ci.yml).
@@ -99,9 +101,9 @@ How each is enforced, what exactly is reported, and how to watch each one fail: 
 | [`apps/mobile`](apps/mobile)                           | The Expo application for iOS and Android. Its web target is the public web, rendered on the server inside the API's container.                                                                                                                                        |
 | [`apps/console`](apps/console)                         | The internal console: a separate React application on its own origin.                                                                                                                                                                                                 |
 | [`packages/contracts`](packages/contracts)             | Schemas and types shared by the API and every client, and the shared description of a planning problem.                                                                                                                                                               |
-| [`packages/planner`](packages/planner)                 | The deterministic planner. A stub. Integer arithmetic only.                                                                                                                                                                                                           |
-| [`packages/verifier`](packages/verifier)               | The independent verifier of Routes. A stub. Integer arithmetic only; may not import the planner.                                                                                                                                                                      |
-| [`packages/routing`](packages/routing)                 | Travel times as precomputed integers. A stub. Integer arithmetic only.                                                                                                                                                                                                |
+| [`packages/planner`](packages/planner)                 | The deterministic planner: options, the reason for each stop, what to relax. Integer arithmetic only.                                                                                                                                                                 |
+| [`packages/verifier`](packages/verifier)               | The independent verifier of Routes. Integer arithmetic only; may not import the planner.                                                                                                                                                                              |
+| [`packages/routing`](packages/routing)                 | Walking times as precomputed integers over the pedestrian graph. Integer arithmetic only.                                                                                                                                                                             |
 | [`packages/triggers`](packages/triggers)               | The trigger rules of an Outing as a pure function.                                                                                                                                                                                                                    |
 | [`packages/i18n`](packages/i18n)                       | Interface texts in Russian and English.                                                                                                                                                                                                                               |
 | [`tools/eslint-plugin`](tools/eslint-plugin)           | The lint rule that keeps floating-point code out of the three integer-only packages.                                                                                                                                                                                  |
@@ -159,9 +161,9 @@ TypeScript 7.0 is the newest release, but typescript-eslint supports TypeScript 
 
 ## Not here yet
 
-The foundations stop where features begin. Notably absent, and named in the decision records — each is a step of the [work plan](docs/WORK-PLAN.md):
+Notably absent, and named in the decision records — each is a step of the [work plan](docs/WORK-PLAN.md):
 
-- the planner itself, and its pool of worker threads (ADR-0003, ADR-0006) — the stub runs in the request's thread;
+- saving, editing and handing over a Route; the Outing itself, its Stories and the Party;
 - cloud adapters for language models and speech (ADR-0004, ADR-0014), and real recordings made with them;
-- token verification, the notification outbox, the durable workflows of Preparation, OpenTelemetry;
+- the notification outbox, the durable workflows of Preparation, OpenTelemetry;
 - building and publishing the image in the pipeline, and any cloud resource.
