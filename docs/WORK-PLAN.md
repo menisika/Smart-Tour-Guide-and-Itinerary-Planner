@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>9 of 11 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>10 of 11 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 111 todo · 1 in progress · 0 blocked · 26 done · 0 dropped.
+138 steps in 19 increments: 111 todo · 0 in progress · 0 blocked · 27 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -147,7 +147,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-07 | Identity, limits and the planning API | build | **done** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
 | S1.1-09 | The map, the Profile and the request screens | build | **done** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
-| S1.1-10 | The first city on the developer's machine | build | **in progress** | data ‖ api ‖ api ‖ client | S1.1-06, S1.1-07, S1.1-09 |
+| S1.1-10 | The first city on the developer's machine | build | **done** | data ‖ api ‖ api ‖ client | S1.1-06, S1.1-07, S1.1-09 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Route versions, the collection and editing operations | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09 |
@@ -862,7 +862,7 @@ flowchart LR
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::done
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::done
-  S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine<br/>4 lanes"]:::progress
+  S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine<br/>4 lanes"]:::done
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -1668,12 +1668,12 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-10 · The first city on the developer's machine
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-06, S1.1-07, S1.1-09
 - **Requirements:** `PLC-8`, `NFR-21`, `NFR-2`, `RTE-14`, `NFR-39`
 - **Decisions:** ADR-0009 (points 2, 9, 10), ADR-0029 (points 1, 2), ADR-0010 (points 4, 5), ADR-0015 (point 7), ADR-0030 (point 5), ADR-0031 (point 16)
-- **Review:** —
+- **Review:** 4 findings — 3 corrected, 1 answered — #35
 - **Asked:** the owner answered on 3 December 2026, before the step. Popularity is the composite of ADR-0015, point 7 (amended in #34), and its open base is built in this step, so that the ten Routes show what "Which places" does. Nothing of value lives only on the machine that built it, since it all moves to the cloud later: the extract and the seed are kept in the private bucket under their hashes and the version names them, and the ten Routes are kept in the base — the second and third lines of "Done when" say so, and a fourth was added for popularity. A Venue no Curator selected becomes a Break option of the version. The ten Routes are a run that can be repeated and compared on a service page. The seed is read from the extract by DuckDB, not from the outputs of the spike. How far Places snap to the streets is measured before the join is changed. A fresh extract, the map build and the Android build may be downloaded, and the Android check of S1.1-09 is done on the owner's phone during this step. Not taken now: a map built by Planetiler from the same extract (in the proposals)
 
 **Outcome.** In the local environment a person asks for a Route in the real first city and sees it on real streets: a city version built by the same city build as the fixed town, from the map extract of the country, with the Places read from that extract and a popularity value from the open base of ADR-0015. The extract, the seed and every file of the version live in the object store and the base, never only on the machine that built them, so that the same command runs in the cloud later. The critic at the gate of this increment, and the owner, judge ten stored Routes as outings long before the base of Places is gathered through the Sources (S1.3).
@@ -8206,12 +8206,12 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-09 | The renderer of the map loads in the browser only and only on a page that has a map; the server writes the frame, its name and the attribution; a browser without WebGL 2 is told the map cannot be drawn                                                                                                                                                                                         | #33          |
 | S1.1-09 | A Profile written by another version of the lists is read without failing; a Profile changed in another tab of the browser shows at once; when the device cannot keep it the Profile says so; Android's own back steps inside the set-up                                                                                                                                                          | #33          |
 | S1.1-09 | The smoke test asks the image for every file of the map — the worker of the renderer and each glyph range — which no page names; the Android build of the pipeline runs again when a glyph changes                                                                                                                                                                                                | #33          |
-| S1.1-10 | A dated extract that is kept is used without asking its Source again, a download is kept only when it matches the checksum the Source publishes, and an address that carries a key or a token is refused before anything is sent                                                                                                                                                                  | PR_NUMBER    |
-| S1.1-10 | The margin of the first city's graph is measured, not guessed: at 3 500 m two Places reach nothing, against 39 with no margin                                                                                                                                                                                                                                                                     | PR_NUMBER    |
-| S1.1-10 | Wikidata is asked again without an identifier it never issued, which otherwise fails the whole batch; two runs of popularity starting together take the same row of configuration                                                                                                                                                                                                                 | PR_NUMBER    |
-| S1.1-10 | The build of a version reports how long each phase took, and names the Place whose popularity is out of range and the role recorded twice among a city's inputs                                                                                                                                                                                                                                   | PR_NUMBER    |
-| S1.1-10 | The starting configuration of popularity reproduces, as a test, the examples the owner approved on 3 December 2026                                                                                                                                                                                                                                                                                | PR_NUMBER    |
-| S1.1-10 | The walk between the start and the finish of a request is searched as far as its budget, not only as far as the walking cut-off of the matrix: an Outing whose ends lie more than 45 minutes apart had no path whatever its budget                                                                                                                                                                | PR_NUMBER    |
+| S1.1-10 | A dated extract that is kept is used without asking its Source again, a download is kept only when it matches the checksum the Source publishes, and an address that carries a key or a token is refused before anything is sent                                                                                                                                                                  | #35          |
+| S1.1-10 | The margin of the first city's graph is measured, not guessed: at 3 500 m two Places reach nothing, against 39 with no margin                                                                                                                                                                                                                                                                     | #35          |
+| S1.1-10 | Wikidata is asked again without an identifier it never issued, which otherwise fails the whole batch; two runs of popularity starting together take the same row of configuration                                                                                                                                                                                                                 | #35          |
+| S1.1-10 | The build of a version reports how long each phase took, and names the Place whose popularity is out of range and the role recorded twice among a city's inputs                                                                                                                                                                                                                                   | #35          |
+| S1.1-10 | The starting configuration of popularity reproduces, as a test, the examples the owner approved on 3 December 2026                                                                                                                                                                                                                                                                                | #35          |
+| S1.1-10 | The walk between the start and the finish of a request is searched as far as its budget, not only as far as the walking cut-off of the matrix: an Outing whose ends lie more than 45 minutes apart had no path whatever its budget                                                                                                                                                                | #35          |
 
 ## Proposals for the owner
 
@@ -8293,7 +8293,7 @@ Steps added, split, reordered or dropped, and why.
 | The "Done when" of `S1.1-02` no longer asks that the seed hold no real city's language: the fixed town is named in Russian and English                                                                                                                                                                                                                                                                                                             | The town is shown in the language of the interface from `S1.1-09` and narrated in both languages in `S1.5`; a town named in invented languages could serve neither. The names themselves name nothing real. Found by the lane and the reviewer; the owner was away and left such decisions to the session |
 | The task of `S1.1-07` that keeps Firebase's removal of old anonymous users off moved, for the cloud project, to `S1.7-01`; `S1.7-01`, `S1.1-09`, `S1.1-10` and `S1.2-01` gained what `S1.1-07` left them                                                                                                                                                                                                                                           | The setting of the cloud project is Terraform, and `infra/` declares no resource before the cloud; locally the emulator has it off                                                                                                                                                                        |
 | The "Done when" of `S1.1-09` is two lines: the walk on the web is an end-to-end test of the pipeline, and the walk on Android is the owner's recorded check; `S1.1-10` gained the names of a city and its areas                                                                                                                                                                                                                                    | The machine the sessions work on has no Android SDK and no emulator; the Android build itself is compiled by the pipeline                                                                                                                                                                                 |
-| `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                    | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                | PR_NUMBER     |
+| `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                    | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                | #35           |
 
 ## Where the work packages of the first plan went
 
