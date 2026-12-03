@@ -4,8 +4,23 @@ import { Icon } from '../base/Icon';
 import { icons, type IconName } from '../icons.generated';
 import { useTheme } from '../theme/theme';
 
+/**
+ * The sign of a kind of the base where its name is not the name of an icon
+ * (design/system/icons.js, `kindSigns`): the kinds of `contracts` are broad,
+ * and each takes the sign that says what most of its Places are.
+ */
+const KIND_SIGNS: Readonly<Record<string, IconName>> = {
+  nature: 'park',
+  venue: 'cup',
+  'memorial-plaque': 'monument',
+  entertainment: 'theatre',
+  'entertainment-by-session': 'theatre',
+};
+
 /** The icon of a kind of Place; a building when the kind has no icon of its own. */
 export function kindIcon(kind: string): IconName {
+  const sign = KIND_SIGNS[kind];
+  if (sign !== undefined) return sign;
   return kind in icons ? (kind as IconName) : 'building';
 }
 

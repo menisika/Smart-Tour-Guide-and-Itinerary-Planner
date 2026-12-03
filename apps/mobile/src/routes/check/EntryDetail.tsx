@@ -48,25 +48,37 @@ const RELAXATION_ICONS: Record<Relaxation['relax'], IconName> = {
   break: 'cup',
 };
 
-/** The column of the names of the lines of a table of facts. */
-const FACT_LABEL = 96;
+/** The column of the names of the lines of a table of facts, with their signs. */
+const FACT_LABEL = 116;
 const RELAXATION_SIGN = 18;
+/** The sign before the name of a line, of a measure and of a part. */
+const LABEL_SIGN = 16;
 
 /**
  * The title over a part of the request, flush with what it heads: the title
  * of a list of settings stands in from the edge of its card, and these parts
- * have none.
+ * have none. It is a name, so it is set in the ink of names, with its sign.
  */
-function PartTitle({ children }: { readonly children: string }) {
+function PartTitle({ icon, children }: { readonly icon: IconName; readonly children: string }) {
   const { space } = useTheme();
   return (
-    <Txt type="label" tone="ink2" role="heading" aria-level={3} style={{ marginBottom: space[6] }}>
-      {children}
-    </Txt>
+    <View
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space[6], marginBottom: space[8] }}
+    >
+      <Icon name={icon} tone="inkLabel" size={LABEL_SIGN} />
+      <Txt type="labelStrong" tone="inkLabel" role="heading" aria-level={3} style={{ flex: 1 }}>
+        {children}
+      </Txt>
+    </View>
   );
 }
 
-/** What a request asked, as a table: the name of each line at the left, its value beside it. */
+/**
+ * What a request asked, as a table. Three things are told apart by colour,
+ * weight and size: the name of each line with its sign at the left, in the
+ * ink of names; the value asked for, in the ink of text and heavier; and what
+ * else is said of it under the value, in the second ink.
+ */
 function FactTable({ label, facts }: { readonly label: string; readonly facts: readonly Fact[] }) {
   const theme = useTheme();
   const { space } = theme;
@@ -77,16 +89,33 @@ function FactTable({ label, facts }: { readonly label: string; readonly facts: r
           key={fact.label}
           role="listitem"
           style={[
-            { flexDirection: 'row', gap: space[12], paddingVertical: space[8] },
+            { flexDirection: 'row', gap: space[12], paddingVertical: space[10] },
             ruleAbove(theme, index === 0),
           ]}
         >
-          <Txt type="caption" tone="ink2" style={{ width: FACT_LABEL, paddingTop: space[2] }}>
-            {fact.label}
-          </Txt>
-          <Txt type="body" style={{ flex: 1, minWidth: 0 }}>
-            {fact.value}
-          </Txt>
+          <View
+            style={{
+              width: FACT_LABEL,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space[6],
+              alignSelf: 'flex-start',
+              paddingTop: space[2],
+            }}
+          >
+            <Icon name={fact.icon} tone="inkLabel" size={LABEL_SIGN} />
+            <Txt type="label" tone="inkLabel" style={{ flexShrink: 1 }}>
+              {fact.label}
+            </Txt>
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: space[2] }}>
+            <Txt type="row">{fact.value}</Txt>
+            {fact.note === undefined || fact.note === '' ? null : (
+              <Txt type="body" tone="ink2">
+                {fact.note}
+              </Txt>
+            )}
+          </View>
         </View>
       ))}
     </View>
@@ -125,7 +154,7 @@ export function EntryDetail({
   return (
     <View style={{ gap: space[20] }}>
       <View style={{ gap: space[4] }}>
-        <Txt type="label" tone="ink2">
+        <Txt type="label" tone="inkLabel">
           {t('runs.request.of', { number: entry.position + 1, count })}
         </Txt>
         <Txt type="title" role="heading" aria-level={2}>
@@ -138,7 +167,7 @@ export function EntryDetail({
       ) : null}
 
       <View>
-        <PartTitle>{t('runs.asked')}</PartTitle>
+        <PartTitle icon="list">{t('runs.asked')}</PartTitle>
         <FactTable
           label={t('runs.asked')}
           facts={requestFacts(translator, entry.request, timeZone)}
@@ -147,18 +176,21 @@ export function EntryDetail({
 
       {entry.timings === null ? null : (
         <View>
-          <PartTitle>{t('runs.timings')}</PartTitle>
+          <PartTitle icon="gauge">{t('runs.timings')}</PartTitle>
           <Figures
             items={[
               {
+                icon: 'layers',
                 label: t('runs.timing.prepare'),
                 value: millisText(translator, entry.timings.prepareMillis),
               },
               {
+                icon: 'route',
                 label: t('runs.timing.plan'),
                 value: millisText(translator, entry.timings.planMillis),
               },
               {
+                icon: 'timer',
                 label: t('runs.timing.total'),
                 value: millisText(translator, entry.timings.totalMillis),
               },
@@ -193,7 +225,7 @@ export function EntryDetail({
             tone="warn"
           />
           <View>
-            <PartTitle>{t('runs.relaxations')}</PartTitle>
+            <PartTitle icon="swap">{t('runs.relaxations')}</PartTitle>
             {response.answer.relaxations.length === 0 ? (
               <Txt type="body" tone="ink2">
                 {t('runs.relaxations.none')}
@@ -244,7 +276,7 @@ export function EntryDetail({
 
       {outcome === 'options' && response !== null ? (
         <View>
-          <PartTitle>
+          <PartTitle icon="route">
             {t('options.kicker', {
               count: options.length,
               time: translator.time(response.checkedAt * 1000, timeZone),
@@ -282,7 +314,7 @@ export function EntryDetail({
 
       {looked === null ? null : (
         <View>
-          <PartTitle>
+          <PartTitle icon="pin">
             {t('runs.stops', { character: t(`planning.character.${looked.character}`) })}
           </PartTitle>
           <Timeline

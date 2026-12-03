@@ -31,6 +31,8 @@ export interface VariantProps {
 const SHOWN = 7;
 const PHOTO = 30;
 const MARK = 22;
+/** The sign before a measure of the Route. */
+const SIGN = 13;
 
 /**
  * One of the Routes offered (RTE-7; design/system/parts/route.js, `variant`):
@@ -124,13 +126,19 @@ export function Variant({
             </View>
           ) : null}
         </View>
-        <View>
-          <Txt type="caption" tone="ink2" style={{ textAlign: 'right' }}>
-            {facts}
-          </Txt>
-          <Txt type="caption" tone="ink2" style={{ textAlign: 'right' }}>
-            {reserve}
-          </Txt>
+        <View style={{ alignItems: 'flex-end', gap: space[2] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+            <Icon name="walk" tone="ink2" size={SIGN} />
+            <Txt type="caption" tone="ink2">
+              {facts}
+            </Txt>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+            <Icon name="timer" tone="accentInk" size={SIGN} />
+            <Txt type="caption" tone="accentInk">
+              {reserve}
+            </Txt>
+          </View>
         </View>
       </View>
       <View

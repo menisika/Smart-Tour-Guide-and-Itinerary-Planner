@@ -242,7 +242,7 @@ export const russian: Language = {
     'runs.differs.note': 'Здесь этот прогон спрашивал иначе: два ответа — не пара.',
     'runs.asked': 'Что спрашивали',
     'runs.fact.leaves': 'Выход',
-    'runs.fact.leaves.value': '{weekday}, {day}, {time}',
+    'runs.fact.leaves.value': '{weekday}, {time}',
     'runs.fact.duration': 'Время',
     'runs.fact.ends': 'Конец',
     'runs.fact.ends.same': 'Там же, где начало',

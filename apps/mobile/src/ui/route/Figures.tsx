@@ -1,25 +1,38 @@
 import { View } from 'react-native';
 
+import { Icon } from '../base/Icon';
 import { Txt } from '../base/Txt';
+import type { IconName } from '../icons.generated';
 import { useTheme } from '../theme/theme';
+
+/** The sign before the name of a measure. */
+const SIGN = 14;
 
 /**
  * A few measures side by side (design/system/parts/route.js, `figures`):
- * each a number in the timetable's numerals over its name.
+ * each a number in the timetable's numerals under its name, the name in the
+ * ink of names and, where it has one, after its sign.
  */
 export function Figures({
   items,
 }: {
-  readonly items: readonly { readonly label: string; readonly value: string }[];
+  readonly items: readonly {
+    readonly label: string;
+    readonly value: string;
+    readonly icon?: IconName;
+  }[];
 }) {
   const { space } = useTheme();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[12] }}>
       {items.map((item) => (
         <View key={item.label}>
-          <Txt type="caption" tone="ink2">
-            {item.label}
-          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+            {item.icon === undefined ? null : <Icon name={item.icon} tone="inkLabel" size={SIGN} />}
+            <Txt type="caption" tone="inkLabel">
+              {item.label}
+            </Txt>
+          </View>
           <Txt type="clockM" numberOfLines={1} style={{ marginTop: space[2] }}>
             {item.value}
           </Txt>

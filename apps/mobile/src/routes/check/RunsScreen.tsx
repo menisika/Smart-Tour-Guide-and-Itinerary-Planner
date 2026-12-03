@@ -352,7 +352,7 @@ export function RunsScreen({ api = runsApi, shown, onShow }: RunsScreenProps) {
         {wide ? (
           <View style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: PANEL_COLUMN }}>
             <WebPanel>
-              <Txt type="label" tone="ink2">
+              <Txt type="label" tone="inkLabel">
                 {t('runs.kicker')}
               </Txt>
               {state}
@@ -360,7 +360,7 @@ export function RunsScreen({ api = runsApi, shown, onShow }: RunsScreenProps) {
           </View>
         ) : (
           <ScrollView contentContainerStyle={{ padding: space[16] }}>
-            <Txt type="label" tone="ink2">
+            <Txt type="label" tone="inkLabel">
               {t('runs.kicker')}
             </Txt>
             {state}
@@ -376,7 +376,7 @@ export function RunsScreen({ api = runsApi, shown, onShow }: RunsScreenProps) {
   const head = (
     <View style={{ gap: space[12], paddingBottom: space[12] }}>
       <View style={{ gap: space[2] }}>
-        <Txt type="label" tone="ink2">
+        <Txt type="label" tone="inkLabel">
           {t('runs.kicker')}
         </Txt>
         <Txt type="title" role="heading" aria-level={1}>
@@ -423,7 +423,7 @@ export function RunsScreen({ api = runsApi, shown, onShow }: RunsScreenProps) {
   const comparedHead =
     compared === null ? null : (
       <View style={{ gap: space[2], paddingBottom: space[12] }}>
-        <Txt type="label" tone="ink2">
+        <Txt type="label" tone="inkLabel">
           {t('runs.compared')}
         </Txt>
         <Txt type="title" role="heading" aria-level={1}>

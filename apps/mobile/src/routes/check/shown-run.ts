@@ -9,6 +9,7 @@ import { messageKeys, type MessageKey } from '@promenade/i18n';
 
 import type { Translator } from '../../i18n/LocaleProvider';
 import type { MapPosition, MapRoute } from '../../map';
+import type { IconName } from '../../ui/icons.generated';
 import { lineLengthMeters } from '../request/geometry';
 import {
   mapRoutesOf,
@@ -150,8 +151,14 @@ export function millisText({ t, locale }: Translator, millis: number): string {
   return t('runs.seconds', { s: seconds });
 }
 
-/** What a member of the request wants, in one line: themes, Dealbreakers and pace. */
-export function memberText(t: Translator['t'], member: RequestMember): string {
+/**
+ * What a member of the request wants: the themes they like and dislike as
+ * the value, their Dealbreakers and pace as its note.
+ */
+export function memberFact(
+  t: Translator['t'],
+  member: RequestMember,
+): { readonly value: string; readonly note: string } {
   const themes = (attitude: 'like' | 'dislike') =>
     member.interests
       .filter((interest) => interest.attitude === attitude)
@@ -159,22 +166,30 @@ export function memberText(t: Translator['t'], member: RequestMember): string {
       .join(', ');
   const liked = themes('like');
   const disliked = themes('dislike');
-  const parts = [
+  const themesLine = [
     ...(liked === '' ? [] : [t('runs.profile.likes', { themes: liked })]),
     ...(disliked === '' ? [] : [t('runs.profile.dislikes', { themes: disliked })]),
     ...(liked === '' && disliked === '' ? [t('runs.profile.neutral')] : []),
+  ];
+  const rest = [
     ...member.dealbreakers.map((dealbreaker) =>
       textOr(t, `dealbreaker.${dealbreaker}`, dealbreaker),
     ),
     t('runs.profile.pace', { pace: t(`pace.${member.pace}`) }),
   ];
-  return parts.join(' · ');
+  return { value: themesLine.join(' · '), note: rest.join(' · ') };
 }
 
-/** A line of what a request asked, with its name. */
+/**
+ * A line of what a request asked: its sign and its name, the value it was
+ * asked with, and what else is said of that value — three things a reader
+ * tells apart at a glance.
+ */
 export interface Fact {
+  readonly icon: IconName;
   readonly label: string;
   readonly value: string;
+  readonly note?: string;
 }
 
 /**
@@ -194,9 +209,8 @@ export function requestFacts(
   const { t } = translator;
   const leaves = request.when.kind === 'at' ? request.when.startAt * 1000 : null;
   const { start, finish } = endsOfRequest(request);
+  const unusual = t('runs.setting.unusual', { percent: request.unusualPercent });
   const settings = [
-    t(request.goInside ? 'runs.setting.inside' : 'runs.setting.outside'),
-    t('runs.setting.unusual', { percent: request.unusualPercent }),
     ...(request.excludeUnknownHours ? [t('runs.setting.knownHours')] : []),
     ...(request.break === 'requested' ? [t('runs.setting.break')] : []),
     ...(request.requestedKindIds.length === 0
@@ -209,19 +223,24 @@ export function requestFacts(
   const solo = request.members.length === 1;
 
   return [
+    leaves === null
+      ? { icon: 'calendar', label: t('runs.fact.leaves'), value: t('request.when.now') }
+      : {
+          icon: 'calendar',
+          label: t('runs.fact.leaves'),
+          value: t('runs.fact.leaves.value', {
+            weekday: weekdayText(translator.locale, leaves, timeZone),
+            time: translator.time(leaves, timeZone),
+          }),
+          note: translator.date(leaves, timeZone, 'long'),
+        },
     {
-      label: t('runs.fact.leaves'),
-      value:
-        leaves === null
-          ? t('request.when.now')
-          : t('runs.fact.leaves.value', {
-              weekday: weekdayText(translator.locale, leaves, timeZone),
-              day: translator.date(leaves, timeZone, 'long'),
-              time: translator.time(leaves, timeZone),
-            }),
+      icon: 'timer',
+      label: t('runs.fact.duration'),
+      value: durationText(t, request.durationSeconds),
     },
-    { label: t('runs.fact.duration'), value: durationText(t, request.durationSeconds) },
     {
+      icon: 'flag',
       label: t('runs.fact.ends'),
       value: t(
         start[0] === finish[0] && start[1] === finish[1]
@@ -229,11 +248,17 @@ export function requestFacts(
           : 'runs.fact.ends.other',
       ),
     },
-    ...request.members.map((member, index) => ({
+    ...request.members.map((member, index): Fact => ({
+      icon: solo ? 'person' : 'people',
       label: solo ? t('runs.fact.profile') : t('runs.fact.member', { number: index + 1 }),
-      value: memberText(t, member),
+      ...memberFact(t, member),
     })),
-    { label: t('runs.fact.settings'), value: settings.join(' · ') },
+    {
+      icon: 'tune',
+      label: t('runs.fact.settings'),
+      value: t(request.goInside ? 'runs.setting.inside' : 'runs.setting.outside'),
+      note: [unusual, ...settings].join(' · '),
+    },
   ];
 }
 

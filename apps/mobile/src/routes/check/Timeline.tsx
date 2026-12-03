@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import type { IconName } from '../../ui/icons.generated';
+
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
 import { Icon } from '../../ui/base/Icon';
 import { Txt } from '../../ui/base/Txt';
@@ -37,6 +39,23 @@ const LEG_HEIGHT = 34;
 const END = { width: 24, height: 20 } as const;
 const SIGN = 14;
 const THUMB = 40;
+
+/** The sign of why a stop is on the Route, by what led to it. */
+function whySign(shown: ShownStop): IconName {
+  if (shown.type === 'break') return 'cup';
+  switch (shown.why[0]?.feature) {
+    case 'theme':
+      return 'like';
+    case 'popular':
+      return 'star';
+    case 'off-the-beaten-path':
+      return 'compass';
+    case 'pinned':
+      return 'tack';
+    default:
+      return 'info';
+  }
+}
 
 /**
  * The least walk a leg is said to take: a walk of a few steps is "1 min",
@@ -160,13 +179,21 @@ export function Timeline({
             {shown.name}
           </Txt>
           {why === null ? null : (
-            <Txt type="guideAside" tone="ink2">
-              {why}
-            </Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
+              <View style={{ marginTop: space[2] }}>
+                <Icon name={whySign(shown)} tone="ink2" size={SIGN} />
+              </View>
+              <Txt type="guideAside" tone="ink2" style={{ flex: 1 }}>
+                {why}
+              </Txt>
+            </View>
           )}
-          <Txt type="caption" tone="ink2">
-            {t('runs.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
-          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
+            <Icon name="clock" tone="ink2" size={SIGN} />
+            <Txt type="caption" tone="ink2">
+              {t('runs.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
+            </Txt>
+          </View>
           {shown.warnings.map((warning) => (
             <View
               key={warning}

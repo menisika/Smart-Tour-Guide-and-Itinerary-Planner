@@ -278,7 +278,7 @@ const messages = {
   'runs.differs.note': 'This run asked otherwise here: the two answers are not a pair.',
   'runs.asked': 'What was asked',
   'runs.fact.leaves': 'Leaves',
-  'runs.fact.leaves.value': '{weekday}, {day}, {time}',
+  'runs.fact.leaves.value': '{weekday}, {time}',
   'runs.fact.duration': 'Time',
   'runs.fact.ends': 'Ends',
   'runs.fact.ends.same': 'Where it started',
