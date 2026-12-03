@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-138 steps in 19 increments: 112 todo · 0 in progress · 0 blocked · 26 done · 0 dropped.
+138 steps in 19 increments: 111 todo · 1 in progress · 0 blocked · 26 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -147,7 +147,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-07 | Identity, limits and the planning API | build | **done** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
 | S1.1-09 | The map, the Profile and the request screens | build | **done** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
-| S1.1-10 | The first city on the developer's machine | build | todo | data | S1.1-06, S1.1-07, S1.1-09 |
+| S1.1-10 | The first city on the developer's machine | build | **in progress** | data ‖ api ‖ api ‖ client | S1.1-06, S1.1-07, S1.1-09 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Route versions, the collection and editing operations | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09 |
@@ -158,7 +158,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | — | S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | api ‖ api ‖ api | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | api ‖ tools | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
-| S1.3-03 | Sources: the map, Wikidata, page views, the heritage bank | build | todo | data ‖ data | S1.3-02, S1.1-06, S1.0-06 |
+| S1.3-03 | Sources: the map, Wikidata, popularity, the heritage bank | build | todo | data ‖ data | S1.3-02, S1.1-06, S1.0-06 |
 | S1.3-04 | Matching, the gathering job and names per language; the console's foundation | build | todo | data ‖ console | S1.3-03, S1.3-02, S1.3-01, S1.1-02, S1.1-06, S0.1-99, S1.0-03, S1.0-07 |
 | S1.3-05 | Curator operations and the Place editor | build | todo | api ‖ console | S1.3-04, S1.3-02, S1.3-01, S1.1-02, S0.1-99, S1.0-07 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | todo | api ‖ client ‖ api ‖ console | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
@@ -862,7 +862,7 @@ flowchart LR
   S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::done
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::done
-  S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::todo
+  S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine<br/>4 lanes"]:::progress
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -1668,43 +1668,117 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-10 · The first city on the developer's machine
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.1-06, S1.1-07, S1.1-09
-- **Requirements:** `PLC-8`, `NFR-21`
-- **Decisions:** ADR-0009 (points 2, 9, 10), ADR-0029 (points 1, 2), ADR-0010 (point 4)
+- **Requirements:** `PLC-8`, `NFR-21`, `NFR-2`, `RTE-14`, `NFR-39`
+- **Decisions:** ADR-0009 (points 2, 9, 10), ADR-0029 (points 1, 2), ADR-0010 (points 4, 5), ADR-0015 (point 7), ADR-0030 (point 5), ADR-0031 (point 16)
 - **Review:** —
-- **Asked:** —
+- **Asked:** the owner answered on 3 December 2026, before the step. Popularity is the composite of ADR-0015, point 7 (amended in #34), and its open base is built in this step, so that the ten Routes show what "Which places" does. Nothing of value lives only on the machine that built it, since it all moves to the cloud later: the extract and the seed are kept in the private bucket under their hashes and the version names them, and the ten Routes are kept in the base — the second and third lines of "Done when" say so, and a fourth was added for popularity. A Venue no Curator selected becomes a Break option of the version. The ten Routes are a run that can be repeated and compared on a service page. The seed is read from the extract by DuckDB, not from the outputs of the spike. How far Places snap to the streets is measured before the join is changed. A fresh extract, the map build and the Android build may be downloaded, and the Android check of S1.1-09 is done on the owner's phone during this step. Not taken now: a map built by Planetiler from the same extract (in the proposals)
 
-**Outcome.** In the local environment a person asks for a Route in the real first city and sees it on real streets: a city version built by the same `city-build` as the fixed town, from the map extract of the country, with Places loaded as a seed made from the measurements of the city-data spike. The critic at the gate of this increment, and the owner, can judge Routes as outings long before the base of Places is gathered through the Sources (S1.3).
+**Outcome.** In the local environment a person asks for a Route in the real first city and sees it on real streets: a city version built by the same city build as the fixed town, from the map extract of the country, with the Places read from that extract and a popularity value from the open base of ADR-0015. The extract, the seed and every file of the version live in the object store and the base, never only on the machine that built them, so that the same command runs in the cloud later. The critic at the gate of this increment, and the owner, judge ten stored Routes as outings long before the base of Places is gathered through the Sources (S1.3).
+
+**Contract first.** Before the lanes start the session:
+
+- writes the migrations of this step: the names of a city and of an area per language; the snapshots of what was fetched from outside (Source, address, upstream date and checksum, hash, object key, size, time); the configuration of popularity as versioned rows, its observations — the restricted ones in a table of their own — and the composite of each Place with the part of each Source; a named run of Route requests with its timings;
+- extends `packages/contracts`: names per language in the listing of `GET /api/cities` and in the seed format; a Venue that no Curator selected carried in the city version as a Break option only; the manifest naming the snapshots it was built from and the configuration and Sources of its popularity, and whether a restricted Source was used; the endpoint of a stored run, served in the local environment only;
+- fixes the interfaces the lanes call across: the popularity values of a city that the city build reads (`PopularityApi`), a file kept under its hash in the private bucket with a local cache (`SourceSnapshots`), and the streets the graph build takes from an extract;
+- adds DuckDB to the API's dependencies and checks that the image builds with it.
+
+**Integration.** The session registers the jobs and wires the readers into the modules, adds the cache volume and the addresses of the extract and of the map build to the compose environment, adds the texts of the lanes to `packages/i18n`, runs the command on the first city in the local environment, and stores the ten Routes.
 
 **Done when**
 
 - With the extract fetched, one documented command builds and publishes the city version of the first city in the local environment, and the web build shows two or three verified Routes there, each with its walking line on the map of the city.
-- The extract, the seed made from it and the city version stay in a folder that git ignores. Code and tests name no city: the city arrives as a configuration file of data.
-- Ten Route requests with different starts, lengths and Profiles are kept with their answers in one file, for the critic of the gate and for the owner to read on the map.
+- The extract and the seed made from it are kept in the private bucket under their hashes, and the city version names them; a folder on the machine is only a cache that the command fills again from the bucket. Code and tests name no city: the city arrives as a configuration file of data.
+- Ten Route requests with different starts, lengths and Profiles are kept with their answers in the base as one named run, and a service page of the web application draws them on the map of the city, for the critic of the gate and for the owner to read.
+- Every Place of the version carries a popularity value computed from the open base, and the version names the configuration and the snapshots of that value.
 
-**Owner only.** Look at the ten Routes on the map and say what is wrong with them as outings. That judgement, not a number, is what this step is for.
+**Owner only.** Look at the ten Routes on the map and say what is wrong with them as outings. That judgement, not a number, is what this step is for. Mark about forty Places of the city "must see", "worth it" or "for locals", the set on which the weights of popularity are calibrated.
 
-#### data · A real city as a local seed
+#### data · The first city from its extract
 
-- **Owns:** `tools/local-city/**`, `apps/api/data/**`
+- **Owns:** `apps/api/src/modules/places/internal/sources/**`, `apps/api/src/jobs/city-from-extract.job.ts`, `apps/api/data/cities/**`, `apps/api/fixtures/sources/**`
+- **Needs:** The `ObjectStore` port and its private bucket; the street-extract interface of the graph build (S1.1-06).
 
-**Goal.** The first city exists in the local environment as a published city version, built from real data by the code that built the fixed town.
+**Goal.** One command turns the map extract of the country into the first city of the local environment: it keeps the extract in the private bucket, reads the city's Places and streets from it with DuckDB, and hands them to the loader and the city build that made the fixed town.
 
 **Tasks**
 
-- [ ] Give a city and its areas their names per language — in the seed, in the base and in the listing of `GET /api/cities` — and show them in the "where" of the request screen, which shows identifiers today (found by S1.1-09; the proposal of S1.1-01 for the names of regions and cities).
-- [ ] Write the configuration of the first city as data: its boundary, the margin of its graph, its time zone, its calendar of public holidays and its languages. S1.3-12 completes it with the country and its regions.
-- [ ] Write a command that turns the output of the city-data spike (`spikes/minsk-city-data`, research report 06) — the routable Places with kind, tags, names, opening hours and the Territories that contain them — into a seed in the format of the fixed town's seed (S1.1-02), and that hands the extract of the country to the graph build of S1.1-06 in place of its fixture.
-- [ ] Load the seed and run `city-build` for the city in the local environment, cutting its map from the published build with `pmtiles extract`.
-- [ ] Ask for ten different Routes in the city and store the requests with their answers. Measure on them what S1.1-07 could only measure on the fixed town: the time the request's own thread spends turning a request into a problem (two searches of the graph, the reach, the matrix), and the six planner runs the first options cost — one job of the pool that plans the three options once each would halve them.
+- [ ] Write the configuration of the first city as data: the relation of its boundary in the map, the margin of its graph, its time zone, its calendar of public holidays and moved working days for the horizon (from the official list, cited), its languages, and the addresses of the country's extract and of the map build. S1.3-12 completes it with the country and its regions.
+- [ ] Fetch the extract once into the private bucket under its hash, with a snapshot record; a later run with the same hash fetches nothing, and a local cache is filled again from the bucket.
+- [ ] Read the extract with DuckDB (ADR-0031, point 16): the Places of the kinds the base keeps, with names per language, tags, opening hours, Territories with their boundaries and Entrances, and the city's areas with their names. Carry over the rules of the city-data spike (`spikes/minsk-city-data/src`, research report 06) with no city named in code.
+- [ ] Write from it a seed in the format of the fixed town's seed (S1.1-02), keep it in the private bucket under its hash, and give the graph build the streets of the same extract in place of its fixture.
+- [ ] Write the job that runs it all in order — fetch, seed, load, popularity, build, publish — and gives the same version from the same extract and configuration.
 - [ ] Document the command in `docs/development.md`: what it downloads, how large it is and how long it runs.
 
 **Lane done when**
 
 - Building twice from the same extract gives the same version identifier.
+- A small extract of an invented town gives the expected seed, and its streets the same graph as the fixture they stand for (tests).
 - The command sends no request but the downloads it documents, and none to a service that needs an account.
+
+#### api · The open base of popularity
+
+- **Owns:** `apps/api/src/modules/places/internal/popularity/**`, `apps/api/fixtures/popularity/**`
+- **Needs:** The Places of a city with their tags and Wikidata links; the private bucket for the QRank file.
+
+**Goal.** Each Place of a city has a popularity value composed from the open base by the rules of ADR-0015, point 7, and every observation and every part of the value is kept with its provenance.
+
+**Tasks**
+
+- [ ] Define the port of a Source of popularity: its family (attention or significance), what it covers, how it counts a Place it does not have, and its licence class.
+- [ ] Write the QRank connector: the open file kept in the private bucket under its hash, its value per Wikidata item stored as an observation.
+- [ ] Write the significance connectors: the heritage category, a listing in Wikivoyage and the number of languages of a Place's articles, read from Wikidata in batched requests that identify the client and obey "retry after"; `tourism=attraction` from the tags of the base.
+- [ ] Store observations with their Source, record, period, snapshot, match and licence class; restricted ones in their own table, removable Source by Source.
+- [ ] Keep the configuration as versioned rows — Sources on or off, weights, what each covers, marker values, the prior, `k` and `s` — seeded with starting values.
+- [ ] Compute the composite: the percentile within the city and kind group, attention as a weighted mean drawn towards the prior, significance as the strongest marker, the two joined so that neither lowers a Place; an integer from 0 to 10 000, stored per Place with the part of each Source and the configuration's identifier, and given to the city build through `PopularityApi`.
+- [ ] Write a double of each connector.
+
+**Lane done when**
+
+- Property tests: an added observation never lowers a value; a Place a Source does not know and a Place it lacks within its coverage are told apart; the same observations under the same configuration give the same values.
+- With every connector failing, the values of the last run stay in force (`NFR-11`).
+
+#### api · A real city in the base and in its version
+
+- **Owns:** `apps/api/src/modules/places/internal/seed/**`, `apps/api/src/modules/places/internal/base/**`, `apps/api/src/modules/places/internal/city-version/**`, `apps/api/src/modules/planning/internal/prepare-request.ts`, `apps/api/src/modules/planning/planning.settings.ts`
+- **Needs:** The popularity values of a city; the snapshots the version is built from.
+
+**Goal.** The base takes a city of thousands of Places beside the fixed town, and the city build publishes it with names, popularity, Break options and what it was built from.
+
+**Tasks**
+
+- [ ] Load a seed into a base that holds other cities — refusing only the same city — in bulk, and read the combined Access Rules of a whole city in one query (proposal of S1.1-02).
+- [ ] Keep the names of a city and of its areas per language in the base, and give them in the listing of `GET /api/cities` (proposal of S1.1-01).
+- [ ] Carry a Venue that no Curator selected in the version as a Break option only: the planning module offers Breaks at it and never makes it a stop (proposal of S1.1-07).
+- [ ] Read the popularity values from `PopularityApi` in place of 0, and name in the manifest the snapshots the version was built from and the configuration of its popularity, marking a version that used a restricted Source.
+- [ ] Measure on the first city how far its Places snap to the street graph and how many opening hours depend on sunrise or sunset, and record both for S1.2-05.
+
+**Lane done when**
+
+- A second invented city loads beside the fixed town, and the fixed town's version is rebuilt the same apart from its popularity and the new fields (integration test).
+- A Venue that no Curator selected is a Break option and never a stop (test).
+- Loading and building the first city is timed and takes minutes, not hours.
+
+#### client · The ten Routes, and the names of the city
+
+- **Owns:** `apps/api/src/modules/planning/internal/runs/**`, `apps/api/src/jobs/route-run.job.ts`, `apps/api/data/route-runs/**`, `apps/mobile/src/routes/check/**`, `apps/mobile/src/app/routes-check.tsx`, `apps/mobile/src/routes/request/Choices.tsx`, `apps/mobile/src/routes/request/RequestScreen.tsx`
+- **Needs:** The planning module's interface; the names of cities and areas in the listing.
+
+**Goal.** Ten different Route requests in the first city are stored with their answers and timings as a named run that a service page draws on the map, and the request screen names the city and its areas.
+
+**Tasks**
+
+- [ ] Write the ten requests as data — starts, lengths, times and Profiles — and a job that sends them through the planning module and stores them as a named run, with the time the request's own thread spends turning a request into a problem (the two searches of the graph, the reach, the matrix) and the time of the planner's runs.
+- [ ] Serve a stored run through its endpoint, in the local environment only.
+- [ ] Build the service page `/routes-check` on the pattern of `/map-check`: the Routes of a run on the map of the city, each with its stops in order, times and reasons, and two runs side by side, so that a change of configuration is seen on the same requests.
+- [ ] Show the names of the city and its areas in the interface language in the "where" of the request screen, which shows identifiers today (found by S1.1-09).
+
+**Lane done when**
+
+- A run in the fixed town is stored and read back the same, and the page draws it (test).
+- The "where" shows names in both languages (component test).
 
 ### S1.1-99 · Gate: the critic's review of S1.1
 
@@ -2259,7 +2333,7 @@ flowchart LR
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles<br/>3 lanes"]:::todo
   S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose<br/>2 lanes"]:::todo
-  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata, page views, the heritage bank<br/>2 lanes"]:::todo
+  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata, popularity, the heritage bank<br/>2 lanes"]:::todo
   S1_3_04["<b>S1.3-04</b><br/>Matching, the gathering job and names per language; the console's foundation<br/>2 lanes"]:::todo
   S1_3_05["<b>S1.3-05</b><br/>Curator operations and the Place editor<br/>2 lanes"]:::todo
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes<br/>4 lanes"]:::todo
@@ -2505,7 +2579,7 @@ flowchart LR
 - The check "every port has a double" passes and fails when a port without one is added (architecture test).
 - Each degraded-behaviour test passes in `pnpm test`; none calls a paid service.
 
-### S1.3-03 · Sources: the map, Wikidata, page views, the heritage bank
+### S1.3-03 · Sources: the map, Wikidata, popularity, the heritage bank
 
 - **Status:** todo
 - **Kind:** build
@@ -2518,7 +2592,7 @@ flowchart LR
 
 **Outcome.** Every Source of S1 has a connector with a double, every run writes a ledger line and a snapshot, and the city build's pedestrian graph is read from the map Source's snapshot.
 
-**Contract first.** The session commits the connector interface (fetch for an area; typed source records with Source, licence and retrieval reference), the shape of a ledger line, and the interface of the shared HTTP client for Sources (stated limit, "retry after"), with a stub that the Wikidata, page-views and heritage-bank lane uses until the map lane's client is in; and adds DuckDB to the API's dependencies.
+**Contract first.** The session commits the connector interface (fetch for an area; typed source records with Source, licence and retrieval reference), the shape of a ledger line, and the interface of the shared HTTP client for Sources (stated limit, "retry after"), with a stub that the Wikidata, popularity and heritage-bank lane uses until the map lane's client is in; and adds DuckDB to the API's dependencies.
 
 **Integration.** The session runs the rate and "retry after" tests of every connector against the real shared client, runs the city build of the fixed town from the map snapshot, and checks that the image builds with DuckDB.
 
@@ -2552,17 +2626,17 @@ flowchart LR
 - Every source record carries its Source, licence and retrieval reference.
 - The fixed town's graph and matrix built from the map snapshot are byte-identical to those built from the fixture extract it replaced.
 
-#### data · Wikidata, page views and heritage bank connectors
+#### data · Wikidata, popularity and heritage bank connectors
 
-- **Owns:** `apps/api/src/modules/places/internal/sources/wikidata/**`, `apps/api/src/modules/places/internal/sources/page-views/**`, `apps/api/src/modules/places/internal/sources/heritage-bank/**`, `apps/api/fixtures/sources/wikidata/**`, `apps/api/fixtures/sources/page-views/**`, `apps/api/fixtures/sources/heritage-bank/**`
+- **Owns:** `apps/api/src/modules/places/internal/sources/wikidata/**`, `apps/api/src/modules/places/internal/popularity/connectors/**`, `apps/api/src/modules/places/internal/sources/heritage-bank/**`, `apps/api/fixtures/sources/wikidata/**`, `apps/api/fixtures/popularity/**`, `apps/api/fixtures/sources/heritage-bank/**`
 - **Was:** `S1-PLC-05`
 
-**Goal.** Connectors exist for Wikidata items in an area, the last revision of linked items, monthly page views of articles, and the state heritage bank. Each has a test double.
+**Goal.** Connectors exist for Wikidata items in an area, the last revision of linked items and the state heritage bank, and the Sources of popularity built by S1.1-10 run on the same framework. Each has a test double.
 
 **Tasks**
 
 - [ ] Write the Wikidata connector: items with coordinates in an area, labels per language, class, heritage identifiers, article links, and the closure properties (P576, P3999, P5817). Fetch 50 items per request.
-- [ ] Write the page-views connector: monthly views of a Place's linked articles. Store an integer popularity value derived from them, to be read together with the kind.
+- [ ] Put the Sources of popularity built by S1.1-10 — QRank and the significance markers — on the connector framework: what they fetch becomes snapshots and ledger lines like every Source's.
 - [ ] Write the heritage bank connector: dating and description of listed objects, each as a citable record. Mark the description "material for facts, not published as text".
 - [ ] Record the licence of each Source (CC0, CC BY-SA, heritage bank "terms not stated") on every record.
 - [ ] Write a test double for each with recorded answers, plus failure, timeout and slow-answer modes.
@@ -2826,7 +2900,7 @@ flowchart LR
 - **Asked:** —
 - **Was:** `S1-KNW-01`, `S1-PLC-10`
 
-**Outcome.** The worker drains durable workflows and exits, started by the API through the job launcher; and the map, Wikidata, page views and the heritage bank are re-read by Freshness Checks that the hourly tick dispatches, their findings becoming change records or confirmations.
+**Outcome.** The worker drains durable workflows and exits, started by the API through the job launcher; and the map, Wikidata, the Sources of popularity and the heritage bank are re-read by Freshness Checks that the hourly tick dispatches, their findings becoming change records or confirmations.
 
 **Contract first.** The session pins the DBOS library in the API's dependencies and commits the enqueue-and-start call's signature (module, workflow, workflow identifier) and the Freshness Check table's migration, so the places lane does not wait for the worker.
 
@@ -2865,11 +2939,11 @@ flowchart LR
 - **Was:** `S1-PLC-10`
 - **Needs:** The single hourly trigger endpoint, with a way for a module to register work that is due by a stated interval; starting a batch job from the API in the cloud and locally.
 
-**Goal.** Freshness Checks are rows of a table that the hourly trigger dispatches as jobs. The map, Wikidata, page views and the heritage bank are re-read at their intervals, and what they find becomes change records or confirmations.
+**Goal.** Freshness Checks are rows of a table that the hourly trigger dispatches as jobs. The map, Wikidata, the Sources of popularity and the heritage bank are re-read at their intervals, and what they find becomes change records or confirmations.
 
 **Tasks**
 
-- [ ] Add the Freshness Check table: what, how often, last run, next run, on or off. Seed it with the map weekly, Wikidata weekly, page views monthly and the heritage bank quarterly.
+- [ ] Add the Freshness Check table: what, how often, last run, next run, on or off. Seed it with the map weekly, Wikidata weekly, the Sources of popularity monthly and the heritage bank quarterly.
 - [ ] Register with the hourly trigger: start as a job whatever is due, and allow a Curator to start a check by hand.
 - [ ] Compare the new map extract with the previous snapshot by the content of the attributes kept, not by version. A missed run loses nothing.
 - [ ] Re-read the last revision of every linked Wikidata item and its closure properties.
@@ -7942,12 +8016,12 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.1-07** — Accept a seventh shared package, `packages/geo`, for code that computes with coordinates and that both the API and the app import (ADR-0005 lists six). If the owner declines, the same code goes into `packages/triggers`, which already computes with coordinates.
 - **S1.1-09** — Fix the final theme list and Dealbreaker list (specification §4.2, "to be fixed in S1"). Time the set-up in a usability run with at least one person, against 60 seconds. (client · The Profile)
 - **S1.1-09** — Walk the screen on a real phone in sunlight with one hand (`NFR-24`). (client · Requesting a Route and choosing an option)
-- **S1.1-10** — Look at the ten Routes on the map and say what is wrong with them as outings. That judgement, not a number, is what this step is for.
+- **S1.1-10** — Look at the ten Routes on the map and say what is wrong with them as outings. That judgement, not a number, is what this step is for. Mark about forty Places of the city "must see", "worth it" or "for locals", the set on which the weights of popularity are calibrated.
 - **S1.2-04** — Paste a link into a messenger and confirm the preview. (client · The Route Page on the web)
 - **S1.2-05** — Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-08). (tools · Yardsticks of route quality and walking times)
 - **S1.2-06** — Open the Route by each link in Yandex Maps, Google Maps and Apple Maps on the iPhone and on the Android phone, pass the GPX and the KML file to each, and fill the table; then approve the change to ADR-0032.
 - **S1.3-01** — Running the job that grants the first Administrator role, locally and in the cloud. (api · Internal roles, console guard and audit log)
-- **S1.3-03** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (data · Wikidata, page views and heritage bank connectors)
+- **S1.3-03** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (data · Wikidata, popularity and heritage bank connectors)
 - **S1.3-04** — Confirm the labels of the doubtful pairs in the labelled set of match decisions. (data · Matching, the gathering job and names per language)
 - **S1.3-06** — Creating the Firebase project's messaging configuration and the Android application's registration in it.
 - **S1.3-10** — Build for the iPhone on the Mac, install on both phones, walk an hour with the screen locked on a test area, and record the outcome of S1.3-11.
@@ -8181,6 +8255,7 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-06                                 | Install the `pmtiles` tool in the pipeline's test jobs                                                                                                                                                                                                   | Without it the tests that run the real tool are skipped there, and the tool is exercised only inside the image, by `job fixed-city` before the smoke test. On a developer's machine `PMTILES_BIN` runs them                                                                                   |
 | S1.1-06                                 | Decide how the pin on the map source moves once versions are rebuilt daily (`S1.3-09`)                                                                                                                                                                   | A published build of the map is kept for about a week, so a pinned address goes stale weekly                                                                                                                                                                                                  |
 | S1.1-06                                 | Join a Place to the nearest point of a street, not to its nearest node; a waiting cost for crossing a wide road and a slower pace on stairs                                                                                                              | With few nodes on a long straight street the nearest node can be on the wrong street; ADR-0009 names how a wide street is crossed as ours to maintain. To be judged on the real city                                                                                                          |
+| S1.1-10                                 | Build the map of a city with Planetiler from the same extract as its Places and its graph, in place of a cut of the Protomaps daily build                                                                                                                | The map and the base would be of one date, the pin on the daily build would not go stale weekly (proposal of S1.1-06), and Belarusian labels could be added; it puts a Java tool into the job image and touches ADR-0008                                                                      |
 
 ## Plan change log
 
@@ -8204,6 +8279,7 @@ Steps added, split, reordered or dropped, and why.
 | The "Done when" of `S1.1-02` no longer asks that the seed hold no real city's language: the fixed town is named in Russian and English                                                                                                                                                                                                                                                                                                             | The town is shown in the language of the interface from `S1.1-09` and narrated in both languages in `S1.5`; a town named in invented languages could serve neither. The names themselves name nothing real. Found by the lane and the reviewer; the owner was away and left such decisions to the session |
 | The task of `S1.1-07` that keeps Firebase's removal of old anonymous users off moved, for the cloud project, to `S1.7-01`; `S1.7-01`, `S1.1-09`, `S1.1-10` and `S1.2-01` gained what `S1.1-07` left them                                                                                                                                                                                                                                           | The setting of the cloud project is Terraform, and `infra/` declares no resource before the cloud; locally the emulator has it off                                                                                                                                                                        |
 | The "Done when" of `S1.1-09` is two lines: the walk on the web is an end-to-end test of the pipeline, and the walk on Android is the owner's recorded check; `S1.1-10` gained the names of a city and its areas                                                                                                                                                                                                                                    | The machine the sessions work on has no Android SDK and no emulator; the Android build itself is compiled by the pipeline                                                                                                                                                                                 |
+| `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                    | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                | PR_NUMBER     |
 
 ## Where the work packages of the first plan went
 
