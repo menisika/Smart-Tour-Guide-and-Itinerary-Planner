@@ -8,30 +8,37 @@ import {
 
 import { APP_CONFIG, type AppConfig } from '../../../../platform/config/app-config.ts';
 import { ApiError, Contract, Input, type InputOf } from '../../../../platform/http/index.ts';
+import { ROUTE_RUNS_API, type RouteRunsApi } from './route-runs.api.ts';
 
 /**
  * The stored runs of Route requests (S1.1-10), for the service page
  * `/routes-check`. In the local environment only: elsewhere both answer
- * `request.not-found`, as a route that does not exist.
- *
- * The session of S1.1-10 binds the endpoints here before its lanes start; the
- * lane "The ten Routes, and the names of the city" reads the runs from the
- * base.
+ * `request.not-found`, as a route that does not exist, and read nothing.
  */
 @Controller()
 export class RouteRunsController {
-  constructor(@Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'serviceEndpoints'>) {}
+  constructor(
+    @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'serviceEndpoints'>,
+    @Inject(ROUTE_RUNS_API) private readonly runs: RouteRunsApi,
+  ) {}
 
   @Contract(routeRunsEndpoint)
   routeRuns(): Promise<RouteRunList> {
     this.refuseOutsideTheLocalEnvironment();
-    return Promise.resolve({ runs: [] });
+    return this.runs.runs();
   }
 
   @Contract(routeRunEndpoint)
-  routeRun(@Input() input: InputOf<typeof routeRunEndpoint>): Promise<RouteRun> {
+  async routeRun(@Input() input: InputOf<typeof routeRunEndpoint>): Promise<RouteRun> {
     this.refuseOutsideTheLocalEnvironment();
-    throw new ApiError('planning.run-unknown', `No run has the identifier ${input.params.runId}.`);
+    const run = await this.runs.run(input.params.runId);
+    if (run === null) {
+      throw new ApiError(
+        'planning.run-unknown',
+        `No run has the identifier ${input.params.runId}.`,
+      );
+    }
+    return run;
   }
 
   private refuseOutsideTheLocalEnvironment(): void {

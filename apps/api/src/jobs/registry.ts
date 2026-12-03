@@ -9,6 +9,7 @@ import {
   SEED_API,
   type SeedApi,
 } from '../modules/places/index.ts';
+import { ROUTE_RUNS_API, type RouteRunsApi } from '../modules/planning/index.ts';
 import { APP_CONFIG, type AppConfig } from '../platform/config/app-config.ts';
 import { UnitOfWork } from '../platform/database/index.ts';
 import type { BatchJob } from './batch-job.ts';
@@ -17,6 +18,7 @@ import { createCityFromExtractJob } from './city-from-extract.job.ts';
 import { createCityMeasureJob } from './city-measure.job.ts';
 import { environmentReportJob } from './environment-report.job.ts';
 import { createFixedCityJob } from './fixed-city.job.ts';
+import { createRouteRunJob } from './route-run.job.ts';
 
 const cityBuildOf = (app: INestApplicationContext): CityBuildApi =>
   app.get<CityBuildApi>(CITY_BUILD_API, { strict: false });
@@ -50,4 +52,5 @@ export const batchJobs: readonly BatchJob[] = [
     },
     builderOf: cityBuildOf,
   }),
+  createRouteRunJob((app) => app.get<RouteRunsApi>(ROUTE_RUNS_API, { strict: false })),
 ];
