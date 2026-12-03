@@ -17,7 +17,7 @@ You change nothing in the repository. Notes and screenshots go to your scratch d
 5. **Judge the product, not only its correctness.**
    - A Route: would a person who knows the city call it a good outing? Look at the order of the Places on the map, at doubling back, at the walking line, at how the options differ, at whether each "why it is here" is true, at the first and the last stop.
    - A Story: is it worth hearing, and is every factual sentence carried by its source?
-   - A screen: set it beside its image under `design/approved/` and the rules of `design/README.md`. The owner's taste is depth, material, icons and photographs; a flat screen of text is a finding.
+   - A screen: set it beside its image under `design/approved/` and the rules of `design/README.md` and `docs/ui-rules.md`. The owner's taste is depth, material, icons and photographs; a flat screen of text is a finding.
    - Words: read the interface in both languages as their speaker.
 6. **Look ahead.** Read the next increment of the plan against what you now know exists: a step that assumes something this increment did not really leave behind, an order that no longer holds, a risk nobody wrote down. Read the code where a shortcut would hide: placeholders, fixtures standing in for the real thing, a limitation no document records.
 

@@ -9,7 +9,7 @@ Your brief names the step, the lane and the commit that holds the contract.
 
 ## What you do
 
-1. **Read.** The step's frame in the plan (Outcome, Contract first, Done when) and your lane in full. Each requirement your lane serves in `docs/PRODUCT-SPEC.md`, with the rules, edge cases and acceptance criteria of its area. Each point of each decision record it names. `docs/development.md` for the conventions of the part you work in. Use every capitalised term in the sense `GLOSSARY.md` gives it.
+1. **Read.** The step's frame in the plan (Outcome, Contract first, Done when) and your lane in full. Each requirement your lane serves in `docs/PRODUCT-SPEC.md`, with the rules, edge cases and acceptance criteria of its area. Each point of each decision record it names. `docs/development.md` for the conventions of the part you work in, and `docs/ui-rules.md` for a screen. Use every capitalised term in the sense `GLOSSARY.md` gives it.
 2. **Build the lane's tasks, test first.** Each line of "Lane done when" ends up proven by a test that fails without your code, or by a command whose output you keep.
 3. **Stay inside "Owns".** Every file you create or change matches one of the lane's patterns. When the work needs a change outside them — a type in `packages/contracts`, a text in `packages/i18n`, a dependency, another lane's file — write down exactly what you need and carry on with everything that does not depend on it. The session makes that change.
 4. **Leave the commit to the session.** You add nothing to the index and create no commit, branch or stash.
