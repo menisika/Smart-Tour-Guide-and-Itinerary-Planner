@@ -13,7 +13,9 @@ import { coarsenToCell } from './cell';
 import {
   buildRouteRequest,
   firstForm,
+  DURATION_STEP_SECONDS,
   relaxed,
+  relaxedDuration,
   steppedDuration,
   withoutPosition,
   withWhere,
@@ -255,7 +257,8 @@ describe('a relaxation is one tap: the one change the planner named (RTE-10)', (
   const relaxations: readonly [Relaxation, Partial<RequestForm>][] = [
     [
       { relax: 'time-budget', addSeconds: 1200 },
-      { durationSeconds: strict.durationSeconds + 1200 },
+      // Twenty minutes asked for, rounded up to the step of the form.
+      { durationSeconds: strict.durationSeconds + 1800 },
     ],
     [
       { relax: 'start-time', shiftSeconds: 3600 },
@@ -274,6 +277,20 @@ describe('a relaxation is one tap: the one change the planner named (RTE-10)', (
 
   it.each(relaxations)('%j changes that and nothing else', (relaxation, change) => {
     expect(relaxed(strict, relaxation, answeredStartAt)).toEqual({ ...strict, ...change });
+  });
+
+  it('adds time in whole steps of the form, so that the button, its note and the request agree', () => {
+    // A quarter of an hour, and the planner asks for 542 seconds more: half an hour, not 24 minutes.
+    expect(relaxedDuration(900, 542)).toBe(1800);
+    expect(relaxedDuration(10_800, 900)).toBe(11_700);
+    for (const duration of [900, 2700, 10_800]) {
+      for (const add of [1, 59, 542, 899, 900, 901, 3600, 5000]) {
+        const result = relaxedDuration(duration, add);
+        expect(result % DURATION_STEP_SECONDS).toBe(0);
+        expect(result).toBeGreaterThanOrEqual(duration + add);
+        expect(result - (duration + add)).toBeLessThan(DURATION_STEP_SECONDS);
+      }
+    }
   });
 
   it('never asks for more than a day', () => {

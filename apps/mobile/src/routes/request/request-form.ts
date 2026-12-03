@@ -208,6 +208,18 @@ export function buildRouteRequest(
 }
 
 /**
+ * How long the Outing is once more time is added for an infeasible answer
+ * (`RTE-10`): the budget and what the planner asked for, rounded up to the
+ * step of the form and held to a day. The button, its note and the request
+ * all say this one number.
+ */
+export function relaxedDuration(durationSeconds: number, addSeconds: number): number {
+  const stepped =
+    Math.ceil((durationSeconds + addSeconds) / DURATION_STEP_SECONDS) * DURATION_STEP_SECONDS;
+  return Math.min(MAX_OUTING_SECONDS, stepped);
+}
+
+/**
  * The form after one relaxation of an infeasible answer was tapped (`RTE-10`):
  * the one change the planner named, and nothing else.
  *
@@ -224,7 +236,7 @@ export function relaxed(
     case 'time-budget':
       return {
         ...form,
-        durationSeconds: Math.min(MAX_OUTING_SECONDS, form.durationSeconds + relaxation.addSeconds),
+        durationSeconds: relaxedDuration(form.durationSeconds, relaxation.addSeconds),
       };
     case 'start-time':
       return {

@@ -982,13 +982,19 @@ async function toRelaxation(on, run, town) {
   await accessible('the state in which nothing fits');
 
   // 5. One tap: the request is changed by exactly that, and sent again.
-  const minutes = Math.ceil(first.addSeconds / 60);
+  // The time asked for is offered in whole quarters of an hour, the step of the form.
+  const step = 15 * 60;
+  const duration = Math.min(
+    24 * 60 * 60,
+    Math.ceil((sent[0].body.durationSeconds + first.addSeconds) / step) * step,
+  );
+  const minutes = (duration - sent[0].body.durationSeconds) / 60;
   await button(new RegExp(`^${say('planning.relax.time-budget', { minutes })}`)).click();
   await answered(2);
   expect(
     same(sent[1].body, {
       ...sent[0].body,
-      durationSeconds: sent[0].body.durationSeconds + first.addSeconds,
+      durationSeconds: duration,
     }),
     'the relaxed request differs from the first by more than the time added',
   );
