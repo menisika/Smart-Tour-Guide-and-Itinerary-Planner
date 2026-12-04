@@ -47,6 +47,14 @@ export interface PreparedRequest {
   readonly nodeOfCandidate: ReadonlyMap<string, number>;
   /** By how much the opening intervals of the version were moved (ADR-0029, point 6). */
   readonly hoursShiftSeconds: number;
+  /**
+   * Whether the reach `walking-cut-off` would write the problem over more
+   * Places than this one is written over. When it would not, the two
+   * problems are the same problem, and a request with no Route is not
+   * prepared and planned again only to be answered the same (S1.1-12).
+   * Always false for a problem written over the walking cut-off.
+   */
+  readonly widerReachAddsPlaces: boolean;
 }
 
 /**
@@ -278,12 +286,15 @@ export function prepareRequest(input: {
   // What a walk of the whole budget covers at the pace of the Party, in seconds at normal pace.
   const limitSeconds = Math.floor((request.durationSeconds * PERCENT) / slowest);
   const reach = city.reach.between(startNode, finishNode, avoidStairs, limitSeconds);
-  const within = (index: number): boolean => {
-    if (wide && reach.inOneGo[index] === true) return true;
+  const withinTheBudget = (index: number): boolean => {
     const there = reach.fromStart[index] ?? null;
     const onward = reach.toFinish[index] ?? null;
     return there !== null && onward !== null && there + onward <= limitSeconds;
   };
+  const within = (index: number): boolean =>
+    (wide && reach.inOneGo[index] === true) || withinTheBudget(index);
+  const widerReachAddsPlaces =
+    !wide && reach.inOneGo.some((inOneGo, index) => inOneGo && !withinTheBudget(index));
 
   const hoursShiftSeconds = weeklyShiftSeconds(horizonOf(city.manifest), { startAt, endAt });
   const breakKinds = new Set(settings.breaks.kindIds);
@@ -350,6 +361,7 @@ export function prepareRequest(input: {
     avoidStairs,
     nodeOfCandidate,
     hoursShiftSeconds,
+    widerReachAddsPlaces,
     problem: {
       travelMode: request.travelMode,
       party,

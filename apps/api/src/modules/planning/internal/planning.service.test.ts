@@ -1,5 +1,9 @@
 import { Logger } from '@nestjs/common';
-import { type RouteResponse, routeResponseSchema } from '@promenade/contracts';
+import {
+  type PlanningProblem,
+  type RouteResponse,
+  routeResponseSchema,
+} from '@promenade/contracts';
 import { currentPlannerConfig } from '@promenade/planner/config';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -217,6 +221,37 @@ describe('a Route request answered', () => {
     const told = new Set(response.places.map((place) => place.placeId));
     for (const { placeId } of response.breaks) expect(told.has(placeId)).toBe(true);
     expect(routeResponseSchema.safeParse(response).success).toBe(true);
+  });
+
+  it('plans a request with no Route again over the walking cut-off only when that adds Places (S1.1-12)', async () => {
+    let plans = 0;
+    const counting = {
+      plan: (problem: PlanningProblem) => pool.plan(problem),
+      planFirstOptions: (problem: PlanningProblem) => {
+        plans += 1;
+        return pool.planFirstOptions(problem);
+      },
+    } as unknown as PlannerPool;
+    const { planning } = stage({ pool: counting });
+
+    // Five minutes: the Places walked to in one go lie beyond the budget.
+    const short = await planning.requestRoutes(routeRequest({ durationSeconds: 300 }), guest);
+    expect(short.answer.outcome).toBe('infeasible');
+    expect(plans).toBe(2);
+
+    // Four hours, with a Break no Place of the town gives at the hour asked: every
+    // Place walked to in one go is inside the budget already.
+    plans = 0;
+    const late = await planning.requestRoutes(
+      routeRequest({
+        durationSeconds: 4 * 3600,
+        break: 'requested',
+        when: { kind: 'at', startAt: TUESDAY_MORNING - 6 * 3600 },
+      }),
+      guest,
+    );
+    expect(late.answer.outcome).toBe('infeasible');
+    expect(plans).toBe(1);
   });
 
   it('says what to relax when the Break that was asked for does not fit', async () => {

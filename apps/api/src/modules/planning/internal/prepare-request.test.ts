@@ -474,6 +474,17 @@ describe('the candidates of the problem', () => {
       breakIdAt('cafe'),
     ]);
     expect(planningProblemSchema.safeParse(wide.problem).success).toBe(true);
+    // Only the problem over the time budget says whether the cut-off adds a Place.
+    expect(narrow.widerReachAddsPlaces).toBe(true);
+    expect(wide.widerReachAddsPlaces).toBe(false);
+  });
+
+  it('say when the walking cut-off adds no Place, so that the problem would be the same (S1.1-12)', () => {
+    const narrow = prepare({ durationSeconds: 4 * 3600 });
+    const wide = prepare({ durationSeconds: 4 * 3600 }, { reach: 'walking-cut-off' });
+
+    expect(narrow.widerReachAddsPlaces).toBe(false);
+    expect(wide.problem).toEqual(narrow.problem);
   });
 
   it('keep a pinned Place however far it is: the planner says that it does not fit', () => {

@@ -198,9 +198,14 @@ export class PlanningService implements PlanningApi {
 
       let prepared = prepare('time-budget');
       let planned = await planRequest(prepared, planner);
-      if (planned.answer.outcome === 'infeasible' && planned.rejected.length === 0) {
+      if (
+        planned.answer.outcome === 'infeasible' &&
+        planned.rejected.length === 0 &&
+        prepared.widerReachAddsPlaces
+      ) {
         // No Route fits — that much is exact. Why, and what to relax, is asked of the
         // Places the time budget does not reach as well: "add 20 minutes" lies there.
+        // Where the walking cut-off adds no Place, it would be the same problem again.
         const wider = prepare('walking-cut-off');
         const explained = await planRequest(wider, planner);
         if (explained.answer.outcome === 'infeasible') {
