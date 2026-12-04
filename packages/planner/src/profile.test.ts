@@ -1,7 +1,12 @@
 import { latestFinishAt } from '@promenade/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { currentPlannerConfig, type OptionProfile } from './config.ts';
+import {
+  currentPlannerConfig,
+  type OptionProfile,
+  type PlannerConfig,
+  plannerConfigById,
+} from './config.ts';
 import { profiledProblem, profileOf } from './profile.ts';
 import { placeOf, problemOf } from './testing/problems.ts';
 
@@ -41,7 +46,7 @@ describe('the profile of an option', () => {
     expect(asked(50)).toEqual(config.options.profiles);
     expect(asked(30)).toEqual(config.options.profiles);
     expect(asked(100)).toEqual([
-      { character: 'unusual', unusualShift: 50, timeSharePercent: 100 },
+      { character: 'unusual', unusualShift: 0, timeSharePercent: 100 },
       { character: 'classic', unusualShift: -50, timeSharePercent: 100 },
       { character: 'relaxed', unusualShift: 0, timeSharePercent: 75 },
     ]);
@@ -86,14 +91,20 @@ describe('the problem as an option plans it', () => {
     }
   });
 
-  it('leans the first option the way the request leans, the whole way at either end (planner-2)', () => {
-    const firstLean = (unusualPercent: number) => {
+  it('plans the first option as the request leans, for each setting of "Which places" (planner-2)', () => {
+    const firstLean = (unusualPercent: number, used = config as PlannerConfig | undefined) => {
       const asked = { ...problem, unusualPercent };
-      return profiledProblem(asked, profileOf(config, 0, asked), false).unusualPercent;
+      if (used === undefined) throw new Error('No such configuration.');
+      return profiledProblem(asked, profileOf(used, 0, asked), false).unusualPercent;
     };
 
-    expect(firstLean(0)).toBe(0);
-    expect(firstLean(100)).toBe(100);
+    expect([0, 50, 100].map((unusualPercent) => firstLean(unusualPercent))).toEqual([0, 50, 100]);
+    // The first version planned the first two at the familiar end, the third in the middle.
+    expect(
+      [0, 50, 100].map((unusualPercent) =>
+        firstLean(unusualPercent, plannerConfigById('planner-1')),
+      ),
+    ).toEqual([0, 0, 50]);
   });
 
   it('takes its share of the usable time when tight, the buffer left as it is', () => {

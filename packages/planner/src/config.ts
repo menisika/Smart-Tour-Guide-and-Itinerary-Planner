@@ -114,9 +114,10 @@ export interface PlannerConfig {
      */
     readonly runLength: number;
     /**
-     * What each Place beyond the run costs the objective, at `scoreScale`,
-     * weighed against the worth of the Route (ADR-0006, point 3). `null`:
-     * the Places beyond the run are compared before anything else is weighed
+     * What each Place beyond the run costs the objective for each member of
+     * the Party, at `scoreScale`, weighed against the worth of the Route,
+     * which is summed over the members too (ADR-0006, point 3). `null`: the
+     * Places beyond the run are compared before anything else is weighed
      * (`planner-1`).
      */
     readonly penalty: number | null;
@@ -296,20 +297,28 @@ const plannerConfig1: PlannerConfig = Object.freeze({
  *   value: an hour inside was then worth 3.7 short stops, and the short stops
  *   that fill the same hour, ten minutes each and two or three minutes apart,
  *   are four or five, so that no Route went inside. Twice as much is where
- *   the two weigh the same, and went inside in five districts of six; two
- *   and a half times went inside in one option or another in every district
- *   of the named test in `outing.test.ts` (step S1.1-11);
+ *   the two weigh the same. Of the thirty districts of the named test in
+ *   `outing.test.ts` (step S1.1-11), one option or another went inside in
+ *   18 at twice as much, in 26 at two and a quarter times, and in every one
+ *   at two and a half times, the first option of each among them;
  * - `monotony` is counted over the category of a Place, and its penalty is
- *   half a liked theme for each Place beyond the run: more of the same costs,
- *   and a Place that fits much better still wins;
+ *   half a liked theme for each member and each Place beyond the run: more
+ *   of the same costs, alike for a Party of one and of three, and a Place
+ *   that fits much better still wins;
  * - `stops.firstStopMinWalkSeconds` is a minute: a Place at the door is no
  *   first stop unless it is pinned or nothing else fits;
- * - `options.followTheLean`: the first option of a request "off the beaten
- *   path" was the classic one, planned in the middle, where popularity
- *   weighs nothing, so that "Which places" hardly moved it. Turned round,
- *   it leans the whole way the request does, and the first options of
- *   "Main sights" and "Off the beaten path" differ in a third of their
- *   Places (the named test in `outing.test.ts`);
+ * - `options.profiles` and `options.followTheLean` make the first option the
+ *   request as it leans. The classic profile of `planner-1` leaned half the
+ *   scale further to the familiar, so that "Main sights" and the middle of
+ *   "Which places" were both planned at the familiar end and gave the same
+ *   first option, and "Off the beaten path" was planned in the middle,
+ *   where popularity weighs nothing. Now the classic profile shifts nothing,
+ *   the unusual one still half the scale; and a request that leans to the
+ *   unusual takes them turned round, so that its first option is the
+ *   unusual one, as far as it asks, and its second the classic one, in the
+ *   middle. Each of the three settings gives a first option of its own, and
+ *   no character says what its option does not do (the named test in
+ *   `outing.test.ts`);
  * - `options.firstMaxSharePercent` leaves half of the Places to the options
  *   after the first, and `options.minPercentOfFirst` offers no option with
  *   less than half the Places or the time of the first.
@@ -326,6 +335,11 @@ const plannerConfig2: PlannerConfig = Object.freeze({
   stops: Object.freeze({ firstStopMinWalkSeconds: 60 }),
   options: Object.freeze({
     ...plannerConfig1.options,
+    profiles: Object.freeze([
+      Object.freeze({ character: 'classic', unusualShift: 0, timeSharePercent: 100 }),
+      Object.freeze({ character: 'unusual', unusualShift: 50, timeSharePercent: 100 }),
+      Object.freeze({ character: 'relaxed', unusualShift: 0, timeSharePercent: 75 }),
+    ]),
     followTheLean: true,
     firstMaxSharePercent: 50,
     minPercentOfFirst: 50,

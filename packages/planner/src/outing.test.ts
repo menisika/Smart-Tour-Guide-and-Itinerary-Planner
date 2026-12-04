@@ -98,6 +98,8 @@ function district(seed: number): PlanningProblem {
 }
 
 const SEEDS = Array.from({ length: 30 }, (_, index) => index + 1);
+/** The settings of "Which places" the request screen offers: "Main sights", the middle, "Off the beaten path". */
+const SETTINGS = [0, 50, 100];
 
 const placeIdsOf = (route: PlannedRoute): string[] =>
   route.stops.flatMap((stop) => (stop.type === 'place' ? [stop.placeId] : []));
@@ -164,4 +166,42 @@ describe('"Which places" (RTE-14, S1.1-11)', () => {
     expect(routeOf(planRoute({ ...first, unusualPercent: 0 })).character).toBe('classic');
     expect(routeOf(planRoute({ ...first, unusualPercent: 100 })).character).toBe('unusual');
   }, 120_000);
+
+  it('gives each of its three settings a first option of its own, and the middle one differs from either end in a third of its Places most of the time', () => {
+    /** The first options of a request at "Main sights", the middle and "Off the beaten path". */
+    const firstOptions = (problem: PlanningProblem) =>
+      SETTINGS.map((unusualPercent) => routeOf(planRoute({ ...problem, unusualPercent })));
+    const placesOf = (route: PlannedRoute) => [...placeIdsOf(route)].sort().join(' ');
+    const count = (problems: readonly PlanningProblem[]) => {
+      let ownFirst = 0;
+      let mainAndMiddle = 0;
+      let middleAndOff = 0;
+      for (const problem of problems) {
+        const [main, middle, off] = firstOptions(problem);
+        if (main === undefined || middle === undefined || off === undefined) continue;
+        if (new Set([main, middle, off].map(placesOf)).size === 3) ownFirst += 1;
+        if (differByAThird(main, middle)) mainAndMiddle += 1;
+        if (differByAThird(middle, off)) middleAndOff += 1;
+      }
+      return { ownFirst, mainAndMiddle, middleAndOff };
+    };
+
+    const problems = SEEDS.map(district);
+    const now = count(problems);
+    const before = count(problems.map((problem) => withConfig(problem, FIRST_CONFIG_ID)));
+
+    // Measured: 30, 25 and 27 of 30.
+    expect(now.ownFirst).toBe(problems.length);
+    expect(now.mainAndMiddle).toBeGreaterThanOrEqual(24);
+    expect(now.middleAndOff).toBeGreaterThanOrEqual(24);
+    // The first version planned "Main sights" and the middle at one lean:
+    // their first options parted only where the seed of the search did.
+    expect(before.ownFirst).toBeLessThanOrEqual(3);
+    expect(before.mainAndMiddle).toBeLessThanOrEqual(3);
+    // The options of one request stay apart as before (RTE-7).
+    for (const problem of problems.slice(0, 10)) {
+      const routes = routesOf(problem);
+      expect(new Set(routes.map(placesOf)).size).toBe(routes.length);
+    }
+  }, 240_000);
 });

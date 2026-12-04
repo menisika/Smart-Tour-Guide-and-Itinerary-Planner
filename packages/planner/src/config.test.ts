@@ -61,6 +61,11 @@ describe('the planner configuration', () => {
       stops: { firstStopMinWalkSeconds: 60 },
       options: {
         ...first.options,
+        profiles: [
+          { character: 'classic', unusualShift: 0, timeSharePercent: 100 },
+          { character: 'unusual', unusualShift: 50, timeSharePercent: 100 },
+          { character: 'relaxed', unusualShift: 0, timeSharePercent: 75 },
+        ],
         followTheLean: true,
         firstMaxSharePercent: 50,
         minPercentOfFirst: 50,

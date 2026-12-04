@@ -155,6 +155,12 @@ function planOnce(
   }
 
   const ground = groundOf(planned, preselection, config.monotony.countedOver);
+  // Worth is summed over the members of the Party, and so is what monotony
+  // costs: it weighs the same against worth for one member as for three.
+  const monotonyPenalty =
+    config.monotony.penalty === null
+      ? null
+      : config.monotony.penalty * planned.party.members.length;
   const freeCount = preselection.places.filter((entry) => !entry.pinned).length;
   const maxFreePlaces = capped
     ? Math.max(1, Math.trunc((freeCount * config.options.firstMaxSharePercent) / PERCENT))
@@ -166,7 +172,7 @@ function planOnce(
         ...config.search,
         ...(effort === 'probe' ? PROBE : {}),
         runLength: config.monotony.runLength,
-        monotonyPenalty: config.monotony.penalty,
+        monotonyPenalty,
         mustBreak,
         firstStopMinWalkSeconds,
         maxFreePlaces,

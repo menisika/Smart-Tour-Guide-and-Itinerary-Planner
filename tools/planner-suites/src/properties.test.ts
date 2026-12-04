@@ -25,6 +25,9 @@ const MIXED = sampleCases(SEED, 400).map((suiteCase) => suiteCase.problem);
 const OUTING_CASES = sampleCases(SEED, 300, 'outing');
 const OUTINGS = OUTING_CASES.map((suiteCase) => suiteCase.problem);
 
+/** The settings of "Which places" the request screen offers: "Main sights", the middle, "Off the beaten path". */
+const SETTINGS = [0, 50, 100];
+
 const FIRST_VERSION = 'planner-1';
 const firstVersion = (problem: PlanningProblem): PlanningProblem => ({
   ...problem,
@@ -97,32 +100,62 @@ describe('what the outings show taken together (S1.1-11)', () => {
     expect(now).toBeLessThan(before);
   }, 600_000);
 
-  it('moves the first option with "Which places": "Main sights" and "Off the beaten path" differ in a third of their Places', () => {
-    /** How many first options of the two differ by a third, of how many hold three Places or more. */
-    const differ = (problems: readonly PlanningProblem[]) => {
+  it('moves the first option with "Which places": each of its three settings gives a first option of its own, and the two ends differ in a third of their Places', () => {
+    /** True when each of the two Routes has a third of its Places or more that the other has not. */
+    const differByAThird = (a: readonly string[], b: readonly string[]): boolean =>
+      a.filter((placeId) => !b.includes(placeId)).length * 3 >= a.length &&
+      b.filter((placeId) => !a.includes(placeId)).length * 3 >= b.length;
+    /**
+     * Over the first options at "Main sights", the middle and "Off the beaten
+     * path": how many requests got one at each, and how many of them three of
+     * their own; then, among those whose three hold three Places or more each,
+     * how many are of their own and how many pairs differ by a third.
+     */
+    const count = (problems: readonly PlanningProblem[]) => {
+      let planned = 0;
+      let ownFirst = 0;
       let compared = 0;
-      let differing = 0;
+      let comparedOwn = 0;
+      let mainAndOff = 0;
+      let mainAndMiddle = 0;
+      let middleAndOff = 0;
       for (const problem of problems) {
-        const main = routeOf(planRoute({ ...problem, unusualPercent: 0 }));
-        const off = routeOf(planRoute({ ...problem, unusualPercent: 100 }));
-        if (main === null || off === null) continue;
-        const a = placeIdsOf(main);
-        const b = placeIdsOf(off);
-        if (a.length < 3 || b.length < 3) continue;
+        const firsts = SETTINGS.map((unusualPercent) =>
+          routeOf(planRoute({ ...problem, optionNumber: 0, unusualPercent })),
+        );
+        const [main, middle, off] = firsts.map((route) =>
+          route === null ? null : placeIdsOf(route),
+        );
+        if (main == null || middle == null || off == null) continue;
+        planned += 1;
+        const own = new Set([main, middle, off].map((ids) => [...ids].sort().join(' '))).size === 3;
+        if (own) ownFirst += 1;
+        if (main.length < 3 || middle.length < 3 || off.length < 3) continue;
         compared += 1;
-        const onlyA = a.filter((placeId) => !b.includes(placeId)).length;
-        const onlyB = b.filter((placeId) => !a.includes(placeId)).length;
-        if (onlyA * 3 >= a.length && onlyB * 3 >= b.length) differing += 1;
+        if (own) comparedOwn += 1;
+        if (differByAThird(main, off)) mainAndOff += 1;
+        if (differByAThird(main, middle)) mainAndMiddle += 1;
+        if (differByAThird(middle, off)) middleAndOff += 1;
       }
-      return { compared, differing };
+      return { planned, ownFirst, compared, comparedOwn, mainAndOff, mainAndMiddle, middleAndOff };
     };
 
-    const now = differ(OUTINGS);
-    const before = differ(OUTINGS.map(firstVersion));
-    expect(now.compared).toBeGreaterThan(50);
-    // Most of them; small towns hold few Places that either could take.
-    expect(now.differing * 10).toBeGreaterThanOrEqual(now.compared * 7);
-    expect(now.differing * before.compared).toBeGreaterThan(before.differing * now.compared);
+    const now = count(OUTINGS);
+    const before = count(OUTINGS.map(firstVersion));
+    // Measured: 177 of 289 first options of their own (the first version: 5);
+    // of the 179 that hold three Places or more, 139 of their own, the ends
+    // apart in 168 and the middle apart from either end in 117 and 102. The
+    // others are short or small: a first option of one or two Places, or a
+    // town of a few, leaves no room for three of their own.
+    expect(now.planned).toBeGreaterThan(250);
+    expect(now.ownFirst * 2).toBeGreaterThan(now.planned);
+    expect(before.ownFirst * 10).toBeLessThan(before.planned);
+    expect(now.compared).toBeGreaterThan(150);
+    expect(now.comparedOwn * 10).toBeGreaterThanOrEqual(now.compared * 7);
+    expect(now.mainAndOff * 100).toBeGreaterThanOrEqual(now.compared * 85);
+    expect(now.mainAndMiddle * 2).toBeGreaterThanOrEqual(now.compared);
+    expect(now.middleAndOff * 2).toBeGreaterThanOrEqual(now.compared);
+    expect(now.mainAndOff * before.compared).toBeGreaterThan(before.mainAndOff * now.compared);
   }, 600_000);
 
   it('goes inside where the request allows it, an hour inside fits, and the Outing is long', () => {

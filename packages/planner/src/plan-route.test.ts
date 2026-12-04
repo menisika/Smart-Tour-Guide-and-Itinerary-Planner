@@ -673,6 +673,35 @@ describe('monotony as a cost (RTE-15, planner-2)', () => {
     expect(route.finishAt - route.startAt).toBeGreaterThan(HOUR);
   });
 
+  it('costs as much for each member as worth gives: a Party of three adds the Place where one member would, and leaves it where one would', () => {
+    const pinned = ['pin-1', 'pin-2', 'pin-3', 'pin-4', 'pin-5'];
+    const withPlace = (visitSeconds: number, members: number) =>
+      problemOf(
+        [
+          ...pinned.map((placeId) => placeOf(placeId, { kind: 'kind-a' })),
+          placeOf('place-a', { kind: 'kind-a', visitSeconds }),
+        ],
+        {
+          pinnedPlaceIds: pinned,
+          party: {
+            members: Array.from({ length: members }, (_, index) =>
+              memberOf({ memberId: `member-${String(index + 1)}` }),
+            ),
+          },
+        },
+      );
+    const added = (visitSeconds: number, members: number) =>
+      placeIdsOf(routeOf(planRoute(withPlace(visitSeconds, members)))).includes('place-a');
+
+    // Two minutes are worth less than a Place beyond the run costs, ten more,
+    // for one member as for three: a penalty that did not grow with the
+    // Party would let three members take the two minutes.
+    for (const members of [1, 3]) {
+      expect(added(600, members)).toBe(true);
+      expect(added(120, members)).toBe(false);
+    }
+  });
+
   it('adds a Place to a run of pinned Places only where it is worth more than the run costs', () => {
     const pinned = ['pin-1', 'pin-2', 'pin-3', 'pin-4', 'pin-5'];
     const withPlace = (visitSeconds: number) =>
