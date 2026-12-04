@@ -61,7 +61,7 @@ describe('the score of a Place for a member', () => {
       byMember: [(ONE * 600) / 1000],
       popularity: 0,
       popularityLevel: 0,
-      worth: ONE + (ONE * 600) / 1000,
+      worth: (ONE * config.worth.ownPercent) / 100 + (ONE * 600) / 1000,
     });
   });
 
@@ -313,7 +313,7 @@ describe('the familiar ↔ unusual setting', () => {
       byMember: [pull, pull],
       popularity: pull,
       popularityLevel: SCORE_SCALE,
-      worth: 2 * ONE + 2 * pull,
+      worth: (2 * ONE * config.worth.ownPercent) / 100 + 2 * pull,
     });
   });
 });
@@ -417,9 +417,13 @@ describe('the worth of a Place for a request (planner-2)', () => {
     );
   });
 
-  it('is one for each member and the score, times the weight of the visit', () => {
-    expect(worthOf({ allowInside: false, party }, visit(600), 0, config)).toBe(ONE);
-    expect(worthOf({ allowInside: false, party }, visit(2400), 500_000, config)).toBe(3 * ONE);
+  it('is the configured share of one liked theme for each member and the score, times the weight of the visit', () => {
+    const own = (ONE * config.worth.ownPercent) / 100;
+    expect(own).toBe(ONE / 4);
+    expect(worthOf({ allowInside: false, party }, visit(600), 0, config)).toBe(own);
+    expect(worthOf({ allowInside: false, party }, visit(2400), 500_000, config)).toBe(
+      2 * (own + 500_000),
+    );
     expect(
       worthOf(
         {
@@ -430,15 +434,22 @@ describe('the worth of a Place for a request (planner-2)', () => {
         0,
         config,
       ),
-    ).toBe(2 * ONE);
+    ).toBe(2 * own);
+  });
+
+  it('weighs a short visit to a liked Place over a long one to a Place nobody asked for', () => {
+    const liked = worthOf({ allowInside: false, party }, visit(600), 900_000, config);
+    const hourAtNothing = worthOf({ allowInside: false, party }, visit(3600), 0, config);
+    expect(liked).toBeGreaterThan(hourAtNothing);
   });
 
   it('gains the bonus of the configuration for a visit inside, where the request allows going inside', () => {
+    const own = (ONE * config.worth.ownPercent) / 100;
     expect(worthOf({ allowInside: true, party }, visit(600, 'inside'), 0, config)).toBe(
-      (ONE * (100 + config.worth.insideBonusPercent)) / 100,
+      (own * (100 + config.worth.insideBonusPercent)) / 100,
     );
-    expect(worthOf({ allowInside: false, party }, visit(600, 'inside'), 0, config)).toBe(ONE);
-    expect(worthOf({ allowInside: true, party }, visit(600, 'outside'), 0, config)).toBe(ONE);
+    expect(worthOf({ allowInside: false, party }, visit(600, 'inside'), 0, config)).toBe(own);
+    expect(worthOf({ allowInside: true, party }, visit(600, 'outside'), 0, config)).toBe(own);
   });
 
   it('stays below nothing for a Place the Party dislikes on balance, and grows more negative with the visit', () => {

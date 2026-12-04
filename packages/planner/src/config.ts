@@ -73,6 +73,16 @@ export interface PlannerConfig {
      */
     readonly referenceVisitSeconds: number | null;
     /**
+     * What a Place is worth for each member by itself, before its themes and
+     * its popularity, in per cent of the score scale — of one liked theme at
+     * its best. The weight of the visit and the bonus of a visit inside
+     * multiply it as they multiply the themes, so the smaller it is, the less
+     * a long visit to a Place nobody asked for outweighs a short one to a
+     * Place the Party likes. Read only where a visit weighs
+     * (`referenceVisitSeconds` is not `null`).
+     */
+    readonly ownPercent: number;
+    /**
      * Added to the worth of a Place visited inside, in per cent, when the
      * request allows going inside; 0 adds nothing (`planner-1`).
      */
@@ -178,9 +188,11 @@ export interface PlannerConfig {
      */
     readonly firstMaxSharePercent: number;
     /**
-     * An option after the first with fewer Places, or less time from the
-     * start to the finish, than this share of the first's, in per cent, is a
-     * stub of it and is not offered. 0: every option is (`planner-1`).
+     * An option after the first that takes less time from the start to the
+     * finish than this share of the first's, in per cent, is a stub of it and
+     * is not offered. 0: every option is (`planner-1`). Its Places are not
+     * counted: one long visit inside is an option of its own beside many
+     * short stops.
      */
     readonly minPercentOfFirst: number;
     /**
@@ -253,7 +265,7 @@ const plannerConfig1: PlannerConfig = Object.freeze({
   scoreScale: 1_000_000,
   popularityWeight: 250,
   popularityRanking: 'top-quarter',
-  worth: Object.freeze({ referenceVisitSeconds: null, insideBonusPercent: 0 }),
+  worth: Object.freeze({ referenceVisitSeconds: null, ownPercent: 100, insideBonusPercent: 0 }),
   preselection: Object.freeze({ limit: 150, kindCeiling: 50 }),
   bufferPercent: 10,
   breaks: Object.freeze({ afterSeconds: 10_800 }),
@@ -291,20 +303,26 @@ const plannerConfig1: PlannerConfig = Object.freeze({
  * - `popularityWeight` is one liked theme, so that "Which places" moves the
  *   first option, and `popularityRanking` ranks only the Places some Source
  *   knows;
- * - `worth` weighs a visit of ten minutes as one, and a Place as one for each
- *   member and its score; a visit inside, where the request allows it, is
- *   worth two and a half times as much. Half as much again was the first
- *   value: an hour inside was then worth 3.7 short stops, and the short stops
- *   that fill the same hour, ten minutes each and two or three minutes apart,
- *   are four or five, so that no Route went inside. Twice as much is where
- *   the two weigh the same. Of the thirty districts of the named test in
- *   `outing.test.ts` (step S1.1-11), one option or another went inside in
- *   18 at twice as much, in 26 at two and a quarter times, and in every one
- *   at two and a half times, the first option of each among them;
+ * - `worth` weighs a visit of ten minutes as one, and a Place by itself as a
+ *   quarter of one liked theme for each member, its score on top; a visit
+ *   inside, where the request allows it, is worth four times as much. A
+ *   Place by itself was first worth a whole liked theme: on the twelve
+ *   stored requests of the first city a long visit to a Place nobody asked
+ *   for then outweighed a short one to a Place the Party likes — a gallery
+ *   of contemporary art and a market made four hours for a person who likes
+ *   nature and views, with the parks and the viewpoints within reach — and
+ *   of 85 Places of the options 36 were there for a liked theme. At a
+ *   quarter, 60 of 105 are, and that Route walks through two parks. A visit
+ *   inside makes up for the smaller worth of a Place by itself: of the
+ *   thirty districts of the named test in `outing.test.ts`, in each of which
+ *   the member likes the museum's theme half the time, one option or another
+ *   went inside in 21 at two and a half times as much, 28 at three and a
+ *   half times, and in every one at four times — every museum of a liked
+ *   theme at each value;
  * - `monotony` is counted over the category of a Place, and its penalty is
- *   half a liked theme for each member and each Place beyond the run: more
- *   of the same costs, alike for a Party of one and of three, and a Place
- *   that fits much better still wins;
+ *   half of what a Place is worth by itself, for each member and each Place
+ *   beyond the run: more of the same costs, alike for a Party of one and of
+ *   three, and a Place that fits much better still wins;
  * - `stops.firstStopMinWalkSeconds` is a minute: a Place at the door is no
  *   first stop unless it is pinned or nothing else fits;
  * - `options.profiles` and `options.followTheLean` make the first option the
@@ -320,8 +338,11 @@ const plannerConfig1: PlannerConfig = Object.freeze({
  *   no character says what its option does not do (the named test in
  *   `outing.test.ts`);
  * - `options.firstMaxSharePercent` leaves half of the Places to the options
- *   after the first, and `options.minPercentOfFirst` offers no option with
- *   less than half the Places or the time of the first.
+ *   after the first, and `options.minPercentOfFirst` offers no option that
+ *   takes less than half the time of the first. Its Places were counted
+ *   too at first, and an hour in one museum beside a first option of three
+ *   stops was then a stub: a request of the first city lost its second and
+ *   third options to that rule.
  *
  * Every other number is that of `planner-1`.
  */
@@ -330,8 +351,8 @@ const plannerConfig2: PlannerConfig = Object.freeze({
   id: 'planner-2',
   popularityWeight: 1000,
   popularityRanking: 'known-rank',
-  worth: Object.freeze({ referenceVisitSeconds: 600, insideBonusPercent: 150 }),
-  monotony: Object.freeze({ countedOver: 'category', runLength: 3, penalty: 500_000 }),
+  worth: Object.freeze({ referenceVisitSeconds: 600, ownPercent: 25, insideBonusPercent: 300 }),
+  monotony: Object.freeze({ countedOver: 'category', runLength: 3, penalty: 125_000 }),
   stops: Object.freeze({ firstStopMinWalkSeconds: 60 }),
   options: Object.freeze({
     ...plannerConfig1.options,
@@ -418,6 +439,13 @@ export function plannerConfigFaults(config: PlannerConfig): string[] {
   }
   if (config.worth.referenceVisitSeconds !== null && !isCount(config.worth.referenceVisitSeconds)) {
     faults.push('The visit that weighs one is a whole number of seconds, 1 or more, or null.');
+  }
+  if (
+    !Number.isSafeInteger(config.worth.ownPercent) ||
+    config.worth.ownPercent < 0 ||
+    config.worth.ownPercent > PERCENT
+  ) {
+    faults.push('The worth of a Place by itself is a whole number of per cent, from 0 to 100.');
   }
   if (
     !Number.isSafeInteger(config.worth.insideBonusPercent) ||

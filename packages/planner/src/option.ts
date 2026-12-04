@@ -226,17 +226,13 @@ function planOnce(
 
 /**
  * True when an option after the first is a stub of it (ADR-0006, point 5):
- * it stops at fewer Places, or takes less time from the start to the finish,
- * than the configured share of the first's.
+ * it takes less time from the start to the finish than the configured share
+ * of the first's. The Places are not counted: an hour in one museum is an
+ * outing of its own beside six short stops.
  */
 export function isStubOf(config: PlannerConfig, route: PlannedRoute, first: PlannedRoute): boolean {
-  const placesOf = (of: PlannedRoute): number =>
-    of.stops.filter((stop) => stop.type === 'place').length;
   const share = config.options.minPercentOfFirst;
-  return (
-    placesOf(route) * PERCENT < share * placesOf(first) ||
-    (route.finishAt - route.startAt) * PERCENT < share * (first.finishAt - first.startAt)
-  );
+  return (route.finishAt - route.startAt) * PERCENT < share * (first.finishAt - first.startAt);
 }
 
 /**

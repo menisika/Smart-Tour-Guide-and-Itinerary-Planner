@@ -48,8 +48,8 @@ describe('the ground of a problem', () => {
 
     expect(stopIds(ground)).toEqual(['place-high', 'place-low', 'break-1']);
     expect(ground.placeCount).toBe(2);
-    // A visit of the reference length: one for the member, and the score.
-    expect(ground.stops.map((stop) => stop.worth)).toEqual([1_900_000, 1_100_000, 0]);
+    // A visit of the reference length: a quarter for the Place by itself, and the score.
+    expect(ground.stops.map((stop) => stop.worth)).toEqual([1_150_000, 350_000, 0]);
     expect(ground.stops.map((stop) => stop.isBreak)).toEqual([false, false, true]);
     // A minute from the start, every one of them, as the matrix says.
     expect(ground.stops.map((stop) => stop.walkFromStart)).toEqual([60, 60, 60]);

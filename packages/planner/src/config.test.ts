@@ -16,7 +16,7 @@ describe('the planner configuration', () => {
     scoreScale: 1_000_000,
     popularityWeight: 250,
     popularityRanking: 'top-quarter',
-    worth: { referenceVisitSeconds: null, insideBonusPercent: 0 },
+    worth: { referenceVisitSeconds: null, ownPercent: 100, insideBonusPercent: 0 },
     preselection: { limit: 150, kindCeiling: 50 },
     bufferPercent: 10,
     breaks: { afterSeconds: 3 * 3600 },
@@ -56,8 +56,8 @@ describe('the planner configuration', () => {
       id: 'planner-2',
       popularityWeight: 1000,
       popularityRanking: 'known-rank',
-      worth: { referenceVisitSeconds: 600, insideBonusPercent: 150 },
-      monotony: { countedOver: 'category', runLength: 3, penalty: 500_000 },
+      worth: { referenceVisitSeconds: 600, ownPercent: 25, insideBonusPercent: 300 },
+      monotony: { countedOver: 'category', runLength: 3, penalty: 125_000 },
       stops: { firstStopMinWalkSeconds: 60 },
       options: {
         ...first.options,
@@ -118,7 +118,7 @@ describe('the planner configuration', () => {
       scoreScale: 0,
       popularityWeight: -1,
       popularityRanking: 'known-rank',
-      worth: { referenceVisitSeconds: 0, insideBonusPercent: -1 },
+      worth: { referenceVisitSeconds: 0, ownPercent: 101, insideBonusPercent: -1 },
       preselection: { limit: 0, kindCeiling: 2.5 },
       bufferPercent: 101,
       breaks: { afterSeconds: 0 },
@@ -138,8 +138,8 @@ describe('the planner configuration', () => {
       relaxations: { startShiftTries: 1.5 },
     });
 
-    expect(faults).toHaveLength(26);
-    expect(new Set(faults).size).toBe(26);
+    expect(faults).toHaveLength(27);
+    expect(new Set(faults).size).toBe(27);
   });
 
   it('cannot do without a profile of an option', () => {

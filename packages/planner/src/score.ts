@@ -178,9 +178,10 @@ export function visitWeight(config: PlannerConfig, visitSeconds: number): number
  * What a Place adds to a Route, at the scale of the configuration (ADR-0006,
  * point 3; S1.1-11): its total for the request weighed by its visit.
  *
- * - A Place the Party does not dislike on balance is worth one for each
- *   member — a Place is worth seeing by itself — and its total on top,
- *   times the weight of its visit, which grows with the square root of the
+ * - A Place the Party does not dislike on balance is worth the configured
+ *   share of one liked theme for each member — a Place is worth seeing by
+ *   itself, if less than what the Party likes — and its total on top, times
+ *   the weight of its visit, which grows with the square root of the
  *   visit: an hour holds more than ten minutes, and less than six times as
  *   much. A Place visited inside gains the bonus of the configuration on top
  *   of that, where the request allows going inside.
@@ -200,7 +201,10 @@ export function worthOf(
   const weight = visitWeight(config, place.visitSeconds);
   if (total < 0) return wholeQuotient(total * weight, VISIT_SCALE);
 
-  const own = config.worth.referenceVisitSeconds === null ? 0 : config.scoreScale;
+  const own =
+    config.worth.referenceVisitSeconds === null
+      ? 0
+      : wholeQuotient(config.scoreScale * config.worth.ownPercent, PERCENT);
   const weighed = wholeQuotient((own * problem.party.members.length + total) * weight, VISIT_SCALE);
   return problem.allowInside && place.experience === 'inside'
     ? wholeQuotient(weighed * (PERCENT + config.worth.insideBonusPercent), PERCENT)

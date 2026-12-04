@@ -235,8 +235,6 @@ describe('the options of one request (RTE-7)', () => {
 });
 
 describe('the first option and the ones after it (S1.1-11)', () => {
-  const placesOf = (route: PlannedRoute) => placeIdsOf(route).length;
-
   it('leave each other Places: the first takes at most the configured share of the free Places the search works on', () => {
     let bound = 0;
     const check = (problem: PlanningProblem): void => {
@@ -258,7 +256,7 @@ describe('the first option and the ones after it (S1.1-11)', () => {
     expect(bound).toBeGreaterThan(20);
   }, 120_000);
 
-  it('offer no stub of the first: every option after it has half its Places and half its time at least', () => {
+  it('offer no stub of the first: every option after it takes half its time at least', () => {
     let after = 0;
     const check = (problem: PlanningProblem): void => {
       const [first, ...rest] = firstRoutes(problem);
@@ -266,9 +264,6 @@ describe('the first option and the ones after it (S1.1-11)', () => {
       for (const route of rest) {
         after += 1;
         expect(isStubOf(config, route, first)).toBe(false);
-        expect(placesOf(route) * 100).toBeGreaterThanOrEqual(
-          config.options.minPercentOfFirst * placesOf(first),
-        );
         expect((route.finishAt - route.startAt) * 100).toBeGreaterThanOrEqual(
           config.options.minPercentOfFirst * (first.finishAt - first.startAt),
         );
@@ -280,7 +275,7 @@ describe('the first option and the ones after it (S1.1-11)', () => {
     expect(after).toBeGreaterThan(150);
   }, 240_000);
 
-  it('tells a stub by its Places or by its time', () => {
+  it('tells a stub by its time alone: one long visit is no stub of many short stops', () => {
     const route = (places: number, minutes: number): PlannedRoute => ({
       origin: 'planner',
       travelMode: 'foot',
@@ -302,8 +297,9 @@ describe('the first option and the ones after it (S1.1-11)', () => {
     const first = route(6, 180);
 
     expect(isStubOf(config, route(3, 90), first)).toBe(false);
-    expect(isStubOf(config, route(2, 180), first)).toBe(true);
+    expect(isStubOf(config, route(1, 180), first)).toBe(false);
     expect(isStubOf(config, route(6, 89), first)).toBe(true);
+    expect(isStubOf(config, route(1, 89), first)).toBe(true);
   });
 
   it('give the next options Places of their own in a district: the first holds no more than half of those it could choose', () => {

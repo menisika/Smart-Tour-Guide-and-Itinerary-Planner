@@ -626,8 +626,8 @@ describe('the fixed rule of preselection', () => {
           byMember: [(700 * config.scoreScale) / SCORE_SCALE],
           popularity: 0,
           popularityLevel: 0,
-          // A visit of the reference length: one for the member, and the score.
-          worth: ((1000 + 700) * config.scoreScale) / SCORE_SCALE,
+          // A visit of the reference length: the Place by itself for the member, and the score.
+          worth: ((10 * config.worth.ownPercent + 700) * config.scoreScale) / SCORE_SCALE,
         },
       },
     ]);

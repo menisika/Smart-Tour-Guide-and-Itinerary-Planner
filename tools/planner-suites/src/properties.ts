@@ -16,8 +16,9 @@
  *   from, counted here as every Place candidate the request does not pin;
  * - `shares-too-much` — an option after the first holds more of the first's
  *   free Places than the configuration lets two options share;
- * - `stub-of-the-first` — an option after the first holds fewer Places, or
- *   takes less time, than the configured share of the first's;
+ * - `stub-of-the-first` — an option after the first takes less time than
+ *   the configured share of the first's (its Places are not counted: one long
+ *   visit is an option of its own beside many short stops);
  * - `wanted-break-refused` — a Break the Party would like, and did not ask
  *   for, changes whether the request has a Route, or why it has none.
  */
@@ -213,10 +214,7 @@ export function checkOuting(planner: Planner, problem: PlanningProblem): Propert
         );
       }
       const share = config.options.minPercentOfFirst;
-      if (
-        placeIdsOf(route).length * PERCENT < share * firstPlaces ||
-        (route.finishAt - route.startAt) * PERCENT < share * firstSeconds
-      ) {
+      if ((route.finishAt - route.startAt) * PERCENT < share * firstSeconds) {
         say(
           'stub-of-the-first',
           route.optionNumber,
