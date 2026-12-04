@@ -275,7 +275,12 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
       heard.push(handler);
       return { remove: () => heard.splice(heard.indexOf(handler), 1) };
     });
-    const back = () => {
+    // The screen starts listening in an effect, which may run a moment after
+    // the state it listens in is drawn: a press waits for the listener.
+    const back = async () => {
+      await waitFor(() => {
+        expect(heard.length).toBeGreaterThan(0);
+      });
       let taken: boolean | null | undefined;
       act(() => {
         taken = heard[heard.length - 1]?.(pressed);
@@ -292,7 +297,7 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
 
       await press(say('request.build'));
       await screen.findByRole('heading', { name: say('request.pick.start') });
-      expect(back()).toBe(true);
+      expect(await back()).toBe(true);
       expect(button(say('request.build'))).toBeTruthy();
       expect(heard).toHaveLength(0);
 
@@ -301,9 +306,9 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
       await press(say('options.open'));
       expect(screen.getByRole('list', { name: say('options.stops') })).toBeTruthy();
 
-      expect(back()).toBe(true);
+      expect(await back()).toBe(true);
       expect(screen.getByRole('radiogroup', { name: say('options.name') })).toBeTruthy();
-      expect(back()).toBe(true);
+      expect(await back()).toBe(true);
       expect(button(say('request.build'))).toBeTruthy();
       expect(map.props?.routes).toEqual([]);
       expect(heard).toHaveLength(0);
