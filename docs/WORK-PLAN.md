@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-141 steps in 19 increments: 113 todo · 0 in progress · 0 blocked · 28 done · 0 dropped.
+141 steps in 19 increments: 112 todo · 1 in progress · 0 blocked · 28 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -149,7 +149,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-09 | The map, the Profile and the request screens | build | **done** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
 | S1.1-10 | The first city on the developer's machine | build | **done** | data ‖ api ‖ api ‖ client | S1.1-06, S1.1-07, S1.1-09 |
 | S1.1-11 | Routes a local would walk | build | **done** | core ‖ api ‖ client | S1.1-10 |
-| S1.1-12 | Answers within three seconds on the first city | build | todo | core | S1.1-11 |
+| S1.1-12 | Answers within three seconds on the first city | build | **in progress** | core | S1.1-11 |
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | todo | client | S1.1-11 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
@@ -867,7 +867,7 @@ flowchart LR
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::done
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine<br/>4 lanes"]:::done
   S1_1_11["<b>S1.1-11</b><br/>Routes a local would walk<br/>3 lanes"]:::done
-  S1_1_12["<b>S1.1-12</b><br/>Answers within three seconds on the first city"]:::todo
+  S1_1_12["<b>S1.1-12</b><br/>Answers within three seconds on the first city"]:::progress
   S1_1_13["<b>S1.1-13</b><br/>The request and the Routes, to the bar of the screen rules"]:::todo
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
@@ -1887,13 +1887,13 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-12 · Answers within three seconds on the first city
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.1-11
 - **Requirements:** `NFR-4`, `NFR-2`, `RTE-8`
 - **Decisions:** ADR-0003, ADR-0006
 - **Review:** —
-- **Asked:** —
+- **Asked:** whether to plan the options of a request side by side: no — an option differs from every option before it (ADR-0006, point 5) and a run is single-threaded, so the waste is cut first and no Route changes; what answers a search past the limit: the code `planning.timed-out` after a wait set in configuration (10 s), with "try again" in the app and never a part of a Route; where it is measured: in a local environment of the session, and the owner's environment takes the step's API and a new run of the first city at the end: yes, to all three (4 December 2026)
 
 **Outcome.** A Route request in the first city is answered within three seconds at the 95th percentile on the developer's machine, and the same request still gives the same Routes.
 
@@ -1907,16 +1907,16 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 #### core · A faster search
 
-- **Owns:** `packages/planner/src/**`, `tools/planner-suites/**`, `tools/engine-parity/**`, `apps/api/src/platform/planner-pool/**`
+- **Owns:** `packages/planner/src/**`, `packages/routing/src/**`, `tools/planner-suites/**`, `tools/engine-parity/**`, `apps/api/src/platform/planner-pool/**`, `apps/api/src/modules/planning/**`, `apps/api/src/jobs/**`
 - **Needs:** The stored run of the first city and its timings.
 
-**Goal.** The same Routes, sooner: the search spends its time where it changes the answer, and the options of a request are planned side by side.
+**Goal.** The same Routes, sooner: the search spends its time where it changes the answer, and the options of a request are planned one after another in one run of a thread.
 
 **Tasks**
 
 - [ ] Profile a slow request of the first city: preparing the problem, the preselection, the search, each option.
 - [ ] Cut what the profile shows wasted — iterations that never improve, restarts, a preselection larger than a Route can use — with the budget still counted in iterations, never in time.
-- [ ] Plan the options of one request in parallel in the worker threads of ADR-0003.
+- [ ] Plan the first options of a request in one run of a thread of ADR-0003, one after another as ADR-0006 asks, instead of a run for each option that plans every option before it again.
 - [ ] Answer a search that would outlast the limit with a stable code, and write the benchmark.
 
 **Lane done when**
@@ -8496,6 +8496,7 @@ Steps added, split, reordered or dropped, and why.
 | `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                                                                                                                          | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                                                                                                                                                | #35           |
 | At the gate of `S1.1`, three steps were added to the increment and its gate waits for them: `S1.1-11` (Routes a local would walk), `S1.1-12` (answers within three seconds on the first city) and `S1.1-13` (the request and the Routes, to the bar of the screen rules). `S1.2-02` keeps a saved Route of the web in the browser's storage and sends it straight to the server, without the journal; `S1.2-05` waits for `S1.1-11`; `S4.1-01` downloads the map of the whole city. The walk on Android of `S1.1-09` is done by a session in an emulator | Found by the critic at the gate of `S1.1` and confirmed against the code ([the report](reviews/S1.1.md)); the owner's decisions of 4 December 2026: the Routes are the product's focus and are mended before the next increment, `NFR-4` is claimed met in `S1.1`, the web has no journal, the yardstick of the planner measures the problem as it will be posed, and tile requests reveal a person's area until the map is on the device | #43           |
 | `S1.1-11` counts monotony over a category of a Place and marks the Places no Source of popularity knows: its lane `api` owns the build of a city version and the popularity composite for it                                                                                                                                                                                                                                                                                                                                                             | The owner's answers of 4 December 2026, before the step: the kind `sight` holds nine stops in ten in the first city                                                                                                                                                                                                                                                                                                                       | #48           |
+| `S1.1-12` plans the options of a request one after another in one run of a thread, not side by side, and its lane owns the preparation of a problem, the travel times among its nodes and the jobs of the API                                                                                                                                                                                                                                                                                                                                            | The owner's answers of 4 December 2026, before the step: an option differs from every option before it (ADR-0006, point 5); the profile of the first city put the time in the preparation of a problem and in work done again for every option                                                                                                                                                                                            | —             |
 
 ## Where the work packages of the first plan went
 
