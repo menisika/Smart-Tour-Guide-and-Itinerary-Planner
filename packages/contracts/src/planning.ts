@@ -665,6 +665,12 @@ export const planningErrorCodes = [
   'planning.city-not-published',
   'planning.outside-any-city',
   'planning.unknown-place',
+  /**
+   * The search of the request took longer than the server waits for one, and
+   * was stopped. Nothing of it is answered: a Route never depends on how fast
+   * the machine was (`NFR-2`). The same request can be sent again.
+   */
+  'planning.timed-out',
 ] as const;
 export const planningErrorCodeSchema = z.enum(planningErrorCodes);
 export type PlanningErrorCode = z.infer<typeof planningErrorCodeSchema>;

@@ -51,6 +51,7 @@ const environmentSchema = z.object({
   PMTILES_BIN: z.string().min(1).optional(),
   PLANNER_POOL_SIZE: z.coerce.number().int().min(1).max(64).default(2),
   PLANNER_POOL_QUEUE_LENGTH: z.coerce.number().int().min(0).max(1024).default(8),
+  PLANNER_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(600).default(10),
   FIREBASE_PROJECT_ID: z.string().min(1),
   FIREBASE_AUTH_EMULATOR_HOST: z.string().min(1).optional(),
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(8).default(0),
@@ -106,9 +107,14 @@ export interface AppConfig {
    * The pool of planner threads (ADR-0003, point 4): how many plans run at
    * once, and how many more wait before the next is refused with
    * `server.busy`. Two and eight are starting values, to be set from the load
-   * test of `S1.7-03`.
+   * test of `S1.7-03`. And how long a thread may plan one request before the
+   * run is stopped and answered with `planning.timed-out` (`S1.1-12`).
    */
-  readonly plannerPool: { readonly size: number; readonly queueLength: number };
+  readonly plannerPool: {
+    readonly size: number;
+    readonly queueLength: number;
+    readonly timeoutSeconds: number;
+  };
   /**
    * Firebase Authentication, behind the `IdentityProvider` port (ADR-0019).
    * The project has no default on purpose: a deployment that forgot to name it
@@ -234,6 +240,7 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
     plannerPool: {
       size: values.PLANNER_POOL_SIZE,
       queueLength: values.PLANNER_POOL_QUEUE_LENGTH,
+      timeoutSeconds: values.PLANNER_TIMEOUT_SECONDS,
     },
     identity: {
       firebaseProjectId: values.FIREBASE_PROJECT_ID,
