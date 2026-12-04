@@ -135,6 +135,19 @@ export function withCurrentConfig(problem: PlanningProblem): PlanningProblem {
 }
 
 /**
+ * The same problem, planned with the configuration of this identifier. A test
+ * of what every version does alike, written on problems where a rule of a
+ * later version would stand in the way — every Place a minute from the start,
+ * two Places in all —, names the first version.
+ */
+export function withConfig(problem: PlanningProblem, plannerConfigId: string): PlanningProblem {
+  return { ...problem, versions: { ...problem.versions, plannerConfigId } };
+}
+
+/** The identifier of the first version of the configuration, which plans as S1.1-10 did. */
+export const FIRST_CONFIG_ID = 'planner-1';
+
+/**
  * The same problem with its candidates in another order: the candidate at
  * position `i` is the one that stood at `order[i]`, and the matrix follows.
  */

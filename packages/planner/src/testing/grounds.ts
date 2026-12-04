@@ -11,7 +11,11 @@ import { type Ground, groundOf } from '../schedule.ts';
 
 /** The ground of a problem under the current configuration. */
 export function groundFor(problem: PlanningProblem): Ground {
-  return groundOf(problem, preselectCandidates(problem, currentPlannerConfig));
+  return groundOf(
+    problem,
+    preselectCandidates(problem, currentPlannerConfig),
+    currentPlannerConfig.monotony.countedOver,
+  );
 }
 
 /** The identifier of the Place or the Break option at each stop of the ground. */

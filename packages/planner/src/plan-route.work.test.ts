@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { currentPlannerConfig } from './config.ts';
 import { planOption } from './option.ts';
 import { planFirstOptions, planRoute } from './plan-route.ts';
-import { placeOf, problemOf } from './testing/problems.ts';
+import { FIRST_CONFIG_ID, placeOf, problemOf, withConfig } from './testing/problems.ts';
 
 vi.mock('./option.ts', async (importOriginal) => {
   const original = await importOriginal<typeof import('./option.ts')>();
@@ -68,7 +68,12 @@ describe('the work of one answer', () => {
   });
 
   it('ends at the first number that has no Route', () => {
-    const small = problemOf([placeOf('place-a'), placeOf('place-b')], { optionNumber: 7 });
+    // The first version, whose first option takes both Places: the second
+    // would leave one to the next option.
+    const small = withConfig(
+      problemOf([placeOf('place-a'), placeOf('place-b')], { optionNumber: 7 }),
+      FIRST_CONFIG_ID,
+    );
 
     expect(planRoute(small)).toEqual({ outcome: 'no-further-option' });
     expect(numbers()).toEqual([0, 1]);

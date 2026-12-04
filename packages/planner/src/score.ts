@@ -8,7 +8,7 @@ import {
 } from '@promenade/contracts';
 
 import { FULL_LEAN_PERCENT, type PlannerConfig } from './config.ts';
-import { compareIds, wholeQuotient } from './order.ts';
+import { compareIds, wholeQuotient, wholeSquareRoot } from './order.ts';
 
 /** A weight times a score, both at `SCORE_SCALE`. */
 const PRODUCT_SCALE = SCORE_SCALE * SCORE_SCALE;
@@ -20,6 +20,17 @@ const PRODUCT_SCALE = SCORE_SCALE * SCORE_SCALE;
  */
 const QUARTERS = 4;
 const QUARTERS_BELOW = 3;
+
+/** A whole of something stated in per cent. */
+const PERCENT = 100;
+/** The fixed point of the weight of a visit: 1 is this many. */
+const VISIT_SCALE = 10_000;
+/**
+ * The longest visit the weight of a visit tells apart from a shorter one, in
+ * seconds: a day. No Outing holds a longer one, and the bound keeps every
+ * product of the weight a safe integer.
+ */
+const LONGEST_WEIGHED_VISIT = 86_400;
 
 /** What a theme adds to the score of a Place for one member, at the scale of the configuration. */
 function weighted(weight: number, score: number, config: PlannerConfig): number {
@@ -40,19 +51,32 @@ function countBelow(sorted: readonly number[], value: number): number {
 
 /**
  * The popularity level of each Place among the candidates, by Place
- * identifier, in the fixed point of `SCORE_SCALE`.
+ * identifier, in the fixed point of `SCORE_SCALE`, by the ranking of the
+ * configuration (ADR-0015, point 7).
  *
- * It is 0 for every Place outside the most viewed quarter, and rises through
- * that quarter to `SCORE_SCALE` for the most viewed Place. The level is the
- * rank of a Place and not its number of views: views are spread so unevenly
- * that one famous Place would make every other look unknown. Places viewed
- * equally have the same level; a group of them that lies across the border of
- * the quarter stays out, so a Place nobody viewed is never popular.
+ * The level is the rank of a Place and not its number of views: views are
+ * spread so unevenly that one famous Place would make every other look
+ * unknown. Places viewed equally have the same level.
+ *
+ * - `top-quarter` — 0 for every Place outside the most viewed quarter,
+ *   rising through that quarter to `SCORE_SCALE` for the most viewed Place.
+ *   A group of equal Places that lies across the border of the quarter stays
+ *   out, so a Place nobody viewed is never popular.
+ * - `known-rank` — among the Places some Source knows, from `-SCORE_SCALE`
+ *   for the least known through 0 in the middle to `SCORE_SCALE` for the
+ *   best known; a group of equal Places takes the middle of the ranks it
+ *   holds. A Place no Source knows stands at 0, the middle, whatever its
+ *   value: the value is the prior and says nothing of it.
  */
 export function popularityLevels(
   candidates: readonly PlanningCandidate[],
+  ranking: PlannerConfig['popularityRanking'] = 'top-quarter',
 ): ReadonlyMap<string, number> {
   const places = candidates.filter((candidate) => candidate.type === 'place');
+  return ranking === 'top-quarter' ? topQuarterLevels(places) : knownRankLevels(places);
+}
+
+function topQuarterLevels(places: readonly PlaceCandidate[]): Map<string, number> {
   const count = places.length;
   const sorted = places.map((place) => place.popularity).sort((a, b) => a - b);
 
@@ -66,6 +90,27 @@ export function popularityLevels(
       place.placeId,
       popular ? Math.min(SCORE_SCALE, Math.ceil((SCORE_SCALE * intoTheQuarter) / count)) : 0,
     );
+  }
+  return levels;
+}
+
+function knownRankLevels(places: readonly PlaceCandidate[]): Map<string, number> {
+  const known = places.filter((place) => place.unknownPopularity !== true);
+  const count = known.length;
+  const sorted = known.map((place) => place.popularity).sort((a, b) => a - b);
+
+  const levels = new Map<string, number>();
+  for (const place of places) {
+    if (place.unknownPopularity === true || count < 2) {
+      levels.set(place.placeId, 0);
+      continue;
+    }
+    const below = countBelow(sorted, place.popularity);
+    const equal = countBelow(sorted, place.popularity + 1) - below;
+    // Twice the middle rank of the group, from 0 to twice the last rank, made
+    // to run from minus the last rank to plus it.
+    const centred = 2 * below + equal - count;
+    levels.set(place.placeId, wholeQuotient(SCORE_SCALE * centred, count - 1));
   }
   return levels;
 }
@@ -101,12 +146,65 @@ export interface PlaceScore {
   /** For each member, in the order of the members of the Party. */
   readonly byMember: readonly number[];
   /**
-   * The part popularity gave to each member's score, or took from it. Positive
-   * when the request leans to familiar, negative when it leans to unusual.
+   * The part popularity gave to each member's score, or took from it: the
+   * weight times the level times the lean, so positive where the level and
+   * the lean have one sign — a best known Place in a request that leans to the
+   * familiar, a least known one where it leans to the unusual.
    */
   readonly popularity: number;
   /** The popularity level of the Place; see {@link popularityLevels}. */
   readonly popularityLevel: number;
+  /**
+   * What the Place adds to a Route that holds it: the total, weighed by the
+   * Place's visit and by a visit inside; see {@link worthOf}. The search
+   * weighs Routes by it, and the preselection ranks Places by it.
+   */
+  readonly worth: number;
+}
+
+/**
+ * The weight of a visit of this length, in the fixed point of
+ * {@link VISIT_SCALE}: the square root of the visit measured against the one
+ * of the configuration that weighs one. 1 where the configuration names none.
+ */
+export function visitWeight(config: PlannerConfig, visitSeconds: number): number {
+  const reference = config.worth.referenceVisitSeconds;
+  if (reference === null) return VISIT_SCALE;
+  const visit = Math.min(Math.max(0, visitSeconds), LONGEST_WEIGHED_VISIT);
+  return wholeSquareRoot(Math.trunc((visit * VISIT_SCALE * VISIT_SCALE) / reference));
+}
+
+/**
+ * What a Place adds to a Route, at the scale of the configuration (ADR-0006,
+ * point 3; S1.1-11): its total for the request weighed by its visit.
+ *
+ * - A Place the Party does not dislike on balance is worth one for each
+ *   member — a Place is worth seeing by itself — and its total on top,
+ *   times the weight of its visit, which grows with the square root of the
+ *   visit: an hour holds more than ten minutes, and less than six times as
+ *   much. A Place visited inside gains the bonus of the configuration on top
+ *   of that, where the request allows going inside.
+ * - A Place the Party dislikes on balance keeps its total, weighed by its
+ *   visit and by nothing else: a longer visit to it is worse, and it is no
+ *   better for being inside.
+ *
+ * Where the configuration names no visit that weighs one (`planner-1`), the
+ * worth is the total, and the bonus of a visit inside its only change.
+ */
+export function worthOf(
+  problem: Pick<PlanningProblem, 'allowInside' | 'party'>,
+  place: Pick<PlaceCandidate, 'experience' | 'visitSeconds'>,
+  total: number,
+  config: PlannerConfig,
+): number {
+  const weight = visitWeight(config, place.visitSeconds);
+  if (total < 0) return wholeQuotient(total * weight, VISIT_SCALE);
+
+  const own = config.worth.referenceVisitSeconds === null ? 0 : config.scoreScale;
+  const weighed = wholeQuotient((own * problem.party.members.length + total) * weight, VISIT_SCALE);
+  return problem.allowInside && place.experience === 'inside'
+    ? wholeQuotient(weighed * (PERCENT + config.worth.insideBonusPercent), PERCENT)
+    : weighed;
 }
 
 /**
@@ -120,13 +218,16 @@ export interface PlaceScore {
  * To that the familiar ↔ unusual setting adds the popularity level of the
  * Place times a signed weight: the whole weight of the configuration at fully
  * familiar, nothing in the middle, the whole weight taken away at fully
- * unusual (`RTE-14`).
+ * unusual (`RTE-14`). With the levels of `known-rank`, which run below 0 too,
+ * the least known Places gain at unusual what the best known lose.
+ *
+ * The worth of the Place on a Route follows from its total ({@link worthOf}).
  */
 export function placeScorer(
   problem: PlanningProblem,
   config: PlannerConfig,
 ): (place: PlaceCandidate) => PlaceScore {
-  const levels = popularityLevels(problem.candidates);
+  const levels = popularityLevels(problem.candidates, config.popularityRanking);
   const weightsByMember = problem.party.members.map(
     (member) => new Map(member.themeWeights.map((theme) => [theme.themeId, theme.value])),
   );
@@ -146,7 +247,13 @@ export function placeScorer(
       return score;
     });
 
-    return { total, byMember, popularity, popularityLevel };
+    return {
+      total,
+      byMember,
+      popularity,
+      popularityLevel,
+      worth: worthOf(problem, place, total, config),
+    };
   };
 }
 

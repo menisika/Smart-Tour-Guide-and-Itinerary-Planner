@@ -7,6 +7,13 @@ import { leanOf, popularityPart, themeContributions } from './score.ts';
 type Scored = Exclude<StopReason, { readonly feature: 'pinned' | 'on-the-way' }>;
 
 /**
+ * How far up the levels of `known-rank` a Place has to stand to be among the
+ * best known: the most viewed quarter of the Places some Source knows. A
+ * Place just above the middle is not "one of the best-known Places around".
+ */
+const BEST_KNOWN_LEVEL = Math.trunc(SCORE_SCALE / 2);
+
+/**
  * "Why it is here" for one Place of a Route (`RTE-9`; ADR-0015, point 4): the
  * features of the planner's own numbers that speak for the Place, the leading
  * one first. `planned` is the problem as the option was planned — with the
@@ -15,19 +22,23 @@ type Scored = Exclude<StopReason, { readonly feature: 'pinned' | 'on-the-way' }>
  * 1. `pinned` leads where the person put the Place on the Route themselves:
  *    no number brought it there.
  * 2. Then what added to the score, the greatest first: the themes the Party
- *    likes, as many as the configuration says; `popular` where the request
- *    leans to the familiar and the Place is among the most viewed;
- *    `off-the-beaten-path` where it leans to the unusual and the Place is not
- *    among them. The contribution of a theme and of `popular` is their part
- *    of the score, over the whole Party. A Place off the beaten path gains
- *    nothing itself: its contribution is what the same request takes from the
- *    most viewed Place and not from this one.
- * 3. A Place nothing added to is on the Route because time was free for it.
- *    No feature says that, so it carries the one fact the planner has about
- *    it — `popular` when it is among the most viewed, `off-the-beaten-path`
- *    when it is not — with a contribution that is not positive.
+ *    likes, as many as the configuration says; `popular` where popularity
+ *    added to the score of a Place among the most viewed, in a request that
+ *    leans to the familiar; `off-the-beaten-path` where it leans to the
+ *    unusual and the Place is known by a Source and not among the most
+ *    viewed. The contribution of a theme and of a feature of popularity is
+ *    their part of the score, over the whole Party. Where the ranking of the
+ *    configuration gives the Places below the most viewed nothing
+ *    (`top-quarter`), a Place off the beaten path gains nothing itself: its
+ *    contribution is what the same request takes from the most viewed Place
+ *    and not from this one.
+ * 3. A Place nothing added to is on the Route because it lies on the way and
+ *    the time asked for leaves room for it: `on-the-way`.
  *
- * So every Place has at least one feature, and none is said by a model.
+ * A Place no Source knows is never said to be popular or off the beaten
+ * path, whatever its value: the value is the prior and says nothing of it.
+ * So every Place has at least one feature, none claims what is not known,
+ * and none is said by a model.
  */
 export function reasonsOf(
   planned: PlanningProblem,
@@ -37,14 +48,20 @@ export function reasonsOf(
   const members = planned.party.members.length;
   const lean = leanOf(planned);
   const { popularity, popularityLevel } = entry.score;
+  const known = entry.place.unknownPopularity !== true;
+  const ranked = config.popularityRanking === 'known-rank';
 
   const added: Scored[] = themeContributions(planned.party, entry.place, config)
     .filter((theme) => theme.contribution > 0)
     .slice(0, config.reasons.themes);
 
-  if (popularity > 0) {
-    added.push({ feature: 'popular', contribution: popularity * members });
-  } else if (lean < 0 && popularityLevel === 0) {
+  if (known && popularity > 0 && popularityLevel > 0) {
+    if (!ranked || popularityLevel >= BEST_KNOWN_LEVEL) {
+      added.push({ feature: 'popular', contribution: popularity * members });
+    }
+  } else if (known && popularity > 0 && popularityLevel < 0) {
+    added.push({ feature: 'off-the-beaten-path', contribution: popularity * members });
+  } else if (known && !ranked && lean < 0 && popularityLevel === 0) {
     const spared = -popularityPart(config, SCORE_SCALE, lean) * members;
     if (spared > 0) added.push({ feature: 'off-the-beaten-path', contribution: spared });
   }
@@ -60,8 +77,5 @@ export function reasonsOf(
 
   if (entry.pinned) return [{ feature: 'pinned' }, ...added];
   if (added.length > 0) return added;
-
-  return popularityLevel > 0
-    ? [{ feature: 'popular', contribution: popularity * members }]
-    : [{ feature: 'off-the-beaten-path', contribution: 0 }];
+  return [{ feature: 'on-the-way' }];
 }

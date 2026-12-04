@@ -54,15 +54,13 @@ function optionsUpTo(
   if (first === null) throw new Error('The first option of a request differs from none.');
   if (!first.found) return infeasibleAnswer(problem, config, first);
 
-  const routes = [first.route];
-  const free = [first.free];
+  const planned = [first];
   for (let number = 1; number <= last && number < config.options.limit; number += 1) {
-    const next = planOption(problem, config, seed, number, free);
+    const next = planOption(problem, config, seed, number, planned);
     if (next?.found !== true) break;
-    routes.push(next.route);
-    free.push(next.free);
+    planned.push(next);
   }
-  return routes;
+  return planned.map((option) => option.route);
 }
 
 /**

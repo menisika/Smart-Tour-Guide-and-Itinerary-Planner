@@ -13,8 +13,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { currentPlannerConfig } from './config.ts';
+import { isStubOf } from './option.ts';
 import { planFirstOptions, planRoute } from './plan-route.ts';
+import { preselectCandidates } from './preselect.ts';
+import { profiledProblem, profileOf } from './profile.ts';
 import {
+  FIRST_CONFIG_ID,
   largeProblem,
   memberOf,
   placeOf,
@@ -22,6 +26,7 @@ import {
   reordered,
   shuffledOrder,
   townProblem,
+  withConfig,
   withCurrentConfig,
 } from './testing/problems.ts';
 
@@ -166,8 +171,11 @@ describe('the options of one request (RTE-7)', () => {
     );
   });
 
-  it('are fewer rather than the same Route twice: one where every Place is on the first', () => {
-    const problem = problemOf([placeOf('place-a'), placeOf('place-b')]);
+  it('are fewer rather than the same Route twice: one where every Place is on the first (planner-1)', () => {
+    const problem = withConfig(
+      problemOf([placeOf('place-a'), placeOf('place-b')]),
+      FIRST_CONFIG_ID,
+    );
     const answer = planFirstOptions(problem);
 
     expect(
@@ -226,6 +234,94 @@ describe('the options of one request (RTE-7)', () => {
   });
 });
 
+describe('the first option and the ones after it (S1.1-11)', () => {
+  const placesOf = (route: PlannedRoute) => placeIdsOf(route).length;
+
+  it('leave each other Places: the first takes at most the configured share of the free Places the search works on', () => {
+    let bound = 0;
+    const check = (problem: PlanningProblem): void => {
+      const answer = planRoute(asking(problem, 0));
+      if (answer.outcome !== 'route') return;
+      const planned = profiledProblem(problem, profileOf(config, 0), false);
+      const free = preselectCandidates(planned, config).places.filter(
+        (entry) => !entry.pinned,
+      ).length;
+      const most = Math.max(1, Math.trunc((free * config.options.firstMaxSharePercent) / 100));
+
+      expect(freeOf(problem, answer.route).length).toBeLessThanOrEqual(most);
+      if (freeOf(problem, answer.route).length === most && most < free) bound += 1;
+    };
+
+    fc.assert(fc.property(problems, check), { numRuns: 500 });
+    fc.assert(fc.property(townProblems, check), { numRuns: 100 });
+    // The share is what holds the first option back, in some of them.
+    expect(bound).toBeGreaterThan(20);
+  }, 120_000);
+
+  it('offer no stub of the first: every option after it has half its Places and half its time at least', () => {
+    let after = 0;
+    const check = (problem: PlanningProblem): void => {
+      const [first, ...rest] = firstRoutes(problem);
+      if (first === undefined) return;
+      for (const route of rest) {
+        after += 1;
+        expect(isStubOf(config, route, first)).toBe(false);
+        expect(placesOf(route) * 100).toBeGreaterThanOrEqual(
+          config.options.minPercentOfFirst * placesOf(first),
+        );
+        expect((route.finishAt - route.startAt) * 100).toBeGreaterThanOrEqual(
+          config.options.minPercentOfFirst * (first.finishAt - first.startAt),
+        );
+      }
+    };
+
+    fc.assert(fc.property(problems, check), { numRuns: 500 });
+    fc.assert(fc.property(townProblems, check), { numRuns: 100 });
+    expect(after).toBeGreaterThan(150);
+  }, 240_000);
+
+  it('tells a stub by its Places or by its time', () => {
+    const route = (places: number, minutes: number): PlannedRoute => ({
+      origin: 'planner',
+      travelMode: 'foot',
+      optionNumber: 1,
+      character: 'unusual',
+      startAt: 0,
+      stops: Array.from({ length: places }, (_, index) => ({
+        type: 'place' as const,
+        placeId: `place-${index}`,
+        arriveAt: 0,
+        visitStartAt: 0,
+        departAt: 0,
+        warnings: [],
+        why: [{ feature: 'on-the-way' as const }],
+      })),
+      legs: Array.from({ length: places + 1 }, () => ({ travelSeconds: 0 })),
+      finishAt: minutes * 60,
+    });
+    const first = route(6, 180);
+
+    expect(isStubOf(config, route(3, 90), first)).toBe(false);
+    expect(isStubOf(config, route(2, 180), first)).toBe(true);
+    expect(isStubOf(config, route(6, 89), first)).toBe(true);
+  });
+
+  it('give the next options Places of their own in a district: the first holds no more than half of those it could choose', () => {
+    const problem = district();
+    const [first, second, third] = firstRoutes(problem);
+    if (first === undefined || second === undefined || third === undefined) {
+      throw new Error('Three options expected.');
+    }
+
+    for (const later of [second, third]) {
+      expect(sharedPercent(problem, first, later)).toBeLessThanOrEqual(
+        config.options.maxSharedPercent,
+      );
+      expect(isStubOf(config, later, first)).toBe(false);
+    }
+  });
+});
+
 describe('the character of an option', () => {
   const viewsOf = (problem: PlanningProblem, route: PlannedRoute): number => {
     const views = new Map(
@@ -241,7 +337,9 @@ describe('the character of an option', () => {
     let unusualViews = 0;
     for (let seed = 0; seed < 40; seed += 1) {
       const problem = townProblem(seed);
-      const [classic, unusual] = firstRoutes(problem);
+      const routes = firstRoutes(problem);
+      const classic = routes.find((route) => route.character === 'classic');
+      const unusual = routes.find((route) => route.character === 'unusual');
       if (classic === undefined || unusual === undefined) continue;
 
       classicViews += viewsOf(problem, classic) / placeIdsOf(classic).length;

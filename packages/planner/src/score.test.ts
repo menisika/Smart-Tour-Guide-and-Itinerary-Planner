@@ -3,11 +3,26 @@ import { planningProblemArbitrary } from '@promenade/contracts/testing';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { currentPlannerConfig, type PlannerConfig } from './config.ts';
-import { placeScorer, popularityLevels, themeContributions } from './score.ts';
-import { memberOf, placeOf, problemOf, reordered, shuffledOrder } from './testing/problems.ts';
+import { currentPlannerConfig, type PlannerConfig, plannerConfigById } from './config.ts';
+import {
+  placeScorer,
+  popularityLevels,
+  themeContributions,
+  visitWeight,
+  worthOf,
+} from './score.ts';
+import {
+  FIRST_CONFIG_ID,
+  memberOf,
+  placeOf,
+  problemOf,
+  reordered,
+  shuffledOrder,
+} from './testing/problems.ts';
 
 const config = currentPlannerConfig;
+/** The first version of the configuration: popularity of the most viewed quarter, worth as the score. */
+const first = plannerConfigById(FIRST_CONFIG_ID) ?? config;
 /** One fully liked theme that a Place fits fully. */
 const ONE = config.scoreScale;
 
@@ -46,6 +61,7 @@ describe('the score of a Place for a member', () => {
       byMember: [(ONE * 600) / 1000],
       popularity: 0,
       popularityLevel: 0,
+      worth: ONE + (ONE * 600) / 1000,
     });
   });
 
@@ -236,8 +252,12 @@ describe('the familiar ↔ unusual setting', () => {
   const mostViewed = places[3] ?? placeOf('missing');
   const unknown = places[0] ?? placeOf('missing');
 
-  const popularityAt = (unusualPercent: number, place = mostViewed) =>
-    placeScorer(problemOf(places, { unusualPercent }), config)(place).popularity;
+  const popularityAt = (unusualPercent: number, place = mostViewed, used = config) =>
+    placeScorer(problemOf(places, { unusualPercent }), used)(place).popularity;
+
+  it('weighs at full lean as one fully liked theme (planner-2)', () => {
+    expect(popularityAt(0)).toBe(ONE);
+  });
 
   it('adds the weight of popularity to the most viewed Place when familiar is asked', () => {
     expect(popularityAt(0)).toBe((config.popularityWeight * ONE) / SCORE_SCALE);
@@ -256,9 +276,29 @@ describe('the familiar ↔ unusual setting', () => {
     expect(popularityAt(75)).toBe((-config.popularityWeight * ONE) / SCORE_SCALE / 2);
   });
 
-  it('never touches a Place below the most viewed quarter', () => {
-    expect(popularityAt(0, unknown)).toBe(0);
-    expect(popularityAt(100, unknown)).toBe(0);
+  it('never touches a Place below the most viewed quarter (planner-1)', () => {
+    expect(popularityAt(0, unknown, first)).toBe(0);
+    expect(popularityAt(100, unknown, first)).toBe(0);
+  });
+
+  it('takes from the least known Places for familiar and gives to them for unusual (planner-2)', () => {
+    // Three of four tie at the bottom, at the middle of the first three
+    // ranks: a third of the way from the middle to the least known.
+    expect(popularityAt(0, unknown)).toBe(-333_000);
+    expect(popularityAt(100, unknown)).toBe(-popularityAt(0, unknown));
+  });
+
+  it('leaves a Place no Source knows in the middle, whatever its value (planner-2)', () => {
+    const nobodyKnows = placeOf('place-nobody-knows', { popularity: 40, unknownPopularity: true });
+    const problem = (unusualPercent: number) =>
+      problemOf([...places, nobodyKnows], { unusualPercent });
+
+    for (const unusualPercent of [0, 100]) {
+      expect(placeScorer(problem(unusualPercent), config)(nobodyKnows)).toMatchObject({
+        popularity: 0,
+        popularityLevel: 0,
+      });
+    }
   });
 
   it('is part of the score of every member', () => {
@@ -273,7 +313,166 @@ describe('the familiar ↔ unusual setting', () => {
       byMember: [pull, pull],
       popularity: pull,
       popularityLevel: SCORE_SCALE,
+      worth: 2 * ONE + 2 * pull,
     });
+  });
+});
+
+describe('the popularity level of a Place among the Places some Source knows (planner-2)', () => {
+  const ranked = (candidates: Parameters<typeof popularityLevels>[0]) =>
+    popularityLevels(candidates, 'known-rank');
+
+  it('runs from minus one for the least known through the middle to one for the best known', () => {
+    const places = [0, 10, 20, 30, 40].map((popularity, index) =>
+      placeOf(`place-${index}`, { popularity }),
+    );
+    const levels = ranked(places);
+
+    expect(places.map((place) => levels.get(place.placeId))).toEqual([
+      -SCORE_SCALE,
+      -SCORE_SCALE / 2,
+      0,
+      SCORE_SCALE / 2,
+      SCORE_SCALE,
+    ]);
+  });
+
+  it('gives Places viewed equally the middle of the ranks they hold', () => {
+    const places = [5, 5, 9, 9].map((popularity, index) =>
+      placeOf(`place-${index}`, { popularity }),
+    );
+    const levels = ranked(places);
+
+    expect(places.map((place) => levels.get(place.placeId))).toEqual([-666, -666, 666, 666]);
+  });
+
+  it('ranks only the Places some Source knows, and puts the others in the middle', () => {
+    const places = [
+      placeOf('place-low', { popularity: 1 }),
+      placeOf('place-high', { popularity: 2 }),
+      placeOf('place-unknown-high', { popularity: 1000, unknownPopularity: true }),
+      placeOf('place-unknown-low', { popularity: 0, unknownPopularity: true }),
+    ];
+
+    expect(ranked(places)).toEqual(
+      new Map([
+        ['place-low', -SCORE_SCALE],
+        ['place-high', SCORE_SCALE],
+        ['place-unknown-high', 0],
+        ['place-unknown-low', 0],
+      ]),
+    );
+  });
+
+  it('needs two known Places to rank anything', () => {
+    const places = [
+      placeOf('place-known', { popularity: 7 }),
+      placeOf('place-unknown', { popularity: 3, unknownPopularity: true }),
+    ];
+
+    expect([...ranked(places).values()]).toEqual([0, 0]);
+    expect([...ranked([]).values()]).toEqual([]);
+  });
+
+  it('is a whole number from minus one to one, in whatever order the Places come, and at most as many above the middle as known', () => {
+    fc.assert(
+      fc.property(planningProblemArbitrary({ maxCandidates: 40 }), fc.nat(), (problem, seed) => {
+        const levels = ranked(problem.candidates);
+        const shuffled = reordered(problem, shuffledOrder(problem.candidates.length, seed));
+
+        expect(new Map(ranked(shuffled.candidates))).toEqual(new Map(levels));
+        for (const candidate of problem.candidates) {
+          if (candidate.type !== 'place') continue;
+          const level = levels.get(candidate.placeId) ?? Number.NaN;
+          expect(Number.isSafeInteger(level)).toBe(true);
+          expect(Math.abs(level)).toBeLessThanOrEqual(SCORE_SCALE);
+          if (candidate.unknownPopularity === true) expect(level).toBe(0);
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
+
+describe('the worth of a Place for a request (planner-2)', () => {
+  const party = { members: [memberOf()] };
+  const visit = (visitSeconds: number, experience: 'inside' | 'outside' = 'outside') => ({
+    visitSeconds,
+    experience,
+  });
+
+  it('weighs a visit by the square root of its time over the reference, one at the reference', () => {
+    expect(visitWeight(config, 600)).toBe(10_000);
+    expect(visitWeight(config, 2400)).toBe(20_000);
+    expect(visitWeight(config, 150)).toBe(5000);
+    expect(visitWeight(config, 0)).toBe(0);
+    // A day at most, so that every product stays a whole number.
+    expect(visitWeight(config, 10 * 86_400)).toBe(visitWeight(config, 86_400));
+  });
+
+  it('weighs every visit alike where the configuration names no reference (planner-1)', () => {
+    expect(visitWeight(first, 60)).toBe(visitWeight(first, 7200));
+    expect(worthOf({ allowInside: true, party }, visit(7200, 'inside'), 700_000, first)).toBe(
+      700_000,
+    );
+  });
+
+  it('is one for each member and the score, times the weight of the visit', () => {
+    expect(worthOf({ allowInside: false, party }, visit(600), 0, config)).toBe(ONE);
+    expect(worthOf({ allowInside: false, party }, visit(2400), 500_000, config)).toBe(3 * ONE);
+    expect(
+      worthOf(
+        {
+          allowInside: false,
+          party: { members: [memberOf(), memberOf({ memberId: 'member-2' })] },
+        },
+        visit(600),
+        0,
+        config,
+      ),
+    ).toBe(2 * ONE);
+  });
+
+  it('gains the bonus of the configuration for a visit inside, where the request allows going inside', () => {
+    expect(worthOf({ allowInside: true, party }, visit(600, 'inside'), 0, config)).toBe(
+      (ONE * (100 + config.worth.insideBonusPercent)) / 100,
+    );
+    expect(worthOf({ allowInside: false, party }, visit(600, 'inside'), 0, config)).toBe(ONE);
+    expect(worthOf({ allowInside: true, party }, visit(600, 'outside'), 0, config)).toBe(ONE);
+  });
+
+  it('stays below nothing for a Place the Party dislikes on balance, and grows more negative with the visit', () => {
+    expect(worthOf({ allowInside: true, party }, visit(600), -200_000, config)).toBe(-200_000);
+    expect(worthOf({ allowInside: true, party }, visit(2400), -200_000, config)).toBe(-400_000);
+  });
+
+  it('grows with the visit, more slowly than the visit, and is a whole number', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 86_400 }),
+        fc.integer({ min: 1, max: 86_400 }),
+        fc.integer({ min: 0, max: 3_000_000 }),
+        fc.boolean(),
+        (a, b, total, inside) => {
+          const [shorter, longer] = a <= b ? [a, b] : [b, a];
+          const worth = (seconds: number) =>
+            worthOf(
+              { allowInside: true, party },
+              visit(seconds, inside ? 'inside' : 'outside'),
+              total,
+              config,
+            );
+
+          expect(Number.isSafeInteger(worth(longer))).toBe(true);
+          expect(worth(shorter)).toBeLessThanOrEqual(worth(longer));
+          // Twice as long is worth more, and less than twice as much.
+          const half = Math.max(1, Math.trunc(shorter / 2));
+          expect(worth(2 * half)).toBeGreaterThan(worth(half));
+          expect(worth(2 * half)).toBeLessThan(2 * worth(half));
+        },
+      ),
+      { numRuns: 500 },
+    );
   });
 });
 

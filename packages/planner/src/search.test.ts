@@ -22,8 +22,29 @@ const config = currentPlannerConfig;
 const rules: SearchRules = {
   ...config.search,
   runLength: config.monotony.runLength,
+  monotonyPenalty: config.monotony.penalty,
   mustBreak: false,
+  firstStopMinWalkSeconds: config.stops.firstStopMinWalkSeconds,
+  maxFreePlaces: Number.MAX_SAFE_INTEGER,
 };
+const penalty = rules.monotonyPenalty;
+
+/**
+ * True when the first Place of the order is one the rules keep from opening a
+ * Route, counted here from the ground alone.
+ */
+function opensAtTheDoor(ground: Ground, order: readonly number[]): boolean {
+  const first = order
+    .flatMap((stopIndex) => ground.stops[stopIndex] ?? [])
+    .find((stop) => !stop.isBreak);
+  return (
+    first !== undefined &&
+    !first.pinned &&
+    rules.firstStopMinWalkSeconds > 0 &&
+    first.walkFromStart !== NONE &&
+    first.walkFromStart <= rules.firstStopMinWalkSeconds
+  );
+}
 
 /** What an order is compared by, counted here from the ground alone. */
 function countsOf(ground: Ground, order: readonly number[]): RouteCounts {
@@ -46,7 +67,7 @@ function search(problem: PlanningProblem, overrides: Partial<SearchRules> = {}) 
   return { ground, outcome };
 }
 
-describe('the order of Routes', () => {
+describe('the order of Routes, where monotony has no price (planner-1)', () => {
   const route: RouteCounts = { excess: 1, worth: 500, places: 4, finishAt: 9000 };
 
   it('puts less monotony before everything else', () => {
@@ -75,6 +96,35 @@ describe('the order of Routes', () => {
 
   it('calls neither of two equal Routes the better one', () => {
     expect(isBetter(route, { ...route })).toBe(false);
+  });
+});
+
+describe('the order of Routes, where monotony has a price (ADR-0006, point 3)', () => {
+  const price = 100;
+  const route: RouteCounts = { excess: 1, worth: 500, places: 4, finishAt: 9000 };
+
+  it('puts a Route with a Place before the walk alone, even a Place the Party dislikes', () => {
+    const disliked = { excess: 0, worth: -900, places: 1, finishAt: 9000 };
+    const walk = { excess: 0, worth: 0, places: 0, finishAt: 600 };
+
+    expect(isBetter(disliked, walk, price)).toBe(true);
+    expect(isBetter(walk, disliked, price)).toBe(false);
+  });
+
+  it('then weighs monotony against worth: more of the same costs the price, and a Place worth more still wins', () => {
+    // 500 less one price is 400.
+    expect(isBetter({ ...route, excess: 0, worth: 401 }, route, price)).toBe(true);
+    expect(isBetter({ ...route, excess: 0, worth: 399 }, route, price)).toBe(false);
+    expect(isBetter({ ...route, excess: 3, worth: 701 }, route, price)).toBe(true);
+    expect(isBetter({ ...route, excess: 3, worth: 699 }, route, price)).toBe(false);
+  });
+
+  it('then less monotony, then more Places, then the earlier finish', () => {
+    expect(isBetter({ ...route, excess: 0, worth: 400, places: 1 }, route, price)).toBe(true);
+    expect(isBetter({ ...route, places: 5, finishAt: 99_999 }, route, price)).toBe(true);
+    expect(isBetter({ ...route, places: 3, finishAt: 1 }, route, price)).toBe(false);
+    expect(isBetter({ ...route, finishAt: 8999 }, route, price)).toBe(true);
+    expect(isBetter(route, { ...route }, price)).toBe(false);
   });
 });
 
@@ -134,10 +184,11 @@ function bestOfAllOrders(ground: Ground): RouteCounts {
       order.push(stopIndex);
       used[stopIndex] = true;
       // An order that is no Route has no Route among its continuations
-      // either: every stop only adds time, on these streets.
-      if (finishAtOf(ground, order) !== NONE) {
+      // either: every stop only adds time, on these streets. One that opens
+      // at the door has none at all.
+      if (finishAtOf(ground, order) !== NONE && !opensAtTheDoor(ground, order)) {
         const counts = countsOf(ground, order);
-        if (isBetter(counts, best)) best = counts;
+        if (isBetter(counts, best, penalty)) best = counts;
         extend();
       }
       used[stopIndex] = false;
@@ -163,8 +214,9 @@ describe('the iterated local search', () => {
 
       // Never better than the best: the search and this suite count alike.
       expect(counts.finishAt).not.toBe(NONE);
-      expect(isBetter(counts, best)).toBe(false);
-      if (!isBetter(best, counts)) found += 1;
+      expect(opensAtTheDoor(ground, outcome.order)).toBe(false);
+      expect(isBetter(counts, best, penalty)).toBe(false);
+      if (!isBetter(best, counts, penalty)) found += 1;
       worth += counts.worth;
       bestWorth += best.worth;
     }
@@ -187,7 +239,7 @@ describe('the iterated local search', () => {
       // the finish alone: the Places are compared.
       const first = countsOf(built.ground, built.outcome.order);
       const last = countsOf(searched.ground, searched.outcome.order);
-      expect(isBetter({ ...first, finishAt: 0 }, { ...last, finishAt: 0 })).toBe(false);
+      expect(isBetter({ ...first, finishAt: 0 }, { ...last, finishAt: 0 }, penalty)).toBe(false);
     }
   }, 60_000);
 

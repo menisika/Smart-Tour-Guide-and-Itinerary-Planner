@@ -10,40 +10,63 @@ import {
 } from './config.ts';
 
 describe('the planner configuration', () => {
-  it('holds every number of the planner that is not in a request', () => {
+  /** The first version, as it planned every Route of S1.1-10: it is never edited. */
+  const first = {
+    id: 'planner-1',
+    scoreScale: 1_000_000,
+    popularityWeight: 250,
+    popularityRanking: 'top-quarter',
+    worth: { referenceVisitSeconds: null, insideBonusPercent: 0 },
+    preselection: { limit: 150, kindCeiling: 50 },
+    bufferPercent: 10,
+    breaks: { afterSeconds: 3 * 3600 },
+    monotony: { countedOver: 'kind', runLength: 3, penalty: null },
+    stops: { firstStopMinWalkSeconds: 0 },
+    search: {
+      iterations: 100,
+      returnAfter: 20,
+      maxRemoved: 3,
+      maxMoves: 1000,
+      coreSteps: 20_000,
+    },
+    options: {
+      profiles: [
+        { character: 'classic', unusualShift: -50, timeSharePercent: 100 },
+        { character: 'unusual', unusualShift: 50, timeSharePercent: 100 },
+        { character: 'relaxed', unusualShift: 0, timeSharePercent: 75 },
+      ],
+      followTheLean: false,
+      maxSharedPercent: 50,
+      firstMaxSharePercent: 100,
+      minPercentOfFirst: 0,
+      attempts: 3,
+      limit: 12,
+    },
+    reasons: { themes: 2 },
+    relaxations: { startShiftTries: 8 },
+  };
+
+  it('holds every number of the planner that is not in a request, the first version as it was', () => {
+    expect(plannerConfigById('planner-1')).toEqual(first);
+  });
+
+  it("plans new Routes with the second version: the first with the numbers of a local's outing (S1.1-11)", () => {
     expect(currentPlannerConfig).toEqual({
-      id: 'planner-1',
-      scoreScale: 1_000_000,
-      popularityWeight: 250,
-      popularityRanking: 'top-quarter',
-      worth: { referenceVisitSeconds: null, insideBonusPercent: 0 },
-      preselection: { limit: 150, kindCeiling: 50 },
-      bufferPercent: 10,
-      breaks: { afterSeconds: 3 * 3600 },
-      monotony: { runLength: 3, penalty: null },
-      stops: { firstStopMinWalkSeconds: 0 },
-      search: {
-        iterations: 100,
-        returnAfter: 20,
-        maxRemoved: 3,
-        maxMoves: 1000,
-        coreSteps: 20_000,
-      },
+      ...first,
+      id: 'planner-2',
+      popularityWeight: 1000,
+      popularityRanking: 'known-rank',
+      worth: { referenceVisitSeconds: 600, insideBonusPercent: 150 },
+      monotony: { countedOver: 'category', runLength: 3, penalty: 500_000 },
+      stops: { firstStopMinWalkSeconds: 60 },
       options: {
-        profiles: [
-          { character: 'classic', unusualShift: -50, timeSharePercent: 100 },
-          { character: 'unusual', unusualShift: 50, timeSharePercent: 100 },
-          { character: 'relaxed', unusualShift: 0, timeSharePercent: 75 },
-        ],
-        maxSharedPercent: 50,
-        firstMaxSharePercent: 100,
-        minPercentOfFirst: 0,
-        attempts: 3,
-        limit: 12,
+        ...first.options,
+        followTheLean: true,
+        firstMaxSharePercent: 50,
+        minPercentOfFirst: 50,
       },
-      reasons: { themes: 2 },
-      relaxations: { startShiftTries: 8 },
     });
+    expect(plannerConfigs.map((config) => config.id)).toEqual(['planner-1', 'planner-2']);
   });
 
   it('states the buffer of a request as its share of the time budget, rounded up', () => {
@@ -69,6 +92,8 @@ describe('the planner configuration', () => {
       expect(Object.isFrozen(config.preselection)).toBe(true);
       expect(Object.isFrozen(config.breaks)).toBe(true);
       expect(Object.isFrozen(config.monotony)).toBe(true);
+      expect(Object.isFrozen(config.worth)).toBe(true);
+      expect(Object.isFrozen(config.stops)).toBe(true);
       expect(Object.isFrozen(config.search)).toBe(true);
       expect(Object.isFrozen(config.options)).toBe(true);
       expect(Object.isFrozen(config.options.profiles)).toBe(true);
@@ -92,11 +117,12 @@ describe('the planner configuration', () => {
       preselection: { limit: 0, kindCeiling: 2.5 },
       bufferPercent: 101,
       breaks: { afterSeconds: 0 },
-      monotony: { runLength: 0, penalty: -1 },
+      monotony: { countedOver: 'kind', runLength: 0, penalty: -1 },
       stops: { firstStopMinWalkSeconds: -1 },
       search: { iterations: -1, returnAfter: 0, maxRemoved: 65_537, maxMoves: 0, coreSteps: 0.5 },
       options: {
         profiles: [{ character: 'classic', unusualShift: 101, timeSharePercent: 0 }],
+        followTheLean: false,
         maxSharedPercent: 100,
         firstMaxSharePercent: 0,
         minPercentOfFirst: 101,

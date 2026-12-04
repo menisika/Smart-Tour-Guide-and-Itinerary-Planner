@@ -9,10 +9,11 @@ import { planningProblemArbitrary } from '@promenade/contracts/testing';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { currentPlannerConfig } from './config.ts';
+import { currentPlannerConfig, type PlannerConfig, plannerConfigById } from './config.ts';
 import { planFirstOptions, planRoute } from './plan-route.ts';
 import { preselectCandidates } from './preselect.ts';
 import {
+  FIRST_CONFIG_ID,
   memberOf,
   placeOf,
   problemOf,
@@ -22,6 +23,10 @@ import {
 import { reasonsOf } from './why.ts';
 
 const config = currentPlannerConfig;
+/** The first version: popularity of the most viewed quarter, a quarter of a liked theme. */
+const first = plannerConfigById(FIRST_CONFIG_ID) ?? config;
+/** What the most viewed Place gains from one member at a request fully familiar, by the first version. */
+const FIRST_VIEWS = (first.popularityWeight * first.scoreScale) / SCORE_SCALE;
 /** A liked theme at a Place that fits it fully, at the scale of the configuration. */
 const ONE = config.scoreScale;
 /** What the most viewed Place gains from one member at a request fully familiar. */
@@ -50,12 +55,12 @@ function town(
 }
 
 /** "Why it is here" of a Place of the problem, as the problem is given. */
-function whyOf(problem: PlanningProblem, placeId = 'place-1'): StopReason[] {
-  const entry = preselectCandidates(problem, config).places.find(
+function whyOf(problem: PlanningProblem, placeId = 'place-1', used: PlannerConfig = config) {
+  const entry = preselectCandidates(problem, used).places.find(
     (candidate) => candidate.place.placeId === placeId,
   );
   if (entry === undefined) throw new Error(`"${placeId}" is not preselected.`);
-  return reasonsOf(problem, entry, config);
+  return reasonsOf(problem, entry, used);
 }
 
 describe('"why it is here" (RTE-9)', () => {
@@ -136,16 +141,57 @@ describe('"why it is here" (RTE-9)', () => {
     ]);
   });
 
-  it('says "off the beaten path" of a Place few look up in a request that leans to the unusual, with what the views would have cost', () => {
+  it('says "off the beaten path" of a Place few look up in a request that leans to the unusual, with what the views would have cost (planner-1)', () => {
     const unusual = town({}, { unusualPercent: 100 });
 
-    expect(whyOf(unusual)).toEqual([{ feature: 'off-the-beaten-path', contribution: VIEWS }]);
-    expect(whyOf({ ...unusual, unusualPercent: 75 })).toEqual([
-      { feature: 'off-the-beaten-path', contribution: VIEWS / 2 },
+    expect(whyOf(unusual, 'place-1', first)).toEqual([
+      { feature: 'off-the-beaten-path', contribution: FIRST_VIEWS },
+    ]);
+    expect(whyOf({ ...unusual, unusualPercent: 75 }, 'place-1', first)).toEqual([
+      { feature: 'off-the-beaten-path', contribution: FIRST_VIEWS / 2 },
     ]);
   });
 
-  it('puts the feature of popularity among the themes by what it added', () => {
+  it('says "off the beaten path" of a Place a Source knows below the middle, in a request that leans to the unusual, with what its rank gained it (planner-2)', () => {
+    // Four of the five tie at the bottom, a quarter of the way down from the middle.
+    const unusual = town({}, { unusualPercent: 100 });
+
+    expect(whyOf(unusual)).toEqual([{ feature: 'off-the-beaten-path', contribution: VIEWS / 4 }]);
+    expect(whyOf({ ...unusual, unusualPercent: 75 })).toEqual([
+      { feature: 'off-the-beaten-path', contribution: VIEWS / 8 },
+    ]);
+  });
+
+  it('says neither of a Place no Source knows, whatever its value and the lean (planner-2)', () => {
+    for (const popularity of [0, 1_000_000]) {
+      for (const unusualPercent of [0, 100]) {
+        for (const used of [config, first]) {
+          const problem = town({ popularity, unknownPopularity: true }, { unusualPercent });
+          expect(whyOf(problem, 'place-1', used)).toEqual([{ feature: 'on-the-way' }]);
+        }
+      }
+    }
+  });
+
+  it('says "popular" only of the best known Places, not of one just above the middle (planner-2)', () => {
+    const places = [0, 10, 20, 30, 40].map((popularity, index) =>
+      placeOf(`place-${index}`, { popularity }),
+    );
+    const familiar = problemOf(places, { unusualPercent: 0 });
+
+    // The levels are -1, -1/2, 0, 1/2 and 1: the fourth is at the border.
+    expect(whyOf(familiar, 'place-4')).toEqual([{ feature: 'popular', contribution: VIEWS }]);
+    expect(whyOf(familiar, 'place-3')).toEqual([{ feature: 'popular', contribution: VIEWS / 2 }]);
+    expect(whyOf(familiar, 'place-2')).toEqual([{ feature: 'on-the-way' }]);
+    const between = problemOf(
+      [...places, placeOf('place-5', { popularity: 50 }), placeOf('place-6', { popularity: 60 })],
+      { unusualPercent: 0 },
+    );
+    // Seven Places: the fifth stands a third of the way up, and is not among the best known.
+    expect(whyOf(between, 'place-4')).toEqual([{ feature: 'on-the-way' }]);
+  });
+
+  it('puts the feature of popularity among the themes by what it added (planner-1)', () => {
     const themes = about(['theme-a', 900], ['theme-b', 100]);
     const party = { members: [liking('theme-a', 'theme-b')] };
     const strong = { feature: 'theme', themeId: 'theme-a', contribution: (ONE * 900) / 1000 };
@@ -160,19 +206,55 @@ describe('"why it is here" (RTE-9)', () => {
       ],
       { party, unusualPercent: 0 },
     );
-    expect(whyOf(famous)).toEqual([strong, { feature: 'popular', contribution: VIEWS }, weak]);
+    expect(whyOf(famous, 'place-1', first)).toEqual([
+      strong,
+      { feature: 'popular', contribution: FIRST_VIEWS },
+      weak,
+    ]);
 
     const hidden = town({ themeScores: themes }, { party, unusualPercent: 100 });
-    expect(whyOf(hidden)).toEqual([
+    expect(whyOf(hidden, 'place-1', first)).toEqual([
       strong,
-      { feature: 'off-the-beaten-path', contribution: VIEWS },
+      { feature: 'off-the-beaten-path', contribution: FIRST_VIEWS },
       weak,
     ]);
     // A theme that added exactly as much stays before it.
     const level = town(
-      { themeScores: about(['theme-a', config.popularityWeight]) },
+      { themeScores: about(['theme-a', first.popularityWeight]) },
       { party, unusualPercent: 100 },
     );
+    expect(whyOf(level, 'place-1', first).map((reason) => reason.feature)).toEqual([
+      'theme',
+      'off-the-beaten-path',
+    ]);
+  });
+
+  it('puts the feature of popularity among the themes by what it added (planner-2)', () => {
+    const themes = about(['theme-a', 900], ['theme-b', 100]);
+    const party = { members: [liking('theme-a', 'theme-b')] };
+    const strong = { feature: 'theme', themeId: 'theme-a', contribution: (ONE * 900) / 1000 };
+    const weak = { feature: 'theme', themeId: 'theme-b', contribution: (ONE * 100) / 1000 };
+
+    // At full lean the best known Place gains as much as a theme liked and fitted fully.
+    const famous = problemOf(
+      [
+        placeOf('place-1', { themeScores: themes, popularity: 90_000 }),
+        placeOf('place-x'),
+        placeOf('place-y'),
+        placeOf('place-z'),
+      ],
+      { party, unusualPercent: 0 },
+    );
+    expect(whyOf(famous)).toEqual([{ feature: 'popular', contribution: VIEWS }, strong, weak]);
+
+    const hidden = town({ themeScores: themes }, { party, unusualPercent: 100 });
+    expect(whyOf(hidden)).toEqual([
+      strong,
+      { feature: 'off-the-beaten-path', contribution: VIEWS / 4 },
+      weak,
+    ]);
+    // A theme that added exactly as much stays before it.
+    const level = town({ themeScores: about(['theme-a', 250]) }, { party, unusualPercent: 100 });
     expect(whyOf(level).map((reason) => reason.feature)).toEqual(['theme', 'off-the-beaten-path']);
   });
 
@@ -198,21 +280,23 @@ describe('"why it is here" (RTE-9)', () => {
     expect(whyOf(problem, 'place-x')).toEqual([{ feature: 'pinned' }]);
   });
 
-  it('gives a Place nothing speaks for the one fact there is about it, with a contribution that is not positive', () => {
-    // On the Route because time was free: no liked theme, and no lean that helps it.
-    expect(whyOf(town({}, { unusualPercent: 50 }))).toEqual([
-      { feature: 'off-the-beaten-path', contribution: 0 },
-    ]);
-    expect(whyOf(town({}, { unusualPercent: 0 }))).toEqual([
-      { feature: 'off-the-beaten-path', contribution: 0 },
-    ]);
-    expect(whyOf(town({}, { unusualPercent: 50 }), 'place-famous')).toEqual([
-      { feature: 'popular', contribution: 0 },
-    ]);
-    // Its views count against it here, and it is on the Route all the same.
-    expect(whyOf(town({}, { unusualPercent: 100 }), 'place-famous')).toEqual([
-      { feature: 'popular', contribution: -VIEWS },
-    ]);
+  it('says a Place nothing speaks for is on the way, and claims nothing of its fame where its views did not help it', () => {
+    // On the Route because time was free: no liked theme, and no lean that
+    // helps it — in the middle, or one that counts its views against it.
+    for (const used of [config, first]) {
+      expect(whyOf(town({}, { unusualPercent: 50 }), 'place-1', used)).toEqual([
+        { feature: 'on-the-way' },
+      ]);
+      expect(whyOf(town({}, { unusualPercent: 0 }), 'place-1', used)).toEqual([
+        { feature: 'on-the-way' },
+      ]);
+      expect(whyOf(town({}, { unusualPercent: 50 }), 'place-famous', used)).toEqual([
+        { feature: 'on-the-way' },
+      ]);
+      expect(whyOf(town({}, { unusualPercent: 100 }), 'place-famous', used)).toEqual([
+        { feature: 'on-the-way' },
+      ]);
+    }
   });
 
   it('says nothing of popularity where the configuration gives it no weight', () => {
@@ -223,7 +307,7 @@ describe('"why it is here" (RTE-9)', () => {
     );
 
     expect(entry === undefined ? [] : reasonsOf(problem, entry, weightless)).toEqual([
-      { feature: 'off-the-beaten-path', contribution: 0 },
+      { feature: 'on-the-way' },
     ]);
   });
 });

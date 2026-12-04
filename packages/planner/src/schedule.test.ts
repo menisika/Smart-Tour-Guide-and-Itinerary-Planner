@@ -48,8 +48,11 @@ describe('the ground of a problem', () => {
 
     expect(stopIds(ground)).toEqual(['place-high', 'place-low', 'break-1']);
     expect(ground.placeCount).toBe(2);
-    expect(ground.stops.map((stop) => stop.worth)).toEqual([900_000, 100_000, 0]);
+    // A visit of the reference length: one for the member, and the score.
+    expect(ground.stops.map((stop) => stop.worth)).toEqual([1_900_000, 1_100_000, 0]);
     expect(ground.stops.map((stop) => stop.isBreak)).toEqual([false, false, true]);
+    // A minute from the start, every one of them, as the matrix says.
+    expect(ground.stops.map((stop) => stop.walkFromStart)).toEqual([60, 60, 60]);
   });
 
   it('stretches the legs and the visits of Places by the pace of the slowest member, not a Break', () => {
@@ -257,6 +260,7 @@ describe('the moment a visit can start', () => {
       pinned: false,
       worth: 0,
       runKind: NONE,
+      walkFromStart: NONE,
       visitSeconds,
       alwaysOpen,
       opensAt: alwaysOpen ? [] : intervals.map((interval) => interval.opensAt),

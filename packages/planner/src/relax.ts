@@ -72,7 +72,8 @@ export function applyRelaxation(problem: PlanningProblem, relaxation: Relaxation
         pinnedPlaceIds: problem.pinnedPlaceIds.filter((placeId) => placeId !== relaxation.placeId),
       };
     case 'break':
-      return { ...problem, break: { required: false } };
+      // The Break is no longer a must; a Party that would like one still does.
+      return { ...problem, break: { ...problem.break, required: false } };
   }
 }
 

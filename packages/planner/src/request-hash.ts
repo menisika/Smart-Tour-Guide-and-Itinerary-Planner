@@ -91,6 +91,13 @@ export function requestHash(problem: PlanningProblem): number {
     whole(value.popularity);
     flag(value.manual);
     flag(value.excludedByDefault);
+    // Read only where they are stated, so that a problem written before they
+    // existed keeps its hash; "no Source knows it" stated false is absent.
+    if (value.category !== undefined) {
+      text('category');
+      text(value.category);
+    }
+    if (value.unknownPopularity === true) text('unknown-popularity');
   };
 
   text(problem.travelMode);
@@ -109,6 +116,9 @@ export function requestHash(problem: PlanningProblem): number {
   flag(problem.excludeUnknownHours);
   texts(problem.pinnedPlaceIds);
   flag(problem.break.required);
+  // Read only where it is true, so that a problem written before it existed
+  // keeps its hash.
+  if (problem.break.wanted === true) text('break-wanted');
   texts(problem.requestedKindIds);
   text(problem.versions.cityVersion.cityId);
   text(problem.versions.cityVersion.versionId);

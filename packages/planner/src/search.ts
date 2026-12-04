@@ -15,10 +15,16 @@ import {
   travelBetween,
 } from './schedule.ts';
 
-/** The numbers one run of the search is held to; all but the last come from the configuration. */
+/** The numbers one run of the search is held to; all but the last three come from the configuration. */
 export interface SearchRules {
-  /** The most Places of one kind in a row before monotony is counted (`RTE-15`). */
+  /** The most Places of one run in a row before monotony is counted (`RTE-15`). */
   readonly runLength: number;
+  /**
+   * What each Place beyond the run length takes from the worth of a Route;
+   * `null`: fewer such Places is better before anything else is weighed
+   * (`planner-1`). See {@link isBetter}.
+   */
+  readonly monotonyPenalty: number | null;
   /** How many times the Route is shaken and improved again. */
   readonly iterations: number;
   /** After this many iterations that found nothing better, the search goes back to its best Route. */
@@ -31,6 +37,14 @@ export interface SearchRules {
   readonly coreSteps: number;
   /** True when the Route must hold a Break (`RTE-5`). */
   readonly mustBreak: boolean;
+  /**
+   * A Place this close to the start or closer, in seconds of walking at
+   * normal pace, does not open the Route unless it is pinned; 0: any Place
+   * may (`planner-1`).
+   */
+  readonly firstStopMinWalkSeconds: number;
+  /** The most Places the Route holds besides the pinned ones. */
+  readonly maxFreePlaces: number;
 }
 
 /**
@@ -49,7 +63,7 @@ export type SearchOutcome =
 
 /** What two Routes are compared by. */
 export interface RouteCounts {
-  /** Places in a run of one kind beyond the run length. */
+  /** Places in a run beyond the run length. */
   readonly excess: number;
   /** The sum of the scores of the Places for the request. */
   readonly worth: number;
@@ -58,14 +72,26 @@ export interface RouteCounts {
 }
 
 /**
- * True when the first Route is better than the second: less monotony; then a
- * Place over none; then the greater worth; then more Places; then the earlier
- * finish. See {@link searchRoute}.
+ * True when the first Route is better than the second. See {@link searchRoute}.
+ *
+ * With no `penalty`: less monotony; then a Place over none; then the greater
+ * worth; then more Places; then the earlier finish.
+ *
+ * With a `penalty`: a Place over none; then the greater worth less the
+ * penalty for each Place beyond the run length; then less monotony; then
+ * more Places; then the earlier finish.
  */
-export function isBetter(a: RouteCounts, b: RouteCounts): boolean {
-  if (a.excess !== b.excess) return a.excess < b.excess;
-  if (a.places > 0 !== b.places > 0) return a.places > 0;
-  if (a.worth !== b.worth) return a.worth > b.worth;
+export function isBetter(a: RouteCounts, b: RouteCounts, penalty: number | null = null): boolean {
+  if (penalty === null) {
+    if (a.excess !== b.excess) return a.excess < b.excess;
+    if (a.places > 0 !== b.places > 0) return a.places > 0;
+    if (a.worth !== b.worth) return a.worth > b.worth;
+  } else {
+    if (a.places > 0 !== b.places > 0) return a.places > 0;
+    const ahead = a.worth - penalty * a.excess - (b.worth - penalty * b.excess);
+    if (ahead !== 0) return ahead > 0;
+    if (a.excess !== b.excess) return a.excess < b.excess;
+  }
   if (a.places !== b.places) return a.places > b.places;
   return a.finishAt < b.finishAt;
 }
@@ -78,24 +104,35 @@ export function isBetter(a: RouteCounts, b: RouteCounts): boolean {
  * opening interval, the finish is reached by the budget less the buffer, the
  * pinned Places are on it, and so is one Break when one is due.
  *
- * **What is better.** Of two Routes, in this order and each only when the one
- * before is equal:
+ * A Place close to the start does not open the Route unless it is pinned,
+ * where the rules say how close; and the Route holds no more Places besides
+ * the pinned ones than the rules allow.
  *
- * 1. fewer Places in a run of one kind beyond the run length (`RTE-15`);
+ * **What is better** ({@link isBetter}). Where the rules put no price on
+ * monotony (`planner-1`), of two Routes, in this order and each only when the
+ * one before is equal:
+ *
+ * 1. fewer Places in a run beyond the run length (`RTE-15`);
  * 2. a Route with a Place over the walk alone (`RTE-11`);
- * 3. the greater sum of the scores of its Places for the request;
+ * 3. the greater sum of the worths of its Places for the request;
  * 4. more Places;
  * 5. the earlier finish.
  *
- * So monotony is never bought with a score, a Place the Party dislikes on
- * balance is taken only where the Route would otherwise hold no Place, and a
- * Place that scores nothing still fills time that is free.
+ * So monotony is never bought with a score. Where the rules price it
+ * (ADR-0006, point 3), monotony is weighed against worth instead: a Route
+ * with a Place over the walk alone, then the greater worth less the penalty
+ * for each Place beyond the run length, then less monotony, more Places and
+ * the earlier finish — more of the same costs, and a Place that is worth more
+ * than that still comes. Either way a Place the Party dislikes on balance is
+ * taken only where the Route would otherwise hold no Place, and a Place worth
+ * nothing still fills time that is free.
  *
  * **How.** The pinned Places are seated first, each where it adds the least
  * time, and by an exact search over their orders when that fails. Then the
  * Route is improved until no move helps — insert a Place, exchange a stop for
  * one outside the Route, take a Place out of a run, reverse a stretch
- * (two-opt), swap two stops. Then, as many times as the budget says: a few
+ * (two-opt), swap two stops. No move opens the Route at the door or passes
+ * the most Places it may hold. Then, as many times as the budget says: a few
  * consecutive stops are taken off (the perturbation), kept out while the
  * others get their chance at the time set free, and the Route is improved
  * again. The search always walks on from the new Route and keeps the best one
@@ -118,7 +155,27 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
   };
   /** A Break on the Route is there because it must be, and a pinned Place likewise. */
   const mustStay = (stop: GroundStop): boolean => stop.pinned || stop.isBreak;
+  /** A Place the search chose itself, which the most Places of the rules count. */
+  const isFree = (stop: GroundStop): boolean => !stop.pinned && !stop.isBreak;
   const over = (run: number): number => Math.max(0, run - rules.runLength);
+  const penalty = rules.monotonyPenalty;
+  /** A Place too close to the start to open the Route. */
+  const atTheDoor = (stop: GroundStop): boolean =>
+    rules.firstStopMinWalkSeconds > 0 &&
+    isFree(stop) &&
+    stop.walkFromStart !== NONE &&
+    stop.walkFromStart <= rules.firstStopMinWalkSeconds;
+  /**
+   * True when the first Place of the order — the first stop that is not a
+   * Break — is at the door: a Break before it does not take it from the door.
+   */
+  const opensAtTheDoor = (next: readonly number[]): boolean => {
+    for (const stopIndex of next) {
+      const stop = stopAt(stopIndex);
+      if (!stop.isBreak) return atTheDoor(stop);
+    }
+    return false;
+  };
 
   // ── The Route being worked on ─────────────────────────────────────────────
 
@@ -146,6 +203,10 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
   let excess = 0;
   let worth = 0;
   let places = 0;
+  /** The Places of the Route that are not pinned. */
+  let free = 0;
+  /** The position of the first Place of the Route; the length of the Route where it holds none. */
+  let firstPlace = 0;
   let finishAt = NONE;
   /** True once no reversal and no swap makes this Route better, so that none is tried twice. */
   let reordered = false;
@@ -169,6 +230,7 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
     depart = [];
     worth = 0;
     places = 0;
+    free = 0;
     let at = startAt;
     let point = START_POINT;
     for (const stopIndex of order) {
@@ -180,8 +242,11 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
       depart.push(at);
       worth += stop.worth;
       if (!stop.isBreak) places += 1;
+      if (isFree(stop)) free += 1;
     }
     finishAt = at + travelBetween(ground, point, FINISH_POINT);
+    firstPlace = order.findIndex((stopIndex) => !stopAt(stopIndex).isBreak);
+    if (firstPlace === NONE) firstPlace = length;
 
     latest = order.map(() => NONE);
     latest.push(deadline);
@@ -227,7 +292,20 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
     isBetter(
       { excess: otherExcess, worth: otherWorth, places: otherPlaces, finishAt: otherFinishAt },
       counts(),
+      penalty,
     );
+
+  /**
+   * True when putting a Place of this worth on the Route, with this change to
+   * the count of monotony, makes the Route better: by {@link isBetter}, with
+   * the time it adds left aside.
+   */
+  const gains = (stopWorth: number, change: number): boolean => {
+    if (places === 0) return true;
+    if (penalty === null) return change < 0 || (change === 0 && stopWorth >= 0);
+    const ahead = stopWorth - penalty * change;
+    return ahead > 0 || (ahead === 0 && change <= 0);
+  };
 
   /** What putting a stop of this kind before `position` does to the count of monotony. */
   const excessChange = (position: number, kind: number): number => {
@@ -258,17 +336,22 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
    * the least time, the earliest of equal ones; says whether there is one.
    *
    * A stop that must be on the Route takes any position it fits at. Any other
-   * takes only one that makes the Route better: it may not add to monotony,
-   * and a Place of negative worth comes only to take away from monotony or to
-   * a Route that holds no Place.
+   * takes only one that makes the Route better ({@link gains}): without a
+   * price on monotony it may not add to monotony, and a Place of negative
+   * worth comes only to take away from monotony or to a Route that holds no
+   * Place; with one, what it adds to monotony is weighed against its worth.
+   * A Place at the door does not come before the first Place of the Route,
+   * and none comes once the Route holds the most Places it may.
    */
   const seat = (stopIndex: number, must: boolean): boolean => {
     const stop = stopAt(stopIndex);
     const point = stopPoint(stopIndex);
     seatAt = NONE;
+    if (!must && isFree(stop) && free >= rules.maxFreePlaces) return false;
 
     for (let position = 0; position <= order.length; position += 1) {
       if (stop.visitSeconds > (room[position] ?? NONE)) continue;
+      if (position <= firstPlace && atTheDoor(stop)) continue;
 
       const pointBefore = pointAt(position - 1);
       const pointAfter = pointAt(position);
@@ -284,7 +367,7 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
       if (arriveAfter > (latest[position] ?? NONE)) continue;
 
       const change = excessChange(position, stop.runKind);
-      if (!must && (change > 0 || (change === 0 && stop.worth < 0 && places > 0))) continue;
+      if (!must && !gains(stop.worth, change)) continue;
 
       const shift = arriveAfter - left - travelBetween(ground, pointBefore, pointAfter);
       if (seatAt === NONE || change < seatExcess || (change === seatExcess && shift < seatShift)) {
@@ -305,16 +388,18 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
   // ── The moves ─────────────────────────────────────────────────────────────
 
   /**
-   * Insert: puts on the Route the Place outside it that helps most — first by
-   * what it does to monotony, then by its worth for each second it adds, then
-   * by the fewer seconds — at its best position. Says whether it did.
+   * Insert: puts on the Route the Place outside it that helps most — without
+   * a price on monotony first by what it does to monotony, then by its worth
+   * for each second it adds; with one by its worth less that price for each
+   * second it adds —, then by the fewer seconds, at its best position. Says
+   * whether it did.
    */
   const insertBest = (barred: readonly boolean[]): boolean => {
     let pick = NONE;
     let pickAt = 0;
     let pickExcess = 0;
     let pickCost = 0;
-    let pickWorth = 0;
+    let pickValue = 0;
 
     for (let stopIndex = 0; stopIndex < placeCount; stopIndex += 1) {
       if (onRoute[stopIndex] === true || barred[stopIndex] === true) continue;
@@ -324,19 +409,21 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
       // adds none, still has a worth for each second.
       const cost = Math.max(seatShift, 0) + 1;
       const stopWorth = stopAt(stopIndex).worth;
-      // Two worths per second are compared by their cross products, which
+      const value = penalty === null ? stopWorth : stopWorth - penalty * seatExcess;
+      // Two values per second are compared by their cross products, which
       // stay whole numbers.
-      const ahead = stopWorth * pickCost - pickWorth * cost;
+      const ahead = value * pickCost - pickValue * cost;
+      const lessMonotony = penalty === null ? pickExcess - seatExcess : 0;
       if (
         pick === NONE ||
-        seatExcess < pickExcess ||
-        (seatExcess === pickExcess && (ahead > 0 || (ahead === 0 && cost < pickCost)))
+        lessMonotony > 0 ||
+        (lessMonotony === 0 && (ahead > 0 || (ahead === 0 && cost < pickCost)))
       ) {
         pick = stopIndex;
         pickAt = seatAt;
         pickExcess = seatExcess;
         pickCost = cost;
-        pickWorth = stopWorth;
+        pickValue = value;
       }
     }
 
@@ -348,7 +435,8 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
   /**
    * Swap with the outside: exchanges a stop of the Route for one outside it —
    * a Place for a Place, a Break option for another — when the Route is better
-   * for it. Pinned Places stay. Says whether it did.
+   * for it. Pinned Places stay, and a Place at the door does not become the
+   * first Place. Says whether it did.
    */
   const exchangeOne = (barred: readonly boolean[]): boolean => {
     for (let position = 0; position < order.length; position += 1) {
@@ -371,6 +459,7 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
         if (excess === 0 && stop.worth < leavingStop.worth) break;
         if (onRoute[stopIndex] === true || barred[stopIndex] === true) continue;
         if (stop.visitSeconds > roomHere) continue;
+        if (position === firstPlace && atTheDoor(stop)) continue;
 
         const point = stopPoint(stopIndex);
         const there = travelBetween(ground, pointBefore, point);
@@ -402,14 +491,26 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
     return false;
   };
 
-  /** Remove: takes off the first Place whose leaving lessens monotony. Says whether it did. */
+  /**
+   * Remove: takes off the first Place whose leaving lessens monotony — and,
+   * with a price on it, makes the Route better for that. Says whether it did.
+   */
   const removeOne = (): boolean => {
     for (let position = 0; position < order.length; position += 1) {
-      if (mustStay(stopAt(order[position] ?? 0))) continue;
+      const leaving = stopAt(order[position] ?? 0);
+      if (mustStay(leaving)) continue;
 
       const trial = order.filter((_, index) => index !== position);
-      if (finishAtOf(ground, trial) === NONE) continue;
-      if (runExcess(ground, trial, rules.runLength) < excess) {
+      if (opensAtTheDoor(trial)) continue;
+      const trialFinishAt = finishAtOf(ground, trial);
+      if (trialFinishAt === NONE) continue;
+      const trialExcess = runExcess(ground, trial, rules.runLength);
+      if (
+        penalty === null
+          ? trialExcess < excess
+          : trialExcess < excess &&
+            improves(trialExcess, worth - leaving.worth, places - 1, trialFinishAt)
+      ) {
         settle(trial);
         return true;
       }
@@ -426,6 +527,7 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
     if (reordered) return false;
 
     const accept = (trial: readonly number[]): boolean => {
+      if (opensAtTheDoor(trial)) return false;
       const trialFinishAt = finishAtOf(ground, trial);
       if (trialFinishAt === NONE) return false;
       if (!improves(runExcess(ground, trial, rules.runLength), worth, places, trialFinishAt)) {
@@ -491,8 +593,9 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
     }
 
     const trial = order.filter((_, position) => !leaving.has(position));
-    // Without a stop between them two others may have no path: the Route stays.
-    if (finishAtOf(ground, trial) === NONE) return true;
+    // Without a stop between them two others may have no path, and a Place at
+    // the door may come first: the Route stays.
+    if (opensAtTheDoor(trial) || finishAtOf(ground, trial) === NONE) return true;
 
     for (const position of leaving) barred[order[position] ?? 0] = true;
     settle(trial);
@@ -606,6 +709,7 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
       const again = at !== undefined && visited.has(at);
       for (let position = 0; position <= others.length; position += 1) {
         const trial = [...others.slice(0, position), stopIndex, ...others.slice(position)];
+        if (opensAtTheDoor(trial)) continue;
         const timetable = timetableOf(ground, trial);
         const taken = timetable?.stops[position];
         if (timetable === null || taken === undefined) continue;
@@ -653,7 +757,7 @@ export function searchRoute(ground: Ground, rules: SearchRules, random: Generato
     barred.fill(false);
     improve(barred);
 
-    if (isBetter(counts(), bestCounts)) {
+    if (isBetter(counts(), bestCounts, penalty)) {
       best = [...order];
       bestCounts = counts();
       sinceBest = 0;

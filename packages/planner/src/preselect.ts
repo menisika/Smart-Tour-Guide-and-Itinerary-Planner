@@ -50,7 +50,7 @@ export interface LeftOut {
 export interface Preselection {
   /** The configuration the rule was applied with. */
   readonly configId: string;
-  /** By score, then by popularity level, then by Place identifier. */
+  /** By worth, then by score, then by popularity level, then by Place identifier. */
   readonly places: readonly PreselectedPlace[];
   /** The Break options that fit, by identifier. They are not Places and not under the limit. */
   readonly breaks: readonly PreselectedBreak[];
@@ -64,12 +64,17 @@ export interface Preselection {
 
 const NOTHING_BARRED: ReadonlySet<string> = new Set();
 
-/** By score, then by popularity level — the higher first —, then by Place identifier. */
+/**
+ * By worth, then by score, then by popularity level — the higher first —,
+ * then by Place identifier. Where the configuration weighs no visit, the
+ * worth is the score.
+ */
 export function byRank(
   a: Pick<PreselectedPlace, 'place' | 'score'>,
   b: Pick<PreselectedPlace, 'place' | 'score'>,
 ): number {
   return (
+    b.score.worth - a.score.worth ||
     b.score.total - a.score.total ||
     b.score.popularityLevel - a.score.popularityLevel ||
     compareIds(a.place.placeId, b.place.placeId)
@@ -83,8 +88,8 @@ export function byRank(
  * 1. leave out every Place the request forbids ({@link exclusionRule});
  * 2. keep every pinned Place that is left;
  * 3. of the others, keep those that can be on a Route at all ({@link fitRule});
- * 4. order them by score for the request, then by popularity level, then by
- *    Place identifier;
+ * 4. order them by worth for the request (`worthOf`), then by score,
+ *    then by popularity level, then by Place identifier;
  * 5. take them in that order, passing over a Place whose kind is at its
  *    ceiling, until the list is at the limit.
  *

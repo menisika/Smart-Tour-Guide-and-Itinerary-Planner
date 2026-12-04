@@ -101,9 +101,16 @@ export interface PlannerConfig {
   };
   readonly monotony: {
     /**
-     * The most Places of one category in a row — of one kind where a
-     * candidate has no category —, unless the request asks for the kind
-     * (`RTE-15`).
+     * What a run is made of (ADR-0006, point 3):
+     *
+     * - `kind` — Places of one kind in a row (`planner-1`);
+     * - `category` — Places of one category in a row, a candidate without a
+     *   category standing for its kind.
+     */
+    readonly countedOver: 'kind' | 'category';
+    /**
+     * The most Places of one run in a row, unless the request asks for their
+     * kind (`RTE-15`).
      */
     readonly runLength: number;
     /**
@@ -147,6 +154,16 @@ export interface PlannerConfig {
      * option whose number is beyond the last takes them in turn again.
      */
     readonly profiles: readonly OptionProfile[];
+    /**
+     * True when a request that leans to the unusual takes the profiles turned
+     * round: each shift the other way, and the classic and the unusual
+     * character changing places. Its first option then leans the way the
+     * request does, and the next the other way, and no character says what
+     * its option does not do. False: every request takes the profiles as
+     * they are, and the first option of a request "off the beaten path" is
+     * planned in the middle (`planner-1`).
+     */
+    readonly followTheLean: boolean;
     /**
      * The most two options of one request share: the Places both hold, not
      * counting the pinned ones, in per cent of those of the shorter of the
@@ -239,7 +256,7 @@ const plannerConfig1: PlannerConfig = Object.freeze({
   preselection: Object.freeze({ limit: 150, kindCeiling: 50 }),
   bufferPercent: 10,
   breaks: Object.freeze({ afterSeconds: 10_800 }),
-  monotony: Object.freeze({ runLength: 3, penalty: null }),
+  monotony: Object.freeze({ countedOver: 'kind', runLength: 3, penalty: null }),
   stops: Object.freeze({ firstStopMinWalkSeconds: 0 }),
   search: Object.freeze({
     iterations: 100,
@@ -254,6 +271,7 @@ const plannerConfig1: PlannerConfig = Object.freeze({
       Object.freeze({ character: 'unusual', unusualShift: 50, timeSharePercent: 100 }),
       Object.freeze({ character: 'relaxed', unusualShift: 0, timeSharePercent: 75 }),
     ]),
+    followTheLean: false,
     maxSharedPercent: 50,
     firstMaxSharePercent: 100,
     minPercentOfFirst: 0,
@@ -272,12 +290,26 @@ const plannerConfig1: PlannerConfig = Object.freeze({
  * - `popularityWeight` is one liked theme, so that "Which places" moves the
  *   first option, and `popularityRanking` ranks only the Places some Source
  *   knows;
- * - `worth` weighs a visit of ten minutes as one and gives a visit inside half
- *   as much again: an hour in a museum is worth about three and a half short
- *   stops, about what the walks between them would take;
- * - `monotony.penalty` is half a liked theme for each Place beyond the run:
- *   more of the same costs, and a Place that fits much better still wins;
- * - `stops.firstStopMinWalkSeconds` is a minute;
+ * - `worth` weighs a visit of ten minutes as one, and a Place as one for each
+ *   member and its score; a visit inside, where the request allows it, is
+ *   worth two and a half times as much. Half as much again was the first
+ *   value: an hour inside was then worth 3.7 short stops, and the short stops
+ *   that fill the same hour, ten minutes each and two or three minutes apart,
+ *   are four or five, so that no Route went inside. Twice as much is where
+ *   the two weigh the same, and went inside in five districts of six; two
+ *   and a half times went inside in one option or another in every district
+ *   of the named test in `outing.test.ts` (step S1.1-11);
+ * - `monotony` is counted over the category of a Place, and its penalty is
+ *   half a liked theme for each Place beyond the run: more of the same costs,
+ *   and a Place that fits much better still wins;
+ * - `stops.firstStopMinWalkSeconds` is a minute: a Place at the door is no
+ *   first stop unless it is pinned or nothing else fits;
+ * - `options.followTheLean`: the first option of a request "off the beaten
+ *   path" was the classic one, planned in the middle, where popularity
+ *   weighs nothing, so that "Which places" hardly moved it. Turned round,
+ *   it leans the whole way the request does, and the first options of
+ *   "Main sights" and "Off the beaten path" differ in a third of their
+ *   Places (the named test in `outing.test.ts`);
  * - `options.firstMaxSharePercent` leaves half of the Places to the options
  *   after the first, and `options.minPercentOfFirst` offers no option with
  *   less than half the Places or the time of the first.
@@ -289,11 +321,12 @@ const plannerConfig2: PlannerConfig = Object.freeze({
   id: 'planner-2',
   popularityWeight: 1000,
   popularityRanking: 'known-rank',
-  worth: Object.freeze({ referenceVisitSeconds: 600, insideBonusPercent: 50 }),
-  monotony: Object.freeze({ runLength: 3, penalty: 500_000 }),
+  worth: Object.freeze({ referenceVisitSeconds: 600, insideBonusPercent: 150 }),
+  monotony: Object.freeze({ countedOver: 'category', runLength: 3, penalty: 500_000 }),
   stops: Object.freeze({ firstStopMinWalkSeconds: 60 }),
   options: Object.freeze({
     ...plannerConfig1.options,
+    followTheLean: true,
     firstMaxSharePercent: 50,
     minPercentOfFirst: 50,
   }),
@@ -305,12 +338,8 @@ export const plannerConfigs: readonly PlannerConfig[] = Object.freeze([
   plannerConfig2,
 ]);
 
-/**
- * The configuration new Routes are planned with: the newest version the
- * planner reads in full. `planner-2` becomes it once the planner reads its
- * numbers (S1.1-11).
- */
-export const currentPlannerConfig: PlannerConfig = plannerConfig1;
+/** The configuration new Routes are planned with: the newest version. */
+export const currentPlannerConfig: PlannerConfig = plannerConfig2;
 
 /** The version with this identifier, for planning a stored Route again. */
 export function plannerConfigById(id: string): PlannerConfig | undefined {
