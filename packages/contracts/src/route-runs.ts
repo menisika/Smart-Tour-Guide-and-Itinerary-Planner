@@ -42,6 +42,37 @@ export const routeRunEntrySchema = z.strictObject({
 });
 export type RouteRunEntry = z.infer<typeof routeRunEntrySchema>;
 
+/**
+ * How one option of a request of a run reads by numbers (S1.1-11), counted
+ * from the request and its answer as they were stored, so that a run stored
+ * before the measures existed has them too. Breaks are not stops here.
+ */
+export const routeOptionMeasuresSchema = z.strictObject({
+  optionNumber: z.int().min(0),
+  /** From leaving the start to reaching the finish, in whole per cent of the time asked for. */
+  timeUsedPercent: z.int().min(0),
+  /** The Places the option stops at. */
+  stopCount: z.int().min(0),
+  /** Stops per hour from the start to the finish, in tenths: 25 is two and a half an hour. */
+  stopsPerHourTenths: z.int().min(0),
+  /** The stops visited inside, in whole per cent of the stops; 0 for an option with none. */
+  insidePercent: z.int().min(0).max(100),
+  /**
+   * The stops whose Place another option of the same answer also holds, in
+   * whole per cent of the stops; 0 for an option with none.
+   */
+  repeatedPercent: z.int().min(0).max(100),
+});
+export type RouteOptionMeasures = z.infer<typeof routeOptionMeasuresSchema>;
+
+/** A request of a run as the page reads it: as stored, with the measures of each option offered. */
+export const measuredRouteRunEntrySchema = z.strictObject({
+  ...routeRunEntrySchema.shape,
+  /** One per option offered, in the order of the options; empty when none was. */
+  measures: z.array(routeOptionMeasuresSchema),
+});
+export type MeasuredRouteRunEntry = z.infer<typeof measuredRouteRunEntrySchema>;
+
 /** A run as a list shows it. */
 export const routeRunSummarySchema = z.strictObject({
   runId: z.uuid(),
@@ -61,7 +92,7 @@ export type RouteRunList = z.infer<typeof routeRunListSchema>;
 
 export const routeRunSchema = z.strictObject({
   ...routeRunSummarySchema.shape,
-  entries: z.array(routeRunEntrySchema),
+  entries: z.array(measuredRouteRunEntrySchema),
 });
 export type RouteRun = z.infer<typeof routeRunSchema>;
 

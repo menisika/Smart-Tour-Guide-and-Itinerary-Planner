@@ -187,6 +187,14 @@ export const cityVersionPlaceSchema = z
   .strictObject({
     placeId: identifierSchema,
     kindId: identifierSchema,
+    /**
+     * What a person sees the Place as, from its tags — `museum`, `worship`,
+     * `memorial`, `mural`, `sculpture`, `building`, `garden`, `viewpoint` and
+     * the like — over which monotony is counted (ADR-0006, point 3). `null`
+     * where the tags say nothing more than the kind, and in a version built
+     * before it: the kind stands for it.
+     */
+    categoryId: identifierSchema.nullable().default(null),
     /** What a Place of this kind may be in a Route. */
     role: placeKindRoleSchema,
     /** True for a kind that Routes leave out unless the request asks for it (`PLC-5`). */
@@ -216,6 +224,11 @@ export const cityVersionPlaceSchema = z
      * from 0 to 10 000 when it was composed, 0 when nothing is known.
      */
     popularity: z.int().min(0),
+    /**
+     * True when no Source of the composite knows the Place, so that its value
+     * is the prior (ADR-0015, point 7). False in a version built before it.
+     */
+    unknownPopularity: z.boolean().default(false),
     /**
      * True for a Venue that no Curator selected: planning offers a Break at it
      * and never makes it a stop (S1.1-10).
