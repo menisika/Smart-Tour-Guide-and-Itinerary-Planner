@@ -282,11 +282,20 @@ export const travelTimesSchema = z
 export type TravelTimes = z.infer<typeof travelTimesSchema>;
 
 /**
- * True when the person asked for a Break: the Route must then hold one
- * (`RTE-5`), and the verifier checks it. A long Outing gets a Break from the
- * planner itself, by the length its configuration states, asked for or not.
+ * `required` is true when the person asked for a Break: the Route must then
+ * hold one (`RTE-5`), and the verifier checks it. A long Outing gets a Break
+ * from the planner itself, by the length its configuration states, asked for
+ * or not.
+ *
+ * `wanted` is true when the Party would like a Break it did not ask for —
+ * someone likes food on an Outing long enough for one (S1.1-11; Venues are
+ * Break options only, `PLC-6`). The planner treats it as it treats a long
+ * Outing: it tries the Route with a Break and keeps it where the Route still
+ * holds a Place, and never refuses a request for it. Absent, it is false.
  */
-export const breakRequestSchema = z.strictObject({ required: z.boolean() }).readonly();
+export const breakRequestSchema = z
+  .strictObject({ required: z.boolean(), wanted: z.boolean().optional() })
+  .readonly();
 export type BreakRequest = z.infer<typeof breakRequestSchema>;
 
 /**
