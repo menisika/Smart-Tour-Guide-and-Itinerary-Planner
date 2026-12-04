@@ -1,6 +1,6 @@
 import type { LicenceClass } from '@promenade/contracts';
 
-import type { ComposedValue } from '../composite.ts';
+import { type ComposedValue, isKnown } from '../composite.ts';
 import { type PopularityConfig, popularitySettingsSchema } from '../popularity-config.ts';
 import type { PopularityObservation } from '../popularity-source.ts';
 import type {
@@ -90,7 +90,9 @@ export class InMemoryPopularityStore implements PopularityStore {
     }
     this.runs.push({
       run,
-      values: values.map((one) => ({ placeId: one.placeId, value: one.value })).sort(byPlace),
+      values: values
+        .map((one) => ({ placeId: one.placeId, value: one.value, known: isKnown(one.parts) }))
+        .sort(byPlace),
     });
     return Promise.resolve();
   }

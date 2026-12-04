@@ -43,6 +43,7 @@ export function placeOfBase(
     hours: unknownHours(placeId),
     access: accessOf(placeId, [place.accessRules]),
     popularity: 0,
+    unknownPopularity: false,
     lastCheckedOn: null,
     ...read,
   };

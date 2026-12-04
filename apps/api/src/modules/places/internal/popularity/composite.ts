@@ -254,6 +254,16 @@ export function composePopularity(input: {
   });
 }
 
+/**
+ * Whether some Source knows the Place: whether any part took part in its
+ * value. A Place no Source knows has the prior, which says nothing of it, and
+ * the planner neither ranks it among the best known Places nor among the
+ * least known (ADR-0015, point 7, as amended on 4 December 2026).
+ */
+export function isKnown(parts: readonly Pick<PopularityPart, 'counted'>[]): boolean {
+  return parts.some((part) => part.counted);
+}
+
 /** Found before not found, then the higher value. */
 function strength(observation: PopularityObservation): number {
   return observation.found ? 1 + Math.max(0, observation.value ?? 0) : 0;

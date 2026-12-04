@@ -73,6 +73,8 @@ export interface ObservationBatch {
 export interface StoredValue {
   readonly placeId: string;
   readonly value: number;
+  /** Whether some Source took part in the value, as its parts say (`isKnown` of `composite.ts`). */
+  readonly known: boolean;
 }
 
 export interface PopularityStore {

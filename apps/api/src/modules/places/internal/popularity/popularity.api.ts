@@ -53,6 +53,14 @@ export interface CityPopularity {
    * the base issues it. A Place of the city with no value here counts as 0.
    */
   readonly values: ReadonlyMap<string, number>;
+  /**
+   * The Places some Source of the composite knows. The value of any other
+   * Place of the city — one in `values` with the prior, or one with no value —
+   * says nothing of it: the version marks it `unknownPopularity`, and the
+   * planner puts it in the middle (ADR-0015, point 7, as amended on
+   * 4 December 2026).
+   */
+  readonly known: ReadonlySet<string>;
 }
 
 export interface PopularityApi {
@@ -63,6 +71,18 @@ export interface PopularityApi {
    * only when nothing can be composed.
    */
   refreshCity(cityId: string): Promise<PopularityRunReport>;
+
+  /**
+   * Composes the values of a city as `refreshCity` does, from what its
+   * Sources are recorded to have said instead of asking them: the files of
+   * the folder `popularity` of the seed in `seedDir`, one per Source, which
+   * name the Places by their keys in the seed (S1.1-11). The fixed town of
+   * the local environment reaches no network, and is judged on these. A
+   * Source with no recording cannot be read, as one that fails; nothing is
+   * asked of any Source. Fails when nothing is recorded, or when a recording
+   * names a Source or a Place there is not.
+   */
+  replayCity(cityId: string, seedDir: string): Promise<PopularityRunReport>;
 
   /** The values of the last finished run for the city, or `null` when it has none. */
   valuesOfCity(cityId: string): Promise<CityPopularity | null>;

@@ -315,6 +315,45 @@ describe('what a version holds of a Place', () => {
     expect(assembled.places.map((place) => place.popularity)).toEqual([0, 1, 17, 4_200, 987_654]);
   });
 
+  it('whether a Source of popularity knows it, as the composite said (ADR-0015, point 7)', () => {
+    const assembled = assemble([
+      placeOfBase('1', {}, { popularity: 2_500, unknownPopularity: true }),
+      placeOfBase('2', {}, { popularity: 2_500, unknownPopularity: false }),
+    ]);
+
+    expect(
+      assembled.places.map(({ popularity, unknownPopularity }) => ({
+        popularity,
+        unknownPopularity,
+      })),
+    ).toEqual([
+      { popularity: 2_500, unknownPopularity: true },
+      { popularity: 2_500, unknownPopularity: false },
+    ]);
+  });
+
+  it('its category, from its tags and not from its kind (ADR-0006, point 3)', () => {
+    const assembled = assemble([
+      placeOfBase('1', { tags: { tourism: 'artwork', artwork_type: 'mural' } }),
+      placeOfBase('2', { tags: { amenity: 'place_of_worship' } }),
+      placeOfBase('3', { kindId: 'nature', tags: { leisure: 'park' } }),
+      placeOfBase('4', { tags: { tourism: 'attraction' } }),
+      placeOfBase('5', {
+        kindId: 'memorial-plaque',
+        tags: { historic: 'memorial', memorial: 'plaque' },
+      }),
+    ]);
+
+    expect(assembled.places.map(({ kindId, categoryId }) => [kindId, categoryId])).toEqual([
+      ['sight', 'mural'],
+      ['sight', 'worship'],
+      ['nature', 'garden'],
+      ['sight', null],
+      ['memorial-plaque', null],
+    ]);
+    expect(cityVersionPlacesSchema.parse(assembled.places)).toEqual(assembled.places);
+  });
+
   it('the day it was last checked, or that it never was', () => {
     expect(only(placeOfBase('7', {}, { lastCheckedOn: '2031-01-06' })).lastCheckedOn).toBe(
       '2031-01-06',

@@ -47,7 +47,8 @@ const runSource = (sourceId: string, rest: Partial<RunSource> = {}): RunSource =
   ...rest,
 });
 
-const composed = (placeId: string, value: number): ComposedValue => ({
+/** A value of a run; one no Source knows has a part that was looked for and not counted. */
+const composed = (placeId: string, value: number, known = true): ComposedValue => ({
   placeId,
   value,
   attention: value / 10_000,
@@ -56,8 +57,8 @@ const composed = (placeId: string, value: number): ComposedValue => ({
     {
       sourceId: 'a-source',
       family: 'attention',
-      found: true,
-      counted: true,
+      found: known,
+      counted: known,
       percentile: value / 10_000,
       weight: 1,
       level: null,
@@ -251,16 +252,22 @@ export function describePopularityStore(context: () => PopularityStoreContext): 
         };
 
         expect(await store.lastRun(given.cityId)).toBeNull();
-        await store.saveRun(later, [composed(c, 0), composed(a, 10_000), composed(b, 4_321)]);
+        await store.saveRun(later, [
+          composed(c, 2_500, false),
+          composed(a, 10_000),
+          composed(b, 4_321),
+        ]);
         await store.saveRun(earlier, [composed(a, 1)]);
 
         expect(await store.lastRun(given.cityId)).toEqual(later);
         expect(await store.valuesOfRun(later.runId)).toEqual([
-          { placeId: a, value: 10_000 },
-          { placeId: b, value: 4_321 },
-          { placeId: c, value: 0 },
+          { placeId: a, value: 10_000, known: true },
+          { placeId: b, value: 4_321, known: true },
+          { placeId: c, value: 2_500, known: false },
         ]);
-        expect(await store.valuesOfRun(earlier.runId)).toEqual([{ placeId: a, value: 1 }]);
+        expect(await store.valuesOfRun(earlier.runId)).toEqual([
+          { placeId: a, value: 1, known: true },
+        ]);
         expect(await store.valuesOfRun(nextRunId())).toEqual([]);
         expect(await store.lastRun('no-such-city')).toBeNull();
       });

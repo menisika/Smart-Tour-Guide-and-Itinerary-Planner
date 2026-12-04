@@ -8,6 +8,7 @@ import { STARTING_POPULARITY_CONFIG } from './popularity-config.ts';
 import { POPULARITY_PLACES, type PopularityPlaces } from './popularity-places.ts';
 import {
   POPULARITY_SOURCES,
+  type PopularityPlace,
   type PopularitySource,
   sharedOfOneRun,
   type SourceReading,
@@ -25,6 +26,12 @@ import type {
   PopularityRunReport,
   PopularitySourceOutcome,
 } from './popularity.api.ts';
+import {
+  POPULARITY_RECORDINGS,
+  type PopularityRecordingsReader,
+  recordedSources,
+  UnusableRecordingError,
+} from './recorded-sources.ts';
 
 /** What a run takes from its surroundings, so that a test can fix it. */
 export interface PopularityRuntime {
@@ -74,6 +81,9 @@ export class PopularityService implements PopularityApi {
     @Inject(POPULARITY_PLACES) private readonly base: PopularityPlaces,
     @Inject(POPULARITY_SOURCES) private readonly sources: readonly PopularitySource[],
     @Optional() @Inject(POPULARITY_RUNTIME) runtime?: PopularityRuntime,
+    @Optional()
+    @Inject(POPULARITY_RECORDINGS)
+    private readonly recordings?: PopularityRecordingsReader,
   ) {
     this.runtime = runtime ?? systemRuntime;
     const ids = sources.map((source) => source.sourceId);
@@ -82,7 +92,29 @@ export class PopularityService implements PopularityApi {
     }
   }
 
-  async refreshCity(cityId: string): Promise<PopularityRunReport> {
+  refreshCity(cityId: string): Promise<PopularityRunReport> {
+    return this.run(cityId, () => this.sources);
+  }
+
+  async replayCity(cityId: string, seedDir: string): Promise<PopularityRunReport> {
+    if (this.recordings === undefined) {
+      throw new UnusableRecordingError('this service was given no reader of recordings.');
+    }
+    const recordings = await this.recordings.read(seedDir);
+    if (recordings.recordings.length === 0) {
+      throw new UnusableRecordingError(`nothing is recorded beside the seed in ${seedDir}.`);
+    }
+    return this.run(cityId, (places) => recordedSources(this.sources, recordings, places));
+  }
+
+  /**
+   * One run of the composite over the Places of the city, with the Sources
+   * `sourcesOf` gives for them: the connectors, or their recordings.
+   */
+  private async run(
+    cityId: string,
+    sourcesOf: (places: readonly PopularityPlace[]) => readonly PopularitySource[],
+  ): Promise<PopularityRunReport> {
     const startedAt = this.runtime.now();
     const config = await this.store.ensureConfig(STARTING_POPULARITY_CONFIG);
     const [places, cityNames, last] = await Promise.all([
@@ -90,11 +122,12 @@ export class PopularityService implements PopularityApi {
       this.base.namesOf(cityId),
       this.store.lastRun(cityId),
     ]);
+    const sources = sourcesOf(places);
     const day = startedAt.toISOString().slice(0, 10);
     const shared = sharedOfOneRun();
 
     const outcomes: RunSource[] = [];
-    for (const source of [...this.sources].sort((a, b) => byText(a.sourceId, b.sourceId))) {
+    for (const source of [...sources].sort((a, b) => byText(a.sourceId, b.sourceId))) {
       const setting = config.settings.sources[source.sourceId];
       const identity = {
         sourceId: source.sourceId,
@@ -233,6 +266,7 @@ export class PopularityService implements PopularityApi {
     return {
       provenance,
       values: new Map(values.map((one) => [one.placeId, one.value])),
+      known: new Set(values.filter((one) => one.known).map((one) => one.placeId)),
     };
   }
 }
