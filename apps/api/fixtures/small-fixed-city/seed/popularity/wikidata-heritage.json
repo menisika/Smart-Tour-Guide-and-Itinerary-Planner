@@ -1,0 +1,11 @@
+{
+  "about": "What Wikidata says of the heritage of the fixed town, written by hand, as levels: 3 national, 2 regional, 1 listed without a category.",
+  "sourceId": "wikidata-heritage",
+  "period": "2030-01-06",
+  "answers": {
+    "town-hall": 3,
+    "old-bridge": 2,
+    "war-memorial": 2,
+    "clock-tower": 1
+  }
+}

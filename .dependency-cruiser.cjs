@@ -182,13 +182,14 @@ module.exports = {
     {
       name: 'api-modules-not-to-filesystem',
       comment:
-        'A module or a batch job keeps no file on the disk of the container, which is gone with the instance: what it writes goes through the `ObjectStore` port (ADR-0010, points 3 and 5). Six files are the exception. Four only read what came with the image or was fetched for the build: the reader of a seed (S1.1-02), the reader of the extract of streets (S1.1-06), and the readers of the configuration of a city and of the requests of a run of Routes under `apps/api/data/` (S1.1-10). The fifth runs the `pmtiles` tool, which can write its cut only to a file: it uses a directory of its own under the temporary folder, reads the cut back and removes it, and keeps nothing (S1.1-06). The sixth is the cache of Source snapshots, which holds copies of what the private bucket keeps under their hashes and fills itself again from there (S1.1-10). Doubles under `testing/` run in tests only.',
+        'A module or a batch job keeps no file on the disk of the container, which is gone with the instance: what it writes goes through the `ObjectStore` port (ADR-0010, points 3 and 5). Seven files are the exception. Five only read what came with the image or was fetched for the build: the reader of a seed (S1.1-02), the reader of the recordings of popularity kept beside a seed (S1.1-11), the reader of the extract of streets (S1.1-06), and the readers of the configuration of a city and of the requests of a run of Routes under `apps/api/data/` (S1.1-10). The sixth runs the `pmtiles` tool, which can write its cut only to a file: it uses a directory of its own under the temporary folder, reads the cut back and removes it, and keeps nothing (S1.1-06). The seventh is the cache of Source snapshots, which holds copies of what the private bucket keeps under their hashes and fills itself again from there (S1.1-10). Doubles under `testing/` run in tests only.',
       severity: 'error',
       from: {
         path: '^apps/api/src/(modules|jobs)/',
         pathNot: [
           '\\.test\\.ts$',
           '^apps/api/src/modules/places/internal/seed/seed-files\\.ts$',
+          '^apps/api/src/modules/places/internal/popularity/recorded-popularity-file\\.ts$',
           '^apps/api/src/modules/places/internal/city-build/graph/street-extract-file\\.ts$',
           '^apps/api/src/modules/places/internal/city-build/map/pmtiles-extractor\\.ts$',
           '^apps/api/src/modules/places/internal/sources/snapshot-cache\\.ts$',

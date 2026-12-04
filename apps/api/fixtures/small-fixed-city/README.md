@@ -6,16 +6,30 @@ It is invented. Its names name nothing real, it lies at a point of open sea, its
 
 ## What is here
 
-| Path            | Holds                                                                                                          | Since   |
-| --------------- | -------------------------------------------------------------------------------------------------------------- | ------- |
-| `seed/`         | The town as a seed: six JSON files in the format of `src/modules/places/internal/seed-format.ts`               | S1.1-02 |
-| `expected.json` | What the base must make of the seed — parents, Territories without an Entrance, which hours are known — by key | S1.1-02 |
-| `streets/`      | The streets of the town, drawn by hand as a map extract                                                        | S1.1-06 |
-| —               | One file per Source, in the format its test double reads; the seed is then replaced by gathering and matching  | S1.3-09 |
+| Path               | Holds                                                                                                          | Since   |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- | ------- |
+| `seed/`            | The town as a seed: six JSON files in the format of `src/modules/places/internal/seed-format.ts`               | S1.1-02 |
+| `expected.json`    | What the base must make of the seed — parents, Territories without an Entrance, which hours are known — by key | S1.1-02 |
+| `streets/`         | The streets of the town, drawn by hand as a map extract                                                        | S1.1-06 |
+| `seed/popularity/` | What each Source of popularity says of the town, one file per Source, by key                                   | S1.1-11 |
+| —                  | One file per Source, in the format its test double reads; the seed is then replaced by gathering and matching  | S1.3-09 |
 
 `SeedApi.loadSeed(tx, '<this folder>/seed')` writes the seed into an empty base. It states no parent: `TerritoriesApi.assignParents` computes them from the boundaries, and `expected.json` says what must come out. A Place has no identifier before the base issues one, so everything here names a Place by its `key`, and `loadSeed` returns the identifier issued for each key.
 
 The folder is not copied into the container image yet; add it to `files` in `apps/api/package.json` when a job reads it (S1.1-06).
+
+## Its popularity
+
+The town reaches no network, so no Source of popularity can be asked about it. What each Source of the open base says of it is written down by hand in `seed/popularity/`, one file per Source in the format of `src/modules/places/internal/popularity/recorded-sources.ts`: a value, or `"not-found"` for a Place the Source looked for and does not have, by the key of the Place. `PopularityApi.replayCity` composes the town's values from these files with the configuration in force, asking no Source; the Places are named again through their local name and kind, which the seed and the base share, so a town loaded before the files existed is replayed as well.
+
+The values are chosen so that the reasons of a Route and "Which places" are judged on something (S1.1-11):
+
+- **well known** — `town-hall` (seen most, of national heritage, listed by the guide), `history-museum`, `botanical-garden`, `market-square`, `old-bridge`, `clock-tower`;
+- **little known** — `sundial`, `viewpoint` and `rose-garden` (an item QRank has no row for: the least popular), below the prior;
+- **known by its tags only** — `greenhouse` and `herbarium-hall`, `tourism=attraction`; the file of `osm-tags` repeats what the connector reads from the seed, and a test keeps the two equal;
+- **known by no Source** — `old-well`, `arcade-mosaic`, `memorial-plaque` and the Venues, lodgings and cinema not named: they have the prior and are marked so in the version, and a Route says of them only that they are on the way.
+
+A Place added to the town is added to these files when a Source would know it.
 
 ## The town
 

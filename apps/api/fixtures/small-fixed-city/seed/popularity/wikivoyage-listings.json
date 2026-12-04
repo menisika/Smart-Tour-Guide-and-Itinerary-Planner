@@ -1,0 +1,13 @@
+{
+  "about": "The listings of the fixed town in an invented guide of Wikivoyage, written by hand, as levels: 2 something to see or do, 1 any other listing.",
+  "sourceId": "wikivoyage-listings",
+  "period": "2030-01-06",
+  "answers": {
+    "town-hall": 2,
+    "history-museum": 2,
+    "botanical-garden": 2,
+    "market-square": 2,
+    "covered-market": 1,
+    "bakery": 1
+  }
+}

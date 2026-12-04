@@ -28,6 +28,8 @@ import {
   PLACES_API,
   type PlacesApi,
   PlacesModule,
+  POPULARITY_API,
+  type PopularityApi,
   type PublishedCity,
   SEED_API,
   type SeedApi,
@@ -229,6 +231,8 @@ export async function publishFixedTown(): Promise<FixedTown> {
   const { cityId } = await builder.app
     .get(UnitOfWork)
     .run((tx) => builder.app.get<SeedApi>(SEED_API).ensureSeedLoaded(tx, seedDir));
+  // What the town's Sources are recorded to say, as `job fixed-city` composes it (S1.1-11).
+  await builder.app.get<PopularityApi>(POPULARITY_API).replayCity(cityId, seedDir);
   await builder.app
     .get<CityBuildApi>(CITY_BUILD_API)
     .buildCity({ cityId, firstDay: FIRST_DAY, now: new Date(`${FIRST_DAY}T08:00:00Z`) });

@@ -1,0 +1,9 @@
+{
+  "about": "The markers of significance in the tags of the fixed town's seed, as the connector osm-tags reads them under the starting configuration: tourism=attraction, level 1. A test keeps it equal to what the connector reads from the seed.",
+  "sourceId": "osm-tags",
+  "period": "2030-01-06",
+  "answers": {
+    "greenhouse": 1,
+    "herbarium-hall": 1
+  }
+}
