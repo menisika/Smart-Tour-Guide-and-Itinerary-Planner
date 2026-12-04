@@ -57,6 +57,9 @@ export interface PlannedOption {
  */
 export type Effort = 'route' | 'probe';
 
+/** A whole of something stated in per cent. */
+const PERCENT = 100;
+
 /** What a probe holds the search to: no shaking, and one move — the first Place. */
 const PROBE = { iterations: 0, maxMoves: 1 } as const;
 
@@ -115,7 +118,13 @@ function holdsPlace(ground: Ground, timetable: Timetable): boolean {
  * 1. The walk from the start to the finish has to exist and to fit.
  * 2. The candidates are reduced by the fixed rule of the preselection. A
  *    pinned Place the request itself forbids ends the plan there.
- * 3. The iterated local search builds the Route over what is left.
+ * 3. The iterated local search builds the Route over what is left. A Place
+ *    within the configured walk of the start does not open it unless it is
+ *    pinned — where that leaves the Route without a Place, the search runs
+ *    again without the rule: a Place at the door is better than none
+ *    (`RTE-11`). Where `capped`, the Route holds at most the configured share
+ *    of the Places the search works on besides the pinned ones, and one at
+ *    least: the first option leaves the others Places of their own.
  * 4. A Route that lasts longer than the configured length gets a Break even
  *    when none was asked for (`RTE-5`): the search runs once more with a Break
  *    that must be on the Route. Where no Break option fits, or the Break
@@ -132,6 +141,7 @@ function planOnce(
   optionNumber: number,
   barred: ReadonlySet<string>,
   effort: Effort,
+  capped: boolean,
 ): PlannedOption | Failure {
   const direct = planned.travel.seconds[START_NODE]?.[FINISH_NODE] ?? null;
   if (direct === null) return { found: false, missing: 'path' };
@@ -144,29 +154,55 @@ function planOnce(
     return { found: false, missing: 'pinned-places', preselection };
   }
 
-  const ground = groundOf(planned, preselection);
-  const search = (mustBreak: boolean) =>
+  const ground = groundOf(planned, preselection, config.monotony.countedOver);
+  // Worth is summed over the members of the Party, and so is what monotony
+  // costs: it weighs the same against worth for one member as for three.
+  const monotonyPenalty =
+    config.monotony.penalty === null
+      ? null
+      : config.monotony.penalty * planned.party.members.length;
+  const freeCount = preselection.places.filter((entry) => !entry.pinned).length;
+  const maxFreePlaces = capped
+    ? Math.max(1, Math.trunc((freeCount * config.options.firstMaxSharePercent) / PERCENT))
+    : freeCount;
+  const search = (mustBreak: boolean, firstStopMinWalkSeconds: number) =>
     searchRoute(
       ground,
       {
         ...config.search,
         ...(effort === 'probe' ? PROBE : {}),
         runLength: config.monotony.runLength,
+        monotonyPenalty,
         mustBreak,
+        firstStopMinWalkSeconds,
+        maxFreePlaces,
       },
       seededGenerator(seed, optionNumber),
     );
+  const timed = (order: readonly number[]): Timetable => {
+    const table = timetableOf(ground, order);
+    if (table === null) throw new Error('The search answered with an order that is no Route.');
+    return table;
+  };
 
-  const first = search(request.break.required);
+  let door = config.stops.firstStopMinWalkSeconds;
+  let first = search(request.break.required, door);
   if (!first.found) return { found: false, missing: first.missing, preselection };
+  if (door > 0 && !holdsPlace(ground, timed(first.order))) {
+    door = 0;
+    first = search(request.break.required, door);
+    if (!first.found) return { found: false, missing: first.missing, preselection };
+  }
 
-  let timetable = timetableOf(ground, first.order);
-  if (timetable === null) throw new Error('The search answered with an order that is no Route.');
+  let timetable = timed(first.order);
   if (!holdsPlace(ground, timetable)) return { found: false, missing: 'place', preselection };
 
+  // A long Outing gets a Break, and so does one whose Party would like one
+  // (`wanted`): it is tried, and kept where the Route still holds a Place.
   const isLong = timetable.finishAt - planned.startAt > config.breaks.afterSeconds;
-  if (effort === 'route' && isLong && !request.break.required && preselection.breaks.length > 0) {
-    const withBreak = search(true);
+  const wanted = isLong || request.break.wanted === true;
+  if (effort === 'route' && wanted && !request.break.required && preselection.breaks.length > 0) {
+    const withBreak = search(true, door);
     const second = withBreak.found ? timetableOf(ground, withBreak.order) : null;
     // A Break may cost the Route a Place or two, never all of them.
     if (second !== null && holdsPlace(ground, second)) timetable = second;
@@ -176,7 +212,7 @@ function planOnce(
     origin: 'planner',
     travelMode: request.travelMode,
     optionNumber,
-    character: profileOf(config, optionNumber).character,
+    character: profileOf(config, optionNumber, request).character,
     startAt: request.startAt,
     stops: stopsOf(planned, config, ground, timetable),
     legs: [
@@ -189,13 +225,27 @@ function planOnce(
 }
 
 /**
+ * True when an option after the first is a stub of it (ADR-0006, point 5):
+ * it takes less time from the start to the finish than the configured share
+ * of the first's. The Places are not counted: an hour in one museum is an
+ * outing of its own beside six short stops.
+ */
+export function isStubOf(config: PlannerConfig, route: PlannedRoute, first: PlannedRoute): boolean {
+  const share = config.options.minPercentOfFirst;
+  return (route.finishAt - route.startAt) * PERCENT < share * (first.finishAt - first.startAt);
+}
+
+/**
  * Plans the option of a request with this number, given the options before
- * it — the free Places of each, in the order of their numbers (`RTE-7`,
- * `RTE-8`; ADR-0006, point 5).
+ * it, in the order of their numbers (`RTE-7`, `RTE-8`; ADR-0006, point 5).
  *
- * The option is the request planned by its profile and seeded by its number,
- * and it has to differ enough from every option before it
- * ({@link differsEnough}). It is searched for in at most as many plans as the
+ * The first option holds at most the configured share of the Places the
+ * search works on, so that the options after it have Places of their own.
+ *
+ * Every other option is the request planned by its profile and seeded by its
+ * number, and it has to differ enough from every option before it
+ * ({@link differsEnough}) without being a stub of the first ({@link isStubOf}).
+ * It is searched for in at most as many plans as the
  * configuration says, each of which leaves it fewer Places of the options
  * before:
  *
@@ -206,8 +256,9 @@ function planOnce(
  * 3. the last plan shares nothing.
  *
  * A profile that takes less than the whole time is planned in that share
- * first, and in the whole time where that gave nothing: what must be on the
- * Route may not fit into less.
+ * first, and in the whole time where that gave nothing, or a stub: what must
+ * be on the Route may not fit into less. A stub is never made bigger by
+ * leaving the option fewer Places, so it ends the plans in that time.
  *
  * The answer is the option; or, for the first option, why the request has no
  * Route; or `null` when Routes exist and none of them is different enough.
@@ -219,10 +270,12 @@ export function planOption(
   config: PlannerConfig,
   seed: number,
   optionNumber: number,
-  earlier: readonly (readonly string[])[],
+  earlier: readonly PlannedOption[],
   effort: Effort = 'route',
 ): PlannedOption | Failure | null {
-  const profile = profileOf(config, optionNumber);
+  const profile = profileOf(config, optionNumber, request);
+  const earlierFree = earlier.map((option) => option.free);
+  const first = earlier[0]?.route ?? null;
   let failure: Failure | null = null;
 
   for (const tight of profile.timeSharePercent < 100 ? [true, false] : [false]) {
@@ -232,18 +285,30 @@ export function planOption(
     for (let attempt = 1; attempt <= config.options.attempts; attempt += 1) {
       if (attempt === config.options.attempts) cap = 0;
 
-      const barred = barredPlaces(planned, config, earlier, cap);
-      const option = planOnce(request, planned, config, seed, optionNumber, barred, effort);
+      const barred = barredPlaces(planned, config, earlierFree, cap);
+      const option = planOnce(
+        request,
+        planned,
+        config,
+        seed,
+        optionNumber,
+        barred,
+        effort,
+        first === null,
+      );
       if (!option.found) {
         failure = option;
         break;
       }
-      if (differsEnough(config, option.free, earlier)) return option;
+      if (differsEnough(config, option.free, earlierFree)) {
+        if (first === null || !isStubOf(config, option.route, first)) return option;
+        break;
+      }
       if (cap === 0) break;
 
       // What the options before it left this one at most. Where that was
       // nothing, the next plan would be this one again.
-      const left = earlier.reduce(
+      const left = earlierFree.reduce(
         (most, free) => Math.max(most, Math.min(cap, sharedAllowance(config, free.length))),
         0,
       );

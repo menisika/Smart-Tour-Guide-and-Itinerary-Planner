@@ -1,7 +1,12 @@
 import { latestFinishAt } from '@promenade/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { currentPlannerConfig, type OptionProfile } from './config.ts';
+import {
+  currentPlannerConfig,
+  type OptionProfile,
+  type PlannerConfig,
+  plannerConfigById,
+} from './config.ts';
 import { profiledProblem, profileOf } from './profile.ts';
 import { placeOf, problemOf } from './testing/problems.ts';
 
@@ -33,6 +38,23 @@ describe('the profile of an option', () => {
     ]);
   });
 
+  it('is turned round for a request that leans to the unusual, where the configuration follows the lean (planner-2)', () => {
+    const asked = (unusualPercent: number) =>
+      [0, 1, 2].map((number) => profileOf(config, number, { unusualPercent }));
+
+    expect(config.options.followTheLean).toBe(true);
+    expect(asked(50)).toEqual(config.options.profiles);
+    expect(asked(30)).toEqual(config.options.profiles);
+    expect(asked(100)).toEqual([
+      { character: 'unusual', unusualShift: 0, timeSharePercent: 100 },
+      { character: 'classic', unusualShift: -50, timeSharePercent: 100 },
+      { character: 'relaxed', unusualShift: 0, timeSharePercent: 75 },
+    ]);
+    // The first version takes the profiles as they are.
+    const first = { ...config, options: { ...config.options, followTheLean: false } };
+    expect(profileOf(first, 0, { unusualPercent: 100 })).toBe(config.options.profiles[0]);
+  });
+
   it('is refused by a configuration that has none', () => {
     const empty = { ...config, options: { ...config.options, profiles: [] } };
 
@@ -57,14 +79,32 @@ describe('the problem as an option plans it', () => {
   });
 
   it('never lets the classic profile lean away from views, nor the unusual one toward them', () => {
-    const [classic, unusual] = config.options.profiles;
-    if (classic === undefined || unusual === undefined) throw new Error('Two profiles expected.');
-
     for (let unusualPercent = 0; unusualPercent <= 100; unusualPercent += 5) {
       const asked = { ...problem, unusualPercent };
-      expect(profiledProblem(asked, classic, false).unusualPercent).toBeLessThanOrEqual(50);
-      expect(profiledProblem(asked, unusual, false).unusualPercent).toBeGreaterThanOrEqual(50);
+      for (let number = 0; number < config.options.profiles.length; number += 1) {
+        const profile = profileOf(config, number, asked);
+        const planned = profiledProblem(asked, profile, false).unusualPercent;
+
+        if (profile.character === 'classic') expect(planned).toBeLessThanOrEqual(50);
+        if (profile.character === 'unusual') expect(planned).toBeGreaterThanOrEqual(50);
+      }
     }
+  });
+
+  it('plans the first option as the request leans, for each setting of "Which places" (planner-2)', () => {
+    const firstLean = (unusualPercent: number, used = config as PlannerConfig | undefined) => {
+      const asked = { ...problem, unusualPercent };
+      if (used === undefined) throw new Error('No such configuration.');
+      return profiledProblem(asked, profileOf(used, 0, asked), false).unusualPercent;
+    };
+
+    expect([0, 50, 100].map((unusualPercent) => firstLean(unusualPercent))).toEqual([0, 50, 100]);
+    // The first version planned the first two at the familiar end, the third in the middle.
+    expect(
+      [0, 50, 100].map((unusualPercent) =>
+        firstLean(unusualPercent, plannerConfigById('planner-1')),
+      ),
+    ).toEqual([0, 0, 50]);
   });
 
   it('takes its share of the usable time when tight, the buffer left as it is', () => {

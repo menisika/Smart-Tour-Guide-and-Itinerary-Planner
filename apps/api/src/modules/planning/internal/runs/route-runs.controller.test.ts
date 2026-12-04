@@ -56,6 +56,7 @@ const storedRun: RouteRun = {
       },
       errorCode: null,
       timings: { prepareMillis: 4, planMillis: 11, totalMillis: 17 },
+      measures: [],
     },
     {
       position: 1,
@@ -64,6 +65,7 @@ const storedRun: RouteRun = {
       response: null,
       errorCode: 'planning.outside-any-city',
       timings: null,
+      measures: [],
     },
   ],
 };

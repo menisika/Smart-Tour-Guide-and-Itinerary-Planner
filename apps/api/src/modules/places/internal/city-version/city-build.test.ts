@@ -385,6 +385,23 @@ describe('the popularity of the Places', () => {
     ]);
   });
 
+  it('marks the Places no Source knows: those the composite says so of, and those it gives no value', async () => {
+    const given = world();
+    given.popularity.set(CITY, { '1': 7200, '3': 2500, '10': 0 }, TEST_POPULARITY_PROVENANCE, [
+      '3',
+    ]);
+    const { manifest } = await given.build();
+    const places = await given.blobs.readPlaces(manifest.places);
+
+    expect(places.map((one) => [one.placeId, one.popularity, one.unknownPopularity])).toEqual([
+      ['1', 7200, false],
+      ['2', 0, true],
+      ['3', 2500, true],
+      ['4', 0, true],
+      ['10', 0, false],
+    ]);
+  });
+
   it('is named in the manifest by the configuration and the Sources it was composed from', async () => {
     const given = world();
     given.popularity.set(CITY, { '1': 7200 });
@@ -426,6 +443,7 @@ describe('the popularity of the Places', () => {
     const places = await given.blobs.readPlaces(manifest.places);
 
     expect(places.every((one) => one.popularity === 0)).toBe(true);
+    expect(places.every((one) => one.unknownPopularity)).toBe(true);
     expect(manifest.popularity).toBeNull();
   });
 

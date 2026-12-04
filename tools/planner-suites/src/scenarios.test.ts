@@ -13,7 +13,7 @@ import { verifyRoute } from '@promenade/verifier';
 import { describe, expect, it } from 'vitest';
 
 import { ACCEPTANCE_CASES, ACCEPTANCE_SEED } from './acceptance.ts';
-import { sampleCases, type Scenario, scenarios, type SuiteCase } from './scenarios.ts';
+import { mixedScenarios, sampleCases, type Scenario, type SuiteCase } from './scenarios.ts';
 import { fitsAlone, placesThatFitAlone, routesThrough } from './witness.ts';
 
 /**
@@ -73,7 +73,7 @@ describe('the generated set', () => {
   it('holds at least a thousand problems, and two dozen of every scenario', () => {
     expect(cases.length).toBeGreaterThanOrEqual(1000);
 
-    for (const scenario of scenarios) {
+    for (const scenario of mixedScenarios) {
       const held = cases.filter((suiteCase) => suiteCase.scenario === scenario).length;
       expect(held, scenario).toBeGreaterThanOrEqual(24);
     }

@@ -203,6 +203,21 @@ At the gate of S1.1 the critic noticed that the web's map, centred on "You are h
 
 **How it was decided.** The owner accepted the recommendation made at the gate of S1.1.
 
+At the same gate the critic read the ten Routes of the first city as outings and found them short of what a person who knows the city would walk: a dislike and the rule against monotony left forty minutes of three hours, the first option took nearly every Place, no Route went inside, "Which places" changed almost nothing, and a Place nothing is known of was called little known. The owner decided how the planner weighs a Route; step S1.1-11 builds it, and the numbers are a new version of the planner's configuration.
+
+| What the owner decided | What follows in the decisions | Records |
+|---|---|---|
+| A long visit is worth more than a short one, and a visit inside more again | Point 3: the worth of a Place grows with its visit, more slowly than the visit, and gains a share when the request allows going inside; what a Place is worth by itself stays below what a liked theme adds | 0006 |
+| Monotony costs and does not rule | Point 3: a penalty weighed against worth, no longer compared before it, and counted over the category of a Place — what a person sees it as — rather than over its kind, of which one holds nine Places in ten | 0006 |
+| The first option leaves Places to the others, and no option is a stub of it | Point 5: a cap on the share of Places the first option takes; an option that takes much less time than the first is not offered, however many Places it holds | 0006 |
+| A Route does not open at the door | Point 3: a Place right at the start is not the first stop unless it is pinned | 0006 |
+| "Which places" visibly changes the first option | Point 7: only the Places some Source knows are ranked, one no Source knows stands in the middle, and at the setting fully to one side popularity weighs as one liked theme | 0015 |
+| A Place nothing is known of is not called little known | Point 4: it is on the way, with time to look in | 0015 |
+
+**What did not change.** That the planner is one deterministic search with a verifier beside it, `RTE-15` and `RTE-14` as written, and the kinds of Place.
+
+**How it was decided.** The owner accepted the recommendations made at the gate of S1.1 and, before the step, those on how monotony and popularity are counted. On the same day, after the twelve requests of the first city were planned with the step's planner, the owner decided two more: a stub is told by its time alone, because counting its Places took the second and third options from a request whose first option held three stops and whose second an hour in one museum; and a Place by itself is worth less than a liked theme, because a gallery nobody asked for and a market had made four hours for a person who likes nature and views.
+
 ## Changes to the specification
 
 Two clarifications were made in [PRODUCT-SPEC.md](../PRODUCT-SPEC.md) on 23 November 2026, at the owner's instruction, and are recorded in its decision log.

@@ -134,11 +134,39 @@ export function placeOfBreak(breakId: string): string | null {
   return breakId.startsWith(BREAK_PREFIX) ? breakId.slice(BREAK_PREFIX.length) : null;
 }
 
+/**
+ * Whether the Party would like a Break for the theme the settings name: a
+ * member likes it, and the Outing is at least as long as they say (S1.1-11).
+ * It is wanted of the planner, never required, and only where a Break option
+ * is within reach: a request is not refused for a Break nobody asked for.
+ */
+function breakForTheme(
+  request: RouteRequest,
+  settings: PlanningSettings,
+  hasBreakOption: boolean,
+): boolean {
+  const forTheme = settings.breaks.forTheme ?? null;
+  if (forTheme === null || !hasBreakOption) return false;
+  if (request.durationSeconds < forTheme.fromSeconds) return false;
+  return request.members.some((member) =>
+    member.interests.some(
+      ({ themeId, attitude }) => themeId === forTheme.themeId && attitude === 'like',
+    ),
+  );
+}
+
+/**
+ * A Place of the version as a candidate of the problem. Its category and the
+ * mark of a Place no Source of popularity knows are stated only where the
+ * version has them, so that a problem over a version built before them is the
+ * problem it was (`RTE-8`).
+ */
 function placeCandidate(place: CityVersionPlace, hours: PlaceCandidate['hours']): PlaceCandidate {
   return {
     type: 'place',
     placeId: place.placeId,
     kind: place.kindId,
+    ...(place.categoryId === null ? {} : { category: place.categoryId }),
     experience: place.experience,
     status: place.status,
     visitSeconds: place.visitSeconds,
@@ -146,6 +174,7 @@ function placeCandidate(place: CityVersionPlace, hours: PlaceCandidate['hours'])
     flags: place.flags,
     themeScores: place.themeScores.map(({ themeId, score }) => ({ themeId, value: score })),
     popularity: place.popularity,
+    ...(place.unknownPopularity ? { unknownPopularity: true } : {}),
     manual: place.manual,
     excludedByDefault: place.excludedByDefault,
   };
@@ -156,6 +185,10 @@ function placeCandidate(place: CityVersionPlace, hours: PlaceCandidate['hours'])
  * a version of a city (ADR-0025, point 2: the wire request says what a person
  * asked for, and the server makes the integer problem of it with the city's
  * data).
+ *
+ * A Break is required when the person asked for one, and when a member of
+ * the Party likes the theme the settings name for it and the Outing is long
+ * enough (S1.1-11); the Break of a long Outing the planner adds itself.
  *
  * The result is a function of the request, the instant the Party leaves, the
  * version, the planner configuration, the settings and the reach — nothing
@@ -328,7 +361,10 @@ export function prepareRequest(input: {
       excludeUnknownHours: request.excludeUnknownHours,
       pinnedPlaceIds,
       // The planner adds the Break of a long Outing itself (`RTE-5`).
-      break: { required: request.break === 'requested' },
+      break: {
+        required: request.break === 'requested',
+        ...(breakForTheme(request, settings, breaks.length > 0) ? { wanted: true } : {}),
+      },
       requestedKindIds: request.requestedKindIds,
       optionNumber: request.optionNumber,
       versions: {

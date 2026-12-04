@@ -14,7 +14,13 @@ import type {
 import { PlacesBase } from '../../base/places-base.ts';
 import type { CityMapCutter, CityNetworkBuilder } from '../../city-build/city-build.api.ts';
 import { PlacesService } from '../../places.service.ts';
+import { STARTING_POPULARITY_CONFIG } from '../../popularity/popularity-config.ts';
+import { PopularityService } from '../../popularity/popularity.service.ts';
+import { SqlPopularityPlaces } from '../../popularity/popularity-places.ts';
+import { FilePopularityRecordings } from '../../popularity/recorded-popularity-file.ts';
+import { SqlPopularityStore } from '../../popularity/sql-popularity-store.ts';
 import { FixedPopularity } from '../../popularity/testing/fixed-popularity.ts';
+import { openBaseDoubles } from '../../popularity/testing/source-doubles.ts';
 import type { Seed } from '../../seed-format.ts';
 import { readSeed } from '../../seed/seed-files.ts';
 import { generatedSeed } from '../../seed/testing/generated-seed.ts';
@@ -40,9 +46,10 @@ import { KIND_SELECTED_BY_CURATOR } from '../version-places.ts';
  * town loaded from its seed into an empty base, built and published; built
  * again; changed and built again; a second invented city added by loading
  * its data and nothing else, after which the town is built again the same but
- * for its popularity; and a city of thousands of generated Places loaded and
- * built in bulk, each timed (S1.1-10). `apps/api/integration/` runs this suite
- * with the migrations applied and nothing in the database.
+ * for its popularity, and once more with the popularity its Sources are
+ * recorded to give (S1.1-11); and a city of thousands of generated Places
+ * loaded and built in bulk, each timed (S1.1-10). `apps/api/integration/`
+ * runs this suite with the migrations applied and nothing in the database.
  *
  * The towns are data: the suite is handed the folder of the fixed town and
  * what is expected of it, names its Places by the keys of the seed, and takes
@@ -51,7 +58,10 @@ import { KIND_SELECTED_BY_CURATOR } from '../version-places.ts';
  * The network and the map come from whatever the context hands over — the
  * doubles of `builders-double.ts`, or the real builders once they are bound.
  * Nothing here reads what their files hold. Popularity and the snapshots of
- * Sources are the doubles of their parts, set by the suite itself.
+ * Sources are the doubles of their parts, set by the suite itself — but for
+ * the replay of the town's recordings, which runs the composite as the
+ * module binds it, over the tables, with a double of each connector that is
+ * never asked.
  */
 export interface CityVersionContext {
   readonly database: Database;
@@ -630,7 +640,7 @@ export function describeCityVersion(context: () => CityVersionContext): void {
 
       it('holds the same Places as the first build, each the same apart from its popularity', () => {
         const withoutPopularity = (list: readonly CityVersionPlace[]) =>
-          list.map((place) => ({ ...place, popularity: 0 }));
+          list.map((place) => ({ ...place, popularity: 0, unknownPopularity: false }));
 
         expect(rebuilt.outcome).toBe('published');
         expect(withoutPopularity(rebuiltPlaces)).toEqual(withoutPopularity(version));
@@ -671,6 +681,106 @@ export function describeCityVersion(context: () => CityVersionContext): void {
           expect(after.get(other.cityId), other.cityId).toBe(other.versionId);
         }
         expect(listedBefore.length).toBeGreaterThan(1);
+      });
+    });
+
+    describe('the town with the popularity its Sources are recorded to give (S1.1-11)', () => {
+      /** The Places of the town no Source of the recordings knows, by key. */
+      const unknownKeys = [
+        'old-well',
+        'arcade-mosaic',
+        'memorial-plaque',
+        'old-bathhouse',
+        'tavern',
+        'tea-room',
+        'hotel',
+        'hostel',
+        'cinema',
+      ];
+      const prior = Math.round(STARTING_POPULARITY_CONFIG.settings.prior * 10_000);
+      let doubles: ReturnType<typeof openBaseDoubles>;
+      let replayed: CityBuildReport;
+      let replayedPlaces: readonly CityVersionPlace[];
+
+      beforeAll(async () => {
+        const given = context();
+        doubles = openBaseDoubles();
+        // Popularity as the module binds it, with a double of each connector that is never asked.
+        const recorded = new PopularityService(
+          new SqlPopularityStore(given.database, unitOfWork),
+          new SqlPopularityPlaces(given.database),
+          Object.values(doubles),
+          undefined,
+          new FilePopularityRecordings(),
+        );
+        await recorded.replayCity(cityId, given.townSeedDir);
+        replayed = await new CityBuild(
+          base,
+          given.territories,
+          hours,
+          unitOfWork,
+          register,
+          blobs,
+          given.networks,
+          given.maps,
+          defaultCityBuildSettings,
+          recorded,
+          new InMemorySourceSnapshots('/nonexistent/cache-of-snapshots'),
+        ).buildCity({ cityId, firstDay, now });
+        replayedPlaces = await blobs.readPlaces(replayed.manifest.places);
+      });
+
+      it('carries a popularity value for every Place, composed of the recordings and asking no Source', () => {
+        expect(replayedPlaces.map((place) => place.placeId)).toEqual(
+          version.map((place) => place.placeId),
+        );
+        for (const place of replayedPlaces) {
+          expect(place.popularity, keyOf(place.placeId)).toBeGreaterThan(0);
+        }
+        for (const double of Object.values(doubles)) expect(double.requests).toEqual([]);
+        expect(replayed.manifest.popularity).toMatchObject({
+          configId: STARTING_POPULARITY_CONFIG.configId,
+          restricted: false,
+        });
+        expect(replayed.manifest.popularity?.sources.map((one) => one.sourceId)).toEqual([
+          'osm-tags',
+          'qrank',
+          'wikidata-heritage',
+          'wikidata-languages',
+          'wikivoyage-listings',
+        ]);
+      });
+
+      it('marks the Places no Source knows, which have the prior, and no other', () => {
+        const unknown = replayedPlaces.filter((place) => place.unknownPopularity);
+
+        expect(unknown.map((place) => keyOf(place.placeId)).sort()).toEqual(
+          unknownKeys.filter((key) => version.some((one) => one.placeId === idOf(key))).sort(),
+        );
+        for (const place of unknown) expect(place.popularity).toBe(prior);
+        // Built before any run of the composite, the town knew nothing of any Place.
+        expect(version.every((place) => place.unknownPopularity)).toBe(true);
+      });
+
+      it('ranks the well known above the little known', () => {
+        const valueOf = (key: string): number =>
+          replayedPlaces.find((place) => place.placeId === idOf(key))?.popularity ?? Number.NaN;
+
+        expect(valueOf('town-hall')).toBeGreaterThan(valueOf('history-museum'));
+        expect(valueOf('history-museum')).toBeGreaterThan(prior);
+        expect(valueOf('sundial')).toBeLessThan(prior);
+      });
+
+      it('gives each Place the category its tags say, as every build does', () => {
+        const categoryOfKey = (key: string): string | null =>
+          replayedPlaces.find((place) => place.placeId === idOf(key))?.categoryId ?? null;
+
+        expect(categoryOfKey('history-museum')).toBe('museum');
+        expect(categoryOfKey('war-memorial')).toBe('memorial');
+        expect(categoryOfKey('arcade-mosaic')).toBe('mural');
+        expect(categoryOfKey('city-park')).toBe('garden');
+        expect(categoryOfKey('old-well')).toBeNull();
+        expect(inVersion('history-museum').categoryId).toBe('museum');
       });
     });
 

@@ -21,6 +21,8 @@ import { POPULARITY_SOURCES, type PopularitySource } from './popularity-source.t
 import { POPULARITY_STORE } from './popularity-store.ts';
 import { POPULARITY_API } from './popularity.api.ts';
 import { PopularityService } from './popularity.service.ts';
+import { FilePopularityRecordings } from './recorded-popularity-file.ts';
+import { POPULARITY_RECORDINGS } from './recorded-sources.ts';
 import { SqlPopularityStore } from './sql-popularity-store.ts';
 
 /** The `fetch` of the platform, as the client of the Sources calls it. */
@@ -71,6 +73,8 @@ export const popularityProviders: Provider[] = [
     inject: [WIKIMEDIA_CLIENT, SOURCE_SNAPSHOTS, QRANK_READER],
     useFactory: openBaseConnectors,
   },
+  FilePopularityRecordings,
+  { provide: POPULARITY_RECORDINGS, useExisting: FilePopularityRecordings },
   PopularityService,
   { provide: POPULARITY_API, useExisting: PopularityService },
 ];

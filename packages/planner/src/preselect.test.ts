@@ -14,11 +14,12 @@ import { verifyRoute } from '@promenade/verifier';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { currentPlannerConfig, type PlannerConfig } from './config.ts';
+import { currentPlannerConfig, type PlannerConfig, plannerConfigById } from './config.ts';
 import { preselectCandidates, type Preselection } from './preselect.ts';
 import {
   breakOf,
   DOMINANT_KIND,
+  FIRST_CONFIG_ID,
   KIND_LEFT_OUT,
   LARGE_PROBLEM_PINS,
   largeProblem,
@@ -32,6 +33,8 @@ import {
 import { singleStopRoutes } from './testing/single-stop.ts';
 
 const config = currentPlannerConfig;
+/** The first version of the configuration, which ranks by score alone. */
+const first = plannerConfigById(FIRST_CONFIG_ID) ?? config;
 
 /** A configuration small enough for its limit and its ceiling to bind on a dozen candidates. */
 const tight: PlannerConfig = {
@@ -452,14 +455,16 @@ describe('preselection, whatever the problem', () => {
           if (before === undefined || after === undefined) continue;
 
           const keys = (entry: typeof before) =>
-            [-entry.score.total, -entry.score.popularityLevel] as const;
-          const [scoreBefore, levelBefore] = keys(before);
-          const [scoreAfter, levelAfter] = keys(after);
+            [-entry.score.worth, -entry.score.total, -entry.score.popularityLevel] as const;
+          const [worthBefore, scoreBefore, levelBefore] = keys(before);
+          const [worthAfter, scoreAfter, levelAfter] = keys(after);
           const inOrder =
-            scoreBefore < scoreAfter ||
-            (scoreBefore === scoreAfter &&
-              (levelBefore < levelAfter ||
-                (levelBefore === levelAfter && before.place.placeId < after.place.placeId)));
+            worthBefore < worthAfter ||
+            (worthBefore === worthAfter &&
+              (scoreBefore < scoreAfter ||
+                (scoreBefore === scoreAfter &&
+                  (levelBefore < levelAfter ||
+                    (levelBefore === levelAfter && before.place.placeId < after.place.placeId)))));
 
           expect(inOrder).toBe(true);
         }
@@ -533,7 +538,7 @@ describe('the fixed rule of preselection', () => {
   const scored = (placeId: string, value: number, overrides: Parameters<typeof placeOf>[1] = {}) =>
     placeOf(placeId, { themeScores: [{ themeId: 'theme-a', value }], ...overrides });
 
-  it('orders by score, then by popularity level, then by Place identifier', () => {
+  it('orders by score, then by popularity level, then by Place identifier (planner-1)', () => {
     const candidates = [
       // Viewed, but not among the most viewed quarter: equal to the unviewed.
       scored('place-c', 500, { popularity: 3 }),
@@ -548,7 +553,7 @@ describe('the fixed rule of preselection', () => {
     // In the middle the setting adds nothing to the score: popularity only breaks the tie.
     const problem = problemOf(candidates, { party: likes, unusualPercent: 50 });
 
-    expect(idsOf(preselectCandidates(problem, config))).toEqual([
+    expect(idsOf(preselectCandidates(problem, first))).toEqual([
       'place-best',
       'place-popular',
       'place-10',
@@ -558,6 +563,29 @@ describe('the fixed rule of preselection', () => {
       'place-a',
       'place-z',
     ]);
+  });
+
+  it('orders by worth for the request first: a longer visit, and one inside where the request allows it (planner-2)', () => {
+    const candidates = [
+      scored('place-short', 500, { visitSeconds: 300 }),
+      scored('place-long', 500, { visitSeconds: 2400 }),
+      scored('place-inside', 500, { visitSeconds: 600, experience: 'inside' }),
+      scored('place-plain', 500, { visitSeconds: 600 }),
+      scored('place-liked', 900, { visitSeconds: 600 }),
+    ];
+    const orderOf = (allowInside: boolean) =>
+      idsOf(preselectCandidates(problemOf(candidates, { party: likes, allowInside }), config));
+
+    // Forty minutes are worth twice ten; ten inside two and a half times as much.
+    expect(orderOf(true)).toEqual([
+      'place-inside',
+      'place-long',
+      'place-liked',
+      'place-plain',
+      'place-short',
+    ]);
+    // Not allowed inside, the Place is not a candidate at all.
+    expect(orderOf(false)).toEqual(['place-long', 'place-liked', 'place-plain', 'place-short']);
   });
 
   it('lets the setting move the most viewed Places up for familiar and down for unusual', () => {
@@ -598,6 +626,8 @@ describe('the fixed rule of preselection', () => {
           byMember: [(700 * config.scoreScale) / SCORE_SCALE],
           popularity: 0,
           popularityLevel: 0,
+          // A visit of the reference length: the Place by itself for the member, and the score.
+          worth: ((10 * config.worth.ownPercent + 700) * config.scoreScale) / SCORE_SCALE,
         },
       },
     ]);

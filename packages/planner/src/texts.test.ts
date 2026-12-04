@@ -135,6 +135,7 @@ describe('"why it is here" (RTE-9)', () => {
       theme: { feature: 'theme', themeId: 'theme-a', contribution: 1 },
       popular: { feature: 'popular', contribution: 1 },
       'off-the-beaten-path': { feature: 'off-the-beaten-path', contribution: 1 },
+      'on-the-way': { feature: 'on-the-way' },
       pinned: { feature: 'pinned' },
     };
 

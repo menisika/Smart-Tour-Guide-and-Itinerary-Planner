@@ -263,6 +263,147 @@ export function classify(
   return null;
 }
 
+/** An artwork by its type, as a person sees it: something painted on a wall, or something that stands. */
+const ARTWORK_CATEGORY: ReadonlyMap<string, string> = new Map([
+  ['mural', 'mural'],
+  ['graffiti', 'mural'],
+  ['street_art', 'mural'],
+  ['painting', 'mural'],
+  ['mosaic', 'mural'],
+  ['sculpture', 'sculpture'],
+  ['statue', 'sculpture'],
+  ['bust', 'sculpture'],
+  ['installation', 'sculpture'],
+  ['relief', 'sculpture'],
+  ['stone', 'sculpture'],
+  ['land_art', 'sculpture'],
+  ['fountain', 'fountain'],
+]);
+const WORSHIP_BUILDINGS = new Set([
+  'church',
+  'cathedral',
+  'chapel',
+  'mosque',
+  'synagogue',
+  'temple',
+  'shrine',
+  'monastery',
+]);
+const WORSHIP_HISTORIC = new Set([
+  'church',
+  'chapel',
+  'monastery',
+  'wayside_cross',
+  'wayside_shrine',
+]);
+const MEMORIAL_HISTORIC = new Set(['memorial', 'monument', 'tomb']);
+const RUINS_HISTORIC = new Set(['archaeological_site', 'ruins']);
+const BUILDING_HISTORIC = new Set([
+  'building',
+  'house',
+  'castle',
+  'manor',
+  'palace',
+  'fort',
+  'city_gate',
+]);
+const GREEN_LEISURE = new Set(['park', 'garden', 'nature_reserve']);
+const WATER_NATURAL = new Set(['water', 'beach']);
+
+/**
+ * What a person sees a Place as — a museum, a church, a mural, a park — read
+ * from its tags (ADR-0006, point 3, as amended on 4 December 2026). Monotony
+ * is counted over it: two murals in a row are more of the same, a mural and a
+ * church are not, though both are of the kind `sight`. The kind is left as it
+ * is.
+ *
+ * `null` where the tags say no more than the kind does — an attraction the map
+ * describes no further — and where they make a kind of its own before any
+ * sight, as `classify` reads them: a plaque, a hotel, a café, a cinema, a zoo,
+ * a market, wherever it stands. The kind stands for the category then. The
+ * first rule that matches decides, in the order the kinds are read in: an
+ * artwork that is also a memorial is an artwork, as its kind was decided by
+ * it. A category is an open identifier, and none of them is the identifier of
+ * a kind.
+ *
+ * The rules are general: they read the tags of the map as its documentation
+ * defines them, and name no city.
+ *
+ * - `museum` — a museum or a gallery; `arts-centre` — an arts centre;
+ * - `mural`, `sculpture`, `fountain` — an artwork by its type; `artwork` — one
+ *   whose type the map does not say;
+ * - `worship` — a place of worship, a church building, a wayside cross;
+ * - `memorial` — a memorial, a monument or a tomb that is no plaque;
+ * - `fountain`, `viewpoint`, `garden` (a park, a garden, a reserve), `water`
+ *   (a lake, a beach), `ruins`, `tower`, `bridge`, `square`;
+ * - `building` — a building the map makes notable by a Wikidata item, a
+ *   protection or a historic mark, a historic building, a town hall;
+ * - `embankment` — a street that is a Place, which only an embankment is.
+ */
+export function categoryOf(tags: Tags): string | null {
+  const tourism = tags['tourism'] ?? '';
+  const amenity = tags['amenity'] ?? '';
+  const leisure = tags['leisure'] ?? '';
+  const historic = tags['historic'] ?? '';
+  const building = tags['building'] ?? 'no';
+  // What `classify` gives a kind of its own before any sight: the kind is all a person sees.
+  if (
+    isPlaque(tags) ||
+    LODGING_TOURISM.has(tourism) ||
+    leisure === 'resort' ||
+    VENUE_AMENITY.has(amenity) ||
+    BY_SESSION_AMENITY.has(amenity) ||
+    amenity === 'planetarium' ||
+    ENTERTAINMENT_TOURISM.has(tourism) ||
+    ENTERTAINMENT_LEISURE.has(leisure) ||
+    amenity === 'marketplace'
+  ) {
+    return null;
+  }
+
+  if (tourism === 'museum' || tourism === 'gallery') return 'museum';
+  if (tourism === 'artwork') return ARTWORK_CATEGORY.get(tags['artwork_type'] ?? '') ?? 'artwork';
+  if (
+    amenity === 'place_of_worship' ||
+    WORSHIP_BUILDINGS.has(building) ||
+    WORSHIP_HISTORIC.has(historic)
+  ) {
+    return 'worship';
+  }
+  if (amenity === 'fountain') return 'fountain';
+  if (amenity === 'arts_centre') return 'arts-centre';
+  if (MEMORIAL_HISTORIC.has(historic)) return 'memorial';
+  if (tourism === 'viewpoint') return 'viewpoint';
+  if (GREEN_LEISURE.has(leisure) || NATURE_BOUNDARY.has(tags['boundary'] ?? '')) {
+    return 'garden';
+  }
+  if (WATER_NATURAL.has(tags['natural'] ?? '') || leisure === 'beach_resort') {
+    return 'water';
+  }
+  if (RUINS_HISTORIC.has(historic)) return 'ruins';
+  if (tags['man_made'] === 'tower' || historic === 'tower') return 'tower';
+  if (
+    tags['man_made'] === 'bridge' ||
+    historic === 'bridge' ||
+    (tags['bridge'] !== undefined && tags['bridge'] !== 'no')
+  ) {
+    return 'bridge';
+  }
+  if (tags['place'] === 'square') return 'square';
+  if (
+    BUILDING_HISTORIC.has(historic) ||
+    amenity === 'townhall' ||
+    (building !== 'no' &&
+      (tags['wikidata'] !== undefined ||
+        tags['heritage'] !== undefined ||
+        (historic !== '' && historic !== 'no')))
+  ) {
+    return 'building';
+  }
+  if (tags['highway'] !== undefined) return 'embankment';
+  return null;
+}
+
 /** A street whose name, in any of the tags that name it, holds one of the words. */
 export function isEmbankment(tags: Tags, words: readonly string[]): boolean {
   if (words.length === 0) return false;

@@ -357,6 +357,8 @@ export class CityBuild implements CityBuildApi {
         access: access.get(place.placeId) ?? null,
         // A Place of the city the composite has no value for counts as 0.
         popularity: value,
+        // And no Source knows it, as no Source knows a Place of a city with no run.
+        unknownPopularity: popularity?.known.has(place.placeId) !== true,
         // The base holds no such day yet: it arrives with the change records (`S1.3-02`).
         lastCheckedOn: null,
       };

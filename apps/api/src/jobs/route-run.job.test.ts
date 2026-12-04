@@ -1,11 +1,12 @@
 import { type INestApplicationContext, Logger } from '@nestjs/common';
-import type { RouteRun, RouteRunEntry } from '@promenade/contracts';
+import type { RouteCharacter, RouteRun, RouteRunEntry } from '@promenade/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { batchJobs } from './registry.ts';
 import {
   createRouteRunJob,
   entryLine,
+  measureLines,
   routeRunArguments,
   RouteRunUsageError,
 } from './route-run.job.ts';
@@ -33,7 +34,7 @@ const run: RouteRun = {
   startedAt: 1_900_000_000,
   finishedAt: 1_900_000_007,
   requestCount: 1,
-  entries: [entry({})],
+  entries: [{ ...entry({}), measures: [] }],
 };
 
 describe('the job route-run', () => {
@@ -83,5 +84,43 @@ describe('the job route-run', () => {
     ).toBe(
       '10. an hour from the square: nothing fits: nothing-fits, 0 ways out — prepare 12 ms, plan 340 ms, total 360 ms',
     );
+  });
+
+  it('says under a request the measures of each of its options', () => {
+    const offered = (optionNumber: number, character: RouteCharacter) => ({
+      route: { optionNumber, character },
+    });
+    expect(
+      measureLines({
+        ...entry({
+          response: {
+            answer: { outcome: 'options', routes: [offered(0, 'classic'), offered(1, 'unusual')] },
+          } as never,
+          errorCode: null,
+        }),
+        measures: [
+          {
+            optionNumber: 0,
+            timeUsedPercent: 83,
+            stopCount: 4,
+            stopsPerHourTenths: 16,
+            insidePercent: 25,
+            repeatedPercent: 50,
+          },
+          {
+            optionNumber: 1,
+            timeUsedPercent: 50,
+            stopCount: 1,
+            stopsPerHourTenths: 7,
+            insidePercent: 0,
+            repeatedPercent: 100,
+          },
+        ],
+      }),
+    ).toEqual([
+      '    classic: 83 % of the time, 4 stops (1.6 an hour), 25 % inside, 50 % in another option',
+      '    unusual: 50 % of the time, 1 stop (0.7 an hour), 0 % inside, 100 % in another option',
+    ]);
+    expect(measureLines({ ...entry({}), measures: [] })).toEqual([]);
   });
 });

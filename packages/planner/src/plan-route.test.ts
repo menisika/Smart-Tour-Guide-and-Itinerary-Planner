@@ -16,6 +16,7 @@ import {
   breakOf,
   DOMINANT_KIND,
   evenTravel,
+  FIRST_CONFIG_ID,
   largeProblem,
   memberOf,
   monotonousProblem,
@@ -25,12 +26,23 @@ import {
   shuffledOrder,
   START_AT,
   townProblem,
+  withConfig,
   withCurrentConfig,
 } from './testing/problems.ts';
 import { isLeftOutByKind, singleStopRoutes } from './testing/single-stop.ts';
 
 const config = currentPlannerConfig;
 const HOUR = 3600;
+
+/**
+ * The same problem planned by the first version of the configuration. The
+ * small problems of these tests put every Place a minute from the start and
+ * hold a few Places only: the second version would keep the first stop from
+ * the door and leave half the Places to the next options, which its own tests
+ * show. What they show here holds for both versions.
+ */
+const firstVersion = (problem: PlanningProblem): PlanningProblem =>
+  withConfig(problem, FIRST_CONFIG_ID);
 
 /** The same problem asking for its first option: what a request is answered with before any other. */
 const firstOption = (problem: PlanningProblem): PlanningProblem => ({
@@ -182,8 +194,10 @@ describe('planRoute', () => {
     );
   });
 
+  // The first version: the second keeps the first stop from the door, a
+  // minute away, and leaves one of the two Places to the next option.
   it('walks the street: both Places, with their times', () => {
-    expect(planRoute(street())).toEqual({
+    expect(planRoute(firstVersion(street()))).toEqual({
       outcome: 'route',
       route: {
         origin: 'planner',
@@ -199,9 +213,9 @@ describe('planRoute', () => {
             visitStartAt: 1_000_060,
             departAt: 1_000_660,
             warnings: [],
-            // No theme and no view speaks for it: it is on the way, and the
-            // one fact about it is that few look it up.
-            why: [{ feature: 'off-the-beaten-path', contribution: 0 }],
+            // No theme and no view speaks for it: it is on the way, with
+            // time to look in.
+            why: [{ feature: 'on-the-way' }],
           },
           {
             type: 'place',
@@ -210,7 +224,7 @@ describe('planRoute', () => {
             visitStartAt: 1_000_720,
             departAt: 1_001_320,
             warnings: [],
-            why: [{ feature: 'off-the-beaten-path', contribution: 0 }],
+            why: [{ feature: 'on-the-way' }],
           },
         ],
         legs: [{ travelSeconds: 60 }, { travelSeconds: 60 }, { travelSeconds: 60 }],
@@ -220,7 +234,7 @@ describe('planRoute', () => {
   });
 
   it('slows a slower Party down, rounding up', () => {
-    const problem = street();
+    const problem = firstVersion(street());
     const answer = planRoute({
       ...problem,
       party: {
@@ -291,20 +305,30 @@ function placesOf(problem: PlanningProblem) {
 }
 
 /**
- * The longest run of Places of one kind on the Route. A Break ends a run, and
- * so does a Place of a kind the request asks for (`RTE-15`).
+ * The longest run of Places of one kind on the Route — or of one category,
+ * counted over a Place's kind where it has none. A Break ends a run, and so
+ * does a Place of a kind the request asks for (`RTE-15`).
  */
-function longestRun(problem: PlanningProblem, route: PlannedRoute): number {
-  const kindOf = new Map(placesOf(problem).map(({ place }) => [place.placeId, place.kind]));
+function longestRun(
+  problem: PlanningProblem,
+  route: PlannedRoute,
+  over: 'kind' | 'category' = 'kind',
+): number {
+  const places = new Map(placesOf(problem).map(({ place }) => [place.placeId, place]));
   let longest = 0;
   let length = 0;
-  let kind: string | null = null;
+  let key: string | null = null;
 
   for (const stop of route.stops) {
-    const stopKind = stop.type === 'place' ? (kindOf.get(stop.placeId) ?? null) : null;
-    const counted = stopKind !== null && !problem.requestedKindIds.includes(stopKind);
-    length = counted && stopKind === kind ? length + 1 : counted ? 1 : 0;
-    kind = counted ? stopKind : null;
+    const place = stop.type === 'place' ? places.get(stop.placeId) : undefined;
+    const counted = place !== undefined && !problem.requestedKindIds.includes(place.kind);
+    const stopKey = counted
+      ? over === 'category' && place.category !== undefined
+        ? `category ${place.category}`
+        : `kind ${place.kind}`
+      : null;
+    length = stopKey !== null && stopKey === key ? length + 1 : stopKey !== null ? 1 : 0;
+    key = stopKey;
     longest = Math.max(longest, length);
   }
   return longest;
@@ -531,10 +555,10 @@ describe('every Route the planner builds', () => {
 describe('monotony (RTE-15)', () => {
   const seeds = fc.integer({ min: 0, max: 1_000_000 });
 
-  it('never lines up more Places of one kind than the run length, where one kind dominates the scores', () => {
+  it('never lines up more Places of one kind than the run length, where one kind dominates the scores (planner-1)', () => {
     fc.assert(
       fc.property(seeds, (seed) => {
-        const problem = monotonousProblem(seed);
+        const problem = firstVersion(monotonousProblem(seed));
         const route = routeOf(planRoute(problem));
 
         expect(verifyRoute(problem, route)).toEqual([]);
@@ -574,14 +598,16 @@ describe('monotony (RTE-15)', () => {
     expect(varied).toBeLessThan(asked);
   }, 60_000);
 
-  it('keeps a run that only pinned Places make, and adds nothing to it', () => {
+  it('keeps a run that only pinned Places make, and adds nothing to it (planner-1)', () => {
     const pinned = ['pin-1', 'pin-2', 'pin-3', 'pin-4', 'pin-5'];
-    const problem = problemOf(
-      [
-        ...pinned.map((placeId) => placeOf(placeId, { kind: 'kind-a' })),
-        placeOf('place-a', { kind: 'kind-a' }),
-      ],
-      { pinnedPlaceIds: pinned },
+    const problem = firstVersion(
+      problemOf(
+        [
+          ...pinned.map((placeId) => placeOf(placeId, { kind: 'kind-a' })),
+          placeOf('place-a', { kind: 'kind-a' }),
+        ],
+        { pinnedPlaceIds: pinned },
+      ),
     );
     const route = routeOf(planRoute(problem));
 
@@ -604,6 +630,96 @@ describe('monotony (RTE-15)', () => {
 
     expect(placeIdsOf(route)).toHaveLength(5);
     expect(longestRun(problem, route)).toBeLessThanOrEqual(config.monotony.runLength);
+  });
+});
+
+describe('monotony as a cost (RTE-15, planner-2)', () => {
+  const liking = {
+    members: [memberOf({ themeWeights: [{ themeId: 'theme-a', value: 1000 }] })],
+  };
+  /** Places of one category, each of a kind of its own, that the member likes this much. */
+  const ofCategory = (category: string, count: number, value: number) =>
+    Array.from({ length: count }, (_, index) =>
+      placeOf(`${category}-${String(index).padStart(2, '0')}`, {
+        kind: `kind-${category}-${index}`,
+        category,
+        themeScores: [{ themeId: 'theme-a', value }],
+      }),
+    );
+
+  it('parts a run of one category, however many kinds it holds, where a Place of another is worth nearly as much', () => {
+    // Each Place of the liked category is worth three tenths more than a
+    // neutral one, less than a Place beyond the run length costs.
+    const problem = problemOf(
+      [...ofCategory('category-a', 20, 300), ...ofCategory('category-b', 20, 0)],
+      { party: liking },
+    );
+    const route = routeOf(planRoute(problem));
+
+    expect(verifyRoute(problem, route)).toEqual([]);
+    expect(placeIdsOf(route).length).toBeGreaterThan(config.monotony.runLength + 1);
+    expect(longestRun(problem, route, 'category')).toBeLessThanOrEqual(config.monotony.runLength);
+    // The first version counts kinds, and every Place here is a kind of its own.
+    const counted = routeOf(planRoute(firstVersion(problem)));
+    expect(longestRun(problem, counted, 'category')).toBeGreaterThan(config.monotony.runLength);
+  });
+
+  it('costs and does not rule: with nothing else in reach the Route still fills its time', () => {
+    const problem = problemOf(ofCategory('category-a', 30, 0), { timeBudgetSeconds: 2 * HOUR });
+    const route = routeOf(planRoute(problem));
+
+    expect(verifyRoute(problem, route)).toEqual([]);
+    expect(longestRun(problem, route, 'category')).toBeGreaterThan(config.monotony.runLength);
+    expect(route.finishAt - route.startAt).toBeGreaterThan(HOUR);
+  });
+
+  it('costs as much for each member as worth gives: a Party of three adds the Place where one member would, and leaves it where one would', () => {
+    const pinned = ['pin-1', 'pin-2', 'pin-3', 'pin-4', 'pin-5'];
+    const withPlace = (visitSeconds: number, members: number) =>
+      problemOf(
+        [
+          ...pinned.map((placeId) => placeOf(placeId, { kind: 'kind-a' })),
+          placeOf('place-a', { kind: 'kind-a', visitSeconds }),
+        ],
+        {
+          pinnedPlaceIds: pinned,
+          party: {
+            members: Array.from({ length: members }, (_, index) =>
+              memberOf({ memberId: `member-${String(index + 1)}` }),
+            ),
+          },
+        },
+      );
+    const added = (visitSeconds: number, members: number) =>
+      placeIdsOf(routeOf(planRoute(withPlace(visitSeconds, members)))).includes('place-a');
+
+    // Two minutes are worth less than a Place beyond the run costs, ten more,
+    // for one member as for three: a penalty that did not grow with the
+    // Party would let three members take the two minutes.
+    for (const members of [1, 3]) {
+      expect(added(600, members)).toBe(true);
+      expect(added(120, members)).toBe(false);
+    }
+  });
+
+  it('adds a Place to a run of pinned Places only where it is worth more than the run costs', () => {
+    const pinned = ['pin-1', 'pin-2', 'pin-3', 'pin-4', 'pin-5'];
+    const withPlace = (visitSeconds: number) =>
+      problemOf(
+        [
+          ...pinned.map((placeId) => placeOf(placeId, { kind: 'kind-a' })),
+          placeOf('place-a', { kind: 'kind-a', visitSeconds }),
+        ],
+        { pinnedPlaceIds: pinned },
+      );
+
+    // Ten minutes are worth a whole Place, more than one beyond the run
+    // costs; two minutes are worth less.
+    expect([...placeIdsOf(routeOf(planRoute(withPlace(600))))].sort()).toEqual([
+      ...pinned,
+      'place-a',
+    ]);
+    expect([...placeIdsOf(routeOf(planRoute(withPlace(120))))].sort()).toEqual(pinned);
   });
 });
 
@@ -631,9 +747,11 @@ describe('what the planner chooses', () => {
   });
 
   it('fills the time that is left with Places that score nothing', () => {
-    const problem = problemOf(
-      [scored('place-1', 900, 'kind-a'), placeOf('place-2', { kind: 'kind-b' })],
-      { party: liking, timeBudgetSeconds: HOUR },
+    const problem = firstVersion(
+      problemOf([scored('place-1', 900, 'kind-a'), placeOf('place-2', { kind: 'kind-b' })], {
+        party: liking,
+        timeBudgetSeconds: HOUR,
+      }),
     );
 
     expect([...placeIdsOf(routeOf(planRoute(problem)))].sort()).toEqual(['place-1', 'place-2']);
@@ -668,10 +786,12 @@ describe('what the planner chooses', () => {
     // end and the finish at the other.
     const line = [0, 6, 1, 2, 3, 4, 5];
     const seconds = line.map((from) => line.map((to) => Math.abs(from - to) * 60));
-    const problem = problemOf(neutralPlaces(5), {
-      timeBudgetSeconds: 2 * HOUR,
-      travel: { avoidsStairs: false, seconds },
-    });
+    const problem = firstVersion(
+      problemOf(neutralPlaces(5), {
+        timeBudgetSeconds: 2 * HOUR,
+        travel: { avoidsStairs: false, seconds },
+      }),
+    );
     const route = routeOf(planRoute(problem));
 
     expect(placeIdsOf(route)).toEqual(['place-00', 'place-01', 'place-02', 'place-03', 'place-04']);
@@ -714,11 +834,13 @@ describe('what the planner chooses', () => {
   });
 
   it('warns at a stop with unknown hours inside, and at one closed for a time seen from outside', () => {
-    const problem = problemOf([
-      placeOf('place-inside', { experience: 'inside' }),
-      placeOf('place-closed', { status: 'temporarily-closed' }),
-      placeOf('place-plain'),
-    ]);
+    const problem = firstVersion(
+      problemOf([
+        placeOf('place-inside', { experience: 'inside' }),
+        placeOf('place-closed', { status: 'temporarily-closed' }),
+        placeOf('place-plain'),
+      ]),
+    );
     const warnings = new Map(
       routeOf(planRoute(problem)).stops.map((stop) => [
         stop.type === 'place' ? stop.placeId : stop.breakId,
@@ -898,6 +1020,34 @@ describe('the Break (RTE-5)', () => {
     expect(taken === undefined ? 0 : taken.departAt - taken.visitStartAt).toBe(900);
   });
 
+  it('is on a short Route when the Party would like one, unasked (S1.1-11)', () => {
+    const problem = town({ ...twoHours, break: { required: false, wanted: true } });
+    const route = routeOf(planRoute(problem));
+
+    expect(route.finishAt - route.startAt).toBeLessThanOrEqual(config.breaks.afterSeconds);
+    expect(breakIdsOf(route)).toHaveLength(1);
+    expect(placeIdsOf(route).length).toBeGreaterThan(0);
+    expect(verifyRoute(problem, route)).toEqual([]);
+  });
+
+  it('is left out where the Party would like one and it would leave no Place, and the request is still answered', () => {
+    // The one Place and the one Break option are open for the same quarter
+    // of an hour and for nothing else: each fits, the two do not.
+    const window = known(START_AT + 600, START_AT + 600 + 900);
+    const problem = problemOf(
+      [
+        placeOf('place-1', { visitSeconds: 900, hours: window }),
+        breakOf('break-1', { visitSeconds: 900, hours: window }),
+      ],
+      { ...twoHours, break: { required: false, wanted: true } },
+    );
+    const route = routeOf(planRoute(problem));
+
+    expect(placeIdsOf(route)).toEqual(['place-1']);
+    expect(breakIdsOf(route)).toEqual([]);
+    expect(planRoute({ ...problem, break: { required: false } })).toEqual(planRoute(problem));
+  });
+
   it('is left out of a long Route when the problem has no Break option', () => {
     const problem = town(fiveHours, []);
     const route = routeOf(planRoute(problem));
@@ -953,20 +1103,22 @@ describe('the Break (RTE-5)', () => {
     const middle = known(START_AT + 2 * HOUR + 600, START_AT + 3 * HOUR - 600);
     const cafe = placeOf('cafe', { visitSeconds: 1800, hours: middle, kind: 'kind-cafe' });
     const problemWith = (placeIds: { cafe?: string; bakery?: string }) =>
-      problemOf(
-        [
-          ...neutralPlaces(40, 900),
-          cafe,
-          breakOf('break-cafe', {
-            visitSeconds: 900,
-            ...(placeIds.cafe && { placeId: placeIds.cafe }),
-          }),
-          breakOf('break-bakery', {
-            visitSeconds: 900,
-            ...(placeIds.bakery && { placeId: placeIds.bakery }),
-          }),
-        ],
-        { ...fiveHours, pinnedPlaceIds: ['cafe'] },
+      firstVersion(
+        problemOf(
+          [
+            ...neutralPlaces(40, 900),
+            cafe,
+            breakOf('break-cafe', {
+              visitSeconds: 900,
+              ...(placeIds.cafe && { placeId: placeIds.cafe }),
+            }),
+            breakOf('break-bakery', {
+              visitSeconds: 900,
+              ...(placeIds.bakery && { placeId: placeIds.bakery }),
+            }),
+          ],
+          { ...fiveHours, pinnedPlaceIds: ['cafe'] },
+        ),
       );
     const besideTheCafe = (route: PlannedRoute): string[] => {
       const at = route.stops.findIndex((stop) => stop.type === 'place' && stop.placeId === 'cafe');

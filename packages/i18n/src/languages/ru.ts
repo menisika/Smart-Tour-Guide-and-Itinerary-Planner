@@ -273,6 +273,16 @@ export const russian: Language = {
     'runs.relaxations.none': 'Планировщик ни одного не назвал.',
     'runs.stops': '{character}: места по порядку',
     'runs.stop.visit': '{visit} на месте',
+    'runs.measures': 'Показатели вариантов',
+    'runs.measures.note':
+      'Занято времени — от старта до финиша, в доле от запрошенного. Перерыв местом не считается. Повторы — места, которые есть и в другом варианте.',
+    'runs.measures.run':
+      'В среднем по {count, plural, one {# варианту} few {# вариантам} many {# вариантам} other {# варианта}} прогона',
+    'runs.measure.option': 'Вариант',
+    'runs.measure.time': 'Занято времени, %',
+    'runs.measure.pace': 'Мест в час',
+    'runs.measure.inside': 'Внутри, %',
+    'runs.measure.repeated': 'Повторы, %',
     'settings.title': 'Настройки',
     'settings.language': 'Язык интерфейса',
     'settings.language.device': 'Как на этом устройстве',
@@ -332,6 +342,7 @@ export const russian: Language = {
     'planning.why.popular': 'Одно из самых известных мест поблизости',
     'planning.why.off-the-beaten-path':
       'В стороне от привычных маршрутов: об этом месте мало кто знает',
+    'planning.why.on-the-way': 'По пути, есть время заглянуть',
     'planning.why.pinned': 'Вы сами добавили это место в маршрут',
 
     'planning.infeasible.no-path':

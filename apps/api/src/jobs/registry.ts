@@ -6,6 +6,8 @@ import {
   type CityBuildApi,
   type CityFromExtractApi,
   cityMeasureLines,
+  POPULARITY_API,
+  type PopularityApi,
   SEED_API,
   type SeedApi,
 } from '../modules/places/index.ts';
@@ -50,6 +52,7 @@ export const batchJobs: readonly BatchJob[] = [
         ensureLoaded: (seedDir) => unitOfWork.run((tx) => seed.ensureSeedLoaded(tx, seedDir)),
       };
     },
+    popularityOf: (app) => app.get<PopularityApi>(POPULARITY_API, { strict: false }),
     builderOf: cityBuildOf,
   }),
   createRouteRunJob((app) => app.get<RouteRunsApi>(ROUTE_RUNS_API, { strict: false })),

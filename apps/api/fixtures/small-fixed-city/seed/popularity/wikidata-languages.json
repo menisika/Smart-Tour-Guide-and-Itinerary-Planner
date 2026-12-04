@@ -1,0 +1,14 @@
+{
+  "about": "In how many languages of Wikipedia the Places of the fixed town have an article, written by hand.",
+  "sourceId": "wikidata-languages",
+  "period": "2030-01-06",
+  "answers": {
+    "town-hall": 9,
+    "history-museum": 5,
+    "botanical-garden": 4,
+    "old-bridge": 2,
+    "clock-tower": 1,
+    "city-park": 1,
+    "market-square": 0
+  }
+}

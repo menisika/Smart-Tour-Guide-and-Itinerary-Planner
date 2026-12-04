@@ -2,8 +2,8 @@
  * The generated set the suites run on: problems of the contract's own
  * generator, towns, and towns bent until they show one thing — a pinned
  * Place, a Break, unknown hours, a Territory, Dealbreakers, a budget that
- * holds one Place, a door that closes as the visit ends, and each way of
- * nothing fitting.
+ * holds one Place, a door that closes as the visit ends, each way of nothing
+ * fitting, and an outing of the kind step S1.1-11 weighs.
  *
  * A scenario that makes something true of the answer says so in `expected`:
  * it is true by how the problem was built, whatever the planner does.
@@ -57,6 +57,7 @@ export const scenarios = [
   'all-closed',
   'pinned-do-not-fit',
   'nothing-fits',
+  'outing',
 ] as const;
 export type Scenario = (typeof scenarios)[number];
 
@@ -594,6 +595,61 @@ const nothingFits: fc.Arbitrary<SuiteCase> = fc
     );
   });
 
+/**
+ * The categories the Places of an outing are seen as. A draw past the list
+ * gives the first, so that one category holds about half of the Places and
+ * runs of it are there to be made; the last draw gives none.
+ */
+const CATEGORY_IDS = ['category-a', 'category-b', 'category-c', 'category-d'];
+const CATEGORY_DRAWS = 2 * CATEGORY_IDS.length;
+
+function categoryOf(draw: number): string | undefined {
+  if (draw >= CATEGORY_DRAWS - 1) return undefined;
+  return CATEGORY_IDS[draw] ?? CATEGORY_IDS[0];
+}
+
+/**
+ * An outing as step S1.1-11 weighs it (ADR-0006, points 3 and 5; ADR-0015,
+ * point 7): Places seen as one of a few categories, whatever their kind —
+ * half of them as one —, and some as none; one in four that no Source of popularity knows; a Place
+ * visited inside for an hour or so, with nothing against it; now and then a
+ * Place right at the start; and a Party that, as often as not, would like a
+ * Break it did not ask for. Nothing is pinned and no Break is asked for, so
+ * that what shapes the Route is what the planner weighs.
+ */
+const outing: fc.Arbitrary<SuiteCase> = fc
+  .tuple(
+    townArbitrary({
+      places: { min: 6, max: 40 },
+      breaks: { min: 0, max: 2 },
+      budgetSeconds: { min: 90 * MINUTE, max: 5 * HOUR },
+    }),
+    fc.array(fc.nat(CATEGORY_DRAWS - 1), { minLength: 40, maxLength: 40 }),
+    fc.array(fc.nat(3), { minLength: 40, maxLength: 40 }),
+    fc.integer({ min: 45 * MINUTE, max: 90 * MINUTE }),
+    fc.boolean(),
+    fc.boolean(),
+  )
+  .map(([drawn, categories, known, longVisit, atTheDoor, wanted]) =>
+    caseOf('outing', {
+      ...drawn,
+      pinned: [],
+      breakRequired: false,
+      breakWanted: wanted,
+      places: drawn.places.map((place, index): PlaceSpec => {
+        const category = categoryOf(categories[index] ?? CATEGORY_DRAWS);
+        const seen: PlaceSpec = {
+          ...place,
+          ...(category !== undefined && { category }),
+          ...(known[index] === 0 && { unknownPopularity: true }),
+        };
+        if (index === 0) return { ...cleared(seen), inside: true, visitSeconds: longVisit };
+        if (index === 1 && atTheDoor) return { ...cleared(seen), spot: drawn.start };
+        return seen;
+      }),
+    }),
+  );
+
 /** Each scenario by its name. */
 export const scenarioArbitraries: Readonly<Record<Scenario, fc.Arbitrary<SuiteCase>>> = {
   contract,
@@ -610,6 +666,7 @@ export const scenarioArbitraries: Readonly<Record<Scenario, fc.Arbitrary<SuiteCa
   'all-closed': allClosed,
   'pinned-do-not-fit': pinnedDoNotFit,
   'nothing-fits': nothingFits,
+  outing,
 };
 
 /** How often each scenario is drawn, out of the sum of these. */
@@ -628,11 +685,20 @@ const WEIGHTS: Readonly<Record<Scenario, number>> = {
   'all-closed': 1,
   'pinned-do-not-fit': 1,
   'nothing-fits': 1,
+  // Drawn on its own, by the properties of S1.1-11: in the mix it would change
+  // every problem of the set S1.1-05 gates the planner with, and the corpus
+  // of the engines that is cut from it.
+  outing: 0,
 };
 
-/** The generated set: every scenario, mixed. */
+/** The scenarios the generated set mixes: every one but those drawn on their own. */
+export const mixedScenarios: readonly Scenario[] = scenarios.filter(
+  (scenario) => WEIGHTS[scenario] > 0,
+);
+
+/** The generated set: every scenario of the mix. */
 export const suiteCaseArbitrary: fc.Arbitrary<SuiteCase> = fc.oneof(
-  ...scenarios.map((scenario) => ({
+  ...mixedScenarios.map((scenario) => ({
     weight: WEIGHTS[scenario],
     arbitrary: scenarioArbitraries[scenario],
   })),

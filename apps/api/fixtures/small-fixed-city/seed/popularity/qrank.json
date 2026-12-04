@@ -1,0 +1,24 @@
+{
+  "about": "What QRank says of the fixed town, written by hand: the views over 52 weeks of the Wikidata item of each Place named, as if it had one. \"not-found\" is an item the file has no row for, which counts as the least popular; a Place not named has no item, and QRank knows nothing of it.",
+  "sourceId": "qrank",
+  "period": "2029-12-30",
+  "answers": {
+    "town-hall": 52000,
+    "history-museum": 30000,
+    "botanical-garden": 21000,
+    "clock-tower": 12000,
+    "old-bridge": 9000,
+    "market-square": 8000,
+    "city-park": 2400,
+    "watchtower": 1500,
+    "fountain": 600,
+    "war-memorial": 300,
+    "viewpoint": 120,
+    "sundial": 40,
+    "rose-garden": "not-found",
+    "greenhouse": "not-found",
+    "covered-market": 3000,
+    "planetarium": 1800,
+    "park-cafe": "not-found"
+  }
+}

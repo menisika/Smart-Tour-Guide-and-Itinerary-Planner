@@ -15,6 +15,8 @@ import {
   PLACES_API,
   type PlacesApi,
   PlacesModule,
+  POPULARITY_API,
+  type PopularityApi,
   type PublishedCity,
   SEED_API,
   type SeedApi,
@@ -102,6 +104,8 @@ describe('the city version of the fixed town, built against the compose environm
     const seed = app.get<SeedApi>(SEED_API);
     const seedDir = config.cityData.fixedCitySeedDir ?? '';
     const { cityId } = await app.get(UnitOfWork).run((tx) => seed.ensureSeedLoaded(tx, seedDir));
+    // What the town's Sources are recorded to say, as `job fixed-city` composes it (S1.1-11).
+    await app.get<PopularityApi>(POPULARITY_API).replayCity(cityId, seedDir);
     const report = await app
       .get<CityBuildApi>(CITY_BUILD_API)
       .buildCity({ cityId, firstDay: '2030-01-07', now: new Date('2030-01-07T08:00:00Z') });

@@ -135,6 +135,16 @@ describe('PopularityService', () => {
     expect(values.get('3')).toBeGreaterThan(values.get('4') ?? 0);
   });
 
+  it('names the Places some Source knows, and leaves out those whose value is only the prior', async () => {
+    await service.refreshCity(CITY);
+    const city = await service.valuesOfCity(CITY);
+
+    // Seen by QRank, or looked for by it where it covers the Place, or marked by a Source of
+    // significance: known. Nothing at all: not known, whatever value the prior gives.
+    expect([...(city?.known ?? [])].sort()).toEqual(['1', '2', '3']);
+    expect(city?.values.get('4')).toBe(PRIOR_VALUE);
+  });
+
   it('answers null for a city with no run', async () => {
     expect(await service.valuesOfCity('city-without-a-run')).toBeNull();
   });

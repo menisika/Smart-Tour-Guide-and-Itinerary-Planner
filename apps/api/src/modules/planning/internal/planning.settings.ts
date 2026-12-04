@@ -41,6 +41,16 @@ export interface PlanningSettings {
     readonly kindIds: readonly string[];
     /** The length of a Break, in seconds. Pace does not change it. */
     readonly seconds: number;
+    /**
+     * A Party in which a member likes this theme gets a Break on an Outing of
+     * at least `fromSeconds`, asked for or not, wherever a Break option is
+     * within reach (S1.1-11). A Venue is a Break option only (`PLC-6`): this
+     * is how a person who likes food gets one. `null` for no such Break.
+     *
+     * Absent from the settings stored with a request planned before S1.1-11,
+     * which had no such Break.
+     */
+    readonly forTheme?: { readonly themeId: string; readonly fromSeconds: number } | null;
   };
   /**
    * How many times a request is planned again because another version of the
@@ -57,14 +67,20 @@ export interface PlanningSettings {
  *   Place that fits it fully as one, a disliked theme as minus one.
  * - `pacePercents`: a relaxed Party takes a quarter longer, a brisk one a
  *   fifth less.
- * - `breaks`: a Break is taken where a Venue is, and lasts half an hour.
+ * - `breaks`: a Break is taken where a Venue is, and lasts half an hour; a
+ *   Party in which someone likes food gets one on an Outing of an hour and a
+ *   half or more — the owner's decision of 4 December 2026.
  * - `plansPerRequest` is three.
  */
 export const defaultPlanningSettings: PlanningSettings = {
   snapLimitMeters: 500,
   themeWeights: { like: SCORE_SCALE, dislike: -SCORE_SCALE },
   pacePercents: { relaxed: 125, normal: 100, brisk: 80 },
-  breaks: { kindIds: ['venue'], seconds: 1800 },
+  breaks: {
+    kindIds: ['venue'],
+    seconds: 1800,
+    forTheme: { themeId: 'food', fromSeconds: 90 * 60 },
+  },
   plansPerRequest: 3,
 };
 

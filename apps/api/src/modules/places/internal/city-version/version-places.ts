@@ -1,6 +1,7 @@
 import type { CityVersionPlace, Place, PlaceKind } from '@promenade/contracts';
 
 import type { CombinedAccessRules, ResolvedHours } from '../../places.api.ts';
+import { categoryOf } from '../sources/extract-rules.ts';
 import type { FallbackRules } from './fallback-rules.ts';
 import { fallbackThemeScores, tagFlags, themeScoresOf } from './fallback-scores.ts';
 
@@ -22,6 +23,12 @@ export interface PlaceOfBase {
   readonly access: CombinedAccessRules | null;
   /** The popularity value as the base holds it; nothing is cut here (ADR-0015, point 7). */
   readonly popularity: number;
+  /**
+   * True when no Source of popularity knows the Place: its value is the prior,
+   * or 0 where nothing was composed for it, and says nothing of it (ADR-0015,
+   * point 7, as amended on 4 December 2026).
+   */
+  readonly unknownPopularity: boolean;
   /** The day the Place was last checked, `YYYY-MM-DD`, or `null` when it never was. */
   readonly lastCheckedOn: string | null;
 }
@@ -113,6 +120,10 @@ export function isBreakOnly(place: Pick<Place, 'kindId' | 'curatorSelected'>): b
  * - **Status.** A Place closed for a time stays, with its status: whoever
  *   reads the version decides what that means for a Route and for a map. A
  *   Place closed for good is left out — it is never offered (§4.3).
+ * - **Category.** What a person sees the Place as, read from its tags by
+ *   {@link categoryOf} — the tags the base keeps, of a city made from an
+ *   extract and of a seed alike; `null` where they say no more than the kind.
+ *   Monotony is counted over it (ADR-0006, point 3).
  *
  * A pure function: the same Places, kinds and table give the same list.
  */
@@ -163,7 +174,9 @@ export function assembleVersionPlaces(input: {
         place.themeScores,
         fallbackThemeScores(input.rules, place.kindId, place.tags),
       ),
+      categoryId: categoryOf(place.tags),
       popularity: one.popularity,
+      unknownPopularity: one.unknownPopularity,
       breakOnly: isBreakOnly(place),
       lastCheckedOn: one.lastCheckedOn,
     });

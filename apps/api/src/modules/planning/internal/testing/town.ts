@@ -125,6 +125,7 @@ function placeOf({ placeId, street, place }: TownPlace, index: number): CityVers
   return {
     placeId,
     kindId: 'sight',
+    categoryId: null,
     role: 'stop',
     excludedByDefault: false,
     experience,
@@ -141,6 +142,7 @@ function placeOf({ placeId, street, place }: TownPlace, index: number): CityVers
     flags: { ...noFlags, inside: experience === 'inside' },
     themeScores: [],
     popularity: 0,
+    unknownPopularity: false,
     breakOnly: false,
     lastCheckedOn: null,
     ...place,

@@ -261,13 +261,19 @@ export class SqlPopularityStore implements PopularityStore {
   }
 
   async valuesOfRun(runId: string): Promise<readonly StoredValue[]> {
-    const found = await this.database.query<{ place_id: string; value: number }>(sql`
-      select place_id::text as place_id, value
+    // Known when some part took part in the value: `isKnown` of `composite.ts`, read from the parts kept.
+    const found = await this.database.query<{
+      place_id: string;
+      value: number;
+      known: boolean;
+    }>(sql`
+      select place_id::text as place_id, value,
+             jsonb_path_exists(parts, '$[*] ? (@.counted == true)') as known
         from places.place_popularity
        where run_id = ${runId}::uuid
        order by place_id
     `);
-    return found.rows.map((row) => ({ placeId: row.place_id, value: row.value }));
+    return found.rows.map((row) => ({ placeId: row.place_id, value: row.value, known: row.known }));
   }
 }
 

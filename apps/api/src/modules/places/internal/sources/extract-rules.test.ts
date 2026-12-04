@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   accessRulesOf,
+  categoryOf,
   classify,
   experienceOf,
   isTerritory,
@@ -139,6 +140,118 @@ describe('what a rule sets besides the kind', () => {
     expect(typicalVisitSecondsOf('museum')).toBe(3600);
     expect(typicalVisitSecondsOf('plaque')).toBe(120);
     expect(typicalVisitSecondsOf('a rule of tomorrow')).toBe(600);
+  });
+});
+
+describe('the category of a Place: what a person sees it as (ADR-0006, point 3)', () => {
+  it('tells museums, churches and memorials apart, though all are of the kind sight', () => {
+    expect(categoryOf({ tourism: 'museum' })).toBe('museum');
+    expect(categoryOf({ tourism: 'gallery' })).toBe('museum');
+    expect(categoryOf({ amenity: 'arts_centre' })).toBe('arts-centre');
+    expect(categoryOf({ amenity: 'place_of_worship', building: 'church' })).toBe('worship');
+    expect(categoryOf({ building: 'cathedral', wikidata: 'Q1' })).toBe('worship');
+    expect(categoryOf({ historic: 'wayside_cross' })).toBe('worship');
+    expect(categoryOf({ historic: 'memorial', memorial: 'war_memorial' })).toBe('memorial');
+    expect(categoryOf({ historic: 'memorial', memorial: 'statue' })).toBe('memorial');
+    expect(categoryOf({ historic: 'monument' })).toBe('memorial');
+    expect(categoryOf({ amenity: 'fountain' })).toBe('fountain');
+  });
+
+  it('tells an artwork by its type, and keeps one of no type an artwork', () => {
+    for (const type of ['mural', 'graffiti', 'street_art', 'mosaic', 'painting']) {
+      expect(categoryOf({ tourism: 'artwork', artwork_type: type })).toBe('mural');
+    }
+    for (const type of ['sculpture', 'statue', 'bust', 'installation', 'relief', 'stone']) {
+      expect(categoryOf({ tourism: 'artwork', artwork_type: type })).toBe('sculpture');
+    }
+    expect(categoryOf({ tourism: 'artwork', artwork_type: 'fountain' })).toBe('fountain');
+    expect(categoryOf({ tourism: 'artwork' })).toBe('artwork');
+    expect(categoryOf({ tourism: 'artwork', artwork_type: 'bench' })).toBe('artwork');
+    // The kind was decided by the artwork, and so is the category.
+    expect(categoryOf({ tourism: 'artwork', artwork_type: 'statue', historic: 'memorial' })).toBe(
+      'sculpture',
+    );
+  });
+
+  it('tells the Places of nature and the city apart: a park, a view, water, a square, a street', () => {
+    expect(categoryOf({ leisure: 'park' })).toBe('garden');
+    expect(categoryOf({ leisure: 'garden', 'garden:type': 'botanical' })).toBe('garden');
+    expect(categoryOf({ boundary: 'protected_area' })).toBe('garden');
+    expect(categoryOf({ tourism: 'viewpoint' })).toBe('viewpoint');
+    expect(categoryOf({ natural: 'water', name: 'A lake' })).toBe('water');
+    expect(categoryOf({ natural: 'beach' })).toBe('water');
+    expect(categoryOf({ place: 'square', highway: 'pedestrian' })).toBe('square');
+    expect(categoryOf({ highway: 'footway', name: 'A walk by the river' })).toBe('embankment');
+    expect(categoryOf({ man_made: 'bridge', historic: 'bridge' })).toBe('bridge');
+    expect(categoryOf({ highway: 'footway', bridge: 'yes', tourism: 'attraction' })).toBe('bridge');
+    expect(categoryOf({ man_made: 'tower', 'tower:type': 'clock', historic: 'yes' })).toBe('tower');
+    expect(categoryOf({ historic: 'ruins' })).toBe('ruins');
+  });
+
+  it('takes a building the map makes notable for a building, and a plain one for nothing more', () => {
+    expect(categoryOf({ building: 'yes', wikidata: 'Q1' })).toBe('building');
+    expect(categoryOf({ building: 'yes', heritage: '2' })).toBe('building');
+    expect(categoryOf({ building: 'yes', historic: 'yes' })).toBe('building');
+    expect(categoryOf({ historic: 'castle' })).toBe('building');
+    expect(categoryOf({ historic: 'manor', tourism: 'attraction' })).toBe('building');
+    expect(categoryOf({ amenity: 'townhall', historic: 'yes' })).toBe('building');
+    expect(categoryOf({ amenity: 'marketplace', building: 'yes' })).toBeNull();
+    expect(categoryOf({ building: 'yes', historic: 'no' })).toBeNull();
+  });
+
+  it('says nothing where the tags say no more than the kind', () => {
+    expect(categoryOf({})).toBeNull();
+    expect(categoryOf({ tourism: 'attraction', name: 'A sight' })).toBeNull();
+    expect(categoryOf({ historic: 'yes' })).toBeNull();
+    expect(categoryOf({ amenity: 'cafe' })).toBeNull();
+    expect(categoryOf({ tourism: 'hotel' })).toBeNull();
+    expect(categoryOf({ amenity: 'planetarium' })).toBeNull();
+    // A plaque is a kind of its own (PLC-5): the kind is its category.
+    expect(categoryOf({ historic: 'memorial', memorial: 'plaque' })).toBeNull();
+  });
+
+  it('leaves a café, a hotel, a zoo or a market its kind, in whatever notable building it stands', () => {
+    expect(categoryOf({ amenity: 'cafe', building: 'yes', wikidata: 'Q1' })).toBeNull();
+    expect(categoryOf({ tourism: 'hotel', historic: 'building' })).toBeNull();
+    expect(categoryOf({ tourism: 'zoo', leisure: 'park' })).toBeNull();
+    expect(categoryOf({ amenity: 'cinema', heritage: '2', building: 'yes' })).toBeNull();
+    expect(categoryOf({ amenity: 'marketplace', historic: 'yes', building: 'yes' })).toBeNull();
+  });
+
+  it('names no category with the identifier of a kind, so that the two never mix', () => {
+    const samples: Record<string, string>[] = [
+      { tourism: 'museum' },
+      { amenity: 'arts_centre' },
+      { tourism: 'artwork' },
+      { tourism: 'artwork', artwork_type: 'mural' },
+      { tourism: 'artwork', artwork_type: 'statue' },
+      { amenity: 'place_of_worship' },
+      { amenity: 'fountain' },
+      { historic: 'memorial' },
+      { tourism: 'viewpoint' },
+      { leisure: 'park' },
+      { natural: 'water' },
+      { historic: 'ruins' },
+      { man_made: 'tower' },
+      { man_made: 'bridge' },
+      { place: 'square' },
+      { historic: 'castle' },
+      { highway: 'footway' },
+    ];
+    const kinds = new Set(
+      [
+        ...samples,
+        { amenity: 'cafe' },
+        { tourism: 'hotel' },
+        { amenity: 'cinema' },
+        { amenity: 'planetarium' },
+        { amenity: 'marketplace' },
+        { historic: 'memorial', memorial: 'plaque' },
+      ].map((tags) => classify(tags, null, ['walk'])?.kindId),
+    );
+    const categories = samples.map((tags) => categoryOf(tags));
+    expect(categories).not.toContain(null);
+    for (const category of categories) expect(kinds.has(category ?? '')).toBe(false);
   });
 });
 

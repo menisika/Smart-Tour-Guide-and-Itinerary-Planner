@@ -9,6 +9,7 @@ import {
   START_NODE,
 } from '@promenade/contracts';
 
+import type { PlannerConfig } from './config.ts';
 import type { PreselectedBreak, PreselectedPlace, Preselection } from './preselect.ts';
 
 /**
@@ -31,14 +32,21 @@ export interface GroundStop {
   readonly isBreak: boolean;
   /** True for a pinned Place: it is on every Route (`EDT-3`). */
   readonly pinned: boolean;
-  /** What the stop adds to the objective: the score of a Place for the request, nothing for a Break. */
+  /** What the stop adds to the objective: the worth of a Place for the request, nothing for a Break. */
   readonly worth: number;
   /**
-   * The kind of a Place as a number, the same for the same kind; {@link NONE}
-   * for a stop that is never part of a run — a Break, and a Place of a kind
-   * the request asks for (`RTE-15`).
+   * What a run of the stop is made of, as a number, the same for the same
+   * kind — or category, as the configuration counts monotony over —;
+   * {@link NONE} for a stop that is never part of a run: a Break, and a Place
+   * of a kind the request asks for (`RTE-15`).
    */
   readonly runKind: number;
+  /**
+   * The walk from the start to the stop at normal pace, in seconds, as the
+   * matrix of the problem has it; {@link NONE} where there is no path. A
+   * Place close enough to the start may not open the Route.
+   */
+  readonly walkFromStart: number;
   /** The time of the visit: stretched by pace for a Place, as it is for a Break (`PRF-4`). */
   readonly visitSeconds: number;
   /** True when the hours are unknown: a visit may start at any moment. */
@@ -54,7 +62,7 @@ export interface GroundStop {
  *
  * The stops are the preselected Places in their rank, then the Break options
  * by identifier — an order that depends on what the problem holds and never on
- * how it lists it. The rank is by score first, so the worth of the Places
+ * how it lists it. The rank is by worth first, so the worth of the Places
  * never rises along the list, which the search relies on. An order is a list
  * of positions in `stops`.
  */
@@ -80,11 +88,21 @@ function intervalsOf(hours: Hours): Pick<GroundStop, 'alwaysOpen' | 'closesAt' |
   };
 }
 
-/** Lays the ground of a problem for its preselection. */
-export function groundOf(problem: PlanningProblem, preselection: Preselection): Ground {
+/**
+ * Lays the ground of a problem for its preselection. A run of monotony is
+ * made of Places of one kind, or of one category where `runsOver` says so —
+ * a Place without a category standing for its kind.
+ */
+export function groundOf(
+  problem: PlanningProblem,
+  preselection: Preselection,
+  runsOver: PlannerConfig['monotony']['countedOver'] = 'kind',
+): Ground {
   const pace = partyPacePercent(problem.party);
   const requestedKinds = new Set(problem.requestedKindIds);
-  const kindNumbers = new Map<string, number>();
+  const runNumbers = new Map<string, number>();
+  const fromStart = (candidateIndex: number): number =>
+    problem.travel.seconds[START_NODE]?.[candidateNode(candidateIndex)] ?? NONE;
 
   const stops: GroundStop[] = [];
   const nodes: number[] = [START_NODE, FINISH_NODE];
@@ -93,16 +111,22 @@ export function groundOf(problem: PlanningProblem, preselection: Preselection): 
     const { place } = entry;
     let runKind = NONE;
     if (!requestedKinds.has(place.kind)) {
-      runKind = kindNumbers.get(place.kind) ?? kindNumbers.size;
-      kindNumbers.set(place.kind, runKind);
+      // A category and a kind of the same name are not one run.
+      const run =
+        runsOver === 'category' && place.category !== undefined
+          ? `category ${place.category}`
+          : `kind ${place.kind}`;
+      runKind = runNumbers.get(run) ?? runNumbers.size;
+      runNumbers.set(run, runKind);
     }
 
     stops.push({
       source: entry,
       isBreak: false,
       pinned: entry.pinned,
-      worth: entry.score.total,
+      worth: entry.score.worth,
       runKind,
+      walkFromStart: fromStart(entry.candidateIndex),
       visitSeconds: secondsAtPace(place.visitSeconds, pace),
       ...intervalsOf(place.hours),
     });
@@ -115,6 +139,7 @@ export function groundOf(problem: PlanningProblem, preselection: Preselection): 
       pinned: false,
       worth: 0,
       runKind: NONE,
+      walkFromStart: fromStart(entry.candidateIndex),
       visitSeconds: entry.option.visitSeconds,
       ...intervalsOf(entry.option.hours),
     });

@@ -18,13 +18,18 @@ export class FixedPopularity implements PopularityApi {
   /** The cities `refreshCity` was asked for, in order. */
   readonly refreshed: string[] = [];
 
-  /** Sets the values of a city: by Place identifier, from 0 to 10 000. */
+  /**
+   * Sets the values of a city: by Place identifier, from 0 to 10 000. Every
+   * Place given a value is known to some Source, but those named `unknown`.
+   */
   set(
     cityId: string,
     values: Readonly<Record<string, number>>,
     provenance: CityVersionPopularity = TEST_POPULARITY_PROVENANCE,
+    unknown: readonly string[] = [],
   ): void {
-    this.cities.set(cityId, { provenance, values: new Map(Object.entries(values)) });
+    const known = new Set(Object.keys(values).filter((placeId) => !unknown.includes(placeId)));
+    this.cities.set(cityId, { provenance, values: new Map(Object.entries(values)), known });
   }
 
   refreshCity(cityId: string): Promise<PopularityRunReport> {
@@ -37,6 +42,14 @@ export class FixedPopularity implements PopularityApi {
       sources: [],
       placeCount: city?.values.size ?? 0,
     });
+  }
+
+  /** The cities `replayCity` was asked for, with the folder of their seed, in order. */
+  readonly replayed: { readonly cityId: string; readonly seedDir: string }[] = [];
+
+  replayCity(cityId: string, seedDir: string): Promise<PopularityRunReport> {
+    this.replayed.push({ cityId, seedDir });
+    return this.refreshCity(cityId);
   }
 
   valuesOfCity(cityId: string): Promise<CityPopularity | null> {

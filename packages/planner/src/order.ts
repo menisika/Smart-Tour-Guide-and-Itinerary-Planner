@@ -19,3 +19,21 @@ export function wholeQuotient(numerator: number, denominator: number): number {
   const quotient = Math.trunc(numerator / denominator);
   return quotient === 0 ? 0 : quotient;
 }
+
+/**
+ * The whole part of the square root of a whole number that is not negative:
+ * the greatest whole number whose square is not above it. Newton's method in
+ * whole numbers, which every engine computes alike; `Math.sqrt` is not used.
+ *
+ * Exact as long as the number is a safe integer.
+ */
+export function wholeSquareRoot(value: number): number {
+  if (value < 2) return Math.max(0, value);
+  let root = value;
+  let next = Math.trunc((root + 1) / 2);
+  while (next < root) {
+    root = next;
+    next = Math.trunc((root + Math.trunc(value / root)) / 2);
+  }
+  return root;
+}

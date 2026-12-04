@@ -308,6 +308,16 @@ const messages = {
   'runs.relaxations.none': 'The planner named none.',
   'runs.stops': '{character}: the stops in order',
   'runs.stop.visit': '{visit} at the place',
+  // The measures of the options of a request and of a whole run (S1.1-11).
+  'runs.measures': 'Measures of the options',
+  'runs.measures.note':
+    'Time used runs from the start to the finish, of the time asked for. A break is no stop. Repeated: the stops another option has too.',
+  'runs.measures.run': 'Mean over {count, plural, one {# option} other {# options}} of the run',
+  'runs.measure.option': 'Option',
+  'runs.measure.time': 'Time used, %',
+  'runs.measure.pace': 'Stops an hour',
+  'runs.measure.inside': 'Inside, %',
+  'runs.measure.repeated': 'Repeated, %',
   'settings.title': 'Settings',
   'settings.language': 'Language of the interface',
   'settings.language.device': 'Same as on this device',
@@ -375,6 +385,7 @@ const messages = {
   'planning.why.theme': 'Matches your interest: {theme}',
   'planning.why.popular': 'One of the best-known Places around',
   'planning.why.off-the-beaten-path': 'Off the beaten path: few people know this Place',
+  'planning.why.on-the-way': 'On the way, with time to look in',
   'planning.why.pinned': 'You put this Place on the Route yourself',
 
   // Why nothing fits: what happened and what to do next.

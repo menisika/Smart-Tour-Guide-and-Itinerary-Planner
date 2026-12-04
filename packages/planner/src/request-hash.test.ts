@@ -56,6 +56,10 @@ const changes: Readonly<Record<string, (problem: PlanningProblem) => PlanningPro
   'the exclusion of unknown hours': (problem) => ({ ...problem, excludeUnknownHours: true }),
   'the pinned Places': (problem) => ({ ...problem, pinnedPlaceIds: ['place-2'] }),
   'the Break asked for': (problem) => ({ ...problem, break: { required: true } }),
+  'a Break the Party would like': (problem) => ({
+    ...problem,
+    break: { required: false, wanted: true },
+  }),
   'the kinds asked for': (problem) => ({ ...problem, requestedKindIds: [] }),
   'the version of the city data': (problem) => ({
     ...problem,
@@ -96,6 +100,22 @@ const changes: Readonly<Record<string, (problem: PlanningProblem) => PlanningPro
     candidates: problem.candidates.map((candidate) =>
       candidate.type === 'place' && candidate.placeId === 'place-1'
         ? { ...candidate, themeScores: [{ themeId: 'theme-a', value: 701 }] }
+        : candidate,
+    ),
+  }),
+  'the category of a Place': (problem) => ({
+    ...problem,
+    candidates: problem.candidates.map((candidate) =>
+      candidate.type === 'place' && candidate.placeId === 'place-1'
+        ? { ...candidate, category: 'category-a' }
+        : candidate,
+    ),
+  }),
+  'a Place no Source knows': (problem) => ({
+    ...problem,
+    candidates: problem.candidates.map((candidate) =>
+      candidate.type === 'place' && candidate.placeId === 'place-1'
+        ? { ...candidate, unknownPopularity: true }
         : candidate,
     ),
   }),
@@ -164,6 +184,25 @@ describe('the hash of a request', () => {
     const changed = changes[name]?.(problem) ?? problem;
 
     expect(requestHash(changed)).not.toBe(requestHash(problem));
+  });
+
+  it('is that of a problem written before a Place had a category and a mark of being unknown, or a Break a wish, where they are absent or false', () => {
+    const problem = {
+      ...sample(),
+      versions: { ...sample().versions, plannerConfigId: 'planner-1' },
+    };
+    const statedFalse = {
+      ...problem,
+      break: { ...problem.break, wanted: false },
+      candidates: problem.candidates.map((candidate) =>
+        candidate.type === 'place' ? { ...candidate, unknownPopularity: false } : candidate,
+      ),
+    };
+
+    // The hash the function of S1.1-10 gave this problem: the corpus of the
+    // engines holds such problems, and their Routes stay as they were.
+    expect(requestHash(problem)).toBe(3_563_827_404);
+    expect(requestHash(statedFalse)).toBe(3_563_827_404);
   });
 
   it('leaves the option number to the seed, which takes it separately', () => {

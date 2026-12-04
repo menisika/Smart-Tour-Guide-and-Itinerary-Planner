@@ -1,6 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { PopularityRunReport } from '../modules/places/index.ts';
 import type { CityBuildSummary } from './city-build.job.ts';
 import { createFixedCityJob, FixedCitySeedNotConfiguredError } from './fixed-city.job.ts';
 
@@ -20,12 +21,27 @@ const summary = (outcome: CityBuildSummary['outcome']): CityBuildSummary => ({
   unreachable: [],
 });
 
+const replayed = (cityId: string): PopularityRunReport => ({
+  runId: 'run-1',
+  cityId,
+  configId: 'popularity-1',
+  sources: [{ sourceId: 'source-a', state: 'fresh', found: 2, absent: 0, failure: null }],
+  placeCount: 3,
+});
+const replay = () => ({
+  replayCity: vi.fn((cityId: string) => Promise.resolve(replayed(cityId))),
+});
+
 describe('the job fixed-city', () => {
-  it('loads the seed, then builds the city the seed names, on the day of the clock', async () => {
+  it('loads the seed, composes the popularity it records, then builds the city it names, on the day of the clock', async () => {
     const order: string[] = [];
     const ensureLoaded = vi.fn((seedDir: string) => {
       order.push(`seed ${seedDir}`);
       return Promise.resolve({ cityId: 'city-a', loaded: true });
+    });
+    const replayCity = vi.fn((cityId: string, seedDir: string) => {
+      order.push(`popularity ${cityId} ${seedDir}`);
+      return Promise.resolve(replayed(cityId));
     });
     const buildCity = vi.fn((request: { cityId: string; now: Date }) => {
       order.push(`build ${request.cityId} ${request.now.toISOString()}`);
@@ -34,13 +50,18 @@ describe('the job fixed-city', () => {
     const job = createFixedCityJob({
       seedDirOf: () => 'a/seed',
       seedOf: () => ({ ensureLoaded }),
+      popularityOf: () => ({ replayCity }),
       builderOf: () => ({ buildCity }),
       now: () => new Date('2030-01-07T08:00:00Z'),
     });
 
     await job.run(app, []);
 
-    expect(order).toEqual(['seed a/seed', 'build city-a 2030-01-07T08:00:00.000Z']);
+    expect(order).toEqual([
+      'seed a/seed',
+      'popularity city-a a/seed',
+      'build city-a 2030-01-07T08:00:00.000Z',
+    ]);
   });
 
   it('builds again when the town is there already: a second run is no failure', async () => {
@@ -50,6 +71,7 @@ describe('the job fixed-city', () => {
       seedOf: () => ({
         ensureLoaded: () => Promise.resolve({ cityId: 'city-a', loaded: false }),
       }),
+      popularityOf: replay,
       builderOf: () => ({ buildCity }),
     });
 
@@ -62,6 +84,7 @@ describe('the job fixed-city', () => {
     const job = createFixedCityJob({
       seedDirOf: () => null,
       seedOf: () => ({ ensureLoaded }),
+      popularityOf: replay,
       builderOf: () => ({ buildCity: vi.fn() }),
     });
 

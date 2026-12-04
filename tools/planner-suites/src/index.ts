@@ -7,7 +7,12 @@
  *   never said of a request that has a Route of one Place;
  * - **reproducibility** — ten repetitions give the same bytes, and so does
  *   every order of the candidates;
- * - **broken planners** — each has one defect, and the verifier must catch it.
+ * - **broken planners** — each has one defect, and the verifier must catch it;
+ * - **properties of an outing** — no first stop at the door, no claim of fame
+ *   for a Place no Source knows, options that leave each other Places and
+ *   are no stub of the first, a Break the Party would like that never
+ *   refuses a request (S1.1-11). They run over the generated set and over
+ *   outings drawn on their own.
  *
  * The suites reach the planner through `planRoute` alone and read nothing but
  * its answers. They run in `pnpm test`. The generated set is also what the
@@ -49,7 +54,19 @@ export {
   unsteadyPlanners,
 } from './reproducibility.ts';
 export {
+  addCounts,
+  type Breach,
+  type BreachKind,
+  breachKinds,
+  checkOuting,
+  longestCategoryRun,
+  noCounts,
+  type PropertyCounts,
+  type PropertyResult,
+} from './properties.ts';
+export {
   type Expectation,
+  mixedScenarios,
   sampleCases,
   type Scenario,
   scenarioArbitraries,

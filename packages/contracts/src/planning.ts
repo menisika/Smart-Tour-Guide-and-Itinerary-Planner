@@ -189,6 +189,12 @@ export const placeCandidateSchema = z
      */
     kind: identifierSchema,
     /**
+     * What a person sees the Place as — a museum, a church, a mural, a park —
+     * as city data names it (ADR-0006, point 3). Monotony is counted over it;
+     * absent, the kind stands for it. It is not a closed list.
+     */
+    category: identifierSchema.optional(),
+    /**
      * Seen from outside or visited inside. Unknown hours and a temporary
      * closure matter only for a Place visited inside (ADR-0029, point 8).
      */
@@ -205,6 +211,12 @@ export const placeCandidateSchema = z
       .readonly(),
     /** The popularity value of ADR-0015, point 7. */
     popularity: z.int().min(0),
+    /**
+     * True when no Source knows the Place: its popularity value is the prior
+     * and says nothing of it, so the Place is neither among the best known nor
+     * off the beaten path (ADR-0015, point 7). Absent, it is false.
+     */
+    unknownPopularity: z.boolean().optional(),
     /** The Place never starts its Story by itself (trigger rule T10). */
     manual: z.boolean(),
     /**
@@ -270,11 +282,20 @@ export const travelTimesSchema = z
 export type TravelTimes = z.infer<typeof travelTimesSchema>;
 
 /**
- * True when the person asked for a Break: the Route must then hold one
- * (`RTE-5`), and the verifier checks it. A long Outing gets a Break from the
- * planner itself, by the length its configuration states, asked for or not.
+ * `required` is true when the person asked for a Break: the Route must then
+ * hold one (`RTE-5`), and the verifier checks it. A long Outing gets a Break
+ * from the planner itself, by the length its configuration states, asked for
+ * or not.
+ *
+ * `wanted` is true when the Party would like a Break it did not ask for —
+ * someone likes food on an Outing long enough for one (S1.1-11; Venues are
+ * Break options only, `PLC-6`). The planner treats it as it treats a long
+ * Outing: it tries the Route with a Break and keeps it where the Route still
+ * holds a Place, and never refuses a request for it. Absent, it is false.
  */
-export const breakRequestSchema = z.strictObject({ required: z.boolean() }).readonly();
+export const breakRequestSchema = z
+  .strictObject({ required: z.boolean(), wanted: z.boolean().optional() })
+  .readonly();
 export type BreakRequest = z.infer<typeof breakRequestSchema>;
 
 /**
@@ -414,14 +435,18 @@ export type ThemeReason = z.infer<typeof themeReasonSchema>;
  * - `theme` — a theme the Party likes, and what it added to the score;
  * - `popular` — among the most viewed Places, in a request that leans to the
  *   familiar (`RTE-14`);
- * - `off-the-beaten-path` — not among them, in a request that leans to the
- *   unusual;
+ * - `off-the-beaten-path` — known by a Source and not among them, in a
+ *   request that leans to the unusual;
+ * - `on-the-way` — nothing the planner knows speaks for the Place: it is on
+ *   the way, and the time asked for leaves room to look in (ADR-0015,
+ *   point 4). It claims neither fame nor obscurity;
  * - `pinned` — the person put the Place on the Route themselves.
  */
 export const stopReasonSchema = z.discriminatedUnion('feature', [
   themeReasonSchema,
   z.strictObject({ feature: z.literal('popular'), contribution: z.int() }).readonly(),
   z.strictObject({ feature: z.literal('off-the-beaten-path'), contribution: z.int() }).readonly(),
+  z.strictObject({ feature: z.literal('on-the-way') }).readonly(),
   z.strictObject({ feature: z.literal('pinned') }).readonly(),
 ]);
 export type StopReason = z.infer<typeof stopReasonSchema>;

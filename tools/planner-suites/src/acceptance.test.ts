@@ -19,7 +19,7 @@ import {
   runAcceptance,
 } from './acceptance.ts';
 import type { Coverage } from './coverage.ts';
-import { sampleCases, type Scenario, scenarios, type SuiteCase } from './scenarios.ts';
+import { mixedScenarios, sampleCases, type Scenario, type SuiteCase } from './scenarios.ts';
 
 /**
  * The first gate of ADR-0027 (`NFR-1`, `NFR-38`): the real planner, every
@@ -78,7 +78,7 @@ describe('the acceptance suite, on the planner', () => {
     expect(run.coverage[key]).toBeGreaterThanOrEqual(floor);
   });
 
-  it.each(scenarios)('holds the scenario %s two dozen times at least', (scenario) => {
+  it.each(mixedScenarios)('holds the scenario %s two dozen times at least', (scenario) => {
     expect(run.coverage.scenarios[scenario]).toBeGreaterThanOrEqual(24);
   });
 

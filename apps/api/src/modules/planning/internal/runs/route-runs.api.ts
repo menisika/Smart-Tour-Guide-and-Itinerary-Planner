@@ -29,6 +29,9 @@ export interface RouteRunsApi {
   /** The runs, the latest first. */
   runs(): Promise<RouteRunList>;
 
-  /** A run with each request, its answer and its timings, or `null` when there is none. */
+  /**
+   * A run with each request, its answer, its timings and the measures of its
+   * options (S1.1-11), or `null` when there is none.
+   */
   run(runId: string): Promise<RouteRun | null>;
 }
