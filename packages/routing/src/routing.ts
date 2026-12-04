@@ -13,7 +13,7 @@ import type {
   TravelTimesPort,
 } from './ports.ts';
 import { PathSearch, type SearchOptions } from './search.ts';
-import { type SparseMatrix, storedSeconds } from './sparse-matrix.ts';
+import { forEachStoredPair, type SparseMatrix, storedSeconds } from './sparse-matrix.ts';
 
 export interface Routing {
   readonly travelTimes: TravelTimesPort;
@@ -99,22 +99,34 @@ export function createRouting(city: {
       points[candidateNode(index)] = candidate;
     });
     const nodes = points.map(nodeOf);
-    const seconds: (number | null)[][] = points.map(() => points.map(() => null));
+    const size = points.length;
+    // Rows of their full length from the start: a request of the first city
+    // has thousands of points, and the matrix is filled in place.
+    const seconds: (number | null)[][] = [];
+    for (let row = 0; row < size; row += 1) seconds.push(Array<number | null>(size).fill(null));
     const set = (from: number, to: number, time: number | null): void => {
       const row = seconds[from];
       if (row !== undefined) row[to] = time;
     };
     const everywhere = within(query.avoidStairs, null);
 
+    // The points at each Place: a Place may stand in a problem more than once,
+    // as a Place and as the Place of a Break.
+    const pointsAt = new Map<number, number[]>();
+    points.forEach((point, index) => {
+      if (point.type !== 'place') return;
+      const at = pointsAt.get(point.place);
+      if (at === undefined) pointsAt.set(point.place, [index]);
+      else at.push(index);
+    });
+
     points.forEach((point, index) => {
       if (point.type === 'place') {
-        points.forEach((other, otherIndex) => {
-          if (other.type !== 'place') return;
-          set(
-            index,
-            otherIndex,
-            storedSeconds(matrix, point.place, other.place, query.avoidStairs),
-          );
+        // From a Place to itself the time is zero; to another, what the
+        // matrix stores, read along the pairs of the Place.
+        for (const same of pointsAt.get(point.place) ?? []) set(index, same, 0);
+        forEachStoredPair(matrix, point.place, query.avoidStairs, (toPlace, time) => {
+          for (const other of pointsAt.get(toPlace) ?? []) set(index, other, time);
         });
         return;
       }

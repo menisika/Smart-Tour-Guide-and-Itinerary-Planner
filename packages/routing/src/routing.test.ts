@@ -13,7 +13,7 @@ import { buildGraph, type GraphEdge, type PedestrianGraph } from './graph.ts';
 import { type Endpoint, timeAtPace } from './ports.ts';
 import { createRouting } from './routing.ts';
 import { PathSearch } from './search.ts';
-import { buildSparseMatrix, computeSparseMatrix } from './sparse-matrix.ts';
+import { buildSparseMatrix, computeSparseMatrix, storedSeconds } from './sparse-matrix.ts';
 import { indices, streetsArbitrary } from './testing/streets.ts';
 
 const street = (a: number, b: number, deciseconds: number, stairs = false): GraphEdge[] => [
@@ -203,6 +203,42 @@ describe('the travel-times port: the matrix of a planning problem', () => {
       },
     });
     expect([START, FINISH, P0, P1, P3, N2]).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('times a Place that stands in the problem twice, as a Place and as the Place of a Break, the same from both', () => {
+    const twice = { start: node(4), finish: node(5), candidates: [place(0), place(1), place(0)] };
+    const answer = travelTimes.amongProblemNodes({ ...onFoot, ...twice });
+    if (answer.outcome !== 'matrix') throw new Error('The walk is served.');
+    const { seconds } = answer.travel;
+    const [first, other, again] = [candidateNode(0), candidateNode(1), candidateNode(2)];
+
+    expect(seconds[first]?.[again]).toBe(0);
+    expect(seconds[again]?.[first]).toBe(0);
+    expect(seconds[again]).toEqual(
+      seconds[first]?.map((time, index) => (index === again ? 0 : time)),
+    );
+    expect(seconds[other]?.[again]).toBe(seconds[other]?.[first]);
+  });
+
+  it('holds for every pair of Places what the matrix of the city stores, read pair by pair', () => {
+    const placeNumbers = [0, 1, 2, 3];
+    for (const avoidStairs of [false, true]) {
+      const answer = travelTimes.amongProblemNodes({
+        ...(avoidStairs ? roundStairs : onFoot),
+        start: node(4),
+        finish: node(5),
+        candidates: placeNumbers.map(place),
+      });
+      if (answer.outcome !== 'matrix') throw new Error('The walk is served.');
+
+      placeNumbers.forEach((from, fromIndex) => {
+        placeNumbers.forEach((to, toIndex) => {
+          expect(answer.travel.seconds[candidateNode(fromIndex)]?.[candidateNode(toIndex)]).toBe(
+            storedSeconds(matrix, from, to, avoidStairs),
+          );
+        });
+      });
+    }
   });
 
   it('is a matrix the planning problem accepts', () => {
