@@ -3,6 +3,7 @@ import {
   type CityVersionPlace,
   dealbreakerFlags,
   type GeoPoint,
+  type InfeasibleReason,
   type Party,
   type PlaceCandidate,
   type PlanningCandidate,
@@ -55,6 +56,18 @@ export interface PreparedRequest {
    * Always false for a problem written over the walking cut-off.
    */
   readonly widerReachAddsPlaces: boolean;
+  /**
+   * How far a walk of the whole budget goes at the pace of the Party, in
+   * seconds at normal pace: as far as the walks from the start and to the
+   * finish are searched for, and the paths of the legs of its Routes.
+   */
+  readonly limitSeconds: number;
+  /**
+   * Whether the start and the finish lie farther apart than the walking
+   * cut-off, and a walk of the budget farther than it: a request with no Route
+   * may then be planned again with `ends: 'time-budget'`.
+   */
+  readonly endsApart: boolean;
 }
 
 /**
@@ -70,6 +83,31 @@ export interface PreparedRequest {
  *   Places the time budget does not reach (`RTE-10`).
  */
 export type CandidateReach = 'time-budget' | 'walking-cut-off';
+
+/**
+ * How far the walks from the start and to the finish are searched for.
+ *
+ * - `walking-cut-off` — as far as the walking cut-off of the city, as every
+ *   time between two points is. This is what a request is planned with.
+ * - `time-budget` — as far as a walk of the whole budget goes, where the
+ *   cut-off does not join the start and the finish (`endsApart`). This is
+ *   what such a request is planned with again when it has no Route (S1.1-12):
+ *   few Places or none lie within the cut-off of both ends, and the search
+ *   adds a Place to a Route only where it has a time from the one before it
+ *   and on to the one after.
+ */
+export type EndsReach = 'walking-cut-off' | 'time-budget';
+
+/**
+ * Whether a request with no Route, prepared with the ends' walks within the
+ * cut-off, is planned again with them as far as the budget: its ends lie
+ * apart, and what it lacked is not the walk between them — "no path" and "a
+ * budget below the walk" are the same whatever else is searched for. The
+ * planning service and the rebuild of an option decide by this alone.
+ */
+export function plansEndsApartAgain(prepared: PreparedRequest, reason: InfeasibleReason): boolean {
+  return prepared.endsApart && reason !== 'no-path' && reason !== 'budget-below-travel';
+}
 
 function refuse(message: string): never {
   throw new ApiError('planning.invalid-request', message);
@@ -225,6 +263,8 @@ export function prepareRequest(input: {
   readonly config: PlannerConfig;
   /** `time-budget` when left out. */
   readonly reach?: CandidateReach;
+  /** `walking-cut-off` when left out. */
+  readonly ends?: EndsReach;
 }): PreparedRequest {
   const { request, startAt, city, settings, config } = input;
   const wide = input.reach === 'walking-cut-off';
@@ -285,7 +325,14 @@ export function prepareRequest(input: {
 
   // What a walk of the whole budget covers at the pace of the Party, in seconds at normal pace.
   const limitSeconds = Math.floor((request.durationSeconds * PERCENT) / slowest);
-  const reach = city.reach.between(startNode, finishNode, avoidStairs, limitSeconds);
+  const endsAsFarAsTheLimit = input.ends === 'time-budget';
+  const reach = city.reach.between(
+    startNode,
+    finishNode,
+    avoidStairs,
+    limitSeconds,
+    endsAsFarAsTheLimit,
+  );
   const withinTheBudget = (index: number): boolean => {
     const there = reach.fromStart[index] ?? null;
     const onward = reach.toFinish[index] ?? null;
@@ -348,6 +395,7 @@ export function prepareRequest(input: {
     finish: { type: 'node', node: finishNode },
     candidates: endpoints,
     startToFinishLimitSeconds: limitSeconds,
+    endsAsFarAsTheLimit,
   });
   if (travel.outcome !== 'matrix') {
     // The city was loaded for this Travel Mode, so its ports serve it.
@@ -362,6 +410,8 @@ export function prepareRequest(input: {
     nodeOfCandidate,
     hoursShiftSeconds,
     widerReachAddsPlaces,
+    limitSeconds,
+    endsApart: reach.endsApart,
     problem: {
       travelMode: request.travelMode,
       party,

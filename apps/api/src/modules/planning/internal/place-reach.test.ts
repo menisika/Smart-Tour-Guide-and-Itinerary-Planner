@@ -83,6 +83,39 @@ describe('which Places a Route between two nodes could hold', () => {
     });
   });
 
+  it('tells when the cut-off does not join the ends and the limit goes beyond it', () => {
+    // A cut-off of 280 s: the far tower's street node is 520 s from the inn's.
+    const near = computeSparseMatrix(graph, matrix.placeNode, 280);
+    const reach = new PlaceReach(graph, near);
+
+    expect(reach.between(0, 8, false, 10_000).endsApart).toBe(true);
+    expect(reach.between(0, 8, false, 280).endsApart).toBe(false);
+    expect(reach.between(0, 2, false, 10_000).endsApart).toBe(false);
+  });
+
+  it('walks from the start and to the finish as far as the limit where asked and the ends lie apart', () => {
+    const near = computeSparseMatrix(graph, matrix.placeNode, 280);
+    const chained = reachOf(new PlaceReach(graph, near), 0, 8, false, 10_000);
+    const straight = reachOf(new PlaceReach(graph, near), 0, 8, false, 10_000, true);
+
+    // Through the Places between, as the matrix joins them: to the fountain, on to the
+    // cafe (240 s from door to door) and to the far tower (280 s)…
+    expect(chained['far-tower']).toEqual([100 + 240 + 280, 20]);
+    expect(chained['inn']).toEqual([20, 280 + 240 + 100]);
+    // …or in one walk, by the short cut over the stairs.
+    expect(straight['far-tower']).toEqual([8 * 80 - 120 + 20, 20]);
+    expect(straight['inn']).toEqual([20, 8 * 80 - 120 + 20]);
+    expect(straight['cafe']).toEqual([2 * 80 + 40 + 80 + 20, 3 * 80 + 20]);
+
+    // Which Places are walked to in one go stays as the cut-off says.
+    const { inOneGo } = new PlaceReach(graph, near).between(0, 8, false, 10_000, true);
+    expect(inOneGo).toEqual(new PlaceReach(graph, near).between(0, 8, false, 10_000).inOneGo);
+    // Ends the cut-off joins are answered the same, asked or not.
+    expect(reachOf(new PlaceReach(graph, near), 0, 2, false, 10_000, true)).toEqual(
+      reachOf(new PlaceReach(graph, near), 0, 2, false, 10_000),
+    );
+  });
+
   it('answers the same when asked again, and after another question', () => {
     const reach = new PlaceReach(graph, matrix);
     const first = JSON.stringify(reach.between(0, 8, false, 10_000));

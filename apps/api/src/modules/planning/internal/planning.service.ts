@@ -26,7 +26,13 @@ import {
   type PlanningClock,
   type PlanningSettings,
 } from './planning.settings.ts';
-import { type CandidateReach, type PreparedRequest, prepareRequest } from './prepare-request.ts';
+import {
+  type CandidateReach,
+  type EndsReach,
+  plansEndsApartAgain,
+  type PreparedRequest,
+  prepareRequest,
+} from './prepare-request.ts';
 import { RouteRequestStore } from './route-request.store.ts';
 
 /** A request planned over the version of the city that was still the published one afterwards. */
@@ -168,7 +174,10 @@ export class PlanningService implements PlanningApi {
         );
       }
 
-      const prepare = (reach: CandidateReach): PreparedRequest => {
+      const prepare = (
+        reach: CandidateReach,
+        ends: EndsReach = 'walking-cut-off',
+      ): PreparedRequest => {
         const since = performance.now();
         try {
           return prepareRequest({
@@ -178,6 +187,7 @@ export class PlanningService implements PlanningApi {
             settings: this.settings,
             config: currentPlannerConfig,
             reach,
+            ends,
           });
         } finally {
           prepareMillis += millisSince(since);
@@ -198,6 +208,22 @@ export class PlanningService implements PlanningApi {
 
       let prepared = prepare('time-budget');
       let planned = await planRequest(prepared, planner);
+      if (
+        planned.answer.outcome === 'infeasible' &&
+        planned.rejected.length === 0 &&
+        plansEndsApartAgain(prepared, planned.answer.reason)
+      ) {
+        // The start and the finish lie farther apart than the walking cut-off, and few
+        // Places or none lie within it of both: the walks from the start and to the
+        // finish go as far as the budget. Asked only where nothing fit, so that a Route
+        // found within the cut-off stays as it was.
+        const across = prepare('time-budget', 'time-budget');
+        const plannedAcross = await planRequest(across, planner);
+        if (plannedAcross.answer.outcome !== 'infeasible') {
+          prepared = across;
+          planned = plannedAcross;
+        }
+      }
       if (
         planned.answer.outcome === 'infeasible' &&
         planned.rejected.length === 0 &&

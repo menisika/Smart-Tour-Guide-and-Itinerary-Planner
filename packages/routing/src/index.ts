@@ -27,6 +27,7 @@ export {
   type ModeNotAvailable,
   type NoPath,
   type PairQuery,
+  type PathQuery,
   type PathResult,
   type PathsPort,
   type ProblemNodesQuery,

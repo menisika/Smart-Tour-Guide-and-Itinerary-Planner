@@ -91,6 +91,7 @@ export function legLinesOf(prepared: PreparedRequest, route: PlannedRoute): Walk
       avoidStairs,
       from: { type: 'node', node: from },
       to: { type: 'node', node: to },
+      farthestSeconds: prepared.limitSeconds,
     });
     if (path.outcome !== 'path') return null;
     lines.push(walkingLineOf(city.nodes, path.nodes));

@@ -272,6 +272,51 @@ describe('the travel-times port: the matrix of a planning problem', () => {
     expect(withinBudget.travel.seconds[START]?.[candidateNode(0)]).toBeNull();
   });
 
+  it('searches the walks from the start and to the finish as far as the budget, where asked and the ends lie apart', () => {
+    // Round the stairs: node 0 → node 3 is 80 s, node 1 → node 3 is 70 s, node 0 → node 4 is 50 s.
+    const far = {
+      ...roundStairs,
+      start: node(0),
+      finish: node(3),
+      candidates: [place(1), place(3), node(4)],
+    };
+    const [AT_FINISH, AT_1, AT_4] = [candidateNode(0), candidateNode(1), candidateNode(2)];
+    const matrixOf = (more: {
+      startToFinishLimitSeconds?: number;
+      endsAsFarAsTheLimit?: boolean;
+    }) => {
+      const answer = travelTimes.amongProblemNodes({ ...far, ...more });
+      if (answer.outcome !== 'matrix') throw new Error('The walk is served.');
+      return answer.travel.seconds;
+    };
+
+    const asked = matrixOf({ startToFinishLimitSeconds: 120, endsAsFarAsTheLimit: true });
+    expect(asked[START]?.[AT_FINISH]).toBe(80);
+    expect(asked[AT_1]?.[FINISH]).toBe(70);
+    expect(asked[START]?.[FINISH]).toBe(80);
+    // Within the cut-off the times are those of the cut-off.
+    expect(asked[START]?.[AT_4]).toBe(50);
+    expect(asked[AT_4]?.[FINISH]).toBe(30);
+
+    // Not asked: the walks from the start and to the finish stop at the cut-off.
+    const notAsked = matrixOf({ startToFinishLimitSeconds: 120 });
+    expect(notAsked[START]?.[AT_FINISH]).toBeNull();
+    expect(notAsked[AT_1]?.[FINISH]).toBeNull();
+    // Asked, they go no farther than the budget.
+    const short = matrixOf({ startToFinishLimitSeconds: 75, endsAsFarAsTheLimit: true });
+    expect(short[START]?.[AT_FINISH]).toBeNull();
+    expect(short[AT_1]?.[FINISH]).toBe(70);
+    // Asked of ends the cut-off joins, nothing changes.
+    const near = { ...onFoot, start: node(0), finish: node(3), candidates: [place(0), node(4)] };
+    expect(
+      travelTimes.amongProblemNodes({
+        ...near,
+        startToFinishLimitSeconds: 120,
+        endsAsFarAsTheLimit: true,
+      }),
+    ).toEqual(travelTimes.amongProblemNodes({ ...near, startToFinishLimitSeconds: 120 }));
+  });
+
   it('avoids stairs in the stored times and in the searched ones', () => {
     const answer = travelTimes.amongProblemNodes({ ...roundStairs, ...problem });
     if (answer.outcome !== 'matrix') throw new Error('The walk is served.');
@@ -458,6 +503,21 @@ describe('the paths port', () => {
     expect(paths.path({ ...roundStairs, from: place(0), to: place(1) })).toEqual({
       outcome: 'no-path',
     });
+  });
+
+  it('searches as far as asked where that is beyond the cut-off, and finds the same path within it', () => {
+    // Round the stairs, Place 0 → Place 1 is 80 s: beyond the cut-off of a minute.
+    const beyond = { ...roundStairs, from: place(0), to: place(1) };
+    expect(paths.path({ ...beyond, farthestSeconds: 80 })).toEqual({
+      outcome: 'path',
+      seconds: 80,
+      nodes: [0, 1, 2, 4, 3],
+    });
+    expect(paths.path({ ...beyond, farthestSeconds: 79 })).toEqual({ outcome: 'no-path' });
+    // Nearer than the cut-off, the cut-off still holds.
+    expect(paths.path({ ...onFoot, from: place(0), to: place(1), farthestSeconds: 10 })).toEqual(
+      paths.path({ ...onFoot, from: place(0), to: place(1) }),
+    );
   });
 
   it('takes as long as the travel-times port says, between any two nodes', () => {

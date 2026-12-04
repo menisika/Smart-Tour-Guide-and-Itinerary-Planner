@@ -146,6 +146,29 @@ export function createRouting(city: {
     // cut-off: an Outing may end far from where it began. It is searched for
     // only when the cut-off did not reach it, and no farther than the budget.
     const limit = query.startToFinishLimitSeconds;
+    const startNode = nodes[START_NODE];
+    const finishNode = nodes[FINISH_NODE];
+    if (
+      query.endsAsFarAsTheLimit === true &&
+      limit !== undefined &&
+      limit > matrix.cutOffSeconds &&
+      seconds[START_NODE]?.[FINISH_NODE] === null &&
+      startNode !== undefined &&
+      finishNode !== undefined
+    ) {
+      // So are the walks from the start to every point and from every point to
+      // the finish, where the caller asks (S1.1-12). Within the cut-off the
+      // times are the same; only those beyond it are added.
+      const farther = { avoidStairs: query.avoidStairs, cutOffSeconds: limit, until: null };
+      const from = searchFrom(startNode, farther);
+      nodes.forEach((node, otherIndex) => {
+        set(START_NODE, otherIndex, from.secondsTo(node));
+      });
+      const towards = searchTowards(finishNode, farther);
+      nodes.forEach((node, otherIndex) => {
+        set(otherIndex, FINISH_NODE, towards.secondsTo(node));
+      });
+    }
     if (limit !== undefined && limit > matrix.cutOffSeconds) {
       for (const [from, to] of [
         [START_NODE, FINISH_NODE],
@@ -204,7 +227,12 @@ export function createRouting(city: {
         if (refusal !== null) return refusal;
 
         const [fromNode, toNode] = [nodeOf(query.from), nodeOf(query.to)];
-        const search = searchFrom(fromNode, within(query.avoidStairs, toNode));
+        const farthest = Math.max(matrix.cutOffSeconds, query.farthestSeconds ?? 0);
+        const search = searchFrom(fromNode, {
+          avoidStairs: query.avoidStairs,
+          cutOffSeconds: farthest,
+          until: toNode,
+        });
         const seconds = search.secondsTo(toNode);
         const nodes = search.pathTo(toNode);
 
