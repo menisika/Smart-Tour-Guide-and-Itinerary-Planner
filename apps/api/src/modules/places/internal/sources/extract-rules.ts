@@ -75,6 +75,114 @@ const NATURE_LEISURE = new Set(['park', 'nature_reserve', 'beach_resort']);
 const NATURE_BOUNDARY = new Set(['protected_area', 'national_park']);
 const HISTORIC_NOT_A_SIGHT = new Set(['no', 'district', 'road', 'railway']);
 
+/**
+ * What a building is used for, when that use makes it no sight however
+ * notable the map calls it: an office, a ministry, an embassy, an institute,
+ * a school, a clinic, a shop, a station, a plant, a sports hall, a home. The
+ * map gives a Wikidata item to most buildings of a capital's institutions;
+ * the item says the building is known, not that it is worth a walk.
+ */
+const WORKING_KEYS = [
+  'office',
+  'government',
+  'diplomatic',
+  'research',
+  'healthcare',
+  'shop',
+  'power',
+];
+const WORKING_AMENITIES = new Set([
+  'embassy',
+  'research_institute',
+  'university',
+  'college',
+  'school',
+  'kindergarten',
+  'hospital',
+  'clinic',
+  'doctors',
+  'dentist',
+  'pharmacy',
+  'police',
+  'fire_station',
+  'courthouse',
+  'prison',
+  'post_office',
+  'bank',
+  'social_facility',
+]);
+const WORKING_BUILDINGS = new Set([
+  'office',
+  'commercial',
+  'retail',
+  'supermarket',
+  'industrial',
+  'warehouse',
+  'service',
+  'hangar',
+  'garage',
+  'garages',
+  'government',
+  'university',
+  'college',
+  'school',
+  'kindergarten',
+  'hospital',
+  'train_station',
+  'transportation',
+  'sports_hall',
+  'sports_centre',
+  'apartments',
+  'residential',
+  'dormitory',
+  'house',
+  'detached',
+  'semidetached_house',
+  'terrace',
+]);
+const WORKING_LEISURE = new Set([
+  'sports_centre',
+  'sports_hall',
+  'stadium',
+  'fitness_centre',
+  'ice_rink',
+  'swimming_pool',
+]);
+const STATIONS = new Set(['station', 'halt']);
+
+/**
+ * A building whose tags give it a use that is no sight (`WORKING_*` above).
+ * Read only for a building that nothing but its Wikidata item or its
+ * protection made a sight.
+ */
+export function isWorkingBuilding(tags: Tags): boolean {
+  return (
+    WORKING_KEYS.some((key) => tags[key] !== undefined) ||
+    WORKING_AMENITIES.has(tags['amenity'] ?? '') ||
+    WORKING_BUILDINGS.has(tags['building'] ?? '') ||
+    WORKING_LEISURE.has(tags['leisure'] ?? '') ||
+    STATIONS.has(tags['railway'] ?? '') ||
+    STATIONS.has(tags['public_transport'] ?? '')
+  );
+}
+
+/**
+ * A building the map makes notable — by a Wikidata item or a protection —
+ * that is no sight: it is used as `isWorkingBuilding` says, and nothing
+ * protects it. A protected building stays a sight whatever is inside: it is
+ * looked at from the street.
+ */
+export function isWorkingNotableBuilding(tags: Tags): boolean {
+  const building = tags['building'];
+  return (
+    building !== undefined &&
+    building !== 'no' &&
+    tags['wikidata'] !== undefined &&
+    tags['heritage'] === undefined &&
+    isWorkingBuilding(tags)
+  );
+}
+
 /** At least one hectare: a smaller water is no Place, a smaller ground no Territory (report 06, §3.1, §3.4). */
 export const MINIMUM_AREA_SQUARE_METERS = 10_000;
 
@@ -147,7 +255,8 @@ export function classify(
   if (
     building !== undefined &&
     building !== 'no' &&
-    (tags['wikidata'] !== undefined || tags['heritage'] !== undefined)
+    (tags['wikidata'] !== undefined || tags['heritage'] !== undefined) &&
+    !isWorkingNotableBuilding(tags)
   ) {
     return { kindId: 'sight', rule: 'notable-building' };
   }

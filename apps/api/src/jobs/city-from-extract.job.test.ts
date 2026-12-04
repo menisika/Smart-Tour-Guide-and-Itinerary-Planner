@@ -29,6 +29,8 @@ const summary = (changes: Partial<CityFromExtractSummary> = {}): CityFromExtract
     entrances: 2,
     areas: 4,
     unnamed: 5,
+    workingBuildings: 7,
+    repeats: 2,
     localNamesLost: 0,
   },
   loaded: true,
@@ -88,7 +90,7 @@ describe('the job city-from-extract', () => {
 
     expect(lines).toEqual([
       'Extract extracts/abc, 353.0 MB, of 2030-01-01',
-      'Seed city-seeds/def, 2.4 MB: 3 sight, 2 venue; 1 Territories, 2 Entrances, 4 areas; 5 unnamed objects passed over',
+      'Seed city-seeds/def, 2.4 MB: 3 sight, 2 venue; 1 Territories, 2 Entrances, 4 areas; passed over 5 unnamed objects, 7 working buildings and 2 repeats',
       'Loaded "city-a" into the base',
       'Map cut from https://example.test/maps/2030-01-02',
       'Popularity: run run-1 under open-base-1, 5 Places valued',

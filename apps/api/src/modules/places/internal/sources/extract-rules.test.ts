@@ -5,6 +5,7 @@ import {
   classify,
   experienceOf,
   isTerritory,
+  isWorkingNotableBuilding,
   keptTags,
   namesOf,
   typicalVisitSecondsOf,
@@ -51,6 +52,51 @@ describe('the kind of an object of the map', () => {
     expect(kindOf({ leisure: 'garden', 'garden:type': 'botanical' })).toBe('nature');
     expect(kindOf({ boundary: 'protected_area' })).toBe('nature');
     expect(kindOf({ natural: 'beach' })).toBe('nature');
+  });
+
+  it('takes a building known by its Wikidata item for no sight when it is used for work or as a home', () => {
+    const known = { building: 'yes', wikidata: 'Q1' };
+    for (const use of [
+      { office: 'government' },
+      { office: 'company' },
+      { government: 'ministry' },
+      { diplomatic: 'embassy' },
+      { amenity: 'embassy' },
+      { research: 'physics' },
+      { amenity: 'research_institute' },
+      { amenity: 'college' },
+      { amenity: 'clinic' },
+      { healthcare: 'clinic' },
+      { shop: 'mall' },
+      { power: 'plant' },
+      { leisure: 'sports_centre' },
+      { railway: 'station' },
+      { public_transport: 'station' },
+      { building: 'train_station' },
+      { building: 'university' },
+      { building: 'office' },
+      { building: 'apartments' },
+      { building: 'dormitory' },
+    ]) {
+      const tags = { ...known, ...use };
+      expect(isWorkingNotableBuilding(tags), JSON.stringify(use)).toBe(true);
+      expect(kindOf(tags), JSON.stringify(use)).toBeNull();
+    }
+  });
+
+  it('keeps a protected building a sight whatever it is used for, and a building nothing puts to work', () => {
+    expect(kindOf({ building: 'yes', wikidata: 'Q1', office: 'government', heritage: '2' })).toBe(
+      'sight',
+    );
+    expect(kindOf({ building: 'university', heritage: '2' })).toBe('sight');
+    expect(kindOf({ building: 'yes', wikidata: 'Q1', amenity: 'library' })).toBe('sight');
+    expect(kindOf({ building: 'public', wikidata: 'Q1' })).toBe('sight');
+    expect(kindOf({ building: 'church', wikidata: 'Q1' })).toBe('sight');
+    // An earlier rule decides before the building is read at all.
+    expect(kindOf({ building: 'office', wikidata: 'Q1', tourism: 'museum' })).toBe('sight');
+    expect(kindOf({ building: 'yes', wikidata: 'Q1', historic: 'building', office: 'it' })).toBe(
+      'sight',
+    );
   });
 
   it('passes over what is no Place', () => {

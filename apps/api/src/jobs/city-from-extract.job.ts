@@ -23,6 +23,8 @@ export interface CityFromExtractSummary {
     readonly entrances: number;
     readonly areas: number;
     readonly unnamed: number;
+    readonly workingBuildings: number;
+    readonly repeats: number;
     readonly localNamesLost: number;
   };
   readonly loaded: boolean;
@@ -116,7 +118,7 @@ export function cityFromExtractLines(summary: CityFromExtractSummary): {
   return {
     lines: [
       `Extract ${summary.extract.snapshotId}${megabytes(summary.extract)}, of ${summary.extract.upstreamDate ?? 'an undated day'}`,
-      `Seed ${summary.seed.snapshotId}${megabytes(summary.seed)}: ${kinds}; ${read.territories} Territories, ${read.entrances} Entrances, ${read.areas} areas; ${read.unnamed} unnamed objects passed over`,
+      `Seed ${summary.seed.snapshotId}${megabytes(summary.seed)}: ${kinds}; ${read.territories} Territories, ${read.entrances} Entrances, ${read.areas} areas; passed over ${read.unnamed} unnamed objects, ${read.workingBuildings} working buildings and ${read.repeats} repeats`,
       summary.loaded
         ? `Loaded "${summary.cityId}" into the base`
         : `The base holds "${summary.cityId}" from this seed already; nothing was loaded`,
