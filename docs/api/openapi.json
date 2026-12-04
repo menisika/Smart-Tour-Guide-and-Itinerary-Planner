@@ -1236,6 +1236,20 @@
                                                         "properties": {
                                                           "feature": {
                                                             "type": "string",
+                                                            "const": "on-the-way"
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "feature"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "readOnly": true,
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "feature": {
+                                                            "type": "string",
                                                             "const": "pinned"
                                                           }
                                                         },
@@ -2433,6 +2447,20 @@
                                                                       "properties": {
                                                                         "feature": {
                                                                           "type": "string",
+                                                                          "const": "on-the-way"
+                                                                        }
+                                                                      },
+                                                                      "required": [
+                                                                        "feature"
+                                                                      ],
+                                                                      "additionalProperties": false
+                                                                    },
+                                                                    {
+                                                                      "readOnly": true,
+                                                                      "type": "object",
+                                                                      "properties": {
+                                                                        "feature": {
+                                                                          "type": "string",
                                                                           "const": "pinned"
                                                                         }
                                                                       },
@@ -2932,6 +2960,53 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "measures": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "optionNumber": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "timeUsedPercent": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "stopCount": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "stopsPerHourTenths": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "insidePercent": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                },
+                                "repeatedPercent": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100
+                                }
+                              },
+                              "required": [
+                                "optionNumber",
+                                "timeUsedPercent",
+                                "stopCount",
+                                "stopsPerHourTenths",
+                                "insidePercent",
+                                "repeatedPercent"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -2940,7 +3015,8 @@
                           "request",
                           "response",
                           "errorCode",
-                          "timings"
+                          "timings",
+                          "measures"
                         ],
                         "additionalProperties": false
                       }
