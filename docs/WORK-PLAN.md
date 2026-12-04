@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>10 of 14 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>11 of 14 done"]:::progress
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -117,7 +117,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-141 steps in 19 increments: 113 todo · 1 in progress · 0 blocked · 27 done · 0 dropped.
+141 steps in 19 increments: 113 todo · 0 in progress · 0 blocked · 28 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -148,7 +148,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
 | S1.1-09 | The map, the Profile and the request screens | build | **done** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
 | S1.1-10 | The first city on the developer's machine | build | **done** | data ‖ api ‖ api ‖ client | S1.1-06, S1.1-07, S1.1-09 |
-| S1.1-11 | Routes a local would walk | build | **in progress** | core ‖ api ‖ client | S1.1-10 |
+| S1.1-11 | Routes a local would walk | build | **done** | core ‖ api ‖ client | S1.1-10 |
 | S1.1-12 | Answers within three seconds on the first city | build | todo | core | S1.1-11 |
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | todo | client | S1.1-11 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
@@ -866,7 +866,7 @@ flowchart LR
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
   S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::done
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine<br/>4 lanes"]:::done
-  S1_1_11["<b>S1.1-11</b><br/>Routes a local would walk<br/>3 lanes"]:::progress
+  S1_1_11["<b>S1.1-11</b><br/>Routes a local would walk<br/>3 lanes"]:::done
   S1_1_12["<b>S1.1-12</b><br/>Answers within three seconds on the first city"]:::todo
   S1_1_13["<b>S1.1-13</b><br/>The request and the Routes, to the bar of the screen rules"]:::todo
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
@@ -1794,12 +1794,12 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-11 · Routes a local would walk
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-10
 - **Requirements:** `RTE-3`, `RTE-5`, `RTE-7`, `RTE-9`, `RTE-14`, `RTE-15`
 - **Decisions:** ADR-0006 (points 3, 5), ADR-0015 (points 4, 7)
-- **Review:** —
+- **Review:** 4 findings — 4 answered: the time used is proven by the stored run `01a2411b…`, whose lowest option of two hours or more uses 63 %, so the run has nothing to explain; going inside is held by the named tests and requests 2, 4 and 9 of the run; the run lives in the owner's local base and its measures are in the pull request; the wording of a stub follows the owner's answer — #48
 - **Asked:** on 4 December 2026, before the step: what monotony is counted over — over a category of a Place from its tags (a museum, a church, a mural, a sculpture…), stored in the city version, its kind unchanged; how popularity is ranked — only among the Places some Source knows, one no Source knows in the middle, at full lean as much as one liked theme; the neutral reason — «По пути, есть время заглянуть» / "On the way, with time to look in"; worth — by the square root of the visit, a visit inside half as much again, the numbers configuration; whether to wait for the owner's marks of popularity — no, they are a run of their own later. The owner accepted every recommendation. Then: whether the owner's local environment may take the step's API, a new version of the first city and the new run beside the run of S1.1-10 — yes. Then, after that run: whether to put right in this step two faults it showed — a stub told by its Places took the second and third options from a request whose second was an hour in one museum, and a Place nobody asked for, worth a whole liked theme by itself, made a gallery and a market of four hours for a person who likes nature and views — by telling a stub by its time alone, which moves a line of "Done when" and the wording of ADR-0006, point 5, and by making a Place by itself worth a quarter of a liked theme, the bonus of a visit inside and the price of monotony set again — yes, both here.
 
 **Outcome.** The Routes of the first city and of the fixed town are outings a person who knows the city would take: they use the time asked for, go inside when the person allows it, differ in character from option to option, follow "Which places", start with a Place worth starting with, and say a true "why it is here". The ten stored requests are run again for the owner to judge.
@@ -1835,14 +1835,14 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Weigh a Place's worth by the time of its visit, and give a Place visited inside a bonus when the request allows going inside.
-- [ ] Count monotony as a penalty in the objective instead of the first comparison of two Routes, over the category of a Place, or its kind where it has none.
-- [ ] Cap the share of the eligible Places the classic option may take, and leave out an option that is a stub of the first.
-- [ ] Apply the amended weight of popularity, so that the familiar ↔ unusual setting moves the first option.
-- [ ] Keep a Place within a minute's walk of the start from being the first stop.
-- [ ] Give a Place of which nothing is known the neutral reason instead of "off the beaten path".
-- [ ] Add a property to the suites for each rule above, and keep every suite of S1.1-05 green.
-- [ ] Make `planner-2` the configuration new Routes are planned with, leaving `planner-1` planning as it did.
+- [x] Weigh a Place's worth by the time of its visit, and give a Place visited inside a bonus when the request allows going inside.
+- [x] Count monotony as a penalty in the objective instead of the first comparison of two Routes, over the category of a Place, or its kind where it has none.
+- [x] Cap the share of the eligible Places the classic option may take, and leave out an option that is a stub of the first.
+- [x] Apply the amended weight of popularity, so that the familiar ↔ unusual setting moves the first option.
+- [x] Keep a Place within a minute's walk of the start from being the first stop.
+- [x] Give a Place of which nothing is known the neutral reason instead of "off the beaten path".
+- [x] Add a property to the suites for each rule above, and keep every suite of S1.1-05 green.
+- [x] Make `planner-2` the configuration new Routes are planned with, leaving `planner-1` planning as it did.
 
 **Lane done when**
 
@@ -1858,10 +1858,10 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Give each Place of a version its category from its tags — `museum`, `worship`, `memorial`, `mural`, `sculpture`, `building`, `garden`, `viewpoint`, `fountain`, `embankment` and the like —, `null` where the tags say no more than the kind, and mark a Place no Source of popularity knows.
-- [ ] Pass the category and the mark to the planning problem.
-- [ ] Give the Places of the fixed town popularity values, so that its reasons and "Which places" are judged on something.
-- [ ] Ask for a Break on every Outing of an hour and a half or more of a Party in which someone likes the theme `food`: Venues are Break options only (`PLC-6`), and that is how a person who likes food gets one.
+- [x] Give each Place of a version its category from its tags — `museum`, `worship`, `memorial`, `mural`, `sculpture`, `building`, `garden`, `viewpoint`, `fountain`, `embankment` and the like —, `null` where the tags say no more than the kind, and mark a Place no Source of popularity knows.
+- [x] Pass the category and the mark to the planning problem.
+- [x] Give the Places of the fixed town popularity values, so that its reasons and "Which places" are judged on something.
+- [x] Ask for a Break on every Outing of an hour and a half or more of a Party in which someone likes the theme `food`: Venues are Break options only (`PLC-6`), and that is how a person who likes food gets one.
 
 **Lane done when**
 
@@ -1878,8 +1878,8 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Compute for each option of a run the share of its time used, stops per hour, the share of Places visited inside and the Places it repeats from the other options.
-- [ ] Show them on `/routes-check`, for two runs side by side.
+- [x] Compute for each option of a run the share of its time used, stops per hour, the share of Places visited inside and the Places it repeats from the other options.
+- [x] Show them on `/routes-check`, for two runs side by side.
 
 **Lane done when**
 
@@ -8402,11 +8402,11 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-10 | The starting configuration of popularity reproduces, as a test, the examples the owner approved on 3 December 2026                                                                                                                                                                                                                                                                                | #35          |
 | S1.1-10 | The walk between the start and the finish of a request is searched as far as its budget, not only as far as the walking cut-off of the matrix: an Outing whose ends lie more than 45 minutes apart had no path whatever its budget                                                                                                                                                                | #35          |
 | S1.1-10 | A base that held a city before the names of cities and areas were kept takes the names it lacks from the city's seed when its job runs again, so the request screen shows names and not identifiers                                                                                                                                                                                               | #35          |
-| S1.1-11 | The measures of a run are counted from its stored answers when it is read, so the run of S1.1-10 is measured beside the new one without being run again                                                                                                                                                                                                                                           | #PR          |
-| S1.1-11 | Liking food asks for a Break that is tried and kept only where the Route still holds a Place, so nobody is refused a Route for want of a café; settings stored before the step plan as they did                                                                                                                                                                                                   | #PR          |
-| S1.1-11 | The fixed town's popularity is replayed by `job fixed-city` from recordings kept with its seed, with no network, so its reasons and "Which places" are judged on values every run                                                                                                                                                                                                                 | #PR          |
-| S1.1-11 | The price of monotony grows with the size of the Party, as worth does, so a Party of four is held to variety as one person is; a Route opens at the door only when nothing else can start it or the Place is pinned                                                                                                                                                                               | #PR          |
-| S1.1-11 | `planner-1` keeps planning exactly as before: the first 360 requests of the engine-parity corpus stay on it, and the 92 new ones run on `planner-2`                                                                                                                                                                                                                                               | #PR          |
+| S1.1-11 | The measures of a run are counted from its stored answers when it is read, so the run of S1.1-10 is measured beside the new one without being run again                                                                                                                                                                                                                                           | #48          |
+| S1.1-11 | Liking food asks for a Break that is tried and kept only where the Route still holds a Place, so nobody is refused a Route for want of a café; settings stored before the step plan as they did                                                                                                                                                                                                   | #48          |
+| S1.1-11 | The fixed town's popularity is replayed by `job fixed-city` from recordings kept with its seed, with no network, so its reasons and "Which places" are judged on values every run                                                                                                                                                                                                                 | #48          |
+| S1.1-11 | The price of monotony grows with the size of the Party, as worth does, so a Party of four is held to variety as one person is; a Route opens at the door only when nothing else can start it or the Place is pinned                                                                                                                                                                               | #48          |
+| S1.1-11 | `planner-1` keeps planning exactly as before: the first 360 requests of the engine-parity corpus stay on it, and the 92 new ones run on `planner-2`                                                                                                                                                                                                                                               | #48          |
 
 ## Proposals for the owner
 
@@ -8495,7 +8495,7 @@ Steps added, split, reordered or dropped, and why.
 | The "Done when" of `S1.1-09` is two lines: the walk on the web is an end-to-end test of the pipeline, and the walk on Android is the owner's recorded check; `S1.1-10` gained the names of a city and its areas                                                                                                                                                                                                                                                                                                                                          | The machine the sessions work on has no Android SDK and no emulator; the Android build itself is compiled by the pipeline                                                                                                                                                                                                                                                                                                                 |
 | `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                                                                                                                          | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                                                                                                                                                | #35           |
 | At the gate of `S1.1`, three steps were added to the increment and its gate waits for them: `S1.1-11` (Routes a local would walk), `S1.1-12` (answers within three seconds on the first city) and `S1.1-13` (the request and the Routes, to the bar of the screen rules). `S1.2-02` keeps a saved Route of the web in the browser's storage and sends it straight to the server, without the journal; `S1.2-05` waits for `S1.1-11`; `S4.1-01` downloads the map of the whole city. The walk on Android of `S1.1-09` is done by a session in an emulator | Found by the critic at the gate of `S1.1` and confirmed against the code ([the report](reviews/S1.1.md)); the owner's decisions of 4 December 2026: the Routes are the product's focus and are mended before the next increment, `NFR-4` is claimed met in `S1.1`, the web has no journal, the yardstick of the planner measures the problem as it will be posed, and tile requests reveal a person's area until the map is on the device | #43           |
-| `S1.1-11` counts monotony over a category of a Place and marks the Places no Source of popularity knows: its lane `api` owns the build of a city version and the popularity composite for it                                                                                                                                                                                                                                                                                                                                                             | The owner's answers of 4 December 2026, before the step: the kind `sight` holds nine stops in ten in the first city                                                                                                                                                                                                                                                                                                                       | S1.1-11       |
+| `S1.1-11` counts monotony over a category of a Place and marks the Places no Source of popularity knows: its lane `api` owns the build of a city version and the popularity composite for it                                                                                                                                                                                                                                                                                                                                                             | The owner's answers of 4 December 2026, before the step: the kind `sight` holds nine stops in ten in the first city                                                                                                                                                                                                                                                                                                                       | #48           |
 
 ## Where the work packages of the first plan went
 
