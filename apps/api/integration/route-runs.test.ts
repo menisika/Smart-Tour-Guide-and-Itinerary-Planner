@@ -110,7 +110,7 @@ describe('a run of Route requests in the fixed town', () => {
       throw new Error('three hours have options');
     }
     expect(threeHours.measures).toEqual(
-      answer.routes.map(({ route }) =>
+      answer.routes.map(({ route }): unknown =>
         expect.objectContaining({
           optionNumber: route.optionNumber,
           stopCount: route.stops.filter((stop) => stop.type === 'place').length,
