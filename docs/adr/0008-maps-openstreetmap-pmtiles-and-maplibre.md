@@ -5,6 +5,7 @@
 | **Status** | Accepted — confirmed by the product owner on 22 November 2026 |
 | **Amended** | 23 November 2026, confirmed by the owner — the extract is copied into our own storage; the published builds stop at zoom 15. See [what changed](README.md#changes-after-the-independent-review) |
 | **Amended** | 30 November 2026, by the owner's decision — the map leaves the Route Pack until S4; until then the phone reads the city's map from the public bucket, as the web does. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
+| **Amended** | 4 December 2026, by the owner's decision — until S4 the tiles a map asks for tell the server the area a person looks at, a recorded limitation; from S4 the device holds the map of the whole city. See [what changed](README.md#changes-of-4-december-2026) |
 | **Fork** | #5 "Maps" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
 | **Requirements** | `OUT-2`, `OUT-14`, `OUT-15`, `OUT-23`, `RTE-19`, `NFR-8`, `EDT-2`, `EDT-7`, `CUR-5`, `I18N-2`, `NFR-19`, `NFR-23`, `NFR-34` |
 
@@ -41,7 +42,7 @@ Option A.
 1. **Tiles** are OpenStreetMap data in the Protomaps basemap schema, stored as PMTiles. A region is cut from a daily build with `pmtiles extract` when city data is built and is copied into our own storage as part of the city version — the published builds are kept for a week only and go to zoom 15. Generating with Planetiler is the fallback if the builds become unavailable.
 2. **Rendering** is MapLibre everywhere: MapLibre Native through `@maplibre/maplibre-react-native` on the phone, MapLibre GL JS on the web and in the console.
 3. **Online**, the web — and, until S4, the phone — reads a city's PMTiles file directly from the public bucket of [ADR-0010](0010-storage-postgres-on-neon-and-objects-in-r2.md). There is no tile server. The style, the glyph ranges and the sprites ship with the application on the phone from S1, so that only the tiles need the network.
-4. **Offline, from S4** (`OUT-23`), a Route Pack contains a PMTiles extract of the Route's area, read as a local file beside the style, the glyph ranges for Latin and Cyrillic and the sprites.
+4. **Offline, from S4** (`OUT-23`), the device holds the PMTiles of the whole city, downloaded with the Route Pack and read as a local file beside the style, the glyph ranges for Latin and Cyrillic and the sprites. The whole city rather than the Route's area, so that a map following the person asks the server for no tile; the map of Minsk at zoom 15 is 18.9 MB (research reports 06 and 07).
 5. **Labels** use the name in the person's language where OpenStreetMap has one, and the local name otherwise (`I18N-2`).
 6. **Attribution** to OpenStreetMap is always visible on the map (`NFR-19`).
 7. The style and the tiles are data behind one map component; replacing the source does not touch the rest (`NFR-23`).
@@ -51,6 +52,7 @@ Option A.
 - No map provider can restrict offline use, charge per person or block an account.
 - The map's look is our responsibility: a style in two themes has to be maintained.
 - Map data is as fresh as the pinned build; it is refreshed when city data is rebuilt.
+- Until S4 the tiles are read from the public bucket, and a map centred on "You are here" asks for the street-level tiles around the person: the object store, and later the network in front of it, learns roughly where the person is. `NFR-14` speaks of the track, the start and the finish, not of tiles; the owner accepted this as a [recorded limitation](README.md#recorded-limitations) on 4 December 2026. No part of the product reads which tiles were asked for.
 
 ## Not verified
 

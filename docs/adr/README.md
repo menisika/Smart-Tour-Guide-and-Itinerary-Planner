@@ -189,6 +189,19 @@ On 3 December 2026 the owner said that the popularity of a Place should rest nei
 
 **How it was decided.** The owner chose the composite over four other options — QRank alone, a composite of open signals with a formula in code, the Curator's Key Places as the main signal, and popularity from the product's own Visits — and then chose, among the options put to the owner, how the number is formed, what a Place missing from a Source counts as, and how provenance is kept.
 
+## Changes of 4 December 2026
+
+At the gate of S1.1 the critic noticed that the web's map, centred on "You are here", asks the public bucket for the street-level tiles around the person, so that the object store learns roughly where the person is. `NFR-14` keeps the track, the start and the finish from the server and says nothing of tiles.
+
+| What the owner decided | What follows in the decisions | Records |
+|---|---|---|
+| Until S4 the tiles a map asks for may tell the server the area a person looks at | A recorded limitation, below. No part of the product reads which tiles were asked for | 0008 |
+| From S4 the device holds the map of the whole city | Point 4: the PMTiles of the whole city is downloaded with the Route Pack and read as a local file, so that a map following the person asks the server for no tile (step S4.1-01). The map of Minsk at zoom 15 is 18.9 MB, well inside the Pack's 150 MB (`NFR-8`) | 0008 |
+
+**What did not change.** `NFR-14`, and the coarse cell in which a start or a finish taken from the person's position is sent. The web reads its tiles from the bucket as before.
+
+**How it was decided.** The owner accepted the recommendation made at the gate of S1.1.
+
 ## Changes to the specification
 
 Two clarifications were made in [PRODUCT-SPEC.md](../PRODUCT-SPEC.md) on 23 November 2026, at the owner's instruction, and are recorded in its decision log.
@@ -254,6 +267,7 @@ Each follows from a decision of the owner and applies until the stated condition
 | The website Freshness Check uses no language model: where a page has no markup, the Curator reads a fragment and enters the hours | Entering hours by hand becomes the bottleneck | 0031 |
 | Cinemas, theatres and clubs are shown near a Route and are not stops | A source of their sessions is found | 0031 |
 | During an Outing the map needs the network for tiles not yet shown; the guide, Visits and replanning do not | Stage S4 puts the map into the Route Pack | 0008 |
+| The tiles a map asks for tell the object store the area a person looks at — roughly where the person is when the map follows "You are here" | Stage S4 puts the map of the whole city on the device | 0008 |
 | A leg from the person's position is an estimate, and a leg replanned without a network is drawn straight until its line arrives | Stage S4 puts the street network on the device | 0009 |
 | A Route handed to another map application is limited to the stops one link of that application holds; longer Routes go in parts or as a file | The provider changes its limit | 0032 |
 
