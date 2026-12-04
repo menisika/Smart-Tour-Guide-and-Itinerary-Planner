@@ -4,7 +4,7 @@ import type { PlannerConfig } from './config.ts';
 import type { PreselectedPlace } from './preselect.ts';
 import { leanOf, popularityPart, themeContributions } from './score.ts';
 
-type Scored = Exclude<StopReason, { readonly feature: 'pinned' }>;
+type Scored = Exclude<StopReason, { readonly feature: 'pinned' | 'on-the-way' }>;
 
 /**
  * "Why it is here" for one Place of a Route (`RTE-9`; ADR-0015, point 4): the

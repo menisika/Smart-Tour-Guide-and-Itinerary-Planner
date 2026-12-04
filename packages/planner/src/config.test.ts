@@ -15,10 +15,13 @@ describe('the planner configuration', () => {
       id: 'planner-1',
       scoreScale: 1_000_000,
       popularityWeight: 250,
+      popularityRanking: 'top-quarter',
+      worth: { referenceVisitSeconds: null, insideBonusPercent: 0 },
       preselection: { limit: 150, kindCeiling: 50 },
       bufferPercent: 10,
       breaks: { afterSeconds: 3 * 3600 },
-      monotony: { runLength: 3 },
+      monotony: { runLength: 3, penalty: null },
+      stops: { firstStopMinWalkSeconds: 0 },
       search: {
         iterations: 100,
         returnAfter: 20,
@@ -33,6 +36,8 @@ describe('the planner configuration', () => {
           { character: 'relaxed', unusualShift: 0, timeSharePercent: 75 },
         ],
         maxSharedPercent: 50,
+        firstMaxSharePercent: 100,
+        minPercentOfFirst: 0,
         attempts: 3,
         limit: 12,
       },
@@ -82,14 +87,19 @@ describe('the planner configuration', () => {
       id: '',
       scoreScale: 0,
       popularityWeight: -1,
+      popularityRanking: 'known-rank',
+      worth: { referenceVisitSeconds: 0, insideBonusPercent: -1 },
       preselection: { limit: 0, kindCeiling: 2.5 },
       bufferPercent: 101,
       breaks: { afterSeconds: 0 },
-      monotony: { runLength: 0 },
+      monotony: { runLength: 0, penalty: -1 },
+      stops: { firstStopMinWalkSeconds: -1 },
       search: { iterations: -1, returnAfter: 0, maxRemoved: 65_537, maxMoves: 0, coreSteps: 0.5 },
       options: {
         profiles: [{ character: 'classic', unusualShift: 101, timeSharePercent: 0 }],
         maxSharedPercent: 100,
+        firstMaxSharePercent: 0,
+        minPercentOfFirst: 101,
         attempts: 0,
         limit: 0,
       },
@@ -97,8 +107,8 @@ describe('the planner configuration', () => {
       relaxations: { startShiftTries: 1.5 },
     });
 
-    expect(faults).toHaveLength(20);
-    expect(new Set(faults).size).toBe(20);
+    expect(faults).toHaveLength(26);
+    expect(new Set(faults).size).toBe(26);
   });
 
   it('cannot do without a profile of an option', () => {

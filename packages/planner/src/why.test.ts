@@ -301,6 +301,7 @@ describe('every stop of every option', () => {
       theme: true,
       popular: true,
       'off-the-beaten-path': true,
+      'on-the-way': true,
       pinned: true,
     };
     expect([...seen].sort()).toEqual(Object.keys(features).sort());

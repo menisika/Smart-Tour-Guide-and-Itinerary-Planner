@@ -52,6 +52,32 @@ export interface PlannerConfig {
    * familiar, and loses with it fully at unusual (`RTE-14`).
    */
   readonly popularityWeight: number;
+  /**
+   * How the planner tells Places apart by popularity (ADR-0015, point 7):
+   *
+   * - `top-quarter` — the most viewed quarter of a request's candidates by
+   *   rank, the rest as equal (`planner-1`);
+   * - `known-rank` — every candidate some Source knows, by rank; a candidate
+   *   no Source knows (`unknownPopularity`) stands in the middle, neither
+   *   gaining nor losing by the setting.
+   */
+  readonly popularityRanking: 'top-quarter' | 'known-rank';
+  /** What a Place is worth on a Route besides its themes and its popularity (S1.1-11). */
+  readonly worth: {
+    /**
+     * The visit that weighs one: the worth of a Place grows with the square
+     * root of its visit measured against this one, so that an hour in a
+     * museum outweighs ten minutes at a monument without long visits filling
+     * every Route. `null`: the worth of a Place does not depend on its visit
+     * (`planner-1`).
+     */
+    readonly referenceVisitSeconds: number | null;
+    /**
+     * Added to the worth of a Place visited inside, in per cent, when the
+     * request allows going inside; 0 adds nothing (`planner-1`).
+     */
+    readonly insideBonusPercent: number;
+  };
   /** The rule that reduces the candidates before the search (ADR-0006, point 12). */
   readonly preselection: {
     /** The most Places the search works on. */
@@ -75,11 +101,27 @@ export interface PlannerConfig {
   };
   readonly monotony: {
     /**
-     * The most Places of one kind in a row. Every Place beyond it lowers the
-     * objective before anything else is weighed, unless the request asks for
-     * the kind (`RTE-15`).
+     * The most Places of one category in a row — of one kind where a
+     * candidate has no category —, unless the request asks for the kind
+     * (`RTE-15`).
      */
     readonly runLength: number;
+    /**
+     * What each Place beyond the run costs the objective, at `scoreScale`,
+     * weighed against the worth of the Route (ADR-0006, point 3). `null`:
+     * the Places beyond the run are compared before anything else is weighed
+     * (`planner-1`).
+     */
+    readonly penalty: number | null;
+  };
+  readonly stops: {
+    /**
+     * A Place this close to the start, in seconds of walking at normal pace,
+     * is never the first stop unless it is pinned: a Route opens with a Place
+     * worth starting with, not with what stands at the door. 0: no such rule
+     * (`planner-1`).
+     */
+    readonly firstStopMinWalkSeconds: number;
   };
   /** The budget of the search. It is counted in steps and never in time (ADR-0006, point 2). */
   readonly search: {
@@ -111,6 +153,18 @@ export interface PlannerConfig {
      * two. An option that would share more is not offered.
      */
     readonly maxSharedPercent: number;
+    /**
+     * The most the first option may take of the Places the search works on,
+     * not counting the pinned ones, in per cent, so that the options after it
+     * have Places of their own. 100: no cap (`planner-1`).
+     */
+    readonly firstMaxSharePercent: number;
+    /**
+     * An option after the first with fewer Places, or less time from the
+     * start to the finish, than this share of the first's, in per cent, is a
+     * stub of it and is not offered. 0: every option is (`planner-1`).
+     */
+    readonly minPercentOfFirst: number;
     /**
      * The most searches one option takes to differ enough from the options
      * before it. Each leaves the option fewer of their Places, and the last
@@ -180,10 +234,13 @@ const plannerConfig1: PlannerConfig = Object.freeze({
   id: 'planner-1',
   scoreScale: 1_000_000,
   popularityWeight: 250,
+  popularityRanking: 'top-quarter',
+  worth: Object.freeze({ referenceVisitSeconds: null, insideBonusPercent: 0 }),
   preselection: Object.freeze({ limit: 150, kindCeiling: 50 }),
   bufferPercent: 10,
   breaks: Object.freeze({ afterSeconds: 10_800 }),
-  monotony: Object.freeze({ runLength: 3 }),
+  monotony: Object.freeze({ runLength: 3, penalty: null }),
+  stops: Object.freeze({ firstStopMinWalkSeconds: 0 }),
   search: Object.freeze({
     iterations: 100,
     returnAfter: 20,
@@ -198,6 +255,8 @@ const plannerConfig1: PlannerConfig = Object.freeze({
       Object.freeze({ character: 'relaxed', unusualShift: 0, timeSharePercent: 75 }),
     ]),
     maxSharedPercent: 50,
+    firstMaxSharePercent: 100,
+    minPercentOfFirst: 0,
     attempts: 3,
     limit: 12,
   }),
@@ -205,10 +264,52 @@ const plannerConfig1: PlannerConfig = Object.freeze({
   relaxations: Object.freeze({ startShiftTries: 8 }),
 });
 
-/** Every version of the configuration, oldest first. */
-export const plannerConfigs: readonly PlannerConfig[] = Object.freeze([plannerConfig1]);
+/**
+ * The second version, after the owner read the ten Routes of the first city
+ * at the gate of S1.1 (step S1.1-11; ADR-0006, points 3 and 5; ADR-0015,
+ * point 7). Its starting values, until the owner reads the Routes again:
+ *
+ * - `popularityWeight` is one liked theme, so that "Which places" moves the
+ *   first option, and `popularityRanking` ranks only the Places some Source
+ *   knows;
+ * - `worth` weighs a visit of ten minutes as one and gives a visit inside half
+ *   as much again: an hour in a museum is worth about three and a half short
+ *   stops, about what the walks between them would take;
+ * - `monotony.penalty` is half a liked theme for each Place beyond the run:
+ *   more of the same costs, and a Place that fits much better still wins;
+ * - `stops.firstStopMinWalkSeconds` is a minute;
+ * - `options.firstMaxSharePercent` leaves half of the Places to the options
+ *   after the first, and `options.minPercentOfFirst` offers no option with
+ *   less than half the Places or the time of the first.
+ *
+ * Every other number is that of `planner-1`.
+ */
+const plannerConfig2: PlannerConfig = Object.freeze({
+  ...plannerConfig1,
+  id: 'planner-2',
+  popularityWeight: 1000,
+  popularityRanking: 'known-rank',
+  worth: Object.freeze({ referenceVisitSeconds: 600, insideBonusPercent: 50 }),
+  monotony: Object.freeze({ runLength: 3, penalty: 500_000 }),
+  stops: Object.freeze({ firstStopMinWalkSeconds: 60 }),
+  options: Object.freeze({
+    ...plannerConfig1.options,
+    firstMaxSharePercent: 50,
+    minPercentOfFirst: 50,
+  }),
+});
 
-/** The configuration new Routes are planned with: the newest version. */
+/** Every version of the configuration, oldest first. */
+export const plannerConfigs: readonly PlannerConfig[] = Object.freeze([
+  plannerConfig1,
+  plannerConfig2,
+]);
+
+/**
+ * The configuration new Routes are planned with: the newest version the
+ * planner reads in full. `planner-2` becomes it once the planner reads its
+ * numbers (S1.1-11).
+ */
 export const currentPlannerConfig: PlannerConfig = plannerConfig1;
 
 /** The version with this identifier, for planning a stored Route again. */
@@ -266,6 +367,27 @@ export function plannerConfigFaults(config: PlannerConfig): string[] {
   if (!isCount(config.monotony.runLength)) {
     faults.push('The run of one kind is a whole number of 1 or more.');
   }
+  if (
+    config.monotony.penalty !== null &&
+    (!Number.isSafeInteger(config.monotony.penalty) || config.monotony.penalty < 0)
+  ) {
+    faults.push('The cost of monotony is a whole number, not negative, or null.');
+  }
+  if (config.worth.referenceVisitSeconds !== null && !isCount(config.worth.referenceVisitSeconds)) {
+    faults.push('The visit that weighs one is a whole number of seconds, 1 or more, or null.');
+  }
+  if (
+    !Number.isSafeInteger(config.worth.insideBonusPercent) ||
+    config.worth.insideBonusPercent < 0
+  ) {
+    faults.push('The bonus of a visit inside is a whole number of per cent, not negative.');
+  }
+  if (
+    !Number.isSafeInteger(config.stops.firstStopMinWalkSeconds) ||
+    config.stops.firstStopMinWalkSeconds < 0
+  ) {
+    faults.push('The walk before the first stop is a whole number of seconds, not negative.');
+  }
   if (!Number.isSafeInteger(config.search.iterations) || config.search.iterations < 0) {
     faults.push('The number of iterations is a whole number, not negative.');
   }
@@ -308,6 +430,19 @@ export function plannerConfigFaults(config: PlannerConfig): string[] {
     config.options.maxSharedPercent >= PERCENT
   ) {
     faults.push('Two options share a whole number of per cent of their Places, from 0 to 99.');
+  }
+  if (
+    !isCount(config.options.firstMaxSharePercent) ||
+    config.options.firstMaxSharePercent > PERCENT
+  ) {
+    faults.push('The first option takes a whole number of per cent of the Places, from 1 to 100.');
+  }
+  if (
+    !Number.isSafeInteger(config.options.minPercentOfFirst) ||
+    config.options.minPercentOfFirst < 0 ||
+    config.options.minPercentOfFirst > PERCENT
+  ) {
+    faults.push('An option keeps a whole number of per cent of the first, from 0 to 100.');
   }
   if (!isCount(config.options.attempts)) {
     faults.push('The searches of one option are a whole number of 1 or more.');
