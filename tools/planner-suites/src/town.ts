@@ -73,6 +73,14 @@ export interface PlaceSpec {
   readonly themeScores: readonly { readonly themeId: string; readonly value: number }[];
   readonly popularity: number;
   readonly manual: boolean;
+  /**
+   * What a person sees the Place as, from its tags (S1.1-11); absent where
+   * the tags say no more than the kind. A town drawn by `townArbitrary` has
+   * none, so that its problems keep the bytes they had before.
+   */
+  readonly category?: string;
+  /** True when no Source of popularity knows the Place; absent: one does. */
+  readonly unknownPopularity?: boolean;
 }
 
 export interface BreakSpec {
@@ -113,6 +121,8 @@ export interface TownSpec {
   /** The pinned Places, by their position in `places`. */
   readonly pinned: readonly number[];
   readonly breakRequired: boolean;
+  /** True when the Party would like a Break it did not ask for (S1.1-11); absent: false. */
+  readonly breakWanted?: boolean;
   readonly requestedKindIds: readonly string[];
   readonly optionNumber: number;
   readonly avoidsStairs: boolean;
@@ -224,6 +234,9 @@ export function problemOf(spec: TownSpec): PlanningProblem {
     popularity: place.popularity,
     manual: place.manual,
     excludedByDefault: place.kind === KIND_LEFT_OUT,
+    // Stated only where a town has them, so that the other problems keep their bytes.
+    ...(place.category !== undefined && { category: place.category }),
+    ...(place.unknownPopularity === true && { unknownPopularity: true }),
   }));
   const breaks = spec.breaks.map((option, index): BreakCandidate => ({
     type: 'break',
@@ -247,7 +260,10 @@ export function problemOf(spec: TownSpec): PlanningProblem {
     unusualPercent: spec.unusualPercent,
     excludeUnknownHours: spec.excludeUnknownHours,
     pinnedPlaceIds: spec.pinned.map((index) => placeIdAt(spec, index)),
-    break: { required: spec.breakRequired },
+    break: {
+      required: spec.breakRequired,
+      ...(spec.breakWanted === true && { wanted: true }),
+    },
     requestedKindIds: spec.requestedKindIds,
     optionNumber: spec.optionNumber,
     versions: {
