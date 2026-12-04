@@ -2,12 +2,12 @@ import { Injectable } from '@nestjs/common';
 import type {
   RouteRequest,
   RouteResponse,
-  RouteRun,
   RouteRunEntry,
   RouteRunSummary,
 } from '@promenade/contracts';
 
 import { Database, sql, type Transaction } from '../../../../platform/database/index.ts';
+import type { StoredRouteRun } from './run-measures.ts';
 
 /** A request of a run as it is written: its answer is a stored Route request, named by its identifier. */
 export interface RunEntryToStore {
@@ -137,7 +137,8 @@ export class RouteRunStore {
     return runs.rows.map(summaryOf);
   }
 
-  async read(runId: string): Promise<RouteRun | null> {
+  /** A run as it was written; its measures are counted by whoever reads it (`run-measures.ts`). */
+  async read(runId: string): Promise<StoredRouteRun | null> {
     const runs = await this.database.query<SummaryRow>(sql`
       select run.run_id, run.name, run.city_id,
              extract(epoch from run.started_at)::bigint as started_at,

@@ -10,6 +10,7 @@ import { RouteRunStore, type RunEntryToStore } from './route-run.store.ts';
 import { timeOrderedId } from './run-id.ts';
 import type { RouteRunsApi } from './route-runs.api.ts';
 import { readRunFile, requestsOfRunFile, type RouteRunFile } from './run-file.ts';
+import { measuredRun } from './run-measures.ts';
 
 /** The city of a run has no published version for a Travel Mode its requests ask for. */
 export class RouteRunCityError extends Error {
@@ -47,7 +48,7 @@ export class RouteRunsService implements RouteRunsApi {
    *    A request the module refuses is kept with the code it was refused
    *    with; anything else ends the run, and nothing of it is kept.
    * 3. The run is written in one unit of work and read back: what is
-   *    returned is what the page will read.
+   *    returned is what the page will read, measures included.
    */
   async record(name: string, file: RouteRunFile): Promise<RouteRun> {
     const requests = requestsOfRunFile(file);
@@ -74,7 +75,7 @@ export class RouteRunsService implements RouteRunsApi {
     await this.unitOfWork.run((tx) =>
       this.store.insert(tx, { runId, name, cityId: file.cityId, startedAt, finishedAt, entries }),
     );
-    const stored = await this.store.read(runId);
+    const stored = await this.run(runId);
     if (stored === null) throw new Error(`The run ${runId} was written and cannot be read back.`);
     return stored;
   }
@@ -83,7 +84,9 @@ export class RouteRunsService implements RouteRunsApi {
     return { runs: [...(await this.store.list())] };
   }
 
-  run(runId: string): Promise<RouteRun | null> {
-    return this.store.read(runId);
+  /** The run as it was stored, each request with the measures of its options counted now. */
+  async run(runId: string): Promise<RouteRun | null> {
+    const stored = await this.store.read(runId);
+    return stored === null ? null : measuredRun(stored);
   }
 }

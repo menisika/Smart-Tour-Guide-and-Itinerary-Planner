@@ -1,5 +1,5 @@
 import { type INestApplicationContext, Logger } from '@nestjs/common';
-import type { RouteRun, RouteRunEntry } from '@promenade/contracts';
+import type { MeasuredRouteRunEntry, RouteRun, RouteRunEntry } from '@promenade/contracts';
 
 import type { BatchJob } from './batch-job.ts';
 
@@ -58,12 +58,36 @@ export function entryLine(entry: RouteRunEntry): string {
   return `${number}. ${entry.label}: ${outcome}${timed}`;
 }
 
+/** Tenths as a decimal: 16 is "1.6". */
+const tenths = (value: number) => `${Math.trunc(value / 10)}.${value % 10}`;
+
+/**
+ * The measures of each option of a request (S1.1-11), one line each, under
+ * the line of the request: its character, the share of the time asked for it
+ * uses, its stops and how many an hour, and the shares of them visited inside
+ * and held by another option too. None for a request with no option.
+ */
+export function measureLines(entry: MeasuredRouteRunEntry): string[] {
+  const routes = entry.response?.answer.outcome === 'options' ? entry.response.answer.routes : [];
+  return entry.measures.map((measures) => {
+    const character =
+      routes.find(({ route }) => route.optionNumber === measures.optionNumber)?.route.character ??
+      `option ${measures.optionNumber}`;
+    return (
+      `    ${character}: ${measures.timeUsedPercent} % of the time, ` +
+      `${counted(measures.stopCount, 'stop', 'stops')} (${tenths(measures.stopsPerHourTenths)} an hour), ` +
+      `${measures.insidePercent} % inside, ${measures.repeatedPercent} % in another option`
+    );
+  });
+}
+
 /**
  * `job route-run <name>`: sends the Route requests of
  * `data/route-runs/<name>.json` through the planning module, one after
  * another, and keeps them in the base with their answers and timings as a
- * run of that name (S1.1-10). The service page `/routes-check` of the local
- * environment draws it on the map of the city.
+ * run of that name (S1.1-10); it prints each request, and under it the
+ * measures of each of its options (S1.1-11). The service page
+ * `/routes-check` of the local environment draws it on the map of the city.
  *
  * It may be run again at any time: each run is kept beside the others, and
  * two runs of the same name are the same requests, to be compared after a
@@ -85,7 +109,10 @@ export function createRouteRunJob(
       logger.log(
         `Run "${run.name}" of ${run.requestCount} requests in "${run.cityId}", ${run.finishedAt - run.startedAt} s: ${run.runId}`,
       );
-      for (const entry of run.entries) logger.log(entryLine(entry));
+      for (const entry of run.entries) {
+        logger.log(entryLine(entry));
+        for (const line of measureLines(entry)) logger.log(line);
+      }
       logger.log(`The page of the local environment draws it: /routes-check?run=${run.runId}`);
     },
   };

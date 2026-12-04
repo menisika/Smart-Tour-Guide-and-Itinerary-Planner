@@ -18,6 +18,7 @@ import { onTheStreet, PlacesDouble, TOWN_ID, TUESDAY_MORNING } from '../testing/
 import type { RouteRunStore, RunToStore } from './route-run.store.ts';
 import { RouteRunCityError, RouteRunsService } from './route-runs.service.ts';
 import type { RouteRunFile } from './run-file.ts';
+import type { StoredRouteRun } from './run-measures.ts';
 
 /** The real pool: every Route of a run is planned and verified in a thread, as in production. */
 const pool = new PlannerPool({ size: 1, queueLength: 8 });
@@ -28,7 +29,8 @@ afterAll(async () => {
 
 /**
  * The store of runs in memory, read back as the base reads it: the timings of
- * an answered request are those of the Route request it was stored as.
+ * an answered request are those of the Route request it was stored as, and no
+ * request has measures — the base keeps none.
  */
 class RunStoreDouble {
   readonly runs: RunToStore[] = [];
@@ -53,7 +55,7 @@ class RunStoreDouble {
     );
   }
 
-  read(runId: string): Promise<RouteRun | null> {
+  read(runId: string): Promise<StoredRouteRun | null> {
     const run = this.runs.find((one) => one.runId === runId);
     if (run === undefined) return Promise.resolve(null);
     return Promise.resolve({
@@ -165,6 +167,32 @@ describe('a named run of Route requests', () => {
       errorCode: 'planning.outside-any-city',
       timings: null,
     });
+  });
+
+  it('gives each option of each request its measures, counted from what was stored', async () => {
+    const { runs } = stage();
+
+    const run = await runs.record('three', threeRequests);
+
+    const [answered, nothingFits, refused] = run.entries;
+    const answer = answered?.response?.answer;
+    if (answer?.outcome !== 'options') throw new Error('the first request has options');
+    // One per option offered, in their order; a hand count of the stops of each.
+    expect(answered?.measures.map((one) => [one.optionNumber, one.stopCount])).toEqual(
+      answer.routes.map(({ route }) => [
+        route.optionNumber,
+        route.stops.filter((stop) => stop.type === 'place').length,
+      ]),
+    );
+    for (const [index, { route }] of answer.routes.entries()) {
+      expect(answered?.measures[index]?.timeUsedPercent).toBe(
+        Math.round(((route.finishAt - route.startAt) * 100) / 2400),
+      );
+    }
+    expect(nothingFits?.measures).toEqual([]);
+    expect(refused?.measures).toEqual([]);
+    // Read again later, the run has the same measures: they are counted, never kept.
+    expect(await runs.run(run.runId)).toEqual(run);
   });
 
   it('sends each request as the file states it, at the instant it names', async () => {

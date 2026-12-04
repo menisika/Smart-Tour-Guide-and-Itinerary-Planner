@@ -103,6 +103,25 @@ describe('a run of Route requests in the fixed town', () => {
       expect(timings.prepareMillis + timings.planMillis).toBeLessThanOrEqual(timings.totalMillis);
     }
     expect(recorded.entries[2]?.timings).toBeNull();
+    // The measures of each option, as a count of the stored answer by hand gives them (S1.1-11).
+    const [threeHours, fiveMinutes, refused] = recorded.entries;
+    const answer = threeHours?.response?.answer;
+    if (threeHours === undefined || answer?.outcome !== 'options') {
+      throw new Error('three hours have options');
+    }
+    expect(threeHours.measures).toEqual(
+      answer.routes.map(({ route }) =>
+        expect.objectContaining({
+          optionNumber: route.optionNumber,
+          stopCount: route.stops.filter((stop) => stop.type === 'place').length,
+          timeUsedPercent: Math.round(
+            ((route.finishAt - route.startAt) * 100) / threeHours.request.durationSeconds,
+          ),
+        }),
+      ),
+    );
+    expect(fiveMinutes?.measures).toEqual([]);
+    expect(refused?.measures).toEqual([]);
     expect(recorded.entries[0]?.request.when).toEqual({
       kind: 'at',
       startAt: TUESDAY_MORNING,

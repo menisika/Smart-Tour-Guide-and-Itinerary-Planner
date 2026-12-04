@@ -1,5 +1,5 @@
 {
-  "about": "Five Route requests in the fixed town of the local environment (apps/api/fixtures/small-fixed-city), so that the service page /routes-check can be tried without the first city: from the hotel and back, from the hotel to the hostel, a Monday with nothing paid and nothing inside, a Party of two with a Break, and half an hour after midnight. The instants are in the town's time zone; a date outside the horizon of the published version is moved by whole weeks into it.",
+  "about": "Seven Route requests in the fixed town of the local environment (apps/api/fixtures/small-fixed-city), so that the service page /routes-check can be tried without the first city: from the hotel and back, from the hotel to the hostel, a Monday with nothing paid and nothing inside, a Party of two with a Break, and half an hour after midnight. The last two repeat the first with the familiar–unusual setting at its two ends, as the request screen sends \"Main sights\" and \"Off the beaten path\" (RTE-14). The instants are in the town's time zone; a date outside the horizon of the published version is moved by whole weeks into it.",
   "cityId": "talverin",
   "requests": [
     {
@@ -116,6 +116,42 @@
         "goInside": true,
         "unusualPercent": 50,
         "excludeUnknownHours": true,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "The same three hours from the hotel, the main sights",
+      "leavesAt": "2026-12-08T10:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [{ "memberId": "solo", "interests": [], "dealbreakers": [], "pace": "normal" }],
+        "start": { "kind": "point", "latitude": 1.0034, "longitude": 2.0044 },
+        "finish": { "kind": "point", "latitude": 1.0034, "longitude": 2.0044 },
+        "durationSeconds": 10800,
+        "goInside": true,
+        "unusualPercent": 0,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "The same three hours from the hotel, off the beaten path",
+      "leavesAt": "2026-12-08T10:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [{ "memberId": "solo", "interests": [], "dealbreakers": [], "pace": "normal" }],
+        "start": { "kind": "point", "latitude": 1.0034, "longitude": 2.0044 },
+        "finish": { "kind": "point", "latitude": 1.0034, "longitude": 2.0044 },
+        "durationSeconds": 10800,
+        "goInside": true,
+        "unusualPercent": 100,
+        "excludeUnknownHours": false,
         "pinnedPlaceIds": [],
         "requestedKindIds": [],
         "break": "auto",
