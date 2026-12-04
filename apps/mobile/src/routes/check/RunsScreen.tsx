@@ -21,6 +21,7 @@ import { PANEL_COLUMN, useWide } from '../request/layout';
 import { boundsOfOption } from '../request/offered';
 import { ReadingScroll } from '../request/ReadingScroll';
 import { EntryDetail } from './EntryDetail';
+import { RunMeasures } from './MeasureTable';
 import { RequestStrip } from './RequestStrip';
 import { runsApi, type RunsApi } from './runs-api';
 import {
@@ -40,7 +41,10 @@ import {
  * pattern of `/map-check`: a run read back from the base, its requests one at
  * a time on the map of its city — the Routes offered, the stops of the one
  * looked at in order with their times and reasons —, and another run of the
- * same requests beside it, to see what a change of configuration did.
+ * same requests beside it, to see what a change of configuration did. The
+ * measures of the options of a request and the means of a whole run (S1.1-11)
+ * stand in each of the two panels, so that the runs are compared by numbers
+ * as well as on the map.
  *
  * What is shown is named by the address (`?run=…&compare=…&request=…`), so
  * that a look can be sent to someone; the page tells its route through
@@ -386,6 +390,7 @@ export function RunsScreen({ api = runsApi, shown, onShow }: RunsScreenProps) {
           {runWords.note}
         </Txt>
       </View>
+      <RunMeasures run={run} />
       <RequestStrip
         items={run.entries.map((one) => ({
           position: one.position,
@@ -432,6 +437,9 @@ export function RunsScreen({ api = runsApi, shown, onShow }: RunsScreenProps) {
         <Txt type="caption" tone="ink2">
           {named(compared).note}
         </Txt>
+        <View style={{ paddingTop: space[10] }}>
+          <RunMeasures run={compared} />
+        </View>
       </View>
     );
 

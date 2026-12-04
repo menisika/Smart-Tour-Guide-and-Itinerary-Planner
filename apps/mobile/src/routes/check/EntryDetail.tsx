@@ -12,9 +12,11 @@ import { Banner } from '../../ui/states/Banner';
 import { useTheme } from '../../ui/theme/theme';
 import { relaxationText } from '../request/OptionsBody';
 import { distanceText, durationText, timeSpanText } from '../request/say';
+import { MeasureTable } from './MeasureTable';
 import {
   chosenOption,
   legsOf,
+  measureRows,
   millisText,
   requestFacts,
   type Fact,
@@ -24,10 +26,12 @@ import { Timeline } from './Timeline';
 
 /**
  * One request of a run, as the page reads it (S1.1-10): what it asked, how
- * long the planning took, and what it was answered — the Routes offered with
- * the stops of the one looked at in order, each with its time and why it is
- * there; or why nothing fitted and the ways out the planner named; or the
- * code the request was refused with.
+ * long the planning took, and what it was answered — the measures of the
+ * Routes offered (S1.1-11), the Routes with the stops of the one looked at in
+ * order, each with its time and why it is there; or why nothing fitted and
+ * the ways out the planner named; or the code the request was refused with.
+ * The measures stand right after the timings, where the panel of the run
+ * compared with has them too, so that the two tables are read side by side.
  */
 
 const REASON_ICONS: Record<InfeasibleReason, IconName> = {
@@ -150,6 +154,7 @@ export function EntryDetail({
   const response = entry.response;
   const looked = chosenOption(options, chosen);
   const budget = entry.request.durationSeconds;
+  const measured = measureRows(translator, shown, chosen);
 
   return (
     <View style={{ gap: space[20] }}>
@@ -196,6 +201,13 @@ export function EntryDetail({
               },
             ]}
           />
+        </View>
+      )}
+
+      {measured.length === 0 ? null : (
+        <View>
+          <PartTitle icon="bars">{t('runs.measures')}</PartTitle>
+          <MeasureTable rows={measured} />
         </View>
       )}
 

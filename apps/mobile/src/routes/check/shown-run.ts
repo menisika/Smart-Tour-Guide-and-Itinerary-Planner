@@ -1,8 +1,9 @@
 import type {
+  MeasuredRouteRunEntry,
   RequestMember,
+  RouteOptionMeasures,
   RouteRequest,
   RouteRun,
-  RouteRunEntry,
   RouteRunSummary,
 } from '@promenade/contracts';
 import { messageKeys, type MessageKey } from '@promenade/i18n';
@@ -22,15 +23,16 @@ import { durationText } from '../request/say';
 
 /**
  * A stored run of Route requests as the service page shows it (S1.1-10):
- * each request with what it asked and what it was answered, and the runs
- * another can be compared with. Pure functions of the answers of the API.
+ * each request with what it asked and what it was answered, the measures of
+ * its options and of the whole run (S1.1-11), and the runs another can be
+ * compared with. Pure functions of the answers of the API.
  */
 
 /** What a request of a run came to. */
 export type EntryOutcome = 'options' | 'infeasible' | 'no-further-option' | 'refused';
 
 export interface ShownEntry {
-  readonly entry: RouteRunEntry;
+  readonly entry: MeasuredRouteRunEntry;
   readonly outcome: EntryOutcome;
   /** The answer as the request screen holds one; `null` when the request was refused. */
   readonly offer: Offer | null;
@@ -38,7 +40,7 @@ export interface ShownEntry {
   readonly options: readonly ShownOption[];
 }
 
-export function shownEntry(entry: RouteRunEntry, locale: string): ShownEntry {
+export function shownEntry(entry: MeasuredRouteRunEntry, locale: string): ShownEntry {
   const { response } = entry;
   if (response === null) return { entry, outcome: 'refused', offer: null, options: [] };
   const routes = response.answer.outcome === 'options' ? response.answer.routes : [];
@@ -68,7 +70,7 @@ export function legsOf(entry: ShownEntry, optionNumber: number): readonly ShownL
 }
 
 /** The request of another run at the same place: the same request when both runs are of one file. */
-export function entryAt(run: RouteRun, position: number): RouteRunEntry | null {
+export function entryAt(run: RouteRun, position: number): MeasuredRouteRunEntry | null {
   return run.entries.find((entry) => entry.position === position) ?? null;
 }
 
@@ -133,6 +135,92 @@ export function mapRoutesOfPanels(
 /** Routes of the run behind, named apart from those in front, which may have the same numbers. */
 function faint(routes: readonly MapRoute[], prefix: string): readonly MapRoute[] {
   return routes.map((route) => ({ ...route, id: `${prefix}-${route.id}`, emphasis: 'other' }));
+}
+
+// ── Measures ────────────────────────────────────────────────────────────────
+
+/** What the measures of an option or a run are made of, less the option they belong to. */
+export type Measures = Pick<
+  RouteOptionMeasures,
+  'timeUsedPercent' | 'stopsPerHourTenths' | 'insidePercent' | 'repeatedPercent'
+>;
+
+/** The measures of every option of a run, as their means: what two runs are compared by first. */
+export interface RunMeasures extends Measures {
+  /** How many options the means are over. */
+  readonly options: number;
+}
+
+/** The mean of whole numbers, a half rounded up. */
+function meanOf(values: readonly number[]): number {
+  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+}
+
+/** The means of the measures over every option the run offered; `null` when it offered none. */
+export function runMeasures(run: RouteRun): RunMeasures | null {
+  const all = run.entries.flatMap((entry) => entry.measures);
+  if (all.length === 0) return null;
+  return {
+    options: all.length,
+    timeUsedPercent: meanOf(all.map((one) => one.timeUsedPercent)),
+    stopsPerHourTenths: meanOf(all.map((one) => one.stopsPerHourTenths)),
+    insidePercent: meanOf(all.map((one) => one.insidePercent)),
+    repeatedPercent: meanOf(all.map((one) => one.repeatedPercent)),
+  };
+}
+
+/**
+ * The measures as a person reads them, in the numerals of the language:
+ * shares as whole per cent — the sign is in the name of their column —, stops
+ * an hour to a tenth.
+ */
+export interface MeasureTexts {
+  readonly timeUsed: string;
+  readonly stopsPerHour: string;
+  readonly inside: string;
+  readonly repeated: string;
+}
+
+export function measureTexts({ locale }: Translator, measures: Measures): MeasureTexts {
+  const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  return {
+    timeUsed: whole.format(measures.timeUsedPercent),
+    stopsPerHour: new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(measures.stopsPerHourTenths / 10),
+    inside: whole.format(measures.insidePercent),
+    repeated: whole.format(measures.repeatedPercent),
+  };
+}
+
+/** A row of the table of the measures of a request: an option by its character. */
+export interface MeasureRow extends MeasureTexts {
+  readonly optionNumber: number;
+  readonly name: string;
+  /** The option looked at, on the map and in the list of stops. */
+  readonly chosen: boolean;
+}
+
+/** The measures of each option of a request, in the order of the options; none when none was offered. */
+export function measureRows(
+  translator: Translator,
+  shown: ShownEntry,
+  chosen: number,
+): readonly MeasureRow[] {
+  const looked = chosenOption(shown.options, chosen);
+  return shown.entry.measures.flatMap((measures) => {
+    const option = shown.options.find((one) => one.optionNumber === measures.optionNumber);
+    if (option === undefined) return [];
+    return [
+      {
+        optionNumber: option.optionNumber,
+        name: translator.t(`planning.character.${option.character}`),
+        chosen: option.optionNumber === looked?.optionNumber,
+        ...measureTexts(translator, measures),
+      },
+    ];
+  });
 }
 
 // ── Words ───────────────────────────────────────────────────────────────────

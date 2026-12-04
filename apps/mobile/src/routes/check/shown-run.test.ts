@@ -3,8 +3,15 @@ import { describe, expect, it } from 'vitest';
 
 import { offerOf, shownOptions } from '../request/offered';
 import { classicRoute, otherRoute, response } from '../request/testing/answers';
-import { comparableRuns, mapRoutesOfPanels, requestFacts } from './shown-run';
-import { earlierRun, latestRun, otherRun, runList } from './testing/runs';
+import {
+  comparableRuns,
+  mapRoutesOfPanels,
+  measureRows,
+  requestFacts,
+  runMeasures,
+  shownEntry,
+} from './shown-run';
+import { earlierRun, latestRun, MEASURES, otherRun, runList } from './testing/runs';
 
 const optionsOf = (routes: Parameters<typeof offerOf>[1]) =>
   shownOptions(offerOf(response({ outcome: 'options', routes: [...routes] }), routes), 'en');
@@ -94,5 +101,83 @@ describe('what a request asked', () => {
     expect(profile?.note).toContain(pace);
     expect(settings?.value).toBe(t('runs.setting.inside'));
     expect(settings?.note).toContain(t('runs.setting.unusual', { percent: 30 }));
+  });
+});
+
+describe('the measures of a run', () => {
+  const english = createTranslator(interfaceCatalogue, 'en');
+  const russian = createTranslator(interfaceCatalogue, 'ru');
+
+  it('name each option by its character, the one looked at marked, each measure in the words of the language', () => {
+    const [first] = latestRun.entries;
+    if (first === undefined) throw new Error('The run has no request.');
+    const shown = shownEntry(first, 'en');
+
+    expect(measureRows(english, shown, 1)).toEqual([
+      {
+        optionNumber: 0,
+        name: english.t('planning.character.classic'),
+        chosen: false,
+        timeUsed: '83',
+        stopsPerHour: '1.2',
+        inside: '67',
+        repeated: '67',
+      },
+      {
+        optionNumber: 1,
+        name: english.t('planning.character.unusual'),
+        chosen: true,
+        timeUsed: '67',
+        stopsPerHour: '1.0',
+        inside: '50',
+        repeated: '100',
+      },
+      {
+        optionNumber: 2,
+        name: english.t('planning.character.relaxed'),
+        chosen: false,
+        timeUsed: '67',
+        stopsPerHour: '1.0',
+        inside: '50',
+        repeated: '100',
+      },
+    ]);
+    // Tenths are written as the language writes them.
+    expect(measureRows(russian, shownEntry(first, 'ru'), 0)[0]?.stopsPerHour).toBe('1,2');
+  });
+
+  it('are none for a request with no option, and the first option is looked at by default', () => {
+    const [first, nothingFits, refused] = latestRun.entries;
+    if (first === undefined || nothingFits === undefined || refused === undefined) {
+      throw new Error('The run has three requests.');
+    }
+
+    expect(measureRows(english, shownEntry(nothingFits, 'en'), 0)).toEqual([]);
+    expect(measureRows(english, shownEntry(refused, 'en'), 0)).toEqual([]);
+    expect(measureRows(english, shownEntry(first, 'en'), 7).map((row) => row.chosen)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('are summed up over every option of the run as their mean, a half rounded up', () => {
+    // 83, 67 and 67 % of the time: 72.3; 1.2, 1.0 and 1.0 stops an hour: 1.07;
+    // 67, 50 and 50 % inside: 55.7; 67, 100 and 100 % repeated: 89.
+    expect(runMeasures(latestRun)).toEqual({
+      options: 3,
+      timeUsedPercent: 72,
+      stopsPerHourTenths: 11,
+      insidePercent: 56,
+      repeatedPercent: 89,
+    });
+    expect(runMeasures(earlierRun)).toEqual({
+      options: 1,
+      timeUsedPercent: MEASURES.other(0, false).timeUsedPercent,
+      stopsPerHourTenths: 10,
+      insidePercent: 50,
+      repeatedPercent: 0,
+    });
+    expect(runMeasures({ ...latestRun, entries: latestRun.entries.slice(1) })).toBeNull();
   });
 });

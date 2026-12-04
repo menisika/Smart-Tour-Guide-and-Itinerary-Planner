@@ -304,6 +304,76 @@ describe.each(supportedLocales.flatMap((locale) => WINDOWS.map((shape) => ({ loc
       });
     });
 
+    it('draws the measures of each option and of the whole run, beside those of the run compared with', async () => {
+      const { say } = open(locale, { first: { compare: earlierRun.runId } });
+      await waitFor(() => {
+        expect(screen.getAllByRole('table', { name: say('runs.measures') })).toHaveLength(2);
+      });
+      const percent = (value: number) => new Intl.NumberFormat(locale).format(value);
+      const tenths = (value: number) =>
+        new Intl.NumberFormat(locale, { minimumFractionDigits: 1 }).format(value / 10);
+      const character = (name: 'classic' | 'unusual' | 'relaxed') =>
+        say(`planning.character.${name}`);
+      /** The rows of a table as their cells: the option, then its four measures. */
+      const rowsOf = (table: HTMLElement) =>
+        within(table)
+          .getAllByRole('row')
+          .slice(1)
+          .map((row) =>
+            [...within(row).getAllByRole('rowheader'), ...within(row).getAllByRole('cell')].map(
+              (cell) => cell.textContent,
+            ),
+          );
+
+      const [here, there] = screen.getAllByRole('table', { name: say('runs.measures') });
+      if (here === undefined || there === undefined) throw new Error('two tables of measures');
+      // The columns, each by its name.
+      expect(
+        within(here)
+          .getAllByRole('columnheader')
+          .map((cell) => cell.textContent),
+      ).toEqual([
+        say('runs.measure.option'),
+        say('runs.measure.time'),
+        say('runs.measure.pace'),
+        say('runs.measure.inside'),
+        say('runs.measure.repeated'),
+      ]);
+      // This run: three options, the counts of `MEASURES`.
+      expect(rowsOf(here)).toEqual([
+        [character('classic'), percent(83), tenths(12), percent(67), percent(67)],
+        [character('unusual'), percent(67), tenths(10), percent(50), percent(100)],
+        [character('relaxed'), percent(67), tenths(10), percent(50), percent(100)],
+      ]);
+      // The run compared with, beside it: one option, which shares nothing.
+      expect(rowsOf(there)).toEqual([
+        [character('unusual'), percent(67), tenths(10), percent(50), percent(0)],
+      ]);
+
+      // Each run as a whole, under its name: the means over every option it offered.
+      const cellsOf = (table: HTMLElement) =>
+        within(table)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent);
+      expect(
+        cellsOf(screen.getByRole('table', { name: say('runs.measures.run', { count: 3 }) })),
+      ).toEqual([percent(72), tenths(11), percent(56), percent(89)]);
+      expect(
+        cellsOf(screen.getByRole('table', { name: say('runs.measures.run', { count: 1 }) })),
+      ).toEqual([percent(67), tenths(10), percent(50), percent(0)]);
+
+      // A request with no option has no table.
+      const second = within(
+        screen.getByRole('radiogroup', { name: say('runs.requests') }),
+      ).getAllByRole('radio')[1];
+      if (second === undefined) throw new Error('no second request');
+      await click(second);
+      await waitFor(() => {
+        expect(screen.getAllByRole('heading', { name: LABELS.infeasible })).toHaveLength(2);
+      });
+      expect(screen.queryByRole('table', { name: say('runs.measures') })).toBeNull();
+    });
+
     it('offers for comparison only the runs of the same requests', async () => {
       const { say, shownAs } = open(locale);
       await screen.findByRole('heading', { name: LABELS.options });

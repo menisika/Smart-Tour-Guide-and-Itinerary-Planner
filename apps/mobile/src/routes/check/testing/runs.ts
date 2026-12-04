@@ -1,9 +1,10 @@
 import {
   routeRunSchema,
+  type MeasuredRouteRunEntry,
+  type RouteOptionMeasures,
   type RouteRequest,
   type RouteResponse,
   type RouteRun,
-  type RouteRunEntry,
   type RouteRunList,
   type RouteRunSummary,
 } from '@promenade/contracts';
@@ -67,23 +68,57 @@ const answered = (
   asked: RouteRequest,
   answer: RouteResponse,
   planMillis: number,
-): RouteRunEntry => ({
+  measures: readonly RouteOptionMeasures[] = [],
+): MeasuredRouteRunEntry => ({
   position,
   label,
   request: asked,
   response: answer,
   errorCode: null,
   timings: { prepareMillis: 140, planMillis, totalMillis: 140 + planMillis + 12 },
+  measures: [...measures],
 });
 
-const refusedEntry = (position: number, label: string, asked: RouteRequest): RouteRunEntry => ({
+const refusedEntry = (
+  position: number,
+  label: string,
+  asked: RouteRequest,
+): MeasuredRouteRunEntry => ({
   position,
   label,
   request: asked,
   response: null,
   errorCode: 'planning.outside-any-city',
   timings: null,
+  measures: [],
 });
+
+/**
+ * The measures the server gives the Routes of these runs, counted by hand
+ * from them, for three hours asked for. The classic option: 150 minutes,
+ * three Places — the garden outside, the museum and the theatre inside — and
+ * a Break, the garden and the museum also in the other options. Another
+ * option: 120 minutes, the museum inside and the garden, both in the classic
+ * one when it is offered too.
+ */
+export const MEASURES = {
+  classic: {
+    optionNumber: 0,
+    timeUsedPercent: 83,
+    stopCount: 3,
+    stopsPerHourTenths: 12,
+    insidePercent: 67,
+    repeatedPercent: 67,
+  },
+  other: (optionNumber: number, beside: boolean): RouteOptionMeasures => ({
+    optionNumber,
+    timeUsedPercent: 67,
+    stopCount: 2,
+    stopsPerHourTenths: 10,
+    insidePercent: 50,
+    repeatedPercent: beside ? 100 : 0,
+  }),
+} as const;
 
 export const LABELS = {
   options: 'Three hours from the square, nature liked',
@@ -115,6 +150,7 @@ export const latestRun: RouteRun = routeRunSchema.parse({
         routes: [classicRoute(0), otherRoute(1, 'unusual'), otherRoute(2, 'relaxed')],
       }),
       1840,
+      [MEASURES.classic, MEASURES.other(1, true), MEASURES.other(2, true)],
     ),
     answered(1, LABELS.infeasible, request({ durationSeconds: 300 }), nothingFits, 35),
     refusedEntry(
@@ -141,6 +177,7 @@ export const earlierRun: RouteRun = routeRunSchema.parse({
       request(),
       response({ outcome: 'options', routes: [otherRoute(0, 'unusual')] }),
       2310,
+      [MEASURES.other(0, false)],
     ),
     answered(1, LABELS.infeasible, request({ durationSeconds: 600 }), nothingFits, 40),
     latestRun.entries[2],

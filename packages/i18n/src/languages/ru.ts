@@ -273,6 +273,16 @@ export const russian: Language = {
     'runs.relaxations.none': 'Планировщик ни одного не назвал.',
     'runs.stops': '{character}: места по порядку',
     'runs.stop.visit': '{visit} на месте',
+    'runs.measures': 'Показатели вариантов',
+    'runs.measures.note':
+      'Занято времени — от старта до финиша, в доле от запрошенного. Перерыв местом не считается. Повторы — места, которые есть и в другом варианте.',
+    'runs.measures.run':
+      'В среднем по {count, plural, one {# варианту} few {# вариантам} many {# вариантам} other {# варианта}} прогона',
+    'runs.measure.option': 'Вариант',
+    'runs.measure.time': 'Занято времени, %',
+    'runs.measure.pace': 'Мест в час',
+    'runs.measure.inside': 'Внутри, %',
+    'runs.measure.repeated': 'Повторы, %',
     'settings.title': 'Настройки',
     'settings.language': 'Язык интерфейса',
     'settings.language.device': 'Как на этом устройстве',
