@@ -9,7 +9,7 @@ import {
   planningProblemSchema,
   routeCharacters,
 } from '@promenade/contracts';
-import { plannerConfigById } from '@promenade/planner/config';
+import { currentPlannerConfig, plannerConfigById } from '@promenade/planner/config';
 import { describe, expect, it } from 'vitest';
 
 import { answerProblem, type CorpusAnswer, type CorpusEntry } from './answer.ts';
@@ -45,6 +45,15 @@ describe('the requests of the corpus', () => {
     }
   });
 
+  it('name the first configuration and the current one, each for requests of its own (S1.1-11)', () => {
+    const named = (id: string) =>
+      entries.filter((entry) => entry.problem.versions.plannerConfigId === id).length;
+
+    expect(named('planner-1')).toBeGreaterThanOrEqual(360);
+    expect(currentPlannerConfig.id).not.toBe('planner-1');
+    expect(named(currentPlannerConfig.id)).toBeGreaterThanOrEqual(80);
+  });
+
   it('have one expected hash each, in the order of the corpus', () => {
     const hashed = readFileSync(expectedHashesFile, 'utf8')
       .split('\n')
@@ -74,6 +83,9 @@ describe('the requests of the corpus', () => {
     ['options', 12],
     ['large', 2],
     ['way-out', 10],
+    ['outing', 30],
+    ['now-town', 10],
+    ['now-options', 8],
   ])('hold the group "%s": %i requests at least', (group, least) => {
     expect(
       entries.filter((entry) => entry.id.startsWith(`${group}-`)).length,
@@ -170,7 +182,7 @@ describe('the answers to the corpus', () => {
     expect(offered.length).toBeGreaterThanOrEqual(1);
   });
 
-  it.each(['theme', 'popular', 'off-the-beaten-path', 'pinned'])(
+  it.each(['theme', 'popular', 'off-the-beaten-path', 'on-the-way', 'pinned'])(
     'give the reason "%s" for a stop',
     (feature) => {
       expect(
@@ -243,6 +255,42 @@ describe('the answers to the corpus', () => {
     expect(routes((_, problem) => partyPacePercent(problem.party) < 100)).toBeGreaterThanOrEqual(5);
     expect(routes((_, problem) => !problem.allowInside)).toBeGreaterThanOrEqual(5);
     expect(routes((_, problem) => problem.excludeUnknownHours)).toBeGreaterThanOrEqual(5);
+  });
+
+  it('hold Routes of the current configuration that weigh what S1.1-11 added: a visit inside, a category, a Place no Source knows, a Break the Party would like', () => {
+    const now = (_: unknown, problem: PlanningProblem) =>
+      problem.versions.plannerConfigId === currentPlannerConfig.id;
+    const placeOf = (problem: PlanningProblem, placeId: string) =>
+      problem.candidates.find(
+        (candidate) => candidate.type === 'place' && candidate.placeId === placeId,
+      );
+    const visiting = (holds: (place: ReturnType<typeof placeOf>) => boolean) =>
+      routes(
+        (route, problem) =>
+          now(route, problem) &&
+          route.stops.some(
+            (stop) => stop.type === 'place' && holds(placeOf(problem, stop.placeId)),
+          ),
+      );
+
+    expect(routes(now)).toBeGreaterThanOrEqual(40);
+    expect(
+      visiting((place) => place?.type === 'place' && place.experience === 'inside'),
+    ).toBeGreaterThanOrEqual(5);
+    expect(
+      visiting((place) => place?.type === 'place' && place.category !== undefined),
+    ).toBeGreaterThanOrEqual(20);
+    expect(
+      visiting((place) => place?.type === 'place' && place.unknownPopularity === true),
+    ).toBeGreaterThanOrEqual(10);
+    expect(
+      routes(
+        (route, problem) =>
+          now(route, problem) &&
+          problem.break.wanted === true &&
+          route.stops.some((stop) => stop.type === 'break'),
+      ),
+    ).toBeGreaterThanOrEqual(3);
   });
 
   it('hold a Route out of more Places than the search works on, so that the preselection orders a long list', () => {

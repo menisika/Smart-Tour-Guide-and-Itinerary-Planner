@@ -32,17 +32,32 @@ const SOLO_SEED = 20261126;
 const PARTY_SEED = 20261127;
 
 /**
+ * The configuration the corpus was first written with. Every request of
+ * S1.1-05 and S1.1-07 names it, whatever the current one is, so that its
+ * bytes stay as they were; the requests of a later version are added after
+ * them (S1.1-11).
+ */
+const FIRST_VERSION = 'planner-1';
+
+/** The same problem, planned with the configuration of this identifier. */
+const plannedWith = (problem: PlanningProblem, plannerConfigId: string): PlanningProblem => ({
+  ...problem,
+  versions: { ...problem.versions, plannerConfigId },
+});
+
+/**
  * The generator of `contracts` names a configuration nobody has: it cannot
  * know the planner's. A request of the corpus names the one that was current
- * when the corpus was written, as the API does for a request it receives.
+ * when it was written, as the API does for a request it receives.
  */
-const numbered = (prefix: string, problems: readonly PlanningProblem[]): CorpusEntry[] =>
+const numbered = (
+  prefix: string,
+  problems: readonly PlanningProblem[],
+  plannerConfigId = FIRST_VERSION,
+): CorpusEntry[] =>
   problems.map((problem, index) => ({
     id: `${prefix}-${String(index + 1).padStart(4, '0')}`,
-    problem: {
-      ...problem,
-      versions: { ...problem.versions, plannerConfigId: currentPlannerConfig.id },
-    },
+    problem: plannedWith(problem, plannerConfigId),
   }));
 
 // One person, as in S1, with enough candidates for an ordering to matter.
@@ -251,7 +266,70 @@ const waysOut: CorpusEntry[] = [
   })),
 ];
 
-const entries = [...solo, ...party, ...edges, ...constraints, ...options, ...large, ...waysOut];
+// The requests above were written with the first configuration, and keep it.
+const firstEntries = [
+  ...solo,
+  ...party,
+  ...edges,
+  ...constraints,
+  ...options,
+  ...large,
+  ...waysOut,
+].map((entry) => ({ ...entry, problem: plannedWith(entry.problem, FIRST_VERSION) }));
+
+// ── The objective of an outing (S1.1-11) ────────────────────────────────────
+//
+// The requests below are planned with the configuration that is current:
+// worth by the visit and inside, monotony as a cost over the category of a
+// Place, the popularity of the Places a Source knows, the first option
+// capped and no stub of it, no first stop at the door, a Break the Party
+// would like. Outings of the suites, with their categories and the Places no
+// Source knows; towns of the scenarios that bind the S1.1-05 constraints, on
+// the new numbers; and a town asked for every option.
+
+const OUTING_SEED = 20261204;
+const current = currentPlannerConfig.id;
+
+const outings = numbered(
+  'outing',
+  sampleCases(OUTING_SEED, 40, 'outing').map((suiteCase, index) => ({
+    ...suiteCase.problem,
+    optionNumber: OPTION_IN_TURN[index % OPTION_IN_TURN.length] ?? 0,
+  })),
+  current,
+);
+
+const constraintsNow = (
+  [
+    ['town', 12],
+    ['pins', 6],
+    ['breaks', 6],
+    ['territories', 6],
+    ['dealbreakers', 6],
+    ['tight', 4],
+    ['nothing-fits', 4],
+  ] as const
+).flatMap(([scenario, count]) =>
+  numbered(
+    `now-${scenario}`,
+    sampleCases(OUTING_SEED, count, scenario).map((suiteCase) => suiteCase.problem),
+    current,
+  ),
+);
+
+const optionsNow: CorpusEntry[] = towns(
+  OUTING_SEED,
+  1,
+  { min: 36, max: 48 },
+  { min: 2 * HOUR, max: 3 * HOUR },
+).flatMap((problem) =>
+  OPTION_NUMBERS.map((optionNumber) => ({
+    id: `now-options-number-${String(optionNumber).padStart(2, '0')}`,
+    problem: plannedWith({ ...problem, optionNumber }, current),
+  })),
+);
+
+const entries = [...firstEntries, ...outings, ...constraintsNow, ...optionsNow];
 for (const entry of entries) planningProblemSchema.parse(entry.problem);
 
 writeFileSync(corpusFile, entries.map((entry) => `${canonicalJson(entry)}\n`).join(''));
