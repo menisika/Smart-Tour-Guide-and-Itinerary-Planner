@@ -332,6 +332,7 @@ export const russian: Language = {
     'planning.why.popular': 'Одно из самых известных мест поблизости',
     'planning.why.off-the-beaten-path':
       'В стороне от привычных маршрутов: об этом месте мало кто знает',
+    'planning.why.on-the-way': 'По пути, есть время заглянуть',
     'planning.why.pinned': 'Вы сами добавили это место в маршрут',
 
     'planning.infeasible.no-path':

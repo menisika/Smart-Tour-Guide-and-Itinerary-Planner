@@ -375,6 +375,7 @@ const messages = {
   'planning.why.theme': 'Matches your interest: {theme}',
   'planning.why.popular': 'One of the best-known Places around',
   'planning.why.off-the-beaten-path': 'Off the beaten path: few people know this Place',
+  'planning.why.on-the-way': 'On the way, with time to look in',
   'planning.why.pinned': 'You put this Place on the Route yourself',
 
   // Why nothing fits: what happened and what to do next.
