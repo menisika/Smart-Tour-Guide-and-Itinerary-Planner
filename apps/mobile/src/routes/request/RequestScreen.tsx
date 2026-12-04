@@ -1,5 +1,6 @@
 import type { CityListing, Relaxation, RequestMember, RouteRequest } from '@promenade/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { BackHandler, Platform } from 'react-native';
 
 import { planningApi, type PlanningApi } from '../../api/planning';
 import { useTranslator } from '../../i18n/LocaleProvider';
@@ -360,6 +361,32 @@ export function RequestScreen({
       setShellBarAside(false);
     };
   }, [aside]);
+
+  // Android's own "back" steps back as the control at the top of the sheet
+  // does: a choice closes, picking a point stops, an opened option returns to
+  // the list and any other answer to the form. On the form itself it is the
+  // system's to answer.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !aside) return undefined;
+    const heard = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (choice !== null) {
+        setChoice(null);
+      } else if (picking !== null) {
+        setPicking(null);
+      } else if (stage.kind === 'options' && stage.opened) {
+        setExpanded(false);
+        setStage({ ...stage, opened: false });
+      } else {
+        turn.current += 1;
+        setExpanded(false);
+        setStage({ kind: 'form' });
+      }
+      return true;
+    });
+    return () => {
+      heard.remove();
+    };
+  }, [aside, choice, picking, stage]);
 
   // ── What the map shows ────────────────────────────────────────────────────
 

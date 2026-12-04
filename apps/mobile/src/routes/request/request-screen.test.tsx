@@ -29,6 +29,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BackHandler, Platform } from 'react-native';
 
 import type { ApiAnswer } from '../../api/endpoint';
 import { LocaleProvider } from '../../i18n/LocaleProvider';
@@ -263,6 +264,53 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     await press(say('options.back'));
     expect(button(say('request.build'))).toBeTruthy();
     expect(map.props?.routes).toEqual([]);
+  });
+
+  it("steps back on Android's own back as the control at the top does, and leaves the form to the system", async () => {
+    type Listener = Parameters<typeof BackHandler.addEventListener>[1];
+    // The press itself says nothing the screen reads.
+    const pressed = {} as Parameters<Listener>[0];
+    const heard: Listener[] = [];
+    const listen = vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_, handler) => {
+      heard.push(handler);
+      return { remove: () => heard.splice(heard.indexOf(handler), 1) };
+    });
+    const back = () => {
+      let taken: boolean | null | undefined;
+      act(() => {
+        taken = heard[heard.length - 1]?.(pressed);
+      });
+      return taken;
+    };
+    const web = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      const { say } = open(locale);
+      await ready(say);
+      // On the form nothing listens: the system answers.
+      expect(heard).toHaveLength(0);
+
+      await press(say('request.build'));
+      await screen.findByRole('heading', { name: say('request.pick.start') });
+      expect(back()).toBe(true);
+      expect(button(say('request.build'))).toBeTruthy();
+      expect(heard).toHaveLength(0);
+
+      await askFromPickedStart(say);
+      await screen.findByRole('radiogroup', { name: say('options.name') });
+      await press(say('options.open'));
+      expect(screen.getByRole('list', { name: say('options.stops') })).toBeTruthy();
+
+      expect(back()).toBe(true);
+      expect(screen.getByRole('radiogroup', { name: say('options.name') })).toBeTruthy();
+      expect(back()).toBe(true);
+      expect(button(say('request.build'))).toBeTruthy();
+      expect(map.props?.routes).toEqual([]);
+      expect(heard).toHaveLength(0);
+    } finally {
+      Platform.OS = web;
+      listen.mockRestore();
+    }
   });
 
   it('"another option" asks for the next number and adds it; when there is none, says so quietly', async () => {
