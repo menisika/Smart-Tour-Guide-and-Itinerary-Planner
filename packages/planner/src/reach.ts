@@ -74,8 +74,10 @@ function legsTowards(seconds: PlanningProblem['travel']['seconds']): Int32Array 
  * equal nodes are settled changes no result.
  *
  * The matrix is dense, so is the search: each node settled looks at every
- * stop once, and the nearest unsettled one is found in the same pass. Nothing
- * is allocated per step — a request of the first city has thousands of stops.
+ * stop not settled yet once, and the nearest of them is found in the same
+ * pass. The stops not settled are kept together at the front of one list, so
+ * that a pass reads no stop settled before it. Nothing is allocated per step
+ * — a request of the first city has thousands of stops.
  */
 function leastTimes(
   seconds: PlanningProblem['travel']['seconds'],
@@ -89,37 +91,40 @@ function leastTimes(
   const towards = direction === 'towards' ? legsTowards(seconds) : null;
   const atPace = pace !== NORMAL_PACE_PERCENT;
   const least = Array.from<number>({ length: size }).fill(UNREACHED);
-  const settled = new Uint8Array(size);
   least[end] = 0;
+  // The stops not settled are `open[0]` to `open[left - 1]`.
+  const open = Int32Array.from(stops);
+  let left = open.length;
 
   let nearest = end;
   for (;;) {
-    settled[nearest] = 1;
     const leaving = (least[nearest] ?? 0) + (stay[nearest] ?? 0);
     const row = seconds[nearest];
     const into = nearest * size;
 
     let next = UNREACHED;
     let nextTime = 0;
-    for (const stop of stops) {
-      if (settled[stop] === 1) continue;
-
+    for (let at = 0; at < left; at += 1) {
+      const stop = open[at] ?? 0;
       const leg = towards === null ? (row?.[stop] ?? null) : (towards[into + stop] ?? UNREACHED);
       let time = least[stop] ?? UNREACHED;
       if (leg !== null && leg !== UNREACHED) {
-        const arrival = leaving + (atPace ? secondsAtPace(leg, pace) : leg);
+        // `secondsAtPace` of `contracts`, written out: it is the step done most often of all.
+        const arrival = leaving + (atPace ? Math.ceil((leg * pace) / NORMAL_PACE_PERCENT) : leg);
         if (time === UNREACHED || arrival < time) {
           time = arrival;
           least[stop] = arrival;
         }
       }
       if (time !== UNREACHED && (next === UNREACHED || time < nextTime)) {
-        next = stop;
+        next = at;
         nextTime = time;
       }
     }
     if (next === UNREACHED) return least;
-    nearest = next;
+    nearest = open[next] ?? 0;
+    left -= 1;
+    open[next] = open[left] ?? 0;
   }
 }
 
