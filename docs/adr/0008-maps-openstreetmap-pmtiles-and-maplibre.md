@@ -5,7 +5,7 @@
 | **Status** | Accepted — confirmed by the product owner on 22 November 2026 |
 | **Amended** | 23 November 2026, confirmed by the owner — the extract is copied into our own storage; the published builds stop at zoom 15. See [what changed](README.md#changes-after-the-independent-review) |
 | **Amended** | 30 November 2026, by the owner's decision — the map leaves the Route Pack until S4; until then the phone reads the city's map from the public bucket, as the web does. See [what changed](README.md#changes-after-the-focus-moved-to-building-the-route) |
-| **Amended** | 4 December 2026, by the owner's decision — until S4 the tiles a map asks for tell the server the area a person looks at, a recorded limitation; from S4 the device holds the map of the whole city. See [what changed](README.md#changes-of-4-december-2026) |
+| **Amended** | 4 December 2026, by the owner's decision — until S4 the tiles a map asks for tell the server the area a person looks at, a recorded limitation; from S4 the device holds the map of the whole city; range requests from Android were seen, iOS remains. See [what changed](README.md#changes-of-4-december-2026) |
 | **Fork** | #5 "Maps" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
 | **Requirements** | `OUT-2`, `OUT-14`, `OUT-15`, `OUT-23`, `RTE-19`, `NFR-8`, `EDT-2`, `EDT-7`, `CUR-5`, `I18N-2`, `NFR-19`, `NFR-23`, `NFR-34` |
 
@@ -57,6 +57,6 @@ Option A.
 ## Not verified
 
 - The size of an extract of central Minsk at zoom 15, and how it looks when zoomed in further. The research estimate is 10–40 MB; it must be measured before the Route Pack budget is fixed.
-- That MapLibre Native on the phone reads a PMTiles archive from the public bucket by range requests, as MapLibre GL JS does on the web; the device check of [ADR-0005](0005-mobile-client-expo-and-a-typescript-monorepo.md) shows it.
+- That MapLibre Native on an iPhone reads a PMTiles archive from the public bucket by range requests, as MapLibre GL JS does on the web; the device check of [ADR-0005](0005-mobile-client-expo-and-a-typescript-monorepo.md) shows it. On Android it was seen on 4 December 2026, on an Android 15 emulator ([the check of S1.1-09](../checks/S1.1-09-android.md#result-4-december-2026)).
 - That the React Native binding passes a local `pmtiles://` source through to the native core (needed from S4). The fallback is side-loading a MapLibre offline database, which the binding documents.
 - A fully offline style with bundled glyphs and sprites, end to end, on both platforms — part of the device check of [ADR-0005](0005-mobile-client-expo-and-a-typescript-monorepo.md).

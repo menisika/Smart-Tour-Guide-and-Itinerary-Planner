@@ -197,6 +197,7 @@ At the gate of S1.1 the critic noticed that the web's map, centred on "You are h
 |---|---|---|
 | Until S4 the tiles a map asks for may tell the server the area a person looks at | A recorded limitation, below. No part of the product reads which tiles were asked for | 0008 |
 | From S4 the device holds the map of the whole city | Point 4: the PMTiles of the whole city is downloaded with the Route Pack and read as a local file, so that a map following the person asks the server for no tile (step S4.1-01). The map of Minsk at zoom 15 is 18.9 MB, well inside the Pack's 150 MB (`NFR-8`) | 0008 |
+| Mark what the check on Android saw | "Not verified": MapLibre Native reads the archive from the public bucket by range requests on Android, seen on an Android 15 emulator on 4 December 2026; the iPhone remains | 0008 |
 
 **What did not change.** `NFR-14`, and the coarse cell in which a start or a finish taken from the person's position is sent. The web reads its tiles from the bucket as before.
 
