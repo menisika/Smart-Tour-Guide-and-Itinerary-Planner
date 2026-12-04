@@ -91,6 +91,30 @@ describe('the job route-bench (S1.1-12)', () => {
     );
   });
 
+  it('fails when the first request took more than six seconds', async () => {
+    listening();
+    const cold = bench((position) => ({ millis: [position === 0 ? 6100 : 500] }));
+
+    await expect(
+      createRouteBenchJob(() => ({ benchFile: () => Promise.resolve(cold) })).run(app, ['a-run']),
+    ).rejects.toThrow(new RouteBenchFailedError(['The first request, 6100 ms, is over 6000 ms.']));
+  });
+
+  it('fails when a search outlasted the limit, though the percentile holds', async () => {
+    listening();
+    const one = bench((position) =>
+      position === 7
+        ? { outcome: 'refused', errorCode: 'planning.timed-out', optionCount: 0, millis: [10_000] }
+        : { millis: [500] },
+    );
+
+    await expect(
+      createRouteBenchJob(() => ({ benchFile: () => Promise.resolve(one) })).run(app, ['a-run']),
+    ).rejects.toThrow(
+      new RouteBenchFailedError(['1 search outlasted the limit (planning.timed-out).']),
+    );
+  });
+
   it('fails when the repetitions of a request gave different answers, and names it', async () => {
     const said = listening();
     const unstable = {

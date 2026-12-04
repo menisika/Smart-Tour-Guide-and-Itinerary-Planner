@@ -19,6 +19,8 @@ export const BENCH_SEED = 1212;
 export const NFR4_P95_MILLIS = 3000;
 /** `NFR-4`: the first request after an idle period. */
 export const NFR4_FIRST_MILLIS = 6000;
+/** The code of a search that outlasted the limit: a benchmark with one has failed, whatever its percentile. */
+const TIMED_OUT = 'planning.timed-out';
 
 const USAGE =
   'Usage: job route-bench <name of a file of data/route-runs, without .json> [--repeat <times, 1 to 20>]';
@@ -31,7 +33,10 @@ export class RouteBenchUsageError extends Error {
   }
 }
 
-/** The benchmark ran, and missed `NFR-4` or gave a request two different answers. */
+/**
+ * The benchmark ran, and missed `NFR-4`, had a search outlast the limit, or
+ * gave a request two different answers.
+ */
 export class RouteBenchFailedError extends Error {
   constructor(problems: readonly string[]) {
     super(problems.join(' '));
@@ -128,7 +133,8 @@ export function benchEntryLine(entry: RouteBenchEntry): string {
  *
  * It prints each request and the 50th and 95th percentiles, the slowest and
  * the first answer, and fails when the 95th percentile is over
- * {@link NFR4_P95_MILLIS} or a request was answered two ways. Each request is
+ * {@link NFR4_P95_MILLIS}, the first answer over {@link NFR4_FIRST_MILLIS}, a
+ * search outlasted the limit, or a request was answered two ways. Each request is
  * stored as a request of a run is; the benchmark keeps no run. It reaches no
  * network.
  */
@@ -172,6 +178,15 @@ export function createRouteBenchJob(
       const problems: string[] = [];
       if (summary.p95 > NFR4_P95_MILLIS) {
         problems.push(`The 95th percentile, ${summary.p95} ms, is over ${NFR4_P95_MILLIS} ms.`);
+      }
+      if (summary.first > NFR4_FIRST_MILLIS) {
+        problems.push(`The first request, ${summary.first} ms, is over ${NFR4_FIRST_MILLIS} ms.`);
+      }
+      const timedOut = summary.refused.get(TIMED_OUT) ?? 0;
+      if (timedOut > 0) {
+        problems.push(
+          `${counted(timedOut, 'search', 'searches')} outlasted the limit (${TIMED_OUT}).`,
+        );
       }
       if (summary.unstable.length > 0) {
         problems.push(
