@@ -294,3 +294,93 @@ describe('a named run of Route requests', () => {
     expect(store.runs).toEqual([]);
   });
 });
+
+describe('a benchmark of Route requests (S1.1-12)', () => {
+  const along = fileOf(
+    ['along the street', routeRequest()],
+    [
+      'a start far from the town',
+      routeRequest({ start: { kind: 'point', latitude: 40, longitude: 40 } }),
+    ],
+  );
+
+  it('sends the requests of the file and those made from them, each as many times as asked', async () => {
+    const { runs, requests, store } = stage();
+
+    const bench = await runs.bench('along', along, { generated: 4, seed: 1, repetitions: 3 });
+
+    expect(bench).toMatchObject({ name: 'along', cityId: TOWN_ID, repetitions: 3 });
+    expect(bench.entries.map(({ position, generated }) => [position, generated])).toEqual([
+      [0, false],
+      [1, false],
+      [2, true],
+      [3, true],
+      [4, true],
+      [5, true],
+    ]);
+    for (const entry of bench.entries) {
+      expect(entry.millis).toHaveLength(3);
+      expect(entry.distinctAnswers).toBe(1);
+    }
+    expect(bench.entries[0]).toMatchObject({ outcome: 'options', errorCode: null });
+    expect(bench.entries[0]?.optionCount).toBeGreaterThan(0);
+    expect(bench.entries[1]).toMatchObject({
+      outcome: 'refused',
+      optionCount: 0,
+      errorCode: 'planning.outside-any-city',
+    });
+    // Each answer is stored as a request of a run is; no run is kept.
+    expect(requests.stored.length).toBeGreaterThanOrEqual(3);
+    expect(store.runs).toEqual([]);
+  });
+
+  it('sends every request once before any again', async () => {
+    const { runs, requests } = stage();
+    const two = fileOf(
+      ['forty minutes', routeRequest()],
+      ['half an hour', routeRequest({ durationSeconds: 1800 })],
+    );
+
+    await runs.bench('two', two, { generated: 0, seed: 1, repetitions: 2 });
+
+    expect(requests.stored.map(({ request }) => request.durationSeconds)).toEqual([
+      2400, 1800, 2400, 1800,
+    ]);
+  });
+
+  it('counts the answers of a request that differ from one repetition to the next', async () => {
+    // The second time the first option is planned, it reaches the finish a second later.
+    let firstOptions = 0;
+    const { runs } = stage({
+      plan: async (problem) => {
+        if (problem.optionNumber === 0) firstOptions += 1;
+        const checked = await pool.plan(problem);
+        if (firstOptions < 2 || problem.optionNumber !== 0) return checked;
+        if (checked.answer.outcome !== 'route') return checked;
+        const route = checked.answer.route;
+        return {
+          ...checked,
+          answer: { ...checked.answer, route: { ...route, finishAt: route.finishAt + 1 } },
+        };
+      },
+    });
+
+    const bench = await runs.bench('one', fileOf(['along the street', routeRequest()]), {
+      generated: 0,
+      seed: 1,
+      repetitions: 2,
+    });
+
+    expect(bench.entries[0]?.distinctAnswers).toBe(2);
+  });
+
+  it('sends nothing when the city has no published version', async () => {
+    const { runs, places, requests } = stage();
+    places.published = null;
+
+    await expect(
+      runs.bench('along', along, { generated: 2, seed: 1, repetitions: 1 }),
+    ).rejects.toThrow(RouteRunCityError);
+    expect(requests.stored).toEqual([]);
+  });
+});

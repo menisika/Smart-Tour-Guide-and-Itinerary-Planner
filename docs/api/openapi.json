@@ -1704,7 +1704,7 @@
             }
           },
           "default": {
-            "description": "An error, in the one envelope. Codes of this endpoint: planning.invalid-request, planning.travel-mode-not-offered, planning.city-not-published, planning.outside-any-city, planning.unknown-place, request.too-many, server.busy.",
+            "description": "An error, in the one envelope. Codes of this endpoint: planning.invalid-request, planning.travel-mode-not-offered, planning.city-not-published, planning.outside-any-city, planning.unknown-place, planning.timed-out, request.too-many, server.busy.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3224,6 +3224,7 @@
           "planning.city-not-published",
           "planning.outside-any-city",
           "planning.unknown-place",
+          "planning.timed-out",
           "places.city-unknown",
           "places.city-not-published",
           "planning.run-unknown"

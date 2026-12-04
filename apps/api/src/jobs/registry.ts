@@ -20,10 +20,13 @@ import { createCityFromExtractJob } from './city-from-extract.job.ts';
 import { createCityMeasureJob } from './city-measure.job.ts';
 import { environmentReportJob } from './environment-report.job.ts';
 import { createFixedCityJob } from './fixed-city.job.ts';
+import { createRouteBenchJob } from './route-bench.job.ts';
 import { createRouteRunJob } from './route-run.job.ts';
 
 const cityBuildOf = (app: INestApplicationContext): CityBuildApi =>
   app.get<CityBuildApi>(CITY_BUILD_API, { strict: false });
+const runsOf = (app: INestApplicationContext): RouteRunsApi =>
+  app.get<RouteRunsApi>(ROUTE_RUNS_API, { strict: false });
 
 /**
  * Every batch job the image can run. A new job is added to this list.
@@ -55,5 +58,6 @@ export const batchJobs: readonly BatchJob[] = [
     popularityOf: (app) => app.get<PopularityApi>(POPULARITY_API, { strict: false }),
     builderOf: cityBuildOf,
   }),
-  createRouteRunJob((app) => app.get<RouteRunsApi>(ROUTE_RUNS_API, { strict: false })),
+  createRouteRunJob(runsOf),
+  createRouteBenchJob(runsOf),
 ];

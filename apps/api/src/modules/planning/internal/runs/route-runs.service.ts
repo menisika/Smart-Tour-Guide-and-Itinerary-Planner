@@ -1,5 +1,8 @@
+import { createHash } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+
 import { Inject, Injectable } from '@nestjs/common';
-import type { RouteRun, RouteRunList, TravelMode } from '@promenade/contracts';
+import type { RouteResponse, RouteRun, RouteRunList, TravelMode } from '@promenade/contracts';
 
 import { UnitOfWork } from '../../../../platform/database/index.ts';
 import { ApiError } from '../../../../platform/http/index.ts';
@@ -8,8 +11,14 @@ import { LoadedCities } from '../loaded-cities.ts';
 import { PLANNING_CLOCK, type PlanningClock } from '../planning.settings.ts';
 import { RouteRunStore, type RunEntryToStore } from './route-run.store.ts';
 import { timeOrderedId } from './run-id.ts';
-import type { RouteRunsApi } from './route-runs.api.ts';
-import { readRunFile, requestsOfRunFile, type RouteRunFile } from './run-file.ts';
+import { generatedRequests } from './bench-requests.ts';
+import type {
+  RouteBench,
+  RouteBenchEntry,
+  RouteBenchOptions,
+  RouteRunsApi,
+} from './route-runs.api.ts';
+import { readRunFile, requestsOfRunFile, type RouteRunFile, type RunRequest } from './run-file.ts';
 import { measuredRun } from './run-measures.ts';
 
 /** The city of a run has no published version for a Travel Mode its requests ask for. */
@@ -23,6 +32,26 @@ export class RouteRunCityError extends Error {
     );
     this.name = 'RouteRunCityError';
   }
+}
+
+/**
+ * What an answer offered, as two repetitions of a request compare it: the
+ * versions, the instant, the answer and the Places — not the identifier the
+ * request was stored under, nor the instant its Places were checked.
+ */
+function answerHash(response: RouteResponse): string {
+  const { versions, startAt, answer, places, breaks } = response;
+  return createHash('sha256')
+    .update(JSON.stringify({ versions, startAt, answer, places, breaks }))
+    .digest('hex');
+}
+
+/** What one answer of a benchmark gave, before its time is added. */
+interface BenchAnswer {
+  readonly outcome: RouteBenchEntry['outcome'];
+  readonly optionCount: number;
+  readonly errorCode: string | null;
+  readonly hash: string;
 }
 
 @Injectable()
@@ -52,11 +81,7 @@ export class RouteRunsService implements RouteRunsApi {
    */
   async record(name: string, file: RouteRunFile): Promise<RouteRun> {
     const requests = requestsOfRunFile(file);
-    for (const travelMode of new Set(requests.map(({ request }) => request.travelMode))) {
-      if ((await this.cities.published(file.cityId, travelMode)) === null) {
-        throw new RouteRunCityError(file.cityId, travelMode);
-      }
-    }
+    await this.loadCity(file.cityId, requests);
 
     const runId = timeOrderedId();
     const startedAt = this.clock();
@@ -78,6 +103,81 @@ export class RouteRunsService implements RouteRunsApi {
     const stored = await this.run(runId);
     if (stored === null) throw new Error(`The run ${runId} was written and cannot be read back.`);
     return stored;
+  }
+
+  /**
+   * 1. The city is loaded first, as for a run, so that reading its files is no
+   *    part of the time of the first request.
+   * 2. Every request is sent once, one after another, before any is sent
+   *    again: the first answer of each is what a person asking it first gets.
+   * 3. A request is timed from the call to its answer or refusal, and both
+   *    count: a refusal, `planning.timed-out` above all, is an answer too.
+   */
+  async benchFile(name: string, options: RouteBenchOptions): Promise<RouteBench> {
+    return this.bench(name, await readRunFile(name), options);
+  }
+
+  async bench(name: string, file: RouteRunFile, options: RouteBenchOptions): Promise<RouteBench> {
+    const written = requestsOfRunFile(file);
+    const requests = [...written, ...generatedRequests(file, options.generated, options.seed)];
+    await this.loadCity(file.cityId, requests);
+
+    const answers = requests.map((): BenchAnswer[] => []);
+    const millis = requests.map((): number[] => []);
+    for (let repetition = 0; repetition < options.repetitions; repetition += 1) {
+      for (const [position, { request }] of requests.entries()) {
+        const started = performance.now();
+        const answer = await this.benchAnswer(request);
+        millis[position]?.push(Math.round(performance.now() - started));
+        answers[position]?.push(answer);
+      }
+    }
+
+    return {
+      name,
+      cityId: file.cityId,
+      repetitions: options.repetitions,
+      entries: requests.map(({ label }, position) => {
+        const given = answers[position] ?? [];
+        const first = given[0];
+        return {
+          position,
+          label,
+          generated: position >= written.length,
+          outcome: first?.outcome ?? 'refused',
+          optionCount: first?.optionCount ?? 0,
+          errorCode: first?.errorCode ?? null,
+          millis: millis[position] ?? [],
+          distinctAnswers: new Set(given.map(({ hash }) => hash)).size,
+        };
+      }),
+    };
+  }
+
+  /** The answer to one request of a benchmark; a refusal by the module is an answer too. */
+  private async benchAnswer(request: RunRequest['request']): Promise<BenchAnswer> {
+    try {
+      const response = await this.planning.requestRoutesForJob(request);
+      const { answer } = response;
+      return {
+        outcome: answer.outcome,
+        optionCount: answer.outcome === 'options' ? answer.routes.length : 0,
+        errorCode: null,
+        hash: answerHash(response),
+      };
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      return { outcome: 'refused', optionCount: 0, errorCode: error.code, hash: error.code };
+    }
+  }
+
+  /** Loads the published version of the city for every Travel Mode the requests ask for. */
+  private async loadCity(cityId: string, requests: readonly RunRequest[]): Promise<void> {
+    for (const travelMode of new Set(requests.map(({ request }) => request.travelMode))) {
+      if ((await this.cities.published(cityId, travelMode)) === null) {
+        throw new RouteRunCityError(cityId, travelMode);
+      }
+    }
   }
 
   async runs(): Promise<RouteRunList> {
