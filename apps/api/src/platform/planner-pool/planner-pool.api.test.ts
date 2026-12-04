@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { startApi } from '../../testing/start-api.ts';
 import { APP_CONFIG } from '../config/app-config.ts';
 import { Contract, Input, type InputOf } from '../http/index.ts';
-import { PlannerPool } from './planner-pool.ts';
+import { PlannerPool, type PlannerPoolOptions } from './planner-pool.ts';
 import { PlannerPoolModule } from './planner-pool.module.ts';
 import { type Stage, stagedWorker } from './testing/stage.ts';
 
@@ -73,7 +73,7 @@ class TestPlanController {
 @Module({ controllers: [TestPlanController] })
 class TestPlanModule {}
 
-async function startWith(options: { size: number; queueLength: number }): Promise<string> {
+async function startWith(options: PlannerPoolOptions): Promise<string> {
   stage = stagedWorker();
   pool = new PlannerPool(options, stage.source);
   const started = await startApi({ extra: [TestPlanModule] });
@@ -105,7 +105,7 @@ afterEach(async () => {
 
 describe('while every thread runs a long plan', () => {
   it('GET /health/live and a cheap request of the API answer within their normal time', async () => {
-    const baseUrl = await startWith({ size: 2, queueLength: 0 });
+    const baseUrl = await startWith({ size: 2, queueLength: 0, timeoutSeconds: 60 });
     stage.hold();
 
     let answered = 0;
@@ -144,7 +144,7 @@ describe('while every thread runs a long plan', () => {
 
 describe('when the queue is full', () => {
   it('the request is answered 503 with the code server.busy in the envelope, without waiting', async () => {
-    const baseUrl = await startWith({ size: 1, queueLength: 1 });
+    const baseUrl = await startWith({ size: 1, queueLength: 1, timeoutSeconds: 60 });
     stage.hold();
 
     const accepted = [requestPlan(baseUrl), requestPlan(baseUrl)];
@@ -166,14 +166,19 @@ describe('when the queue is full', () => {
 describe('PlannerPoolModule', () => {
   @Global()
   @Module({
-    providers: [{ provide: APP_CONFIG, useValue: { plannerPool: { size: 1, queueLength: 0 } } }],
+    providers: [
+      {
+        provide: APP_CONFIG,
+        useValue: { plannerPool: { size: 1, queueLength: 0, timeoutSeconds: 60 } },
+      },
+    ],
     exports: [APP_CONFIG],
   })
   class TestConfigModule {}
 
   it('offers one pool with the numbers of the configuration, and stops its threads on shutdown', async () => {
     stage = stagedWorker();
-    pool = new PlannerPool({ size: 1, queueLength: 0 }, stage.source);
+    pool = new PlannerPool({ size: 1, queueLength: 0, timeoutSeconds: 60 }, stage.source);
     const moduleRef = await Test.createTestingModule({
       imports: [TestConfigModule, PlannerPoolModule],
     }).compile();

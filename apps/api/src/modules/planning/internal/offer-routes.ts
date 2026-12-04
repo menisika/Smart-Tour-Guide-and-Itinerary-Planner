@@ -1,8 +1,8 @@
 import {
-  FIRST_OPTIONS,
   type OfferedRoute,
   type PlannedRoute,
   type PlanningAnswer,
+  type PlanningOptions,
   type PlanningProblem,
   type RoutePlace,
   type RouteRequestAnswer,
@@ -21,6 +21,22 @@ export type Plan = (problem: PlanningProblem) => Promise<{
   readonly answer: PlanningAnswer;
   readonly violations: readonly RouteViolation[];
 }>;
+
+/**
+ * Plans the first options of a request in one run and checks each of their
+ * Routes with the verifier: `PlannerPool.planFirstOptions`. The violations
+ * are those of each Route of the answer, in its order.
+ */
+export type PlanFirstOptions = (problem: PlanningProblem) => Promise<{
+  readonly answer: PlanningOptions;
+  readonly violations: readonly (readonly RouteViolation[])[];
+}>;
+
+/** How a prepared request reaches the planner: one option, or the first options at once. */
+export interface Planner {
+  readonly plan: Plan;
+  readonly planFirstOptions: PlanFirstOptions;
+}
 
 /**
  * Why a planned Route was not offered, as codes — never a coordinate or an
@@ -115,22 +131,19 @@ export function stopsAreOpen(prepared: PreparedRequest, route: PlannedRoute): bo
 }
 
 /**
- * Plans one option of a prepared request and makes an offered Route of it:
- * the Route as the planner returned it, accepted by the verifier, with the
- * walking line of each leg, its Places checked again.
+ * Makes an offered Route of a planned one: the Route as the planner returned
+ * it, accepted by the verifier, with the walking line of each leg, its Places
+ * checked again.
  *
  * A Route the verifier rejects is never offered (`RTE-6`): it comes back as
  * `rejected`, with the codes, for the caller to log.
  */
-export async function planOption(
+export function offerRoute(
   prepared: PreparedRequest,
-  optionNumber: number,
-  plan: Plan,
-): Promise<OptionOutcome> {
-  const { answer, violations } = await plan({ ...prepared.problem, optionNumber });
-  if (answer.outcome !== 'route') return { kind: 'none', answer };
-
-  const { route } = answer;
+  route: PlannedRoute,
+  violations: readonly RouteViolation[],
+): OptionOutcome {
+  const { optionNumber } = route;
   if (violations.length > 0) {
     const reasons = [...new Set(violations.map((violation) => violation.code))];
     return { kind: 'rejected', optionNumber, reasons };
@@ -143,6 +156,17 @@ export async function planOption(
     return { kind: 'rejected', optionNumber, reasons: ['stop-closed-at-check'] };
   }
   return { kind: 'offered', offered: { route, legLines } };
+}
+
+/** Plans one option of a prepared request and makes an offered Route of it ({@link offerRoute}). */
+export async function planOption(
+  prepared: PreparedRequest,
+  optionNumber: number,
+  plan: Plan,
+): Promise<OptionOutcome> {
+  const { answer, violations } = await plan({ ...prepared.problem, optionNumber });
+  if (answer.outcome !== 'route') return { kind: 'none', answer };
+  return offerRoute(prepared, answer.route, violations);
 }
 
 /** The planner's answer that holds no Route, as the wire answer states it. */
@@ -164,9 +188,9 @@ export interface PlannedRequest {
 /**
  * Answers a prepared request (`RTE-7`, `RTE-8`).
  *
- * Option number 0 asks for the first options: the numbers 0 to
- * `FIRST_OPTIONS - 1` are planned one after another, each in a run of its
- * own, until one does not exist. Any other number asks for that one option.
+ * Option number 0 asks for the first options: they are planned in one run,
+ * one after another, each of them once, up to the first that does not exist
+ * (`planFirstOptions`). Any other number asks for that one option.
  *
  * A rejected Route is left out and nothing is renumbered. The answer lists
  * options in ascending order with no gap, so what is answered is the first
@@ -175,12 +199,15 @@ export interface PlannedRequest {
  * none is left the request is answered as one with no Route — `infeasible`
  * for the first options, `no-further-option` for a single further one.
  */
-export async function planRequest(prepared: PreparedRequest, plan: Plan): Promise<PlannedRequest> {
+export async function planRequest(
+  prepared: PreparedRequest,
+  planner: Planner,
+): Promise<PlannedRequest> {
   const asked = prepared.problem.optionNumber;
   const rejected: RejectedOption[] = [];
 
   if (asked !== 0) {
-    const outcome = await planOption(prepared, asked, plan);
+    const outcome = await planOption(prepared, asked, planner.plan);
     if (outcome.kind === 'offered') {
       return { answer: { outcome: 'options', routes: [outcome.offered] }, rejected };
     }
@@ -190,9 +217,14 @@ export async function planRequest(prepared: PreparedRequest, plan: Plan): Promis
     return { answer: { outcome: 'no-further-option' }, rejected };
   }
 
+  const first = await planner.planFirstOptions(prepared.problem);
+  if (first.answer.outcome === 'infeasible') {
+    return { answer: answerWithoutRoute(first.answer), rejected };
+  }
+
   const routes: OfferedRoute[] = [];
-  for (let number = 0; number < FIRST_OPTIONS; number += 1) {
-    const outcome = await planOption(prepared, number, plan);
+  for (const [index, route] of first.answer.routes.entries()) {
+    const outcome = offerRoute(prepared, route, first.violations[index] ?? []);
 
     if (outcome.kind === 'offered') {
       routes.push(outcome.offered);
@@ -200,11 +232,6 @@ export async function planRequest(prepared: PreparedRequest, plan: Plan): Promis
       rejected.push({ optionNumber: outcome.optionNumber, reasons: outcome.reasons });
       // An option after a gap cannot be answered: the run that is there stands.
       if (routes.length > 0) break;
-    } else if (number === 0 && outcome.answer.outcome === 'infeasible') {
-      return { answer: answerWithoutRoute(outcome.answer), rejected };
-    } else {
-      // No option with this number: there is none with a higher one either.
-      break;
     }
   }
 

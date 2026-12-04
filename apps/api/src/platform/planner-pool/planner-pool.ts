@@ -1,10 +1,20 @@
 import { Worker } from 'node:worker_threads';
 
 import { Logger } from '@nestjs/common';
-import type { PlanningAnswer, PlanningProblem, RouteViolation } from '@promenade/contracts';
+import { flattenTravelTimes, type PlanningProblem } from '@promenade/contracts';
 
 import { ApiError } from '../http/index.ts';
-import type { PlanFailure, PlanReply, PlanRequest } from './planner.worker.ts';
+import type {
+  CheckedAnswer,
+  CheckedOptions,
+  PlanAsk,
+  PlanFailure,
+  PlanReply,
+  PlanRequest,
+  PlanResult,
+} from './planner.worker.ts';
+
+export type { CheckedAnswer, CheckedOptions } from './planner.worker.ts';
 
 /** How many planning runs the instance takes at once; both numbers are configuration. */
 export interface PlannerPoolOptions {
@@ -12,13 +22,11 @@ export interface PlannerPoolOptions {
   readonly size: number;
   /** Requests that may wait for a thread. One more is refused as `server.busy`. */
   readonly queueLength: number;
-}
-
-/** The planner's answer, and what the verifier found in the Route it planned. */
-export interface CheckedAnswer {
-  readonly answer: PlanningAnswer;
-  /** Empty for a Route the verifier accepts, and when the answer holds no Route. */
-  readonly violations: readonly RouteViolation[];
+  /**
+   * How long a thread may plan one request. A run still going then is stopped
+   * — its thread with it — and the request is refused as `planning.timed-out`.
+   */
+  readonly timeoutSeconds: number;
 }
 
 /** What the pool is doing now. */
@@ -77,6 +85,22 @@ export class PlannerPoolBusyError extends ApiError {
   }
 }
 
+/**
+ * The run took longer than the pool waits for one, and was stopped with its
+ * thread. The request is refused with the stable code `planning.timed-out`
+ * (status 503): nothing of the run is answered, since what a search finds by
+ * a time depends on the machine and a Route never does (`NFR-2`).
+ */
+export class PlannerTimedOutError extends ApiError {
+  constructor(seconds: number) {
+    super(
+      'planning.timed-out',
+      `The plan took longer than ${seconds} s and was stopped. Send the request again.`,
+    );
+    this.name = 'PlannerTimedOutError';
+  }
+}
+
 /** The planner or the verifier threw while answering a request. The thread goes on. */
 export class PlannerRunError extends Error {
   constructor(readonly failure: PlanFailure) {
@@ -105,9 +129,12 @@ export class PlannerPoolClosedError extends Error {
 
 interface Job {
   readonly id: number;
+  readonly ask: PlanAsk;
   readonly problem: PlanningProblem;
-  readonly resolve: (checked: CheckedAnswer) => void;
+  readonly resolve: (result: PlanResult) => void;
   readonly reject: (error: Error) => void;
+  /** The timer of the run's limit, from the moment a thread takes the request. */
+  timer: ReturnType<typeof setTimeout> | null;
 }
 
 interface Thread {
@@ -116,7 +143,7 @@ interface Thread {
   job: Job | null;
 }
 
-function assertOptions({ size, queueLength }: PlannerPoolOptions): void {
+function assertOptions({ size, queueLength, timeoutSeconds }: PlannerPoolOptions): void {
   if (!Number.isSafeInteger(size) || size < 1) {
     throw new RangeError(`The planner pool needs at least one thread; its size is ${size}.`);
   }
@@ -125,6 +152,29 @@ function assertOptions({ size, queueLength }: PlannerPoolOptions): void {
       `The queue length of the planner pool is a whole number from 0; it is ${queueLength}.`,
     );
   }
+  if (!Number.isSafeInteger(timeoutSeconds) || timeoutSeconds < 1) {
+    throw new RangeError(
+      `The planner pool waits a whole number of seconds from 1 for a plan; it is ${timeoutSeconds}.`,
+    );
+  }
+}
+
+const MILLIS_PER_SECOND = 1000;
+
+/**
+ * The request a thread is sent: the problem with its matrix as one block,
+ * which is handed over to the thread rather than copied.
+ */
+function requestOf(job: Job): { request: PlanRequest; transfer: ArrayBuffer[] } {
+  const { problem } = job;
+  const travel = flattenTravelTimes(problem.travel.seconds);
+  const request: PlanRequest = {
+    id: job.id,
+    ask: job.ask,
+    problem: { ...problem, travel: { avoidsStairs: problem.travel.avoidsStairs, seconds: [] } },
+    travel,
+  };
+  return { request, transfer: [travel.seconds.buffer as ArrayBuffer] };
 }
 
 /**
@@ -136,12 +186,15 @@ function assertOptions({ size, queueLength }: PlannerPoolOptions): void {
  *   a time; a run is single-threaded, so its answer does not depend on the
  *   thread, on the load or on the pool at all (`NFR-2`).
  * - Only the planning problem crosses into a thread, and only the answer and
- *   the verifier's violations come back: plain data, copied.
+ *   the verifier's violations come back: plain data, copied — but the matrix
+ *   of the problem, which is handed over as one block of memory.
  * - At most `size` requests are planned at once and `queueLength` wait; one
  *   more is refused with `server.busy`.
+ * - A run that takes longer than `timeoutSeconds` is stopped with its thread,
+ *   and its request is refused with `planning.timed-out`.
  * - Threads are started when a request needs one and kept until the pool is
- *   closed. Nothing here runs on a timer, and nothing runs between requests
- *   (ADR-0024).
+ *   closed. The only timer is that of a run in progress, and nothing runs
+ *   between requests (ADR-0024).
  */
 export class PlannerPool {
   private readonly logger = new Logger('PlannerPool');
@@ -160,11 +213,30 @@ export class PlannerPool {
   }
 
   /**
-   * Plans in a thread of the pool and checks the planned Route there with the
-   * verifier. Rejects with {@link PlannerPoolBusyError} when every thread is
-   * busy and the queue is full.
+   * Plans the option the problem's number names in a thread of the pool, and
+   * checks the planned Route there with the verifier. Rejects with
+   * {@link PlannerPoolBusyError} when every thread is busy and the queue is
+   * full, and with {@link PlannerTimedOutError} when the run takes too long.
    */
-  plan(problem: PlanningProblem): Promise<CheckedAnswer> {
+  async plan(problem: PlanningProblem): Promise<CheckedAnswer> {
+    const result = await this.submit('option', problem);
+    if (result.ask !== 'option') throw new Error('A thread answered another question.');
+    return { answer: result.answer, violations: result.violations };
+  }
+
+  /**
+   * Plans the first options of a request in one run of a thread — each of
+   * them once, one after another (`planFirstOptions`) — and checks each of
+   * their Routes there with the verifier. The option number of the problem is
+   * not read. Rejects as {@link plan} does.
+   */
+  async planFirstOptions(problem: PlanningProblem): Promise<CheckedOptions> {
+    const result = await this.submit('first-options', problem);
+    if (result.ask !== 'first-options') throw new Error('A thread answered another question.');
+    return { answer: result.answer, violations: result.violations };
+  }
+
+  private submit(ask: PlanAsk, problem: PlanningProblem): Promise<PlanResult> {
     return new Promise((resolve, reject) => {
       if (this.closed) {
         reject(new PlannerPoolClosedError());
@@ -172,7 +244,7 @@ export class PlannerPool {
       }
 
       this.lastId += 1;
-      const job: Job = { id: this.lastId, problem, resolve, reject };
+      const job: Job = { id: this.lastId, ask, problem, resolve, reject, timer: null };
       const thread = this.freeThread();
 
       if (thread !== null) this.give(thread, job);
@@ -203,7 +275,7 @@ export class PlannerPool {
 
     await Promise.all(
       threads.map((thread) => {
-        thread.job?.reject(closing);
+        if (thread.job !== null) this.end(thread.job).reject(closing);
         thread.job = null;
         return thread.worker.terminate();
       }),
@@ -247,14 +319,29 @@ export class PlannerPool {
   private give(thread: Thread, job: Job): void {
     thread.job = job;
     try {
-      const request: PlanRequest = { id: job.id, problem: job.problem };
-      thread.worker.postMessage(request);
+      const { request, transfer } = requestOf(job);
+      thread.worker.postMessage(request, transfer);
     } catch (error) {
       // What was handed over is not plain data and cannot be copied to a thread.
       thread.job = null;
       job.reject(error instanceof Error ? error : new Error(String(error)));
       this.release(thread);
+      return;
     }
+
+    const { timeoutSeconds } = this.options;
+    job.timer = setTimeout(() => {
+      this.timeOut(thread, job);
+    }, timeoutSeconds * MILLIS_PER_SECOND);
+    // The server keeps the process alive, not a run's limit.
+    job.timer.unref();
+  }
+
+  /** The job is answered or given up: its limit no longer runs. */
+  private end(job: Job): Job {
+    if (job.timer !== null) clearTimeout(job.timer);
+    job.timer = null;
+    return job;
   }
 
   private settle(thread: Thread, reply: PlanReply): void {
@@ -263,9 +350,27 @@ export class PlannerPool {
     if (job?.id !== reply.id) return;
 
     thread.job = null;
-    if (reply.ok) job.resolve({ answer: reply.answer, violations: reply.violations });
+    this.end(job);
+    if (reply.ok) job.resolve(reply.result);
     else job.reject(new PlannerRunError(reply.failure));
     this.release(thread);
+  }
+
+  /**
+   * The run went on past the limit. A thread cannot be told to stop between
+   * two steps of a search, so it is stopped and another takes its place for
+   * the requests that wait.
+   */
+  private timeOut(thread: Thread, job: Job): void {
+    if (thread.job !== job || !this.threads.delete(thread)) return;
+
+    thread.job = null;
+    job.timer = null;
+    const { timeoutSeconds } = this.options;
+    this.logger.warn(`A plan took longer than ${timeoutSeconds} s; its thread was stopped.`);
+    job.reject(new PlannerTimedOutError(timeoutSeconds));
+    void thread.worker.terminate();
+    this.refill();
   }
 
   /** The thread is free again: it takes the request that waited longest, or rests. */
@@ -286,9 +391,13 @@ export class PlannerPool {
     const cause = error.cause instanceof Error ? `: ${error.cause.message}` : '';
     this.logger.error(`${error.message}${cause}`);
 
-    thread.job?.reject(error);
+    if (thread.job !== null) this.end(thread.job).reject(error);
     thread.job = null;
+    this.refill();
+  }
 
+  /** Threads in place of those lost, for the requests that wait. */
+  private refill(): void {
     while (this.threads.size < this.options.size) {
       const next = this.waiting.shift();
       if (next === undefined) break;

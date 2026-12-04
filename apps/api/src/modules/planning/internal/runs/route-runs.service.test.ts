@@ -19,9 +19,10 @@ import type { RouteRunStore, RunToStore } from './route-run.store.ts';
 import { RouteRunCityError, RouteRunsService } from './route-runs.service.ts';
 import type { RouteRunFile } from './run-file.ts';
 import type { StoredRouteRun } from './run-measures.ts';
+import { poolOfPlan } from '../testing/pool-of-plan.ts';
 
 /** The real pool: every Route of a run is planned and verified in a thread, as in production. */
-const pool = new PlannerPool({ size: 1, queueLength: 8 });
+const pool = new PlannerPool({ size: 1, queueLength: 8, timeoutSeconds: 60 });
 
 afterAll(async () => {
   await pool.close();
@@ -101,7 +102,7 @@ function stage(options: { readonly plan?: Plan } = {}): Stage {
   };
   const planning = new PlanningService(
     cities,
-    options.plan === undefined ? pool : ({ plan: options.plan } as unknown as PlannerPool),
+    options.plan === undefined ? pool : poolOfPlan(options.plan),
     requests.store as unknown as RouteRequestStore,
     requests.unitOfWork as unknown as UnitOfWork,
     costly,

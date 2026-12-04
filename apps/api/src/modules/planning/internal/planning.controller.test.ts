@@ -9,12 +9,16 @@ import { pointOfNode } from '@promenade/geo';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ApiError } from '../../../platform/http/index.ts';
-import { PlannerPoolBusyError } from '../../../platform/planner-pool/index.ts';
+import {
+  PlannerPoolBusyError,
+  PlannerTimedOutError,
+} from '../../../platform/planner-pool/index.ts';
 import { registeredRoutes } from '../../../testing/start-api.ts';
 import { loadCity } from './loaded-cities.ts';
 import { routeRequest } from './testing/requests.ts';
 import { type RunningPlanningApi, startPlanningApi } from './testing/start-planning-api.ts';
 import { onTheStreet, publishedTown } from './testing/town.ts';
+import { poolOfPlan } from './testing/pool-of-plan.ts';
 
 const CLIENT = { [CLIENT_VERSION_HEADER]: 'web/1.0.0' };
 
@@ -232,7 +236,7 @@ describe('every error of the endpoint is a stable code', () => {
 
   it('every planning thread taken: server.busy', async () => {
     const busy = await startPlanningApi({
-      pool: { plan: () => Promise.reject(new PlannerPoolBusyError()) },
+      pool: poolOfPlan(() => Promise.reject(new PlannerPoolBusyError())),
     });
     try {
       const response = await fetch(`${busy.baseUrl}${routeRequestEndpoint.path}`, {
@@ -244,6 +248,23 @@ describe('every error of the endpoint is a stable code', () => {
       expect(await refused(response)).toEqual({ status: 503, code: 'server.busy' });
     } finally {
       await busy.app.close();
+    }
+  });
+
+  it('a plan past the limit: planning.timed-out, and no Route', async () => {
+    const slow = await startPlanningApi({
+      pool: poolOfPlan(() => Promise.reject(new PlannerTimedOutError(10))),
+    });
+    try {
+      const response = await fetch(`${slow.baseUrl}${routeRequestEndpoint.path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...CLIENT },
+        body: JSON.stringify(routeRequest()),
+      });
+
+      expect(await refused(response)).toEqual({ status: 503, code: 'planning.timed-out' });
+    } finally {
+      await slow.app.close();
     }
   });
 });

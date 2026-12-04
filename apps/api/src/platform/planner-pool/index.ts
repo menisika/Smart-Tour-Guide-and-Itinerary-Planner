@@ -6,6 +6,7 @@
  */
 export {
   type CheckedAnswer,
+  type CheckedOptions,
   PlannerPool,
   PlannerPoolBusyError,
   PlannerPoolClosedError,
@@ -13,5 +14,6 @@ export {
   type PlannerPoolOptions,
   PlannerRunError,
   PlannerThreadError,
+  PlannerTimedOutError,
 } from './planner-pool.ts';
 export { PlannerPoolModule } from './planner-pool.module.ts';

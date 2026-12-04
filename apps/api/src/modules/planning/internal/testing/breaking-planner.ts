@@ -11,7 +11,7 @@ import { PlannerPool } from '../../../../platform/planner-pool/index.ts';
  */
 export function breakingPlannerPool(breakOptions: readonly number[]): PlannerPool {
   return new PlannerPool(
-    { size: 1, queueLength: 8 },
+    { size: 1, queueLength: 8, timeoutSeconds: 60 },
     {
       url: new URL('./breaking.worker.ts', import.meta.url),
       execArgv: ['--conditions=@promenade/source'],

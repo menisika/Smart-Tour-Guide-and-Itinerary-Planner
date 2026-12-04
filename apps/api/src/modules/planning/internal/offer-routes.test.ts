@@ -1,6 +1,7 @@
 import {
   candidateNode,
   FINISH_NODE,
+  FIRST_OPTIONS,
   type PlannedRoute,
   type PlanningAnswer,
   type RouteStop,
@@ -16,6 +17,8 @@ import { loadCity } from './loaded-cities.ts';
 import {
   legLinesOf,
   type Plan,
+  type PlanFirstOptions,
+  type Planner,
   breaksOfAnswer,
   placesOfAnswer,
   planOption,
@@ -107,15 +110,18 @@ const violation = (code: RouteViolation['code']): RouteViolation => ({
 });
 
 /** A planner that answers each option number with what the table says. */
+/**
+ * A planner that answers each option number from a table, and remembers what
+ * it was asked: an option by its number, or the first options in one run.
+ */
 function planning(
   table: Readonly<Record<number, Awaited<ReturnType<Plan>> | PlanningAnswer['outcome']>>,
-): Plan & { asked: number[] } {
-  const asked: number[] = [];
-  const plan: Plan = (problem) => {
-    asked.push(problem.optionNumber);
-    const entry = table[problem.optionNumber] ?? 'no-further-option';
-    if (typeof entry !== 'string') return Promise.resolve(entry);
-    return Promise.resolve({
+): Planner & { asked: (number | 'first-options')[] } {
+  const asked: (number | 'first-options')[] = [];
+  const answerOf = (optionNumber: number): Awaited<ReturnType<Plan>> => {
+    const entry = table[optionNumber] ?? 'no-further-option';
+    if (typeof entry !== 'string') return entry;
+    return {
       answer:
         entry === 'infeasible'
           ? {
@@ -125,9 +131,28 @@ function planning(
             }
           : { outcome: 'no-further-option' },
       violations: [],
-    });
+    };
   };
-  return Object.assign(plan, { asked });
+  const plan: Plan = (problem) => {
+    asked.push(problem.optionNumber);
+    return Promise.resolve(answerOf(problem.optionNumber));
+  };
+  const planFirstOptions: PlanFirstOptions = () => {
+    asked.push('first-options');
+    const routes: PlannedRoute[] = [];
+    const violations: (readonly RouteViolation[])[] = [];
+    for (let number = 0; number < FIRST_OPTIONS; number += 1) {
+      const { answer, violations: found } = answerOf(number);
+      if (number === 0 && answer.outcome === 'infeasible') {
+        return Promise.resolve({ answer, violations: [] });
+      }
+      if (answer.outcome !== 'route') break;
+      routes.push(answer.route);
+      violations.push(found);
+    }
+    return Promise.resolve({ answer: { outcome: 'options', routes }, violations });
+  };
+  return { plan, planFirstOptions, asked };
 }
 
 describe('the walking line of every leg of a Route (RTE-19)', () => {
@@ -300,7 +325,7 @@ describe('one option of a request', () => {
   it('is asked of the planner by its number, and offered with its lines when the verifier accepts it', async () => {
     const plan = planning({ 1: accepted(route) });
 
-    const outcome = await planOption(prepared, 1, plan);
+    const outcome = await planOption(prepared, 1, plan.plan);
 
     expect(plan.asked).toEqual([1]);
     expect(outcome).toEqual({
@@ -321,7 +346,7 @@ describe('one option of a request', () => {
       },
     });
 
-    expect(await planOption(prepared, 1, plan)).toEqual({
+    expect(await planOption(prepared, 1, plan.plan)).toEqual({
       kind: 'rejected',
       optionNumber: 1,
       reasons: ['over-time-budget', 'leg-time-mismatch'],
@@ -336,7 +361,7 @@ describe('one option of a request', () => {
       ),
     };
 
-    expect(await planOption(prepared, 1, planning({ 1: accepted(stray) }))).toEqual({
+    expect(await planOption(prepared, 1, planning({ 1: accepted(stray) }).plan)).toEqual({
       kind: 'rejected',
       optionNumber: 1,
       reasons: ['walking-line-missing'],
@@ -358,7 +383,7 @@ describe('one option of a request', () => {
       })),
     };
 
-    expect(await planOption(prepared, 1, planning({ 1: accepted(shifted) }))).toEqual({
+    expect(await planOption(prepared, 1, planning({ 1: accepted(shifted) }).plan)).toEqual({
       kind: 'rejected',
       optionNumber: 1,
       reasons: ['stop-closed-at-check'],
@@ -377,7 +402,7 @@ describe('how a request is answered (RTE-7, RTE-8)', () => {
   const numbers = (answer: Awaited<ReturnType<typeof planRequest>>['answer']) =>
     answer.outcome === 'options' ? answer.routes.map(({ route }) => route.optionNumber) : answer;
 
-  it('option number 0 is answered with the first options, each planned once, in order', async () => {
+  it('option number 0 is answered with the first options, planned in one run, each once, in order', async () => {
     const plan = planning({
       0: option(0, ['fountain']),
       1: option(1, ['gallery']),
@@ -387,7 +412,7 @@ describe('how a request is answered (RTE-7, RTE-8)', () => {
 
     const { answer, rejected } = await planRequest(prepared, plan);
 
-    expect(plan.asked).toEqual([0, 1, 2]);
+    expect(plan.asked).toEqual(['first-options']);
     expect(numbers(answer)).toEqual([0, 1, 2]);
     expect(rejected).toEqual([]);
     expect(routeRequestAnswerSchema.safeParse(answer).success).toBe(true);
@@ -398,7 +423,7 @@ describe('how a request is answered (RTE-7, RTE-8)', () => {
 
     const { answer } = await planRequest(prepared, plan);
 
-    expect(plan.asked).toEqual([0, 1, 2]);
+    expect(plan.asked).toEqual(['first-options']);
     expect(numbers(answer)).toEqual([0, 1]);
   });
 
@@ -407,7 +432,7 @@ describe('how a request is answered (RTE-7, RTE-8)', () => {
 
     const { answer } = await planRequest(prepared, plan);
 
-    expect(plan.asked).toEqual([0]);
+    expect(plan.asked).toEqual(['first-options']);
     expect(answer).toEqual({
       outcome: 'infeasible',
       reason: 'budget-below-travel',
@@ -454,8 +479,8 @@ describe('how a request is answered (RTE-7, RTE-8)', () => {
 
     expect(numbers(answer)).toEqual([0]);
     expect(rejected).toEqual([{ optionNumber: 1, reasons: ['outside-opening-hours'] }]);
-    // Option 2 could not be answered after the gap, so it was not planned.
-    expect(plan.asked).toEqual([0, 1]);
+    // Option 2 was planned in the same run, and cannot be answered after the gap.
+    expect(plan.asked).toEqual(['first-options']);
   });
 
   it('answers that nothing fits when every option was rejected', async () => {

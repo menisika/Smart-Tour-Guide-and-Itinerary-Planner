@@ -20,9 +20,10 @@ import {
   StoredRequestsDouble,
 } from './testing/requests.ts';
 import { PlacesDouble, publishedTown, TOWN_ID, TUESDAY_MORNING } from './testing/town.ts';
+import { poolOfPlan } from './testing/pool-of-plan.ts';
 
 /** The real pool: every Route below is planned and verified in a thread, as in production. */
-const pool = new PlannerPool({ size: 1, queueLength: 8 });
+const pool = new PlannerPool({ size: 1, queueLength: 8, timeoutSeconds: 60 });
 
 afterAll(async () => {
   await pool.close();
@@ -43,6 +44,8 @@ interface Stage {
 
 function stage(
   options: {
+    /** A pool of its own: the threads of a deliberately broken planner. */
+    readonly pool?: PlannerPool;
     readonly plan?: Plan;
     readonly settings?: PlanningSettings;
     readonly places?: PlacesDouble;
@@ -55,7 +58,7 @@ function stage(
   const clock = { now: TUESDAY_MORNING + 5, reads: 0 };
   const planning = new PlanningService(
     cities,
-    options.plan === undefined ? pool : ({ plan: options.plan } as unknown as PlannerPool),
+    options.pool ?? (options.plan === undefined ? pool : poolOfPlan(options.plan)),
     requests.store as unknown as RouteRequestStore,
     requests.unitOfWork as unknown as UnitOfWork,
     costly,
@@ -541,7 +544,7 @@ describe('a Route the verifier rejects (RTE-6)', () => {
     const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const breaking = breakingPlannerPool([0, 1, 2]);
     try {
-      const { planning, requests } = stage({ plan: (problem) => breaking.plan(problem) });
+      const { planning, requests } = stage({ pool: breaking });
 
       const response = await planning.requestRoutes(routeRequest(), guest);
 

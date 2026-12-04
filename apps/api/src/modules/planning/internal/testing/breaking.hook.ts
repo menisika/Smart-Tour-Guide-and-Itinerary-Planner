@@ -10,27 +10,48 @@
  */
 import { parentPort, workerData } from 'node:worker_threads';
 
-import type {
-  PlannedRoute,
-  PlanningAnswer,
-  PlanningProblem,
-  RouteViolation,
+import {
+  type FlatTravelTimes,
+  type PlannedRoute,
+  type PlanningProblem,
+  type RouteViolation,
+  unflattenTravelTimes,
 } from '@promenade/contracts';
 import { verifyRoute } from '@promenade/verifier';
 
+/** What the pool sends (`planner.worker.ts`), as far as this file reads it. */
 interface Request {
   readonly id: number;
   readonly problem: PlanningProblem;
+  readonly travel: FlatTravelTimes;
 }
 
+/** What the thread answers (`planner.worker.ts`), as far as this file reads and writes it. */
 type Reply =
   | {
       readonly id: number;
       readonly ok: true;
-      readonly answer: PlanningAnswer;
-      readonly violations: readonly RouteViolation[];
+      readonly result:
+        | {
+            readonly ask: 'option';
+            readonly answer:
+              | { readonly outcome: 'route'; readonly route: PlannedRoute }
+              | { readonly outcome: string };
+            readonly violations: readonly RouteViolation[];
+          }
+        | {
+            readonly ask: 'first-options';
+            readonly answer:
+              | { readonly outcome: 'options'; readonly routes: readonly PlannedRoute[] }
+              | { readonly outcome: string };
+            readonly violations: readonly (readonly RouteViolation[])[];
+          };
     }
-  | { readonly id: number; readonly ok: false };
+  | {
+      readonly id: number;
+      readonly ok: false;
+      readonly failure?: { name: string; message: string; stack: null };
+    };
 
 if (parentPort === null) {
   throw new Error('breaking.hook runs in a thread of the planner pool; nothing imports it.');
@@ -38,46 +59,105 @@ if (parentPort === null) {
 
 const port = parentPort;
 const broken = new Set((workerData as { readonly breakOptions: readonly number[] }).breakOptions);
-const asked = new Map<number, PlanningProblem>();
+const asked = new Map<number, Request>();
 
 // Heard before the real thread hears it: this file is imported first.
 port.on('message', (request: Request) => {
-  asked.set(request.id, request.problem);
+  asked.set(request.id, request);
 });
 
 function withoutWalking(route: PlannedRoute): PlannedRoute {
   return { ...route, legs: route.legs.map(() => ({ travelSeconds: 0 })) };
 }
 
+/** The problem the thread planned, with its matrix in its rows again. */
+function wholeProblem({ problem, travel }: Request): PlanningProblem {
+  return {
+    ...problem,
+    travel: { avoidsStairs: problem.travel.avoidsStairs, seconds: unflattenTravelTimes(travel) },
+  };
+}
+
+/** The verifier must find what the test broke; where it does not, the test would pass for the wrong reason. */
+const unnoticed = (id: number): Reply => ({
+  id,
+  ok: false,
+  failure: {
+    name: 'Error',
+    message: 'The verifier accepted the Route the test broke.',
+    stack: null,
+  },
+});
+
+/** The Route broken, and what the verifier says of it; `null` where it says nothing. */
+function breakRoute(
+  problem: PlanningProblem,
+  route: PlannedRoute,
+): { route: PlannedRoute; violations: readonly RouteViolation[] } | null {
+  const without = withoutWalking(route);
+  const violations = verifyRoute(problem, without);
+  return violations.length === 0 ? null : { route: without, violations };
+}
+
 const send = port.postMessage.bind(port);
 port.postMessage = (reply: Reply): void => {
-  const problem = asked.get(reply.id);
+  const request = asked.get(reply.id);
   asked.delete(reply.id);
+  if (request === undefined || !reply.ok) {
+    send(reply);
+    return;
+  }
+  const { result } = reply;
+
+  if (result.ask === 'option') {
+    if (!('route' in result.answer) || !broken.has(request.problem.optionNumber)) {
+      send(reply);
+      return;
+    }
+    const made = breakRoute(wholeProblem(request), result.answer.route);
+    send(
+      made === null
+        ? unnoticed(reply.id)
+        : {
+            id: reply.id,
+            ok: true,
+            result: {
+              ask: 'option',
+              answer: { outcome: 'route', route: made.route },
+              violations: made.violations,
+            },
+          },
+    );
+    return;
+  }
 
   if (
-    problem === undefined ||
-    !reply.ok ||
-    reply.answer.outcome !== 'route' ||
-    !broken.has(problem.optionNumber)
+    !('routes' in result.answer) ||
+    !result.answer.routes.some((route) => broken.has(route.optionNumber))
   ) {
     send(reply);
     return;
   }
-
-  const route = withoutWalking(reply.answer.route);
-  const violations = verifyRoute(problem, route);
-  if (violations.length === 0) {
-    // The test would pass for the wrong reason: say so instead.
-    send({
-      id: reply.id,
-      ok: false,
-      failure: {
-        name: 'Error',
-        message: 'The verifier accepted the Route the test broke.',
-        stack: null,
-      },
-    });
-    return;
+  const problem = wholeProblem(request);
+  const routes: PlannedRoute[] = [];
+  const violations: (readonly RouteViolation[])[] = [];
+  for (const [index, route] of result.answer.routes.entries()) {
+    if (!broken.has(route.optionNumber)) {
+      routes.push(route);
+      violations.push(result.violations[index] ?? []);
+      continue;
+    }
+    const made = breakRoute(problem, route);
+    if (made === null) {
+      send(unnoticed(reply.id));
+      return;
+    }
+    routes.push(made.route);
+    violations.push(made.violations);
   }
-  send({ id: reply.id, ok: true, answer: { outcome: 'route', route }, violations });
+  send({
+    id: reply.id,
+    ok: true,
+    result: { ask: 'first-options', answer: { outcome: 'options', routes }, violations },
+  });
 };
