@@ -93,6 +93,77 @@ describe('a Route request turned into a planning problem', () => {
     expect(prepare({ break: 'requested' }).problem.break).toEqual({ required: true });
   });
 
+  describe('the Break of a person who likes food (S1.1-11)', () => {
+    const likesFood = (attitude: 'like' | 'dislike' = 'like'): RequestMember => ({
+      memberId: 'member-1',
+      interests: [{ themeId: 'food', attitude }],
+      dealbreakers: [],
+      pace: 'normal',
+    });
+    const neutral: RequestMember = {
+      memberId: 'member-2',
+      interests: [],
+      dealbreakers: [],
+      pace: 'normal',
+    };
+    const hourAndHalf = 90 * 60;
+
+    it('a request of an hour and a half by a person who likes food wants a Break; the same request by a person who does not, has none', () => {
+      expect(
+        prepare({ durationSeconds: hourAndHalf, members: [likesFood()] }).problem.break,
+      ).toEqual({ required: false, wanted: true });
+      expect(prepare({ durationSeconds: hourAndHalf, members: [neutral] }).problem.break).toEqual({
+        required: false,
+      });
+      expect(
+        prepare({ durationSeconds: hourAndHalf, members: [likesFood('dislike')] }).problem.break,
+      ).toEqual({ required: false });
+    });
+
+    it('is had by the whole Party when one member likes food', () => {
+      expect(
+        prepare({ durationSeconds: hourAndHalf, members: [neutral, likesFood()] }).problem.break,
+      ).toEqual({ required: false, wanted: true });
+    });
+
+    it('is not had on a shorter Outing, nor where no Break option is within reach', () => {
+      expect(
+        prepare({ durationSeconds: hourAndHalf - 1, members: [likesFood()] }).problem.break,
+      ).toEqual({ required: false });
+      const noBreaks = { ...defaultPlanningSettings.breaks, kindIds: [] };
+      expect(
+        prepare(
+          { durationSeconds: hourAndHalf, members: [likesFood()] },
+          { settings: { ...defaultPlanningSettings, breaks: noBreaks } },
+        ).problem.break,
+      ).toEqual({ required: false });
+    });
+
+    it('follows the settings: another theme, another length, none at all, or settings stored before it', () => {
+      const breaks = defaultPlanningSettings.breaks;
+      const request = { durationSeconds: hourAndHalf, members: [likesFood()] };
+      const withBreaks = (changed: typeof breaks) => ({
+        settings: { ...defaultPlanningSettings, breaks: changed },
+      });
+
+      expect(
+        prepare(request, withBreaks({ ...breaks, forTheme: { themeId: 'art', fromSeconds: 60 } }))
+          .problem.break.wanted,
+      ).toBeUndefined();
+      expect(
+        prepare(
+          { ...request, durationSeconds: 3600 },
+          withBreaks({ ...breaks, forTheme: { themeId: 'food', fromSeconds: 3600 } }),
+        ).problem.break.wanted,
+      ).toBe(true);
+      expect(
+        prepare(request, withBreaks({ ...breaks, forTheme: null })).problem.break.wanted,
+      ).toBeUndefined();
+      const { forTheme: _left, ...storedBefore } = breaks;
+      expect(prepare(request, withBreaks(storedBefore)).problem.break.wanted).toBeUndefined();
+    });
+  });
+
   it('gives the same problem for the same request, instant, version and configuration', () => {
     expect(JSON.stringify(prepare().problem)).toBe(JSON.stringify(prepare().problem));
   });
@@ -322,6 +393,34 @@ describe('the candidates of the problem', () => {
       manual: false,
       excludedByDefault: false,
     });
+  });
+
+  it('carry the category of a Place and the mark of one no Source of popularity knows, where the version has them', () => {
+    const marked = loadCity(
+      publishedTown('town-marked', (listed) =>
+        listed.map((one) =>
+          one.placeId === 'gallery'
+            ? { ...one, place: { ...one.place, categoryId: 'museum', unknownPopularity: true } }
+            : one,
+        ),
+      ),
+      'foot',
+    );
+    const candidates = prepare({}, { city: marked }).problem.candidates;
+    const gallery = candidates.find(
+      (candidate) => candidate.type === 'place' && candidate.placeId === 'gallery',
+    );
+    const fountain = candidates.find(
+      (candidate) => candidate.type === 'place' && candidate.placeId === 'fountain',
+    );
+
+    expect(gallery).toMatchObject({ category: 'museum', unknownPopularity: true });
+    // A Place with neither states neither: the problem of a version built before them is unchanged.
+    expect(fountain).not.toHaveProperty('category');
+    expect(fountain).not.toHaveProperty('unknownPopularity');
+    expect(
+      planningProblemSchema.safeParse(prepare({}, { city: marked }).problem).error,
+    ).toBeUndefined();
   });
 
   it('take their travel times from the network of the version', () => {
