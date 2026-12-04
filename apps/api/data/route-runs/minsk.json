@@ -1,5 +1,5 @@
 {
-  "about": "Ten Route requests in the first city (S1.1-10), for the owner and the critic of the gate to read on the map as outings. They differ in their starts — the railway station, the metro stations of the centre, a market, a park far from the centre — in their lengths from forty-five minutes to four hours, in their days and hours — a Monday, a weekend, a lunchtime, after dark — and in their Profiles: neutral, liked and disliked themes, Dealbreakers, the three paces, a Party of three, a Break asked for, plaques asked for, places with known hours only. Requests 5 and 6 differ only in the familiar–unusual setting (RTE-14). The starts were read from the extract of the city-data spike of research report 06: the stations of the metro as OpenStreetMap places them, the covered market, the edge of Lošyca park, and the square of the railway station of its §8.1. The instants are in the city's time zone; a date outside the horizon of the published version is moved by whole weeks into it.",
+  "about": "Twelve Route requests in the first city: ten of S1.1-10 and two of S1.1-11, for the owner and the critic of the gate to read on the map as outings. They differ in their starts — the railway station, the metro stations of the centre, a market, a park far from the centre — in their lengths from forty-five minutes to four hours, in their days and hours — a Monday, a weekend, a lunchtime, after dark — and in their Profiles: neutral, liked and disliked themes, Dealbreakers, the three paces, a Party of three, a Break asked for, plaques asked for, places with known hours only. Requests 5 and 6 differ only in the familiar–unusual setting (RTE-14); requests 11 and 12 ask the same at its two ends, 100 and 0, which is what the request screen sends for \"Off the beaten path\" and \"Main sights\", and come last so that the ten keep their places beside the run of S1.1-10. The starts were read from the extract of the city-data spike of research report 06: the stations of the metro as OpenStreetMap places them, the covered market, the edge of Lošyca park, and the square of the railway station of its §8.1. The instants are in the city's time zone; a date outside the horizon of the published version is moved by whole weeks into it.",
   "cityId": "minsk",
   "requests": [
     {
@@ -418,6 +418,90 @@
         "durationSeconds": 2700,
         "goInside": true,
         "unusualPercent": 50,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "The ninety minutes from Kastryčnickaja with \"Off the beaten path\" as the request screen sends it, art and legends liked",
+      "leavesAt": "2026-12-10T15:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "art",
+                "attitude": "like"
+              },
+              {
+                "themeId": "legends",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "durationSeconds": 5400,
+        "goInside": true,
+        "unusualPercent": 100,
+        "excludeUnknownHours": false,
+        "pinnedPlaceIds": [],
+        "requestedKindIds": [],
+        "break": "auto",
+        "optionNumber": 0
+      }
+    },
+    {
+      "label": "The same ninety minutes with \"Main sights\" as the request screen sends it",
+      "leavesAt": "2026-12-10T15:00:00+03:00",
+      "request": {
+        "travelMode": "foot",
+        "members": [
+          {
+            "memberId": "solo",
+            "interests": [
+              {
+                "themeId": "art",
+                "attitude": "like"
+              },
+              {
+                "themeId": "legends",
+                "attitude": "like"
+              }
+            ],
+            "dealbreakers": [],
+            "pace": "normal"
+          }
+        ],
+        "start": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "finish": {
+          "kind": "point",
+          "latitude": 53.90209,
+          "longitude": 27.56217
+        },
+        "durationSeconds": 5400,
+        "goInside": true,
+        "unusualPercent": 0,
         "excludeUnknownHours": false,
         "pinnedPlaceIds": [],
         "requestedKindIds": [],
