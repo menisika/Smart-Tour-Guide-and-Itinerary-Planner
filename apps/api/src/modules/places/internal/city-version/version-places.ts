@@ -163,7 +163,9 @@ export function assembleVersionPlaces(input: {
         place.themeScores,
         fallbackThemeScores(input.rules, place.kindId, place.tags),
       ),
+      categoryId: null,
       popularity: one.popularity,
+      unknownPopularity: false,
       breakOnly: isBreakOnly(place),
       lastCheckedOn: one.lastCheckedOn,
     });
