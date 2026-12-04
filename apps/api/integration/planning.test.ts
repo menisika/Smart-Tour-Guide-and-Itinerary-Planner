@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   errorEnvelopeSchema,
+  type PlannedRoute,
   type RouteRequest,
   type RouteResponse,
   stopCandidateId,
@@ -509,5 +510,63 @@ describe('the Places of the fixed town in a Route', () => {
 
   it('reads its network from the files of the version: the matrix names every Place', () => {
     expect(readMatrix(town.matrix, 'foot').placeCount).toBe(town.places.length);
+  });
+});
+
+describe('the outing a local would walk in the fixed town (S1.1-11)', () => {
+  /** The Places a Route stops at, in order; its Breaks are not Places of it. */
+  const placesOf = (route: PlannedRoute): string[] =>
+    route.stops.flatMap((stop) => (stop.type === 'place' ? [stop.placeId] : []));
+  const firstOption = async (change: Partial<RouteRequest>): Promise<PlannedRoute> => {
+    const [first] = routesOf(await answered(await ask(api, townRequest(change))));
+    if (first === undefined) throw new Error('The town has Routes, and none was offered.');
+    return first.route;
+  };
+
+  it('gives first options for "Main sights" and "Off the beaten path" that differ in a third of their Places at least', async () => {
+    const main = placesOf(await firstOption({ unusualPercent: 0 }));
+    const off = placesOf(await firstOption({ unusualPercent: 100 }));
+    const onlyIn = (one: string[], other: string[]) =>
+      one.filter((placeId) => !other.includes(placeId)).length;
+
+    expect(main.length).toBeGreaterThan(0);
+    expect(off.length).toBeGreaterThan(0);
+    expect(onlyIn(main, off) * 3).toBeGreaterThanOrEqual(main.length);
+    expect(onlyIn(off, main) * 3).toBeGreaterThanOrEqual(off.length);
+  });
+
+  it('goes inside at least once in an option of three hours with going inside allowed and a museum within reach', async () => {
+    const insidePlaceIds = new Set(
+      town.places.filter((place) => place.experience === 'inside').map((place) => place.placeId),
+    );
+    expect(insidePlaceIds.size).toBeGreaterThan(0);
+
+    const routes = routesOf(await answered(await ask(api, townRequest({ goInside: true }))));
+    const inside = routes.filter(({ route }) =>
+      placesOf(route).some((placeId) => insidePlaceIds.has(placeId)),
+    );
+    expect(inside.length).toBeGreaterThan(0);
+  });
+
+  it('never opens a Route with a Place a minute from its start, and calls no Place of unknown popularity well or little known', async () => {
+    const unknown = new Set(
+      town.places.filter((place) => place.unknownPopularity).map((place) => place.placeId),
+    );
+    expect(unknown.size).toBeGreaterThan(0);
+
+    for (const unusualPercent of [0, 50, 100]) {
+      for (const { route } of routesOf(
+        await answered(await ask(api, townRequest({ unusualPercent }))),
+      )) {
+        const first = route.stops.find((stop) => stop.type === 'place');
+        if (first !== undefined) expect(first.arriveAt - route.startAt).toBeGreaterThan(60);
+        for (const stop of route.stops) {
+          if (stop.type !== 'place' || !unknown.has(stop.placeId)) continue;
+          const features = stop.why.map((reason) => reason.feature);
+          expect(features).not.toContain('popular');
+          expect(features).not.toContain('off-the-beaten-path');
+        }
+      }
+    }
   });
 });
