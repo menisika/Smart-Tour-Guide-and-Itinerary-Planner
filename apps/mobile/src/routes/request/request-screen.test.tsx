@@ -113,6 +113,11 @@ function open(
 const clockOf = (locale: Locale) => (minutesAfterStart: number) =>
   formatTime(locale, (START_AT + minutesAfterStart * 60) * 1000, TOWN_TIME_ZONE);
 
+/**
+ * Text as a query finds it: a query reads every space of the page as a plain
+ * one, the no-break space that keeps a number with its unit too.
+ */
+const spaced = (text: string) => text.replace(/\s+/g, ' ');
 const button = (name: string) => screen.getByRole('button', { name });
 /** The row of the form that opens the choice of a field, by the name of the field. */
 const row = (field: string) =>
@@ -417,10 +422,12 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     const threeHours = 3 * 3600;
     expect(
       screen.getByText(
-        say('options.infeasible.least', {
-          budget: durationText(say, threeHours),
-          least: durationText(say, threeHours + 900),
-        }),
+        spaced(
+          say('options.infeasible.least', {
+            budget: durationText(say, threeHours),
+            least: durationText(say, threeHours + 900),
+          }),
+        ),
       ),
     ).toBeTruthy();
     // The advice of "nothing fits" asks to loosen a condition no action below names: not said.
@@ -959,7 +966,7 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     await press(say('request.duration.less'));
     await press(say('request.duration.less'));
     expect(
-      screen.getByText(say('request.duration.hoursMinutes', { hours: 2, minutes: 30 })),
+      screen.getByText(spaced(say('request.duration.hoursMinutes', { hours: 2, minutes: 30 }))),
     ).toBeTruthy();
     await click(screen.getByRole('switch', { name: new RegExp(say('request.inside')) }));
     await click(

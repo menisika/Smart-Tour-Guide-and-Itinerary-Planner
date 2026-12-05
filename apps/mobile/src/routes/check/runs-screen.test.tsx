@@ -101,6 +101,11 @@ function open(
   return { api, say, clock, shownAs };
 }
 
+/**
+ * Text as a query finds it: a query reads every space of the page as a plain
+ * one, the no-break space that keeps a number with its unit too.
+ */
+const spaced = (text: string) => text.replace(/\s+/g, ' ');
 const settle = () => act(() => Promise.resolve());
 async function click(element: HTMLElement) {
   await settle();
@@ -244,7 +249,7 @@ describe.each(supportedLocales.flatMap((locale) => WINDOWS.map((shape) => ({ loc
       expect(shownAs.at(-1)).toEqual({ run: latestRun.runId, request: 1 });
       expect(screen.getByText(say('options.infeasible.budget-below-travel'))).toBeTruthy();
       expect(
-        screen.getByText(translate(locale, 'planning.relax.time-budget', { minutes: 25 })),
+        screen.getByText(spaced(translate(locale, 'planning.relax.time-budget', { minutes: 25 }))),
       ).toBeTruthy();
       expect(drawn()).toEqual([]);
       expect(screen.queryByRole('list', { name: say('options.stops') })).toBeNull();
