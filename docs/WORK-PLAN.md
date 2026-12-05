@@ -6,7 +6,7 @@ Four properties, by the owner's decision:
 
 - **No dates.** The plan holds no deadline, duration or estimate. Order comes from dependencies alone.
 - **A floor.** A step states the least that must exist. Where something can and should be better, make it better, and write it down in the [improvement log](#improvement-log).
-- **Local first.** What can be built, filled with real data and judged in the local environment is, before the cloud. The first city is gathered, prepared and narrated on the developer's machine; the cloud is the seventh increment of S1, and the data is moved there, not made again.
+- **Local first.** What can be built, filled with real data and judged in the local environment is, before the cloud. The first city is gathered, prepared and narrated on the developer's machine. Stage S1 — the minimum viable product — is closed there, in a local environment that imitates the cloud as fully as one machine can (`S1.7`); the cloud is the first increment of S2 (`S2.0`), and the data is moved there, not made again.
 - **Reviewed as it goes.** Every step is reviewed before it is closed, and every increment ends with a critic who uses what was built. `pnpm lint` holds a closed step to the traces of that — every task ticked, the pull request of its review, what the owner was asked — and a closed gate to the critic's report with its findings; it lets no increment start before the gate of the one before it is done. Whether a review was a good one no tool can tell: that is what the critic at the gate is for.
 
 ## The shape of the plan
@@ -26,7 +26,7 @@ A check does not hold the gate of its increment: it holds only the steps that de
 
 The whole procedure, with the briefs for the agents, is the skill [`run-step`](../.claude/skills/run-step/SKILL.md). In short:
 
-1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and the gates of all earlier increments are closed. The [status board](#status-board) shows it.
+1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and the gates of all earlier increments are closed. The [status board](#status-board) shows it. Before the first step of an increment, prune the increment: drop the steps that no longer fit, merge those that are one outcome, reorder where a dependency was wrong — in a pull request of the plan alone, recorded in the [change log](#plan-change-log). A change that loses a requirement goes to the owner first (the owner's rule of 5 December 2026).
 2. **Read what it names** — each requirement in the specification, with the rules, edge cases and acceptance criteria of its area; each decision record; the terms in the [glossary](../GLOSSARY.md).
 3. **Ask and propose before building.** Whatever the step leaves unclear, and whatever would make the product better, is put to the owner now, not discovered at the end. What needs no decision is simply done (see [improving on the plan](#improving-on-the-plan)). What was asked and what was answered — or that nothing needed asking, and why — goes into the step's "Asked" field.
 4. **Claim it** — in the first commit of the branch set its status to `in progress` and run `pnpm plan:update`.
@@ -82,12 +82,13 @@ flowchart LR
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
     S1_6["<b>S1.6</b> · The guided Outing<br/>0 of 7 done"]:::todo
-    S1_7["<b>S1.7</b> · In the cloud<br/>0 of 9 done"]:::todo
+    S1_7["<b>S1.7</b> · The cloud, imitated on this machine<br/>0 of 6 done"]:::todo
     S1_8["<b>S1.8</b> · Accounts and feedback<br/>0 of 7 done"]:::todo
     S1_9["<b>S1.9</b> · Operating and closing S1<br/>0 of 5 done"]:::todo
   end
   subgraph S2["Stage S2 — the Party"]
     direction TB
+    S2_0["<b>S2.0</b> · Into the cloud<br/>0 of 8 done"]:::todo
     S2_1["<b>S2.1</b> · A Party agrees on a Route<br/>0 of 6 done"]:::todo
     S2_2["<b>S2.2</b> · The Party, live<br/>0 of 6 done"]:::todo
     S2_3["<b>S2.3</b> · Around the Party, and closing stage S2<br/>0 of 4 done"]:::todo
@@ -117,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-141 steps in 19 increments: 113 todo · 0 in progress · 0 blocked · 28 done · 0 dropped.
+146 steps in 20 increments: 118 todo · 0 in progress · 0 blocked · 28 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -200,34 +201,39 @@ Generated from the steps; change a status in its step, never here.
 | S1.6-05 | Bridges, the introduction and the finale; replanning on the device | build | todo | client ‖ client ‖ api | S1.6-03, S1.6-04, S1.5-05, S1.3-11, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99 |
 | S1.6-06 | When the network drops | build | todo | client | S1.6-02, S1.6-04, S1.6-05, S1.3-02, S1.0-07, S0.1-99 |
 | S1.6-99 | Gate: the critic's review of S1.6 | gate | todo | — | S1.6-01, S1.6-02, S1.6-03, S1.6-04, S1.6-05, S1.6-06 |
-| S1.7-01 | The cloud environment, its secrets and its telemetry | build | todo | infra ‖ api ‖ client | S1.6-99, S1.3-01, S1.0-03 |
-| S1.7-02 | Deployment by the pipeline, and the reachability page | build | todo | infra ‖ tools | S1.7-01, S1.2-04, S1.0-03 |
+| S1.7-01 | Configuration, secrets and telemetry, as the cloud will mount them | build | todo | infra ‖ api ‖ client | S1.6-99, S1.3-01, S1.0-03 |
+| S1.7-02 | Release and rollback by digest on this machine, and the reachability page | build | todo | infra ‖ tools | S1.7-01, S1.2-04, S1.0-03 |
 | S1.7-03 | Compatibility suites and the load harness | build | todo | tools ‖ tools | S1.7-02, S1.1-04, S1.1-07, S1.2-01, S1.2-04, S1.0-03, S1.0-04 |
-| S1.7-04 | check: reachability from Belarus | check | todo | — | S1.7-02 |
-| S1.7-05 | check: idle cost and latency | check | todo | — | S1.7-02, S1.7-03 |
-| S1.7-06 | What was gathered and prepared locally, moved to the cloud | build | todo | data | S1.7-02, S1.7-05, S1.3-12, S1.4-13, S1.5-06 |
-| S1.7-07 | check: sizes once a city is published and prepared | check | todo | — | S1.7-06, S1.5-06 |
-| S1.7-08 | Field protocol and calibration | build | todo | client ‖ tools | S1.7-06, S1.7-02, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06 |
-| S1.7-99 | Gate: the critic's review of S1.7 | gate | todo | — | S1.7-01, S1.7-02, S1.7-03, S1.7-06, S1.7-08 |
-| S1.8-01 | Registration, and sign-in by code | build | todo | api ‖ api ‖ client | S1.7-99, S1.7-04, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99 |
+| S1.7-04 | What else the cloud does, imitated | build | todo | infra ‖ api | S1.7-01, S1.7-03, S1.3-01, S1.3-06 |
+| S1.7-05 | Field protocol and calibration | build | todo | client ‖ tools | S1.7-02, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06 |
+| S1.7-99 | Gate: the critic's review of S1.7 | gate | todo | — | S1.7-01, S1.7-02, S1.7-03, S1.7-04, S1.7-05 |
+| S1.8-01 | Registration, and sign-in by code | build | todo | api ‖ api ‖ client | S1.7-99, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99 |
 | S1.8-02 | A person's data on every device | build | todo | api ‖ client ‖ api ‖ client | S1.8-01, S1.2-01, S1.2-02, S1.2-03, S1.0-07, S0.1-99 |
 | S1.8-03 | Product events and ratings | build | todo | api ‖ client | S1.8-01, S1.6-04, S1.2-01, S1.1-07, S1.0-04, S1.0-07, S0.1-99 |
 | S1.8-04 | Corrections, their outcome and their inbox | build | todo | api ‖ client ‖ console | S1.8-03, S1.5-04, S1.4-03, S1.4-09, S1.3-06, S1.0-07, S0.1-99 |
 | S1.8-05 | Notifications, the daily export, and measures in the console | build | todo | api ‖ client ‖ api ‖ console | S1.8-03, S1.8-04, S1.5-05, S1.4-01, S1.4-09, S1.7-04, S1.3-01, S1.2-02, S1.0-06, S1.0-07, S0.1-99 |
 | S1.8-06 | Backups, administration and account deletion | build | todo | api ‖ console ‖ api ‖ client | S1.8-02, S1.8-03, S1.8-04, S1.4-01, S1.3-01, S1.3-02, S1.3-04, S1.3-07, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99 |
 | S1.8-99 | Gate: the critic's review of S1.8 | gate | todo | — | S1.8-01, S1.8-02, S1.8-03, S1.8-04, S1.8-05, S1.8-06 |
-| S1.9-01 | Budgets and alerts; privacy tests | build | todo | api ‖ console ‖ infra ‖ tools | S1.8-99, S1.8-03, S1.8-06, S1.4-01, S1.4-09, S1.4-10, S1.7-01, S1.3-01, S1.3-06, S1.2-04, S1.0-07, S0.1-99 |
+| S1.9-01 | Budgets and alerts; privacy tests | build | todo | api ‖ console ‖ tools | S1.8-99, S1.8-03, S1.8-06, S1.4-01, S1.4-09, S1.4-10, S1.7-01, S1.3-01, S1.3-06, S1.2-04, S1.0-07, S0.1-99 |
 | S1.9-02 | SC-5 and SC-6 through the console; accessibility of the web | build | todo | console ‖ tools | S1.8-99, S1.8-04, S1.8-06, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.7-02, S1.3-05, S1.3-06, S1.3-07, S1.3-09, S1.2-04, S1.1-06, S1.1-09 |
-| S1.9-03 | Sizing from the measurements | build | todo | infra | S1.9-01, S1.7-03, S1.7-05, S1.7-07 |
+| S1.9-03 | Sizing from the measurements | build | todo | infra | S1.9-01, S1.7-03, S1.7-04 |
 | S1.9-04 | The scenarios of S1 automated, and the record of the stage | build | todo | — | S1.9-01, S1.9-02, S1.9-03 |
 | S1.9-99 | Closing stage S1 | gate | todo | — | S1.9-01, S1.9-02, S1.9-03, S1.9-04 |
+| S2.0-01 | The cloud environment in Terraform | build | todo | — | S1.9-99, S1.7-01, S1.7-04 |
+| S2.0-02 | Deployment by the pipeline, and the reachability page in the cloud | build | todo | — | S2.0-01, S1.7-02 |
+| S2.0-03 | check: reachability from Belarus | check | todo | — | S2.0-02 |
+| S2.0-04 | check: idle cost and latency | check | todo | — | S2.0-02, S1.7-03 |
+| S2.0-05 | What was gathered and prepared locally, moved to the cloud | build | todo | data | S2.0-02, S2.0-04, S1.3-12, S1.4-13, S1.5-06 |
+| S2.0-06 | check: sizes once a city is published and prepared, in the cloud | check | todo | — | S2.0-05, S1.5-06 |
+| S2.0-07 | Platform alerts, billing budgets and sizes in the cloud | build | todo | — | S2.0-04, S2.0-06, S1.9-03 |
+| S2.0-99 | Gate: the critic's review of S2.0 | gate | todo | — | S2.0-01, S2.0-02, S2.0-05, S2.0-07 |
 | S2.1-01 | Screens of the Party in full | build | todo | — | S1.9-99, S0.1-99 |
 | S2.1-02 | Outings with an Invitation | build | todo | — | S1.9-99, S1.1-07, S2.1-01 |
 | S2.1-03 | Answers of Participants | build | todo | — | S2.1-02, S2.1-01 |
 | S2.1-04 | Planning for the whole Party | build | todo | — | S2.1-03, S2.1-01 |
 | S2.1-05 | Voting and the choice | build | todo | — | S2.1-04, S2.1-01 |
 | S2.1-99 | Gate: the critic's review of S2.1 | gate | todo | — | S2.1-01, S2.1-02, S2.1-03, S2.1-04, S2.1-05 |
-| S2.2-01 | Real-time gateway | build | todo | — | S2.1-99, S2.1-02, S1.7-05 |
+| S2.2-01 | Real-time gateway | build | todo | — | S2.1-99, S2.1-02, S2.0-04 |
 | S2.2-02 | Chat | build | todo | — | S2.2-01, S2.1-01 |
 | S2.2-03 | Complaints and the Moderator | build | todo | — | S2.2-02, S1.3-01, S2.1-01 |
 | S2.2-04 | Meeting Point and position sharing | build | todo | — | S2.2-01, S2.1-01 |
@@ -251,7 +257,7 @@ Generated from the steps; change a status in its step, never here.
 | S3.2-99 | Closing stage S3 | gate | todo | — | S3.2-01, S3.1-05, S3.2-02, S3.2-03, S3.2-04, S3.2-05 |
 | S4.1-01 | The map and the street network in the Route Pack | build | todo | — | S3.2-99, S1.6-02, S1.6-05, S1.1-01, S1.1-09 |
 | S4.1-02 | Straying, the way back, and triggers on the approach | build | todo | — | S4.1-01, S1.3-10, S1.6-03 |
-| S4.1-03 | The whole Outing in airplane mode | build | todo | — | S4.1-01, S4.1-02, S1.6-06, S1.7-08 |
+| S4.1-03 | The whole Outing in airplane mode | build | todo | — | S4.1-01, S4.1-02, S1.6-06, S1.7-05 |
 | S4.1-99 | Gate: the critic's review of S4.1 | gate | todo | — | S4.1-01, S4.1-02, S4.1-03 |
 | S4.2-01 | Screens of bicycle and car, and of other cities | build | todo | — | S4.1-99, S0.1-99 |
 | S4.2-02 | Travel times for bicycle and car | build | todo | — | S3.2-99 |
@@ -2446,7 +2452,7 @@ flowchart LR
 - Each script runs from one documented command and prints its summary (median and 90th-percentile gap, median and 90th-percentile time difference).
 - Neither script is called by `pnpm test` or the pipeline.
 
-**Owner only.** Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-08).
+**Owner only.** Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-05).
 
 ### S1.2-06 · check: handed-over Routes on both phones
 
@@ -3692,7 +3698,7 @@ flowchart LR
 
 - **Owns:** `apps/api/src/ports/language-model/**`, `apps/api/src/ports/model-ports.module.ts`
 - **Was:** `S1-KNW-03`
-- **Needs:** The owner's keys as local configuration that is never committed (the cloud's secrets hold them from S1.7-01). For the Vertex AI adapter: a Google Cloud project with Vertex AI enabled, which the owner creates here — S1.7-01 later builds the environment in the same project — and, on the developer's machine, the owner's own application-default credentials in place of the service identity the cloud will use. No recording run needs it: the adapter is built and tested on recordings.
+- **Needs:** The owner's keys as local configuration that is never committed (the local bundles of S1.7-01 hold them, and the cloud's secrets from S2.0-01). For the Vertex AI adapter: a Google Cloud project with Vertex AI enabled, which the owner creates here — S2.0-01 later builds the environment in the same project — and, on the developer's machine, the owner's own application-default credentials in place of the service identity the cloud will use. No recording run needs it: the adapter is built and tested on recordings.
 
 **Goal.** The `LanguageModel` port has a Vertex AI adapter and an OpenAI-compatible adapter (Groq first). Configuration maps each task to a model, and a recorder mode writes recordings in the replay format.
 
@@ -4989,7 +4995,7 @@ flowchart LR
 **Tasks**
 
 - [ ] Define the snapshot schema in `contracts`: capabilities, limits, each grant's end, issue time, open-access flag, signature.
-- [ ] Sign snapshots on the server with a key supplied as configuration: a local key pair in the compose environment, and the cloud's key as a secret once S1.7-01 exists (the cloud comes after this increment). Publish the public key to clients with the build.
+- [ ] Sign snapshots on the server with a key supplied as configuration: a local key pair in the compose environment, and the cloud's key as a secret once S2.0-01 exists (the cloud comes after stage S1). Publish the public key to clients with the build.
 
 #### client · The entitlement snapshot on the device
 
@@ -5292,13 +5298,13 @@ flowchart LR
 - [ ] Bring to the owner what only the owner can decide.
 - [ ] Re-read the next increment of this plan and correct it.
 
-## S1.7 — In the cloud
+## S1.7 — The cloud, imitated on this machine
 
-Everything before this increment was built, filled with real data and judged in the local environment; that is the owner's decision of 1 December 2026. This increment takes the product to the cloud as it stands. It starts with the cloud environment in Terraform, its secrets and the telemetry every later measurement reads; then deployment by the pipeline with rollback, and the reachability page; then the compatibility suites and the load harness that guard every later release. Two checks follow for the owner: reachability from Belarus — of every service a phone or a browser talks to directly, and of the three map applications a Route is handed to — and the idle cost and latency of the deployment. Then what the local environment holds is moved, not made again: the base of Places of the country, the published version of the first city, its Dossiers, Stories and Narrations. With the product reachable from a phone in the street, the sizes are measured against the free allowances and the owner walks the reference Outing.
+Stage S1 is the product the owner calls the minimum viable one, and by the owner's decision of 5 December 2026 it is built, filled with real data and closed on the developer's machine; the cloud follows after it, as the first increment of S2 (`S2.0`). This increment makes the local environment the fullest imitation of the cloud that one machine can hold, so that the move later changes configuration and accounts, not code. It starts with the configuration and the secrets as the cloud will mount them, and the telemetry every later measurement reads; then a release and a rollback by digest into the local environment, with the reachability page; then the compatibility suites and the load harness, run on it; then what the cloud's services do that compose does not do yet — a pooler in front of the database, the limits and the cold start of an instance, a proxy in front of the API, push, the hosting of the console. Last come the tools of the field protocol, with which the owner walks the reference Outing: the phone takes the Route Pack from this machine over the home network before it goes out, walks with no server, as the walk with the network cut after Start proves it can, and sends its journal when it is home again.
 
-It stands before accounts and feedback on purpose: whether sign-in and push answer from Belarus must be known before they are built on.
+It stands before accounts and feedback because they are built on its configuration, its telemetry and its stand-ins.
 
-**Outcome.** The product is deployed by the pipeline and reachable, its idle cost and latency are measured, the cloud holds the first city with its Stories and Narrations as the local environment made them, and the reference Outing has been walked with a phone.
+**Outcome.** The local environment runs the image the cloud will run, released and rolled back by digest, behind the configuration, secrets, telemetry, pooler, limits and proxy the cloud will have; every cloud service the product talks to has a stand-in in compose, and what no stand-in can show is written down for `S2.0`; and the owner has the tools to walk the reference Outing and calibrate from it.
 
 <!-- generated:increment S1.7 -->
 <!-- prettier-ignore-start -->
@@ -5309,14 +5315,11 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_7_01["<b>S1.7-01</b><br/>The cloud environment, its secrets and its telemetry<br/>3 lanes"]:::todo
-  S1_7_02["<b>S1.7-02</b><br/>Deployment by the pipeline, and the reachability page<br/>2 lanes"]:::todo
+  S1_7_01["<b>S1.7-01</b><br/>Configuration, secrets and telemetry, as the cloud will mount them<br/>3 lanes"]:::todo
+  S1_7_02["<b>S1.7-02</b><br/>Release and rollback by digest on this machine, and the reachability page<br/>2 lanes"]:::todo
   S1_7_03["<b>S1.7-03</b><br/>Compatibility suites and the load harness<br/>2 lanes"]:::todo
-  S1_7_04(["<b>S1.7-04</b><br/>check: reachability from Belarus"]):::todo
-  S1_7_05(["<b>S1.7-05</b><br/>check: idle cost and latency"]):::todo
-  S1_7_06["<b>S1.7-06</b><br/>What was gathered and prepared locally, moved to the cloud"]:::todo
-  S1_7_07(["<b>S1.7-07</b><br/>check: sizes once a city is published and prepared"]):::todo
-  S1_7_08["<b>S1.7-08</b><br/>Field protocol and calibration<br/>2 lanes"]:::todo
+  S1_7_04["<b>S1.7-04</b><br/>What else the cloud does, imitated<br/>2 lanes"]:::todo
+  S1_7_05["<b>S1.7-05</b><br/>Field protocol and calibration<br/>2 lanes"]:::todo
   S1_7_99{{"<b>S1.7-99</b><br/>Gate: the critic's review of S1.7"}}:::todo
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -5325,9 +5328,8 @@ flowchart LR
   S1_2_01(["S1.2-01"]):::outside
   S1_2_04(["S1.2-04"]):::outside
   S1_3_01(["S1.3-01"]):::outside
-  S1_3_12(["S1.3-12"]):::outside
+  S1_3_06(["S1.3-06"]):::outside
   S1_4_12(["S1.4-12"]):::outside
-  S1_4_13(["S1.4-13"]):::outside
   S1_5_06(["S1.5-06"]):::outside
   S1_6_04(["S1.6-04"]):::outside
   S1_6_05(["S1.6-05"]):::outside
@@ -5346,87 +5348,68 @@ flowchart LR
   S1_2_04 --> S1_7_03
   S1_0_03 --> S1_7_03
   S1_0_04 --> S1_7_03
-  S1_7_02 --> S1_7_04
+  S1_7_01 --> S1_7_04
+  S1_7_03 --> S1_7_04
+  S1_3_01 --> S1_7_04
+  S1_3_06 --> S1_7_04
   S1_7_02 --> S1_7_05
-  S1_7_03 --> S1_7_05
-  S1_7_02 --> S1_7_06
-  S1_7_05 --> S1_7_06
-  S1_3_12 --> S1_7_06
-  S1_4_13 --> S1_7_06
-  S1_5_06 --> S1_7_06
-  S1_7_06 --> S1_7_07
-  S1_5_06 --> S1_7_07
-  S1_7_06 --> S1_7_08
-  S1_7_02 --> S1_7_08
-  S1_6_06 --> S1_7_08
-  S1_6_04 --> S1_7_08
-  S1_6_05 --> S1_7_08
-  S1_4_12 --> S1_7_08
-  S1_5_06 --> S1_7_08
+  S1_6_06 --> S1_7_05
+  S1_6_04 --> S1_7_05
+  S1_6_05 --> S1_7_05
+  S1_4_12 --> S1_7_05
+  S1_5_06 --> S1_7_05
   S1_7_01 --> S1_7_99
   S1_7_02 --> S1_7_99
   S1_7_03 --> S1_7_99
-  S1_7_06 --> S1_7_99
-  S1_7_08 --> S1_7_99
+  S1_7_04 --> S1_7_99
+  S1_7_05 --> S1_7_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
 
-### S1.7-01 · The cloud environment, its secrets and its telemetry
+### S1.7-01 · Configuration, secrets and telemetry, as the cloud will mount them
 
 - **Status:** todo
 - **Kind:** build
 - **Depends on:** S1.6-99, S1.3-01, S1.0-03
-- **Requirements:** `NFR-29`, `NFR-34`, `NFR-31`, `NFR-28`, `NFR-33`, `NFR-17`
-- **Decisions:** ADR-0001 (points 1–5), ADR-0002 (points 1, 2), ADR-0010 (points 1, 3, 8, 9), ADR-0018 (point 4), ADR-0007 (point 4), ADR-0024 (rules 3, 5), ADR-0022 (point 5), ADR-0021 (points 1, 2, 4)
+- **Requirements:** `NFR-31`, `NFR-28`, `NFR-33`, `NFR-17`
+- **Decisions:** ADR-0001 (points 1–5), ADR-0010 (points 1, 3, 8, 9), ADR-0018 (point 4), ADR-0007 (point 4), ADR-0024 (rules 3, 5), ADR-0022 (point 5), ADR-0021 (points 1, 2, 4)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-OPS-02`, `S1-OPS-03`, `F-09`
+- **Was:** `S1-OPS-03`, `F-09`
 
-**Outcome.** Every cloud resource of S1 is described in Terraform with its secrets bundled and validated at start, and the API, the worker and the jobs emit one trace from a client request through the job it launched, locally and, by configuration, to Google Cloud.
+**Outcome.** The API, the worker and the jobs refuse to start with a missing or malformed setting and name it; the secrets they need are mounted into the local environment as the cloud will mount them, and none is in the repository; and one trace runs from a client request through the job it launched, shown in an observability container and, by configuration, sent to Google Cloud once the cloud exists.
 
-**Contract first.** The session commits the configuration keys of telemetry (exporter destination, sampling) into the configuration schema's list of names, so that the infra lane writes the schema and the telemetry lane reads it without waiting; and the crash report's schema (no position field) in `packages/contracts`.
+**Contract first.** The session commits the configuration keys of telemetry (exporter destination, sampling) into the configuration schema's list of names, so that the config lane writes the schema and the telemetry lane reads it without waiting; and the crash report's schema (no position field) in `packages/contracts`.
 
-**Integration.** Before the API is reachable from the internet the session narrows what `GET /health` tells anyone: the status alone, with the versions of Postgres and PostGIS kept for the console behind its sign-in (found at the gate of S1.0, where the endpoint gave the full build string of the database to a request with no header). The session merges the lane's observability container into `compose.yaml` and its address into `README.md` (root files no lane owns), adds the secret scanner's allow-list for the local emulator keys at the repository's root, runs `docker compose up` with one request that launches a job, and runs `terraform validate` and `terraform plan` in the pipeline.
+**Integration.** Before anything of the API is reachable beyond the machine the session narrows what `GET /health` tells anyone: the status alone, with the versions of Postgres and PostGIS kept for the console behind its sign-in (found at the gate of S1.0, where the endpoint gave the full build string of the database to a request with no header). The session merges the lane's observability container and the mounted secrets into `compose.yaml` and the observability container's address into `README.md` (root files no lane owns), adds the secret scanner's allow-list for the local emulator keys at the repository's root, and runs `docker compose up` with one request that launches a job.
 
 **Done when**
 
 - After `docker compose up` with the configuration schema in force, one request that launches a job shows as one trace in the observability container, and the API refuses to start when a telemetry variable is malformed, naming it.
+- The containers of the local environment read every secret from the mounted bundles, `compose.yaml` holds none, and a test commit with a fake key fails the secret scan in `pnpm lint` and in the pipeline.
 
-#### infra · Cloud environment in Terraform, secrets and signing keys
+#### infra · Configuration and secrets, as the cloud will mount them
 
-- **Owns:** `infra/**`, `.github/**`, `apps/api/src/platform/config/**`, `apps/api/src/configure-api.ts`
-- **Was:** `S1-OPS-02`, `S1-OPS-03`
+- **Owns:** `.github/**`, `apps/api/src/platform/config/**`, `apps/api/src/configure-api.ts`, `docker/secrets/**`
+- **Was:** `S1-OPS-03`
 
-**Goal.** Every cloud resource of S1 is described in `infra/` and created by Terraform: the Cloud Run service and jobs, the scheduler job, Firebase Authentication, messaging and Hosting for the console, service identities, the two R2 buckets, and the database connection; every resource carries a component label. Then no secret is in the repository; the cloud's secrets are bundled into as few Secret Manager entries as the free allowance covers, the application validates its configuration at start, and the pipeline blocks a committed secret.
+**Goal.** No secret is in the repository; the application validates its configuration at start; the secrets the cloud will keep in Secret Manager are mounted into the local containers the way Cloud Run mounts a secret, in the same bundles, so that the code reads them the same way in both places and the move to the cloud only fills the entries.
 
 **Tasks**
 
-- [ ] Describe the Cloud Run service for the API (one instance at most, scale to zero, image by digest variable) and the jobs `worker`, `job` and `migrate` in a Tier 1 region set as a variable next to the database's region.
-- [ ] Describe the one Cloud Scheduler job calling the tick hourly with an identity token, and the service identities with least privilege (the API may start jobs; jobs may read their secrets).
-- [ ] Describe Firebase Authentication with the Google provider, messaging, and Hosting for the console's static build. Keep its automatic removal of old anonymous users off (`autodelete_anonymous_users = false` of `google_identity_platform_config`), with a comment pointing to ADR-0019 point 2 (moved here from S1.1-07, which had no Terraform to write it in).
-- [ ] Set what S1.1-07 left to the cloud: `TRUSTED_PROXY_HOPS` to the number of proxies in front of the API, so that a caller with no token is limited by their own address and not by the proxy's; the Firebase project and its web key as build arguments of the image (`EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_API_KEY`), with no emulator address; and a start that refuses `FIREBASE_AUTH_EMULATOR_HOST` in the cloud, where the SDK would accept unsigned tokens.
-- [ ] Describe the public and private R2 buckets with the Cloudflare provider and the CORS rules the web needs; the database is a Neon project whose connection strings (pooled for the API, direct for the worker and migrations) are supplied as secrets — through a Terraform provider if one meets ADR-0002's rule of OpenTofu compatibility, otherwise created by the owner.
-- [ ] Add workload identity federation for the GitHub repository; the state lives in a Cloud Storage bucket; label every resource with its component.
-- [ ] Extend the pipeline's Terraform check with `plan` against the real state on `main` (read-only), and document the bootstrap in `infra/README.md`.
 - [ ] Define the configuration schema of the API, worker and jobs; the process refuses to start with a missing or malformed value and names it without printing it.
-- [ ] Bundle the cloud secrets (database strings, R2 keys, model and speech keys, entitlement-snapshot signing key, the tick's local secret where needed) into at most the free number of entries, mounted into the service and jobs.
+- [ ] Bundle the secrets — database strings, object-store keys, model and speech keys, the entitlement-snapshot signing key, the tick's local secret — into at most the number of entries Secret Manager's free allowance covers (ADR-0024, rule 3), and mount each bundle into the local containers as a file read the way the cloud's mounted secret will be read. The values live outside the repository, beside the keys the owner already keeps there; the shape of each bundle is in it.
 - [ ] Add a secret scanner to `pnpm lint` and the pipeline, with an allow-list for the local emulator keys in `docker/`.
 - [ ] Generate the entitlement-snapshot key pair and the per-environment pseudonym secret as documented one-off steps; rotate by adding a new version.
-- [ ] Enforce HTTPS only and strict transport security on the API and the console's hosting.
 
 **Lane done when**
 
-- `terraform validate` and `terraform plan` run in the pipeline with no changes pending after the first apply.
-- Every resource in the plan carries a component label (a test over the plan's JSON).
 - A test commit with a fake key fails the secret scan in the pipeline.
 - Starting the API without a required variable exits with a message naming the variable (test).
+- Starting the local environment with a bundle missing names the bundle and the setting it lacks (test).
 
-**Owner only.** Creating the Google Cloud billing account (Poland) and project, the Cloudflare and Neon accounts, the state bucket, and approving the first apply; every later change that creates a paid resource.
-
-**Owner only.** Entering every real secret value into Secret Manager.
-
-**Room to improve.** A second, short-lived environment per pull request — not free while idle today, so not built.
+**Owner only.** Putting the real keys of the model and speech providers into the local bundle, outside the repository.
 
 #### api · Observability baseline
 
@@ -5465,7 +5448,7 @@ flowchart LR
 
 **Owner only.** Choosing the crash reporter's provider, which needs an account; until then the no-op adapter stays.
 
-### S1.7-02 · Deployment by the pipeline, and the reachability page
+### S1.7-02 · Release and rollback by digest on this machine, and the reachability page
 
 - **Status:** todo
 - **Kind:** build
@@ -5476,50 +5459,49 @@ flowchart LR
 - **Asked:** —
 - **Was:** `S1-OPS-04`, `S1-OPS-05`
 
-**Outcome.** A merge to `main` deploys the image, the console and an Android APK to the cloud with migrations before traffic and rollback by digest; and a public page shows which of the services a phone or a browser talks to directly, and which of the three map applications, answer.
+**Outcome.** One command builds the image once, pushes it by digest to a registry of the local environment, runs the migrations before the new image takes traffic, starts it by digest, checks it, and rolls back to an earlier digest without touching the schema — the steps the pipeline will run against the cloud in `S2.0-02`; and a page shows which of the services a phone or a browser talks to directly answer — here their stand-ins — and which of the three map applications open.
 
-**Contract first.** The session fixes the deployed addresses the page calls (API, console's hosting, public bucket, a signed link of the private bucket, the Firebase services) as outputs of the Terraform of S1.7-01, and a test Route of the fixed town whose three map links the page opens, built with the export functions of S1.2-04.
+**Contract first.** The session fixes the addresses the page calls (API, the console's hosting, public bucket, a signed link of the private bucket, the Firebase services) as configuration — the stand-ins of the local environment now, the outputs of the Terraform of `S2.0-01` later — and a test Route of the fixed town whose three map links the page opens, built with the export functions of S1.2-04.
 
-**Integration.** The session merges a change to `main`, watches the release deploy, runs the reachability page against the deployed environment from the pipeline's runner, and runs the rollback workflow once.
+**Integration.** The session merges the registry into `compose.yaml`, releases the current `main` into the local environment, opens the page against it in a browser and on a phone on the home network, and rolls back once.
 
 **Done when**
 
-- What S1.3-01 wrote for the cloud against doubles is proven on the deployed environment: a job launched through the `JobLauncher` port runs as a Cloud Run job, and a tick of the hourly trigger from any identity but the scheduler's is refused.
-- After a merge to `main` the deployed environment answers `GET /health/live`, the console's hosting and the reachability page, and the page reports every service reachable from the pipeline's runner.
+- What S1.3-01 wrote for the cloud against doubles is proven on the local environment as far as a machine can prove it: a job launched through the `JobLauncher` port runs as a container of the released image, and a tick from any caller but the scheduler's container is refused.
+- After a release the local environment answers `GET /health/live` from the image of the recorded digest; the rollback returns it to the previous digest and the previous release's smoke test passes against it; and the page reports every stand-in reachable from the developer's machine.
 
-**Owner only.** Approving the GitHub environment that holds the deployment permission; installing the APK on test phones.
+**Owner only.** Opening the page on a phone on the home network.
 
-#### infra · Deployment by the pipeline, with rollback
+#### infra · Release and rollback by digest, in the local environment
 
-- **Owns:** `.github/workflows/release.yml`, `.github/workflows/rollback.yml`, `infra/deploy.tf`
+- **Owns:** `tools/release/**`, `docker/registry/**`
 - **Was:** `S1-OPS-04`
 
-**Goal.** On `main` the pipeline builds one image once, pushes it to GitHub Container Registry, runs the migrations job, deploys the image by digest with Terraform, checks the deployment, deploys the console, builds the Android APK, and can roll back to any earlier digest by a workflow run without touching the schema.
+**Goal.** A release of the local environment is what a release of the cloud will be: one image built once and pushed by digest, the migrations run with it before the services take it, the services started by digest and checked, and a way back to any earlier digest without touching the schema. The steps are written so that the release workflow of the cloud runs the same ones with other targets.
 
 **Tasks**
 
-- [ ] Add the release workflow: build the image, push by digest, record the digest and the release tag.
-- [ ] Run `migrate` as a Cloud Run job with the new image before the service receives the new digest; stop the deployment if it fails.
-- [ ] Deploy the service by digest through Terraform; afterwards call `GET /health/live` and one read endpoint once (not periodically) and roll back automatically if either fails.
-- [ ] Add a rollback workflow that takes a digest (default: the previous release) and redeploys it with no schema step.
-- [ ] Build and deploy the console to Firebase Hosting, and build an Android APK attached to each release.
-- [ ] Authenticate only through workload identity federation; no long-lived key exists in the repository or its settings.
+- [ ] Add a registry to the local environment (a container the session merges into `compose.yaml`) and a release command that builds the image once, pushes it by digest and records the digest and the release tag.
+- [ ] Run `migrate` with the new image before the API, the worker and the jobs are started from it; stop the release if it fails.
+- [ ] Start the services by digest, then call `GET /health/live` and one read endpoint once (not periodically), and roll back by itself if either fails.
+- [ ] Add a rollback command that takes a digest (default: the previous release) and starts it again with no schema step.
+- [ ] Record each release's last migration, so that "marked deprecated in an earlier release" is checked against releases and not against migration files (`apps/api/migrations/README.md`).
 
 **Lane done when**
 
-- A merge to `main` deploys to the cloud with no manual step, and the run shows migrations completing before traffic moves.
-- Running the rollback workflow returns the service to the previous digest and the previous release's smoke test passes against it.
+- A release starts the services from the recorded digest with no manual step, and its log shows the migrations completing before the API is started from it.
+- The rollback command returns the services to the previous digest, and the previous release's smoke test passes against it.
 
-#### tools · Reachability page for the check from Belarus
+#### tools · Reachability page
 
-- **Owns:** `tools/reachability-page/**`, `infra/reachability.tf`, `apps/mobile/src/developer/**`
+- **Owns:** `tools/reachability-page/**`, `apps/mobile/src/developer/**`
 - **Was:** `S1-OPS-05`
 
-**Goal.** A public test page calls every service a phone or a browser talks to directly — the API's address, Firebase Authentication, Firebase Cloud Messaging, the public bucket's address and a signed link of the private bucket, the console's hosting — and opens the links of the three map applications a Route is handed to, and shows which answered, so that check S1.7-04 can be done by a person in Belarus.
+**Goal.** A test page calls every service a phone or a browser talks to directly — the API's address, Firebase Authentication, Firebase Cloud Messaging, the public bucket's address and a signed link of the private bucket, the console's hosting — and opens the links of the three map applications a Route is handed to, and shows which answered. Here it runs against the stand-ins of the local environment; published with the cloud in `S2.0-02`, it is the page of the check from Belarus, `S2.0-03`.
 
 **Tasks**
 
-- [ ] Publish the page as a static page of its own, so that it needs only the project and the buckets of S1.7-01 and can be opened before anything else is deployed. It has one row per service, each with the time to answer and the result; it creates nothing (anonymous sign-in is attempted against a test-only path that deletes the user at once, or only the service's discovery endpoint is called).
+- [ ] Build the page as a static page of its own that needs nothing but the addresses it is given, so that it can be published before anything else is deployed. It has one row per service, each with the time to answer and the result; it creates nothing (anonymous sign-in is attempted against a test-only path that deletes the user at once, or only the service's discovery endpoint is called).
 - [ ] Add one row for each of the three map links of ADR-0032 — Yandex Maps, Google Maps and Apple Maps — that opens a test Route with stops in between and lets the person record whether the application or its page opened (ADR-0032, "Not verified").
 - [ ] Add a "copy result" button that produces a text the owner can paste back; the page stores nothing.
 - [ ] Include an Android build variant of the same checks reachable from the app's developer menu.
@@ -5527,9 +5509,7 @@ flowchart LR
 
 **Lane done when**
 
-- The page reports every service as reachable from the pipeline's runner (test against the deployed environment).
-
-**Owner only.** Arranging for a person in Belarus to open the page on a phone and in a browser, on mobile and fixed networks — that is check S1.7-04.
+- The page reports every stand-in of the local environment as reachable (test against compose).
 
 ### S1.7-03 · Compatibility suites and the load harness
 
@@ -5542,11 +5522,11 @@ flowchart LR
 - **Asked:** —
 - **Was:** `S1-OPS-10`, `S1-OPS-11`
 
-**Outcome.** Every change runs the previous release's contract and suite against the current server and schema, and a repeatable harness reports the latency of warm and cold Route requests under the design load, in the pipeline at a reduced rate and on demand in the cloud.
+**Outcome.** Every change runs the previous release's contract and suite against the current server and schema, and a repeatable harness reports the latency of warm and cold Route requests under the design load against the local environment — in the pipeline at a reduced rate, and in full on demand; its run against the cloud is `S2.0-04`'s.
 
 **Contract first.** The session fixes the names of the two new pipeline jobs and where in `.github/workflows/ci.yml` they run, and the machine-readable result format of the load harness, so the lanes write their own workflow files and the session wires them.
 
-**Integration.** The session adds both suites and the reduced load run to `ci.yml`, cuts a second release so that the compatibility jobs have a previous one, and runs the load harness once on demand against the cloud.
+**Integration.** The session adds both suites and the reduced load run to `ci.yml`, cuts a second release with the command of S1.7-02 so that the compatibility jobs have a previous one, and runs the load harness once in full against the local environment.
 
 **Done when**
 
@@ -5576,7 +5556,7 @@ flowchart LR
 - **Was:** `S1-OPS-11`
 - **Needs:** The Route request endpoint and the journal intake.
 
-**Goal.** A repeatable harness drives the design load — 50 Route requests a minute at peak and the journal traffic of 500 Outings in progress — against the compose environment or the cloud, and reports the 95th-percentile latency of warm requests and of the first request after an idle period.
+**Goal.** A repeatable harness drives the design load — 50 Route requests a minute at peak and the journal traffic of 500 Outings in progress — against the compose environment, and later against the cloud with no change but its target, and reports the 95th-percentile latency of warm requests and of the first request after an idle period.
 
 **Tasks**
 
@@ -5584,151 +5564,82 @@ flowchart LR
 - [ ] Add a cold-path measurement: wait past the container's and the database's idle suspension, then time one Route request end to end, repeated.
 - [ ] Report the percentiles, the planner pool's queue and the instance's memory in a short machine-readable result.
 - [ ] From the results, write what has to be added to carry ten times the design load — instances, the size of the pool, the size of the database — and name anything that would have to be redesigned (`NFR-32`).
-- [ ] Run the harness against compose in the pipeline at a reduced rate as a regression check on warm latency; the full run is on demand only, because it spends free instance hours.
+- [ ] Run the harness against compose in the pipeline at a reduced rate as a regression check on warm latency; the full run is on demand.
 
 **Lane done when**
 
-- The reduced run in the pipeline is gated on regression against a baseline stored from the same kind of runner; the comparison with the thresholds of `NFR-4` is made on the run in the cloud.
-- The on-demand run against the cloud produces the result file used by check S1.7-05.
+- The reduced run in the pipeline is gated on regression against a baseline stored from the same kind of runner; the full run against the local environment is compared with the thresholds of `NFR-4`.
+- The full run produces the result file in the format that the run against the cloud (`S2.0-04`) will produce.
 - The result states how ten times the design load is reached by adding capacity, or lists what stands in the way.
 
-**Owner only.** Starting the full cloud run, which uses free instance and database hours.
-
-### S1.7-04 · check: reachability from Belarus
-
-- **Status:** todo
-- **Kind:** check
-- **Depends on:** S1.7-02
-- **Requirements:** —
-- **Decisions:** ADR-0001, ADR-0010, ADR-0019, ADR-0020, ADR-0032 (Not verified)
-- **Review:** —
-- **Asked:** —
-- **Was:** `C-06`
-
-**Outcome.** It is known, from a network in Belarus, whether each service a phone or a browser talks to directly answers, and whether the links of the three map applications open.
-
-**Done when**
-
-- The results hold an outcome for every service from at least one network in Belarus.
-- Every service that failed has a replacement named, and the step that makes the replacement is in this plan.
-
-Identity (S1.1-07), push (S1.3-06) and the object store (S1.0-06) are built behind their ports without waiting for this check: if a service does not answer, its adapter is replaced and nothing else changes.
-
-**Owner only.** Finding a person in Belarus to open the page.
-
-**Tasks**
-
-- [ ] Build one test page that calls each such service — sign-in, the address of the API and of the web, the console's address, push, public files and a signed link to a private file — and opens the links of Yandex Maps, Google Maps and Apple Maps of ADR-0032, and shows a result per service, sending nothing about the person who opens it.
-- [ ] Publish it with the environment and write the instruction for whoever opens it.
-- [ ] Record the results in `docs/checks/S1.7-04-reachability.md`; for a service that does not answer, name what replaces it behind its port.
-
-### S1.7-05 · check: idle cost and latency
-
-- **Status:** todo
-- **Kind:** check
-- **Depends on:** S1.7-02, S1.7-03
-- **Requirements:** —
-- **Decisions:** ADR-0024, ADR-0010, ADR-0008, ADR-0009
-- **Review:** —
-- **Asked:** —
-- **Was:** `C-05`
-
-**Outcome.** It is measured, not assumed, that the deployment stays free while idle and answers within the thresholds after an idle period.
-
-**Done when**
-
-- Each measurement of the list has a figure, the date it was taken and the allowance or threshold it is compared with.
-- Every figure that leaves less than a safe margin has a decision recorded for the owner.
-
-**Owner only.** The cloud accounts the environment runs in.
-
-The sizes that exist only once a city is published and prepared are measured by S1.7-07.
-
-**Tasks**
-
-- [ ] Measure the database's compute hours over an idle day and over a day of tests.
-- [ ] Measure the first request after an idle period end to end, against the six seconds of `NFR-4`, and a warm request against three.
-- [ ] Record every figure in `docs/checks/S1.7-05-measurements.md` next to its allowance or threshold, and set the budgets and the alert thresholds from them.
-
-### S1.7-06 · What was gathered and prepared locally, moved to the cloud
+### S1.7-04 · What else the cloud does, imitated
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.7-02, S1.7-05, S1.3-12, S1.4-13, S1.5-06
-- **Requirements:** `PLC-7`, `PLC-8`, `NFR-33`
-- **Decisions:** ADR-0010 (points 3–5), ADR-0030 (points 14, 15), ADR-0031 (point 15), ADR-0026
+- **Depends on:** S1.7-01, S1.7-03, S1.3-01, S1.3-06
+- **Requirements:** `NFR-33`, `NFR-4`, `NFR-31`
+- **Decisions:** ADR-0010 (points 1, 3, 8, 9), ADR-0001, ADR-0019, ADR-0020, ADR-0024 (rule 3)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-PLC-19`
 
-**Outcome.** The cloud deployment holds what the local environment produced — the base of Places of the country, the published version of the first city, its Dossiers, Stories and Narrations — moved, not made again; the jobs that keep it current run there, and the Freshness Checks are switched on.
+**Outcome.** Every cloud service the product talks to has a stand-in in the local environment that behaves as the service does where the code can tell the difference: the API reaches the database through a pooler in the mode of the cloud database's pooler, runs with the memory and processors of one cloud instance and starts again from stopped, stands behind a proxy that ends TLS, sends push to a catcher as it sends e-mail to the mail catcher, and the console is served with the headers of its hosting. What no stand-in can show is written down, for `S2.0` to measure.
+
+**Contract first.** The session writes in `docs/development.md` the list of the cloud's services the product uses, the stand-in of each in the local environment, and what each stand-in cannot show — reachability from Belarus, idle cost, the real cold start of the platform, its allowances — so that the lanes build to the list.
+
+**Integration.** The session merges the lanes' containers into `compose.yaml`, runs the smoke test and the end-to-end walks of the web through the proxy and the pooler, runs the cold path of the load harness of S1.7-03 against the API started from stopped, and updates the list of `docs/development.md` with what was found.
 
 **Done when**
 
-- A Route asked for in the first city through the deployed web returns options drawn with their walking lines on the map read from the public bucket, with the same Stories and Narrations as in the local environment.
+- The smoke test and the end-to-end walks of the web pass with the API reached through the proxy over TLS and the database reached through the pooler in the mode of the cloud's.
+- The API runs within the memory and processors of one cloud instance, and the cold path of the harness reports the first Route request after the API and the database were stopped, beside the six seconds of `NFR-4`.
+- A notification sent through the push channel is caught by its stand-in with its device token and payload, and none reaches a real device unless the configuration says so.
 
-#### data · The local environment's data moved to the cloud
+#### infra · The database and the API as the cloud runs them
 
-- **Owns:** `tools/move-to-cloud/**`
-- **Was:** `S1-PLC-19`
-- **Needs:** The cloud environment: Cloud Run jobs, the database on Neon with a direct connection, both buckets, secrets, the hourly trigger deployed.
+- **Owns:** `docker/pooler/**`, `docker/proxy/**`, `docker/console-hosting/**`
 
-**Goal.** One command carries the data of the local environment to the cloud, once, and proves that both sides hold the same.
+**Goal.** The API meets in the local environment what it will meet in the cloud: a pooled database connection, the limits of one instance, a stop when idle and a start on the next request, a proxy in front of it, and the console served as its hosting serves it.
 
 **Tasks**
 
-- [ ] Stop the local side first: stop its hourly trigger, let the worker finish the workflows in flight, and refuse to move while any is unfinished — a workflow that lives on both sides would run, and spend, twice.
-- [ ] Move the database once: a dump of the data alone, restored into the cloud database that the pipeline has already migrated. The command refuses to run unless both sides stand at the same migration, and refuses a database that already holds data; it applies no migration itself (ADR-0026).
-- [ ] Copy the content-addressed files of both buckets, each verified by its hash. This part is repeatable: a second run copies only what is missing. Check that no row holds the address of a bucket — rows name files by hash.
-- [ ] Carry the internal roles across: the owner's local Curator, Moderator and Administrator identity is mapped to the owner's identity in the cloud, so that verifications and the audit log keep their author. Every other account of the local environment is a test account and is left behind with what it owns.
-- [ ] Compare the two sides after the move: the same identifier of the city version, the same counts of Places, Dossiers, Stories and Narrations.
-- [ ] Run `city-build` once in the cloud for the first city, to prove the jobs run there: from the same base it publishes the same version identifier.
-- [ ] Measure on a cloud instance the memory taken by the pedestrian graph and the matrix of the published city, and the time of a search.
-- [ ] Switch on the hourly trigger and the Freshness Checks in the cloud and confirm the first dispatch; the local side stays stopped, so that one side keeps the base current.
+- [ ] Put a connection pooler in front of Postgres in transaction mode, as the cloud database's pooled connection works (ADR-0010), and connect the API through it — the worker, the jobs and the migrations directly, as in the cloud. Prove that nothing of the API relies on a session: a prepared statement, an advisory lock or a `SET` held across transactions breaks on the pooler, and a test makes the break visible.
+- [ ] Give the API the memory and processors of one cloud instance, and a way to stop it and the database when idle and start them on the next request, as scaling to zero and the database's suspension do; time the first request after a stop.
+- [ ] Put a reverse proxy that ends TLS, with a local certificate, in front of the API and the web, and set `TRUSTED_PROXY_HOPS` to its one hop, so that a caller with no token is limited by their own address and not by the proxy's (what S1.1-07 left to the cloud).
+- [ ] Serve the console's static build from a container with the headers its hosting will send: HTTPS only, strict transport security, the content security policy.
 
 **Lane done when**
 
-- The cloud API answers `publishedCityVersion` for the first city with a version whose blobs are in the buckets.
-- A second run of the file copy copies nothing, and a second run of the database move is refused (test against two local environments).
-- A verification made locally shows its Curator in the cloud console.
+- The integration suite passes with the API on the pooled connection, and the test of a session-bound statement fails on it as it would in the cloud.
+- A request with no token through the proxy is limited by the caller's address (integration test).
 
-**Owner only.** Approve the move and running the jobs in the cloud account.
+#### api · Push, caught
 
-### S1.7-07 · check: sizes once a city is published and prepared
+- **Owns:** `docker/push-catcher/**`, `apps/api/src/ports/notifier/push-catcher/**`
+- **Needs:** The `Notifier` port of S1.3-06.
 
-- **Status:** todo
-- **Kind:** check
-- **Depends on:** S1.7-06, S1.5-06
-- **Requirements:** —
-- **Decisions:** ADR-0024, ADR-0010, ADR-0008, ADR-0009
-- **Review:** —
-- **Asked:** —
-- **Was:** `C-07`
-
-**Outcome.** The sizes that the decisions estimated are measured on the first real city, in the cloud.
-
-**Done when**
-
-- Each measurement has a figure, the date it was taken and the limit it is compared with.
-- Every figure that leaves less than a safe margin has a decision recorded for the owner.
+**Goal.** Push has a stand-in as e-mail has the mail catcher: an adapter of the push channel that sends to a container of the local environment, which keeps what it received and shows it in a browser, so that a notification can be followed end to end without a phone; the adapter of Firebase Cloud Messaging is chosen by configuration.
 
 **Tasks**
 
-- [ ] Measure the size of the city's map file and of the database after the first Preparation.
-- [ ] Record every figure in `docs/checks/S1.7-07-sizes.md` next to the estimate of its decision record and the limit it must stay under: the free storage of the database and of the object store, the memory of an instance.
+- [ ] Add a push catcher to the local environment that receives a push request as Firebase Cloud Messaging would, keeps it, and shows the device token, the title, the body and the data in a browser.
+- [ ] Add the catcher's adapter to the push channel of the `Notifier` port, chosen by configuration beside the adapter of Firebase Cloud Messaging; the local environment uses the catcher by default.
 
-### S1.7-08 · Field protocol and calibration
+**Lane done when**
+
+- An integration test sends a notification through the port and reads it from the catcher with its token and payload.
+
+### S1.7-05 · Field protocol and calibration
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.7-06, S1.7-02, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06
+- **Depends on:** S1.7-02, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06
 - **Requirements:** `NFR-3`, `NFR-25`, `OUT-3`
 - **Decisions:** ADR-0027 (points 3, 14, 15), ADR-0009 (point 11)
 - **Review:** —
 - **Asked:** —
 - **Was:** `S1-OUT-22`
 
-**Outcome.** The owner has what is needed to walk the reference Outing and calibrate from it: an export of the device log, a script that computes the measures and compares estimated legs with walked times, a command that turns a recorded walk into a trigger fixture, and the written protocol.
+**Outcome.** The owner has what is needed to walk the reference Outing and calibrate from it: an export of the device log, a script that computes the measures and compares estimated legs with walked times, a command that turns a recorded walk into a trigger fixture, and the written protocol. The phone takes the Route Pack of the reference Outing from the local environment over the home network before the walk.
 
 **Contract first.** The session commits before the lanes start: the format of the exported device log (fixes, trigger events, Visits, planned against actual times, estimated legs with their walked times) and a synthetic exported log in that format.
 
@@ -5744,7 +5655,7 @@ The sizes that exist only once a city is published and prepared are measured by 
 
 - **Owns:** `apps/mobile/src/outing/field-log/**`
 - **Was:** `S1-OUT-22`
-- **Needs:** A prepared reference Outing in Minsk with verified Stories and Narrations.
+- **Needs:** A prepared reference Outing in Minsk with verified Stories and Narrations, whose Route Pack a phone on the home network downloads from the local environment.
 
 **Goal.** A person exports, on purpose, the device log of a test walk.
 
@@ -5764,7 +5675,7 @@ The sizes that exist only once a city is published and prepared are measured by 
 - [ ] Write a script that computes from an exported log: automatic starts per Place, false starts, delay after entering the radius, and the planned-against-actual duration.
 - [ ] Compare in the same script every estimated leg (ADR-0009, point 11) with its walked time, and print the detour factor the walk implies.
 - [ ] Turn exported test-walk tracks, marked as recorded for this purpose, into trigger fixtures.
-- [ ] Write the field protocol: the reference Outing twice with the screen locked on both phones, once with the network cut after Start, what to record.
+- [ ] Write the field protocol: how the phone takes the Route Pack from the local environment at home and sends its journal back after the walk; the reference Outing twice with the screen locked on both phones, once with the network cut after Start; what to record.
 
 **Lane done when**
 
@@ -5775,7 +5686,7 @@ The sizes that exist only once a city is published and prepared are measured by 
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.7-01, S1.7-02, S1.7-03, S1.7-06, S1.7-08
+- **Depends on:** S1.7-01, S1.7-02, S1.7-03, S1.7-04, S1.7-05
 - **Requirements:** —
 - **Review:** —
 - **Asked:** —
@@ -5789,7 +5700,7 @@ The sizes that exist only once a city is published and prepared are measured by 
 - No finding that the critic marked blocking is open.
 - The plan of the next increment was re-read against what S1.7 really built, and corrected where it no longer fits.
 
-**The critic walks this.** Open the deployed web and the Android build of the latest release, and ask for several different Routes in the first city: different starts, durations and Profiles, on a weekday and on a holiday. For each, look at what was chosen and in what order, and judge it as a person who knows the city would — are the Places worth the time, is the order one a person would walk, are opening hours respected, does the walking line follow real streets and does its time look right. Open one of the Routes in another map application, and open the console in the cloud to trace a Place you know to its Sources. Hold it to `RTE-19`, `PLC-7`, `PLC-8`, `NFR-3` and `NFR-4`, and read the results of the yardsticks and of the checks of idle cost and reachability beside what you saw.
+**The critic walks this.** From a clean clone, release the current `main` into the local environment by its digest and use it as a stranger would, in a browser and in the Android build in the emulator: ask for several different Routes in the first city — different starts, durations and Profiles, on a weekday and on a holiday — and judge each as a person who knows the city would: are the Places worth the time, is the order one a person would walk, are opening hours respected, does the walking line follow real streets and does its time look right. Open one of the Routes in another map application. Roll back to the previous digest and see the product still answer. Follow one request in the observability container to the job it launched, open the reachability page, and read the list of stand-ins in `docs/development.md` against what compose really runs: is anything the product talks to in the cloud left without a stand-in, or a stand-in that behaves differently where the code could tell. Hold it to `RTE-19`, `NFR-4`, `NFR-28`, `NFR-29` and `NFR-33`.
 
 **Tasks**
 
@@ -5844,7 +5755,6 @@ flowchart LR
   S1_7_04(["S1.7-04"]):::outside
   S1_7_99(["S1.7-99"]):::outside
   S1_7_99 --> S1_8_01
-  S1_7_04 --> S1_8_01
   S1_3_06 --> S1_8_01
   S1_2_01 --> S1_8_01
   S1_2_02 --> S1_8_01
@@ -5910,7 +5820,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.7-99, S1.7-04, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99
+- **Depends on:** S1.7-99, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99
 - **Requirements:** `ACC-3`, `ACC-4`, `NFR-31`
 - **Decisions:** ADR-0019 (points 2, 3, 4), ADR-0023 (point 4), ADR-0020 (point 2), ADR-0028 (point 3)
 - **Review:** —
@@ -6247,7 +6157,7 @@ flowchart LR
 
 - Both tests pass in the compose environment.
 
-**Owner only.** Confirming that a push arrives on a real Android phone from the cloud deployment; iPhone push is a recorded limitation until a paid Apple account exists.
+**Owner only.** Confirming that a push sent from the local environment through Firebase Cloud Messaging arrives on a real Android phone; iPhone push is a recorded limitation until a paid Apple account exists.
 
 #### client · Notifications on the device and the web
 
@@ -6425,7 +6335,7 @@ flowchart LR
 
 ## S1.9 — Operating and closing S1
 
-This increment makes stage S1 operable and then closes it. Budgets, alerts and the operations view come first, beside the privacy tests, because the sizing and the stage's record need what they show and prove. Then the two console scenarios are made to pass through the console alone, beside the accessibility check of the web and the console, which needs those screens finished. The sizing of the cloud from the measurements follows, because it needs the operations view and the load harness of S1.7-03. The increment ends with the gate that closes the stage by the rule of specification §7.4: the scenarios SC-1, SC-5, SC-6 and SC-10 pass without a developer's help, the acceptance criteria of S1 pass automatically where they can, the thresholds are measured, and the known limitations are written down.
+This increment makes stage S1 operable and then closes it. Budgets, alerts and the operations view come first, beside the privacy tests, because the sizing and the stage's record need what they show and prove. Then the two console scenarios are made to pass through the console alone, beside the accessibility check of the web and the console, which needs those screens finished. The sizing of the local environment from the measurements follows, because it needs the operations view and the load harness of S1.7-03; the same sizing against the cloud is `S2.0-07`'s. The increment ends with the gate that closes the stage by the rule of specification §7.4: the scenarios SC-1, SC-5, SC-6 and SC-10 pass without a developer's help, the acceptance criteria of S1 pass automatically where they can, the thresholds are measured, and the known limitations are written down.
 
 **Outcome.** Stage S1 is closed by the rule of specification §7.4 for scenarios SC-1, SC-5, SC-6 and SC-10.
 
@@ -6438,7 +6348,7 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_9_01["<b>S1.9-01</b><br/>Budgets and alerts; privacy tests<br/>4 lanes"]:::todo
+  S1_9_01["<b>S1.9-01</b><br/>Budgets and alerts; privacy tests<br/>3 lanes"]:::todo
   S1_9_02["<b>S1.9-02</b><br/>SC-5 and SC-6 through the console; accessibility of the web<br/>2 lanes"]:::todo
   S1_9_03["<b>S1.9-03</b><br/>Sizing from the measurements"]:::todo
   S1_9_04["<b>S1.9-04</b><br/>The scenarios of S1 automated, and the record of the stage"]:::todo
@@ -6462,8 +6372,7 @@ flowchart LR
   S1_7_01(["S1.7-01"]):::outside
   S1_7_02(["S1.7-02"]):::outside
   S1_7_03(["S1.7-03"]):::outside
-  S1_7_05(["S1.7-05"]):::outside
-  S1_7_07(["S1.7-07"]):::outside
+  S1_7_04(["S1.7-04"]):::outside
   S1_8_03(["S1.8-03"]):::outside
   S1_8_04(["S1.8-04"]):::outside
   S1_8_06(["S1.8-06"]):::outside
@@ -6498,8 +6407,7 @@ flowchart LR
   S1_1_09 --> S1_9_02
   S1_9_01 --> S1_9_03
   S1_7_03 --> S1_9_03
-  S1_7_05 --> S1_9_03
-  S1_7_07 --> S1_9_03
+  S1_7_04 --> S1_9_03
   S1_9_01 --> S1_9_04
   S1_9_02 --> S1_9_04
   S1_9_03 --> S1_9_04
@@ -6522,11 +6430,11 @@ flowchart LR
 - **Asked:** —
 - **Was:** `S1-OPS-07`, `S1-OPS-08`
 
-**Outcome.** The console shows what can run out against its allowance and budget, at most three platform alerts exist and every other alert is raised by the system through the outbox; and automated tests prove that no exact coordinate of a person reaches the server or another map application, that model and speech requests carry no identifier, that every collected item has a purpose, and that one person cannot read another's data.
+**Outcome.** The console shows what can run out against its allowance and budget, and every alert but the platform's own is raised by the system through the outbox; and automated tests prove that no exact coordinate of a person reaches the server or another map application, that model and speech requests carry no identifier, that every collected item has a purpose, and that one person cannot read another's data.
 
 **Contract first.** The session commits before the lanes start: the migration of the usage table; the alert intents of the outbox; in `packages/contracts`, the internal endpoint of the operations view; and the names of the quantities of ADR-0024 rule 7 that the job writes and the view reads.
 
-**Integration.** Run the scripted S1 scenario of the privacy lane with the operations job running, and deploy the alert conditions with the pipeline.
+**Integration.** Run the scripted S1 scenario of the privacy lane with the operations job running. The platform's own alerts and billing budgets are Terraform, and come with the cloud (`S2.0-07`).
 
 **Done when**
 
@@ -6562,26 +6470,8 @@ flowchart LR
 
 **Lane done when**
 
-- The operations view shows every quantity of ADR-0024 rule 7 in the compose environment from stand-in values, and in the cloud from real ones.
-- The first cloud rehearsal's result is visible in the console's operations view.
-
-#### infra · Platform alerts and billing budgets
-
-- **Owns:** `infra/**`
-- **Was:** `S1-OPS-07`
-
-**Goal.** Platform alerts are at most three, and billing budgets warn the owner well below the ceiling.
-
-**Tasks**
-
-- [ ] Define at most three platform alert conditions in Terraform: the API not answering (a check of `GET /health/live`, which does not touch the database), a high rate of server errors, and one left for the database's compute hours if the provider exposes it.
-- [ ] Add billing budgets well below the owner's ceiling, with notification to the owner.
-
-**Lane done when**
-
-- The Terraform plan has no more than three alert conditions (test over the plan).
-
-**Owner only.** Setting the budget amounts and the ceiling's notification address.
+- The operations view shows every quantity of ADR-0024 rule 7 in the compose environment from stand-in values; from real ones in the cloud is `S2.0-07`'s.
+- The first rehearsal's result is visible in the console's operations view.
 
 #### tools · Privacy tests
 
@@ -6671,35 +6561,35 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.9-01, S1.7-03, S1.7-05, S1.7-07
-- **Requirements:** `NFR-4`, `NFR-32`, `NFR-34`
+- **Depends on:** S1.9-01, S1.7-03, S1.7-04
+- **Requirements:** `NFR-4`, `NFR-32`
 - **Decisions:** ADR-0003 (consequences), ADR-0024, ADR-0010 (not verified)
 - **Review:** —
 - **Asked:** —
 - **Was:** `S1-OPS-12`
 
-**Outcome.** The instance's size, the planner pool, the alert thresholds and the free-allowance warnings are set from the measurements of S1.7-05, and whatever the measurements did not confirm is written down as a limitation of the stage.
+**Outcome.** The limits of the API's instance, the planner pool, the thresholds of the system's alerts and the free-allowance warnings of the operations view are set from the measurements of the load harness on the local environment, with the limits of one cloud instance (S1.7-04); whatever the measurements did not confirm is written down as a limitation of the stage, and the same sizing against the cloud is `S2.0-07`'s.
 
 **Done when**
 
-- A rerun of the load harness of S1.7-03 against the cloud after the change is recorded beside the values it was set from.
+- A rerun of the load harness of S1.7-03 against the local environment after the change is recorded beside the values it was set from.
 
 #### infra · Sizing from the measurements
 
-- **Owns:** `infra/**`, `apps/api/src/platform/config/**`, `apps/api/src/modules/operations/**`
+- **Owns:** `apps/api/src/platform/config/**`, `apps/api/src/modules/operations/**`
 - **Was:** `S1-OPS-12`
 
-**Goal.** The instance's memory and processors, the planner pool's size, the alert thresholds and the free-allowance warnings are set from the measurements of S1.7-05, and what the measurements did not confirm is written down as a limitation.
+**Goal.** The instance's memory and processors, the planner pool's size, the alert thresholds and the free-allowance warnings are set from the measurements, and what the measurements did not confirm is written down as a limitation.
 
 **Tasks**
 
-- [ ] Set the instance size and pool size in Terraform and configuration from the measured planning time, graph and matrix memory, and cold-path latency.
-- [ ] Set the allowance thresholds of the operations view and the alerts from the measured database hours per idle day and per test day.
+- [ ] Set the limits of the API's container and the pool size in configuration from the measured planning time, graph and matrix memory, and cold-path latency; the session carries the limits into `compose.yaml`.
+- [ ] Set the allowance thresholds of the operations view and the system's alerts from what the operations job measured over an idle day and a day of tests.
 - [ ] Record the measured values and any threshold not met in the stage's limitations (for S1.9-99).
 
 **Lane done when**
 
-- A rerun of the harness after the change meets `NFR-4` warm and cold, or the miss is recorded as a limitation with its number.
+- A rerun of the harness after the change meets `NFR-4` warm and cold on the local environment, or the miss is recorded as a limitation with its number.
 
 **Owner only.** Deciding to accept a missed threshold as a limitation or to spend to meet it.
 
@@ -6727,10 +6617,10 @@ flowchart LR
 - [ ] Write one automated scenario test per scenario against the compose environment, as far as automation reaches: `SC-1` through request, edit, Route Pack and an Outing driven by a recorded track, and again with the network cut after Start and restored; `SC-5` through the console's endpoints only; `SC-6` from the Correction to the outcome; `SC-10` from the Route and its walking line on the map, through a swapped Place, to the links for the three map applications and the GPX and KML files.
 - [ ] Make a table of every S1 requirement's acceptance criterion with the test that covers it, or the reason it is checked by hand; fill the gaps found.
 - [ ] Collect the measured values of `NFR-4`, `NFR-5`, `NFR-7`, `NFR-3`, `NFR-8` and `NFR-18` from the harness, the measures and the field protocol into the stage record.
-- [ ] Write the stage's known limitations: those recorded in the decision records (iPhone push, Sign in with Apple, e-mail sign-in only locally, the development address of public files, one instance for real time, hourly accuracy of reminders, the map needing the network for tiles not yet shown during an Outing, the estimated leg from the person's position and the straight replanned leg, the stops one link of another map application holds) and any threshold not met.
+- [ ] Write the stage's known limitations: those recorded in the decision records (iPhone push, Sign in with Apple, e-mail sign-in only locally, the development address of public files, one instance for real time, hourly accuracy of reminders, the map needing the network for tiles not yet shown during an Outing, the estimated leg from the person's position and the straight replanned leg, the stops one link of another map application holds, the cloud not deployed yet — what only the cloud can show is measured in `S2.0` —) and any threshold not met.
 - [ ] Compare every screen built in this stage with its image under `design/approved/` and list the differences for the owner.
 - [ ] Draw a random sample from the Stories that the first Preparation produced (S1.4-12) for the owner to label against their sources, and report it as the reading of `NFR-18` for the stage.
-- [ ] Verify from a clean clone that `docker compose up --build --wait` and the smoke test pass, and that the last deployment came from the pipeline.
+- [ ] Verify from a clean clone that `docker compose up --build --wait` and the smoke test pass, and that the local environment runs the last release by its digest (S1.7-02).
 
 ### S1.9-99 · Closing stage S1
 
@@ -6750,7 +6640,7 @@ flowchart LR
 - No finding that the critic marked blocking is open.
 - The plan of the next increment was re-read against what S1 really built, and corrected where it no longer fits.
 
-**The critic walks this.** Start from a clean clone with `docker compose up --build --wait`, then use the deployed cloud environment as a stranger would. Run SC-1 as Anna on the Android build in the emulator against the first city — no account, a Wish, three options, a stop removed, the Route Pack downloaded, an Outing driven by a recorded track with the screen off, "40 minutes left" — once as written and once with the network cut after Start. Run SC-10 as Maksim: look at the Places and the walking line, swap one Place, open the Route in each of the three map applications and save it as GPX and KML, checking that the stops arrive in order and that no point of the person's position leaves the product. Run SC-5 and SC-6 through the console only. Hold the stage to the rule of §7.4: read the table of acceptance criteria against its tests, the stage record against its measured values, and the written limitations against the decision records.
+**The critic walks this.** Start from a clean clone with `docker compose up --build --wait`, release the current `main` into the local environment by its digest, then use it as a stranger would. Run SC-1 as Anna on the Android build in the emulator against the first city — no account, a Wish, three options, a stop removed, the Route Pack downloaded, an Outing driven by a recorded track with the screen off, "40 minutes left" — once as written and once with the network cut after Start. Run SC-10 as Maksim: look at the Places and the walking line, swap one Place, open the Route in each of the three map applications and save it as GPX and KML, checking that the stops arrive in order and that no point of the person's position leaves the product. Run SC-5 and SC-6 through the console only. Hold the stage to the rule of §7.4: read the table of acceptance criteria against its tests, the stage record against its measured values, and the written limitations against the decision records.
 
 **Tasks**
 
@@ -6761,11 +6651,314 @@ flowchart LR
 
 **Owner only.** Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, recording trigger reliability and battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start; opening a handed-over Route in each supported map application on both phones (SC-10); running `SC-5` and `SC-6` in the console personally; the screen-reader pass; declaring the stage done.
 
+## S2.0 — Into the cloud
+
+Stage S1 was built and closed on the developer's machine, in a local environment that imitates the cloud (`S1.7`); that is the owner's decision of 5 December 2026. This increment takes the product to the cloud as it stands, before the Party is built on it. It starts with the cloud environment in Terraform, filled with the secrets bundles the local environment already mounts; then deployment by the pipeline, with the same steps as the local release and its rollback, and the reachability page published. Two checks follow for the owner: reachability from Belarus — of every service a phone or a browser talks to directly, and of the three map applications a Route is handed to — and the idle cost and latency of the deployment, with the load harness run against it. Then what the local environment holds is moved, not made again: the base of Places of the country, the published version of the first city, its Dossiers, Stories and Narrations. The sizes are measured against the free allowances, and the platform's alerts, budgets and sizes are set from what was measured.
+
+Identity, push and the object store were built behind their ports in S1 without waiting for the check from Belarus: a service that does not answer from there has its adapter replaced, and nothing else changes. Most of its steps are not yet cut into lanes: whoever reaches the increment does that first.
+
+**Outcome.** The product is deployed by the pipeline and reachable, its idle cost and latency are measured, the cloud holds the first city with its Stories and Narrations as the local environment made them, and the platform's alerts, budgets and sizes are set from measurements.
+
+<!-- generated:increment S2.0 -->
+<!-- prettier-ignore-start -->
+```mermaid
+flowchart LR
+  classDef done fill:#d3f9d8,stroke:#2b8a3e,color:#000
+  classDef progress fill:#fff3bf,stroke:#e67700,color:#000
+  classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
+  classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
+  classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
+  S2_0_01["<b>S2.0-01</b><br/>The cloud environment in Terraform"]:::todo
+  S2_0_02["<b>S2.0-02</b><br/>Deployment by the pipeline, and the reachability page in the cloud"]:::todo
+  S2_0_03(["<b>S2.0-03</b><br/>check: reachability from Belarus"]):::todo
+  S2_0_04(["<b>S2.0-04</b><br/>check: idle cost and latency"]):::todo
+  S2_0_05["<b>S2.0-05</b><br/>What was gathered and prepared locally, moved to the cloud"]:::todo
+  S2_0_06(["<b>S2.0-06</b><br/>check: sizes once a city is published and prepared, in the cloud"]):::todo
+  S2_0_07["<b>S2.0-07</b><br/>Platform alerts, billing budgets and sizes in the cloud"]:::todo
+  S2_0_99{{"<b>S2.0-99</b><br/>Gate: the critic's review of S2.0"}}:::todo
+  S1_3_12(["S1.3-12"]):::outside
+  S1_4_13(["S1.4-13"]):::outside
+  S1_5_06(["S1.5-06"]):::outside
+  S1_7_01(["S1.7-01"]):::outside
+  S1_7_02(["S1.7-02"]):::outside
+  S1_7_03(["S1.7-03"]):::outside
+  S1_7_04(["S1.7-04"]):::outside
+  S1_9_03(["S1.9-03"]):::outside
+  S1_9_99(["S1.9-99"]):::outside
+  S1_9_99 --> S2_0_01
+  S1_7_01 --> S2_0_01
+  S1_7_04 --> S2_0_01
+  S2_0_01 --> S2_0_02
+  S1_7_02 --> S2_0_02
+  S2_0_02 --> S2_0_03
+  S2_0_02 --> S2_0_04
+  S1_7_03 --> S2_0_04
+  S2_0_02 --> S2_0_05
+  S2_0_04 --> S2_0_05
+  S1_3_12 --> S2_0_05
+  S1_4_13 --> S2_0_05
+  S1_5_06 --> S2_0_05
+  S2_0_05 --> S2_0_06
+  S1_5_06 --> S2_0_06
+  S2_0_04 --> S2_0_07
+  S2_0_06 --> S2_0_07
+  S1_9_03 --> S2_0_07
+  S2_0_01 --> S2_0_99
+  S2_0_02 --> S2_0_99
+  S2_0_05 --> S2_0_99
+  S2_0_07 --> S2_0_99
+```
+<!-- prettier-ignore-end -->
+<!-- /generated -->
+
+### S2.0-01 · The cloud environment in Terraform
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.9-99, S1.7-01, S1.7-04
+- **Requirements:** `NFR-29`, `NFR-34`, `NFR-31`, `NFR-33`
+- **Decisions:** ADR-0001 (points 1–5), ADR-0002 (points 1, 2), ADR-0010 (points 1, 3, 8, 9), ADR-0019 (point 2), ADR-0024 (rules 3, 5)
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-OPS-02`
+
+**Outcome.** Every cloud resource the product needs is described in Terraform and created by it, the secrets bundles of the local environment are entries of Secret Manager, and the image of the last local release starts in the cloud with no change but its configuration.
+
+**Done when**
+
+- `terraform validate` and `terraform plan` run in the pipeline with no changes pending after the first apply, and every resource in the plan carries a component label (a test over the plan's JSON).
+- The image of the last release starts as the Cloud Run service with its secrets from Secret Manager and answers `GET /health/live`, and one request that launches a job shows as one trace in Google Cloud's telemetry.
+
+**Owner only.** Creating the Google Cloud billing account (Poland) and project, the Cloudflare and Neon accounts, the state bucket, and approving the first apply; every later change that creates a paid resource.
+
+**Owner only.** Entering every real secret value into Secret Manager.
+
+**Tasks**
+
+- [ ] Describe the Cloud Run service for the API (one instance at most, scale to zero, image by digest variable, the memory and processors the local environment ran with in S1.7-04) and the jobs `worker`, `job` and `migrate` in a Tier 1 region set as a variable next to the database's region.
+- [ ] Describe the one Cloud Scheduler job calling the tick hourly with an identity token, and the service identities with least privilege (the API may start jobs; jobs may read their secrets).
+- [ ] Describe Firebase Authentication with the Google provider, messaging, and Hosting for the console's static build with the headers of S1.7-04. Keep its automatic removal of old anonymous users off (`autodelete_anonymous_users = false` of `google_identity_platform_config`), with a comment pointing to ADR-0019 point 2 (moved here from S1.1-07, which had no Terraform to write it in).
+- [ ] Set what the local environment set for its own proxy to the cloud's: `TRUSTED_PROXY_HOPS` to the number of proxies in front of the API; the Firebase project and its web key as build arguments of the image (`EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_API_KEY`), with no emulator address; and a start that refuses `FIREBASE_AUTH_EMULATOR_HOST` in the cloud, where the SDK would accept unsigned tokens.
+- [ ] Describe the public and private R2 buckets with the Cloudflare provider and the CORS rules the web needs; the database is a Neon project whose connection strings (pooled for the API, direct for the worker and migrations) are supplied as secrets — through a Terraform provider if one meets ADR-0002's rule of OpenTofu compatibility, otherwise created by the owner.
+- [ ] Add workload identity federation for the GitHub repository; the state lives in a Cloud Storage bucket; label every resource with its component.
+- [ ] Extend the pipeline's Terraform check with `plan` against the real state on `main` (read-only), and document the bootstrap in `infra/README.md`.
+- [ ] Create a Secret Manager entry for each bundle that S1.7-01 mounts locally, mounted into the service and jobs in the same way.
+- [ ] Switch the exporter of telemetry to Google Cloud by configuration.
+- [ ] Enforce HTTPS only and strict transport security on the API and the console's hosting.
+
+**Room to improve.** A second, short-lived environment per pull request — not free while idle today, so not built.
+
+### S2.0-02 · Deployment by the pipeline, and the reachability page in the cloud
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S2.0-01, S1.7-02
+- **Requirements:** `NFR-29`, `NFR-38`
+- **Decisions:** ADR-0002 (point 2), ADR-0026 (points 3, 4), ADR-0023 (points 1, 2), ADR-0032 (Not verified)
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-OPS-04`, `S1-OPS-05`
+
+**Outcome.** A merge to `main` deploys the image, the console and an Android APK to the cloud by the steps of the local release — migrations before traffic, a check, and rollback by digest — and the reachability page of S1.7-02 is published there for the check from Belarus.
+
+**Done when**
+
+- What S1.3-01 wrote for the cloud against doubles is proven on the deployed environment: a job launched through the `JobLauncher` port runs as a Cloud Run job, and a tick of the hourly trigger from any identity but the scheduler's is refused.
+- After a merge to `main` the deployed environment answers `GET /health/live`, the console's hosting and the reachability page, and the page reports every service reachable from the pipeline's runner.
+- Running the rollback workflow returns the service to the previous digest, and the previous release's smoke test passes against it.
+
+**Owner only.** Approving the GitHub environment that holds the deployment permission; installing the APK on test phones.
+
+**Tasks**
+
+- [ ] Add the release workflow: build the image once, push it to GitHub Container Registry by digest, record the digest and the release tag — the release command of S1.7-02 with the registry and the services of the cloud as its targets.
+- [ ] Run `migrate` as a Cloud Run job with the new image before the service receives the new digest; stop the deployment if it fails.
+- [ ] Deploy the service by digest through Terraform; afterwards call `GET /health/live` and one read endpoint once (not periodically) and roll back automatically if either fails.
+- [ ] Add a rollback workflow that takes a digest (default: the previous release) and redeploys it with no schema step.
+- [ ] Build and deploy the console to Firebase Hosting, and build an Android APK attached to each release.
+- [ ] Authenticate only through workload identity federation; no long-lived key exists in the repository or its settings.
+- [ ] Publish the reachability page of S1.7-02 as a static page of its own (`infra/reachability.tf`), with the deployed addresses as its configuration, so that it can be opened before anything else is deployed.
+
+### S2.0-03 · check: reachability from Belarus
+
+- **Status:** todo
+- **Kind:** check
+- **Depends on:** S2.0-02
+- **Requirements:** —
+- **Decisions:** ADR-0001, ADR-0010, ADR-0019, ADR-0020, ADR-0032 (Not verified)
+- **Review:** —
+- **Asked:** —
+- **Was:** `C-06`
+
+**Outcome.** It is known, from a network in Belarus, whether each service a phone or a browser talks to directly answers, and whether the links of the three map applications open.
+
+**Done when**
+
+- The results hold an outcome for every service from at least one network in Belarus.
+- Every service that failed has a replacement named, and the step that makes the replacement is in this plan.
+
+**Owner only.** Finding a person in Belarus to open the page, on a phone and in a browser, on mobile and fixed networks.
+
+**Tasks**
+
+- [ ] Write the instruction for whoever opens the page published by S2.0-02.
+- [ ] Record the results in `docs/checks/S2.0-03-reachability.md`; for a service that does not answer, name what replaces it behind its port.
+
+### S2.0-04 · check: idle cost and latency
+
+- **Status:** todo
+- **Kind:** check
+- **Depends on:** S2.0-02, S1.7-03
+- **Requirements:** —
+- **Decisions:** ADR-0024, ADR-0010, ADR-0008, ADR-0009
+- **Review:** —
+- **Asked:** —
+- **Was:** `C-05`
+
+**Outcome.** It is measured, not assumed, that the deployment stays free while idle and answers within the thresholds after an idle period.
+
+**Done when**
+
+- Each measurement of the list has a figure, the date it was taken and the allowance or threshold it is compared with, beside the figure the local environment gave for it in S1.7.
+- Every figure that leaves less than a safe margin has a decision recorded for the owner.
+
+**Owner only.** The cloud accounts the environment runs in; starting the full run of the load harness, which uses free instance and database hours.
+
+The sizes that exist only once a city is published and prepared are measured by S2.0-06.
+
+**Tasks**
+
+- [ ] Measure the database's compute hours over an idle day and over a day of tests.
+- [ ] Run the load harness of S1.7-03 once in full against the cloud, and measure the first request after an idle period end to end, against the six seconds of `NFR-4`, and a warm request against three.
+- [ ] Record every figure in `docs/checks/S2.0-04-measurements.md` next to its allowance or threshold and the local figure, and set the budgets and the alert thresholds from them.
+
+### S2.0-05 · What was gathered and prepared locally, moved to the cloud
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S2.0-02, S2.0-04, S1.3-12, S1.4-13, S1.5-06
+- **Requirements:** `PLC-7`, `PLC-8`, `NFR-33`
+- **Decisions:** ADR-0010 (points 3–5), ADR-0030 (points 14, 15), ADR-0031 (point 15), ADR-0026
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-PLC-19`
+
+**Outcome.** The cloud deployment holds what the local environment produced — the base of Places of the country, the published version of the first city, its Dossiers, Stories and Narrations — moved, not made again; the jobs that keep it current run there, and the Freshness Checks are switched on.
+
+**Done when**
+
+- A Route asked for in the first city through the deployed web returns options drawn with their walking lines on the map read from the public bucket, with the same Stories and Narrations as in the local environment.
+
+#### data · The local environment's data moved to the cloud
+
+- **Owns:** `tools/move-to-cloud/**`
+- **Was:** `S1-PLC-19`
+- **Needs:** The cloud environment: Cloud Run jobs, the database on Neon with a direct connection, both buckets, secrets, the hourly trigger deployed.
+
+**Goal.** One command carries the data of the local environment to the cloud, once, and proves that both sides hold the same.
+
+**Tasks**
+
+- [ ] Stop the local side first: stop its hourly trigger, let the worker finish the workflows in flight, and refuse to move while any is unfinished — a workflow that lives on both sides would run, and spend, twice.
+- [ ] Move the database once: a dump of the data alone, restored into the cloud database that the pipeline has already migrated. The command refuses to run unless both sides stand at the same migration, and refuses a database that already holds data; it applies no migration itself (ADR-0026).
+- [ ] Copy the content-addressed files of both buckets, each verified by its hash. This part is repeatable: a second run copies only what is missing. Check that no row holds the address of a bucket — rows name files by hash.
+- [ ] Carry the internal roles across: the owner's local Curator, Moderator and Administrator identity is mapped to the owner's identity in the cloud, so that verifications and the audit log keep their author. Every other account of the local environment is a test account and is left behind with what it owns.
+- [ ] Compare the two sides after the move: the same identifier of the city version, the same counts of Places, Dossiers, Stories and Narrations.
+- [ ] Run `city-build` once in the cloud for the first city, to prove the jobs run there: from the same base it publishes the same version identifier.
+- [ ] Measure on a cloud instance the memory taken by the pedestrian graph and the matrix of the published city, and the time of a search.
+- [ ] Switch on the hourly trigger and the Freshness Checks in the cloud and confirm the first dispatch; the local side stays stopped, so that one side keeps the base current.
+
+**Lane done when**
+
+- The cloud API answers `publishedCityVersion` for the first city with a version whose blobs are in the buckets.
+- A second run of the file copy copies nothing, and a second run of the database move is refused (test against two local environments).
+- A verification made locally shows its Curator in the cloud console.
+
+**Owner only.** Approve the move and running the jobs in the cloud account.
+
+### S2.0-06 · check: sizes once a city is published and prepared, in the cloud
+
+- **Status:** todo
+- **Kind:** check
+- **Depends on:** S2.0-05, S1.5-06
+- **Requirements:** —
+- **Decisions:** ADR-0024, ADR-0010, ADR-0008, ADR-0009
+- **Review:** —
+- **Asked:** —
+- **Was:** `C-07`
+
+**Outcome.** The sizes that the decisions estimated are measured on the first real city, in the cloud.
+
+**Done when**
+
+- Each measurement has a figure, the date it was taken and the limit it is compared with.
+- Every figure that leaves less than a safe margin has a decision recorded for the owner.
+
+**Tasks**
+
+- [ ] Measure the size of the city's map file and of the database after the first Preparation.
+- [ ] Record every figure in `docs/checks/S2.0-06-sizes.md` next to the estimate of its decision record and the limit it must stay under: the free storage of the database and of the object store, the memory of an instance.
+
+### S2.0-07 · Platform alerts, billing budgets and sizes in the cloud
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S2.0-04, S2.0-06, S1.9-03
+- **Requirements:** `NFR-28`, `NFR-34`, `NFR-4`, `NFR-32`
+- **Decisions:** ADR-0024 (rules 5–7), ADR-0003 (consequences), ADR-0010 (not verified)
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-OPS-07`, `S1-OPS-12`
+
+**Outcome.** Platform alerts are at most three, billing budgets warn the owner well below the ceiling, and the instance's size, the planner pool, the alert thresholds and the free-allowance warnings are set from the measurements of S2.0-04 and S2.0-06; whatever they did not confirm is written down as a limitation.
+
+**Done when**
+
+- The Terraform plan has no more than three alert conditions (test over the plan).
+- A rerun of the load harness against the cloud after the change meets `NFR-4` warm and cold, or the miss is recorded as a limitation with its number.
+- The console's operations view shows every quantity of ADR-0024 rule 7 from the real values of the platforms.
+
+**Owner only.** Setting the budget amounts and the ceiling's notification address; deciding to accept a missed threshold as a limitation or to spend to meet it.
+
+**Tasks**
+
+- [ ] Define at most three platform alert conditions in Terraform: the API not answering (a check of `GET /health/live`, which does not touch the database), a high rate of server errors, and one left for the database's compute hours if the provider exposes it.
+- [ ] Add billing budgets well below the owner's ceiling, with notification to the owner.
+- [ ] Switch the daily usage task of S1.9-01 from stand-in values to the platforms' APIs.
+- [ ] Set the instance size and pool size in Terraform and configuration from the measured planning time, graph and matrix memory, and cold-path latency; set the allowance thresholds of the operations view and the alerts from the measured database hours per idle day and per test day.
+
+### S2.0-99 · Gate: the critic's review of S2.0
+
+- **Status:** todo
+- **Kind:** gate
+- **Depends on:** S2.0-01, S2.0-02, S2.0-05, S2.0-07
+- **Requirements:** —
+- **Review:** —
+- **Asked:** —
+
+**Outcome.** An independent critic has used the product in the cloud, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S2.0.md`.
+
+**Done when**
+
+- Every build step of S2.0 is done or dropped.
+- `docs/reviews/S2.0.md` holds the critic's findings, each with its evidence, and what was done about each.
+- No finding that the critic marked blocking is open.
+- The plan of the next increment was re-read against what S2.0 really built, and corrected where it no longer fits.
+
+**The critic walks this.** Open the deployed web and the Android build of the latest release, and ask for several different Routes in the first city: different starts, durations and Profiles, on a weekday and on a holiday. Compare them with what the local environment gave for the same requests before the move. Open one of the Routes in another map application, and open the console in the cloud to trace a Place you know to its Sources. Hold it to `RTE-19`, `PLC-7`, `PLC-8`, `NFR-4` and `NFR-34`, and read the results of the checks of idle cost, sizes and reachability beside what you saw.
+
+**Tasks**
+
+- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S2.0.
+- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
+- [ ] Bring to the owner what only the owner can decide.
+- [ ] Re-read the next increment of this plan and correct it.
+
 ## S2.1 — A Party agrees on a Route
 
 The Party on top of the S1 Outing that already belongs to a Party of one: Invitations answered in a browser, combining preferences, voting, the real-time gateway with Chat and Complaints, the Meeting Point and position sharing, the shared Outing in several languages, Party notifications, the Organizer's cover, and the Party measures. The invitation and answers come first, planning for the Party next, then the live phases that need the gateway.
 
-Stage S2 is delivered in three increments. This one ends when a Party has a Route everybody agreed on. It starts with the screens of the Party in full, because nothing of a stage is built before the owner has seen it. Its steps are not yet cut into lanes: whoever reaches the stage does that first.
+Stage S2 starts with the cloud (`S2.0`), and the Party is delivered in three increments after it. This one ends when a Party has a Route everybody agreed on. It starts with the screens of the Party in full, because nothing of a stage is built before the owner has seen it. Its steps are not yet cut into lanes: whoever reaches the stage does that first.
 
 **Outcome.** An Organizer invites friends by a link, each answers in a browser within a minute, the Party gets Routes that respect every Dealbreaker, votes and has one chosen.
 
@@ -6987,13 +7180,13 @@ flowchart LR
   S2_2_05["<b>S2.2-05</b><br/>The shared Outing"]:::todo
   S2_2_99{{"<b>S2.2-99</b><br/>Gate: the critic's review of S2.2"}}:::todo
   S1_3_01(["S1.3-01"]):::outside
-  S1_7_05(["S1.7-05"]):::outside
+  S2_0_04(["S2.0-04"]):::outside
   S2_1_01(["S2.1-01"]):::outside
   S2_1_02(["S2.1-02"]):::outside
   S2_1_99(["S2.1-99"]):::outside
   S2_1_99 --> S2_2_01
   S2_1_02 --> S2_2_01
-  S1_7_05 --> S2_2_01
+  S2_0_04 --> S2_2_01
   S2_2_01 --> S2_2_02
   S2_1_01 --> S2_2_02
   S2_2_02 --> S2_2_03
@@ -7016,7 +7209,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.1-99, S2.1-02, S1.7-05
+- **Depends on:** S2.1-99, S2.1-02, S2.0-04
 - **Requirements:** `NFR-13`, `NFR-32`
 - **Decisions:** ADR-0018 (points 1–4, 7), ADR-0024 (rule 4), ADR-0003 (point 6)
 - **Review:** —
@@ -7753,7 +7946,7 @@ flowchart LR
   S1_6_03(["S1.6-03"]):::outside
   S1_6_05(["S1.6-05"]):::outside
   S1_6_06(["S1.6-06"]):::outside
-  S1_7_08(["S1.7-08"]):::outside
+  S1_7_05(["S1.7-05"]):::outside
   S3_2_99(["S3.2-99"]):::outside
   S3_2_99 --> S4_1_01
   S1_6_02 --> S4_1_01
@@ -7766,7 +7959,7 @@ flowchart LR
   S4_1_01 --> S4_1_03
   S4_1_02 --> S4_1_03
   S1_6_06 --> S4_1_03
-  S1_7_08 --> S4_1_03
+  S1_7_05 --> S4_1_03
   S4_1_01 --> S4_1_99
   S4_1_02 --> S4_1_99
   S4_1_03 --> S4_1_99
@@ -7840,7 +8033,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S4.1-01, S4.1-02, S1.6-06, S1.7-08
+- **Depends on:** S4.1-01, S4.1-02, S1.6-06, S1.7-05
 - **Requirements:** `OUT-15`, `NFR-8`
 - **Decisions:** ADR-0005 (point 5), ADR-0017 (point 1), ADR-0027 (points 6, 14)
 - **Review:** —
@@ -8209,7 +8402,7 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.1-10** — Look at the ten Routes on the map and say what is wrong with them as outings. That judgement, not a number, is what this step is for. Mark about forty Places of the city "must see", "worth it" or "for locals", the set on which the weights of popularity are calibrated.
 - **S1.1-11** — Read the ten new Routes on the map as outings and say what is still wrong with them.
 - **S1.2-04** — Paste a link into a messenger and confirm the preview. (client · The Route Page on the web)
-- **S1.2-05** — Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-08). (tools · Yardsticks of route quality and walking times)
+- **S1.2-05** — Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-05). (tools · Yardsticks of route quality and walking times)
 - **S1.2-06** — Open the Route by each link in Yandex Maps, Google Maps and Apple Maps on the iPhone and on the Android phone, pass the GPX and the KML file to each, and fill the table; then approve the change to ADR-0032.
 - **S1.3-01** — Running the job that grants the first Administrator role, locally and in the cloud. (api · Internal roles, console guard and audit log)
 - **S1.3-03** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (data · Wikidata, popularity and heritage bank connectors)
@@ -8238,24 +8431,24 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.6-04** — Measure the battery use per hour with the screen off and on, on both phones (`NFR-7`). (client · Battery warnings and saver mode)
 - **S1.6-05** — Judge by ear whether assembled bridges sound continuous (ADR-0016, "Not verified"). (client · Bridges, introduction and finale on the device)
 - **S1.6-05** — Measure the replanning time on a mid-range phone against the 2 seconds of `NFR-4`. (client · Replanning on the device)
-- **S1.7-01** — Creating the Google Cloud billing account (Poland) and project, the Cloudflare and Neon accounts, the state bucket, and approving the first apply; every later change that creates a paid resource. (infra · Cloud environment in Terraform, secrets and signing keys)
-- **S1.7-01** — Entering every real secret value into Secret Manager. (infra · Cloud environment in Terraform, secrets and signing keys)
+- **S1.7-01** — Putting the real keys of the model and speech providers into the local bundle, outside the repository. (infra · Configuration and secrets, as the cloud will mount them)
 - **S1.7-01** — Choosing the crash reporter's provider, which needs an account; until then the no-op adapter stays. (client · Crash reporter wrapper)
-- **S1.7-02** — Approving the GitHub environment that holds the deployment permission; installing the APK on test phones.
-- **S1.7-02** — Arranging for a person in Belarus to open the page on a phone and in a browser, on mobile and fixed networks — that is check S1.7-04. (tools · Reachability page for the check from Belarus)
-- **S1.7-03** — Starting the full cloud run, which uses free instance and database hours. (tools · Load and latency harness)
-- **S1.7-04** — Finding a person in Belarus to open the page.
-- **S1.7-05** — The cloud accounts the environment runs in.
-- **S1.7-06** — Approve the move and running the jobs in the cloud account. (data · The local environment's data moved to the cloud)
-- **S1.7-08** — Walk the reference Outing in Minsk per the protocol on both phones; set the calibrated trigger constants and the detour factor of the estimate; accept or reject `NFR-3` and `NFR-5` thresholds; check SC-1 end to end.
+- **S1.7-02** — Opening the page on a phone on the home network.
+- **S1.7-05** — Walk the reference Outing in Minsk per the protocol on both phones; set the calibrated trigger constants and the detour factor of the estimate; accept or reject `NFR-3` and `NFR-5` thresholds; check SC-1 end to end.
 - **S1.8-01** — Buying a domain and choosing the e-mail provider for the cloud; until then sign-in by code works locally only and the cloud offers Google, as recorded in ADR-0019 and ADR-0024. (api · Sign-in by e-mail one-time code)
 - **S1.8-01** — Creating the OAuth client for Google and the Apple Services identifier and key (Apple needs a developer account, ADR-0023); confirming Sign in with Apple on a real iPhone, which is a recorded limitation until a paid Apple account exists. (client · Sign-in in the app and on the web)
-- **S1.8-05** — Confirming that a push arrives on a real Android phone from the cloud deployment; iPhone push is a recorded limitation until a paid Apple account exists. (api · Notifications of stage S1)
-- **S1.9-01** — Setting the budget amounts and the ceiling's notification address. (infra · Platform alerts and billing budgets)
+- **S1.8-05** — Confirming that a push sent from the local environment through Firebase Cloud Messaging arrives on a real Android phone; iPhone push is a recorded limitation until a paid Apple account exists. (api · Notifications of stage S1)
 - **S1.9-02** — Walk SC-5 by hand in the console on the first city (§7.4). (console · SC-5 and SC-6 through the console)
 - **S1.9-02** — The screen-reader pass by hand on the web and on both phones before the stage is called done. (tools · Accessibility checks of the web)
 - **S1.9-03** — Deciding to accept a missed threshold as a limitation or to spend to meet it. (infra · Sizing from the measurements)
 - **S1.9-99** — Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, recording trigger reliability and battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start; opening a handed-over Route in each supported map application on both phones (SC-10); running `SC-5` and `SC-6` in the console personally; the screen-reader pass; declaring the stage done.
+- **S2.0-01** — Creating the Google Cloud billing account (Poland) and project, the Cloudflare and Neon accounts, the state bucket, and approving the first apply; every later change that creates a paid resource.
+- **S2.0-01** — Entering every real secret value into Secret Manager.
+- **S2.0-02** — Approving the GitHub environment that holds the deployment permission; installing the APK on test phones.
+- **S2.0-03** — Finding a person in Belarus to open the page, on a phone and in a browser, on mobile and fixed networks.
+- **S2.0-04** — The cloud accounts the environment runs in; starting the full run of the load harness, which uses free instance and database hours.
+- **S2.0-05** — Approve the move and running the jobs in the cloud account. (data · The local environment's data moved to the cloud)
+- **S2.0-07** — Setting the budget amounts and the ceiling's notification address; deciding to accept a missed threshold as a limitation or to spend to meet it.
 - **S2.1-01** — The walk-through and the approval.
 - **S2.1-03** — The usability run with people who have not seen the form: answering takes under a minute.
 - **S2.2-01** — Accepting the recorded limit of one instance (about a thousand connections) until the broker adapter is written.
@@ -8278,16 +8471,16 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 
 ## Stage gates
 
-A stage is closed by the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done): its scenarios pass without a developer's help, the acceptance criteria of its requirements pass automatically where they can, the thresholds that apply are measured, the system starts locally with one command and is deployed by the pipeline, and the known limitations are written down. The last gate of a stage applies it.
+A stage is closed by the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done): its scenarios pass without a developer's help, the acceptance criteria of its requirements pass automatically where they can, the thresholds that apply are measured, the system starts locally with one command and is deployed by the pipeline — for S1, released by digest into the local environment that stands in for the cloud, by the owner's decision of 5 December 2026 — and the known limitations are written down. The last gate of a stage applies it.
 
-| Stage | What it adds                                                               | Closed by | Scenarios that must pass                                                  |
-| ----- | -------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------- |
-| S0    | The approved design                                                        | S0.1-99   | the owner's walk-through of SC-1, SC-2, SC-4, SC-5, SC-6, SC-7 on mockups |
-| S1    | A solo Outing on foot: built, shown on a map, handed to other maps, guided | S1.9-99   | SC-1, SC-5, SC-6, SC-10                                                   |
-| S2    | The Party                                                                  | S2.3-99   | SC-2, SC-3                                                                |
-| S3    | The Catalog                                                                | S3.2-99   | SC-7                                                                      |
-| S4    | Beta: the way in the app, without a network, bicycle and car               | S4.2-99   | SC-4, SC-8                                                                |
-| S5    | Other cities of Belarus                                                    | S5.1-99   | SC-9                                                                      |
+| Stage | What it adds                                                                                            | Closed by | Scenarios that must pass                                                  |
+| ----- | ------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------- |
+| S0    | The approved design                                                                                     | S0.1-99   | the owner's walk-through of SC-1, SC-2, SC-4, SC-5, SC-6, SC-7 on mockups |
+| S1    | A solo Outing on foot: built, shown on a map, handed to other maps, guided — on the developer's machine | S1.9-99   | SC-1, SC-5, SC-6, SC-10                                                   |
+| S2    | The product in the cloud, then the Party                                                                | S2.3-99   | SC-2, SC-3                                                                |
+| S3    | The Catalog                                                                                             | S3.2-99   | SC-7                                                                      |
+| S4    | Beta: the way in the app, without a network, bicycle and car                                            | S4.2-99   | SC-4, SC-8                                                                |
+| S5    | Other cities of Belarus                                                                                 | S5.1-99   | SC-9                                                                      |
 
 ## Improvement log
 
@@ -8475,27 +8668,28 @@ Ideas that came up while working and that are not the business of the step in ha
 
 Steps added, split, reordered or dropped, and why.
 
-| Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Why                                                                                                                                                                                                                                                                                                                                                                                                                                       | Pull request  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| The plan was written                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Stage zero (design) was put first at the owner's request                                                                                                                                                                                                                                                                                                                                                                                  | first version |
-| `S1.0-05` no longer has an owner-only step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The owner's standing permission of 26 November 2026 lets a session add the job to the required checks once it is green on `main`                                                                                                                                                                                                                                                                                                          | #15           |
-| The plan became a chain: stages in increments, increments in steps, steps in lanes. The 182 work packages became 138 steps; every package body was kept (see [where they went](#where-the-work-packages-of-the-first-plan-went))                                                                                                                                                                                                                                                                                                                         | The owner's decision of 30 November 2026: tasks that follow one another and cut across components, built by agents side by side, each step reviewed and each increment closed by a critic                                                                                                                                                                                                                                                 | #18           |
-| `S1.0-99`, a gate over what was built before the change, was added                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | The ten finished packages of the first plan never had a critic, and everything else is built on them                                                                                                                                                                                                                                                                                                                                      | #18           |
-| Finding the way inside the app, the map and the street network of the Route Pack, and the Outing in airplane mode moved to the new increment `S4.1`; `S1.2-04` and `S1.2-06` (handing a Route to other map applications) were added; the server computes the walking line of every leg (`S1.1-07`)                                                                                                                                                                                                                                                       | The same decision: the first focus is building the Route, directions are left to the map application a person already uses (`EDT-9`, `RTE-19`, `OUT-23`, ADR-0032)                                                                                                                                                                                                                                                                        | #18           |
-| The base of Places is built on a seeded fixed town first (`S1.1-02`, `S1.1-06`) and through the Sources later (`S1.3-09`); Knowledge as text comes before Voice (`S1.4`, `S1.5`)                                                                                                                                                                                                                                                                                                                                                                         | A Route on a map is reachable without the whole pipeline of Sources; the theme scores that choose Places by interest do not wait for Narration                                                                                                                                                                                                                                                                                            | #18           |
-| Local first: the cloud moved from the fourth increment of S1 to the seventh, after the guided Outing and before accounts (`S1.7`). The country is gathered and the first city published, prepared and narrated in the local environment (`S1.3-12`, `S1.4-13`, `S1.5-06`); a new step moves that data to the cloud (`S1.7-06`), and the measurement of sizes and the field protocol follow it there                                                                                                                                                      | The owner's decision of 1 December 2026: the emphasis is on local development. Reachability from Belarus is still checked before sign-in and push are built on it, and a phone in the street needs the cloud for the reference Outing                                                                                                                                                                                                     | #19           |
-| The model and the voice of every task became configuration, and the two comparison harnesses became tools that stay (`S1.4-02`, `S1.4-06`, `S1.5-01`, `S1.5-02`; `NFR-39`); paid voices and models may enter a comparison at the owner's word                                                                                                                                                                                                                                                                                                            | The same decision: free models first, a paid one when quality asks for it, and above all a product in which a model is easy to change and to try                                                                                                                                                                                                                                                                                          | #19           |
-| The first city is built in the local environment from real map data at the end of `S1.1` (`S1.1-10`, new), and the yardsticks of Route quality are measured on it in `S1.2` (`S1.2-05`) instead of after the cloud                                                                                                                                                                                                                                                                                                                                       | Found by the critic of this change: Routes on real streets were first judged about fifty steps in. A real city needs the map extract and the city build, not the pipeline of Sources and not the cloud                                                                                                                                                                                                                                    | #18           |
-| The closing of stage S1 is two steps: `S1.9-04` builds the scenario tests and the record of the stage, `S1.9-99` is the gate that judges them                                                                                                                                                                                                                                                                                                                                                                                                            | Found by the critic of this change: work done inside a gate would escape the review of a step and be judged by the session that did it                                                                                                                                                                                                                                                                                                    | #18           |
-| The engine of an Outing and the device check stand in `S1.3` (`S1.3-10`, `S1.3-11`); interface languages stand before the first screens (`S1.1-08`)                                                                                                                                                                                                                                                                                                                                                                                                      | The check takes a walk by the owner and decides how `S1.6` is built, and the client lanes are free while the data is gathered; the rule against written-out texts should hold from the first screen                                                                                                                                                                                                                                       | #18           |
-| After the gate of `S1.0`: `S1.1-01` reuses the pace rule of `contracts`; `S1.1-03` adds the request for memorial plaques to `contracts` before its lanes; `S1.1-07` answers duplicates in a wire request as an invalid request; `S1.1-08` owns the `lang` of the page; `S1.1-09` owns the bar of the sections and proves the map's glyphs and sprites are served by the image; `S1.7-01` narrows what `GET /health` tells before the API is public                                                                                                       | Found by the critic at the gate of `S1.0` and confirmed against the code ([the report](reviews/S1.0.md)). No step was added, split or reordered                                                                                                                                                                                                                                                                                           |
-| The "Done when" of `S1.1-08` says that the console switches by its own switch, not by the one of the application shell                                                                                                                                                                                                                                                                                                                                                                                                                                   | The console is served from another origin (ADR-0007, point 4), so nothing a person sets in the app or on the web reaches it before the Profile is kept on the server. Found while the step was built; the owner was away and left such decisions to the session                                                                                                                                                                           |
-| The "Done when" of `S1.1-02` no longer asks that the seed hold no real city's language: the fixed town is named in Russian and English                                                                                                                                                                                                                                                                                                                                                                                                                   | The town is shown in the language of the interface from `S1.1-09` and narrated in both languages in `S1.5`; a town named in invented languages could serve neither. The names themselves name nothing real. Found by the lane and the reviewer; the owner was away and left such decisions to the session                                                                                                                                 |
-| The task of `S1.1-07` that keeps Firebase's removal of old anonymous users off moved, for the cloud project, to `S1.7-01`; `S1.7-01`, `S1.1-09`, `S1.1-10` and `S1.2-01` gained what `S1.1-07` left them                                                                                                                                                                                                                                                                                                                                                 | The setting of the cloud project is Terraform, and `infra/` declares no resource before the cloud; locally the emulator has it off                                                                                                                                                                                                                                                                                                        |
-| The "Done when" of `S1.1-09` is two lines: the walk on the web is an end-to-end test of the pipeline, and the walk on Android is the owner's recorded check; `S1.1-10` gained the names of a city and its areas                                                                                                                                                                                                                                                                                                                                          | The machine the sessions work on has no Android SDK and no emulator; the Android build itself is compiled by the pipeline                                                                                                                                                                                                                                                                                                                 |
-| `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                                                                                                                          | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                                                                                                                                                | #35           |
-| At the gate of `S1.1`, three steps were added to the increment and its gate waits for them: `S1.1-11` (Routes a local would walk), `S1.1-12` (answers within three seconds on the first city) and `S1.1-13` (the request and the Routes, to the bar of the screen rules). `S1.2-02` keeps a saved Route of the web in the browser's storage and sends it straight to the server, without the journal; `S1.2-05` waits for `S1.1-11`; `S4.1-01` downloads the map of the whole city. The walk on Android of `S1.1-09` is done by a session in an emulator | Found by the critic at the gate of `S1.1` and confirmed against the code ([the report](reviews/S1.1.md)); the owner's decisions of 4 December 2026: the Routes are the product's focus and are mended before the next increment, `NFR-4` is claimed met in `S1.1`, the web has no journal, the yardstick of the planner measures the problem as it will be posed, and tile requests reveal a person's area until the map is on the device | #43           |
-| `S1.1-11` counts monotony over a category of a Place and marks the Places no Source of popularity knows: its lane `api` owns the build of a city version and the popularity composite for it                                                                                                                                                                                                                                                                                                                                                             | The owner's answers of 4 December 2026, before the step: the kind `sight` holds nine stops in ten in the first city                                                                                                                                                                                                                                                                                                                       | #48           |
+| Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Why                                                                                                                                                                                                                                                                                                                                                                                                                                       | Pull request  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| The plan was written                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Stage zero (design) was put first at the owner's request                                                                                                                                                                                                                                                                                                                                                                                  | first version |
+| `S1.0-05` no longer has an owner-only step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The owner's standing permission of 26 November 2026 lets a session add the job to the required checks once it is green on `main`                                                                                                                                                                                                                                                                                                          | #15           |
+| The plan became a chain: stages in increments, increments in steps, steps in lanes. The 182 work packages became 138 steps; every package body was kept (see [where they went](#where-the-work-packages-of-the-first-plan-went))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | The owner's decision of 30 November 2026: tasks that follow one another and cut across components, built by agents side by side, each step reviewed and each increment closed by a critic                                                                                                                                                                                                                                                 | #18           |
+| `S1.0-99`, a gate over what was built before the change, was added                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | The ten finished packages of the first plan never had a critic, and everything else is built on them                                                                                                                                                                                                                                                                                                                                      | #18           |
+| Finding the way inside the app, the map and the street network of the Route Pack, and the Outing in airplane mode moved to the new increment `S4.1`; `S1.2-04` and `S1.2-06` (handing a Route to other map applications) were added; the server computes the walking line of every leg (`S1.1-07`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | The same decision: the first focus is building the Route, directions are left to the map application a person already uses (`EDT-9`, `RTE-19`, `OUT-23`, ADR-0032)                                                                                                                                                                                                                                                                        | #18           |
+| The base of Places is built on a seeded fixed town first (`S1.1-02`, `S1.1-06`) and through the Sources later (`S1.3-09`); Knowledge as text comes before Voice (`S1.4`, `S1.5`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | A Route on a map is reachable without the whole pipeline of Sources; the theme scores that choose Places by interest do not wait for Narration                                                                                                                                                                                                                                                                                            | #18           |
+| Local first: the cloud moved from the fourth increment of S1 to the seventh, after the guided Outing and before accounts (`S1.7`). The country is gathered and the first city published, prepared and narrated in the local environment (`S1.3-12`, `S1.4-13`, `S1.5-06`); a new step moves that data to the cloud (`S1.7-06`), and the measurement of sizes and the field protocol follow it there                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The owner's decision of 1 December 2026: the emphasis is on local development. Reachability from Belarus is still checked before sign-in and push are built on it, and a phone in the street needs the cloud for the reference Outing                                                                                                                                                                                                     | #19           |
+| The model and the voice of every task became configuration, and the two comparison harnesses became tools that stay (`S1.4-02`, `S1.4-06`, `S1.5-01`, `S1.5-02`; `NFR-39`); paid voices and models may enter a comparison at the owner's word                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | The same decision: free models first, a paid one when quality asks for it, and above all a product in which a model is easy to change and to try                                                                                                                                                                                                                                                                                          | #19           |
+| The first city is built in the local environment from real map data at the end of `S1.1` (`S1.1-10`, new), and the yardsticks of Route quality are measured on it in `S1.2` (`S1.2-05`) instead of after the cloud                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Found by the critic of this change: Routes on real streets were first judged about fifty steps in. A real city needs the map extract and the city build, not the pipeline of Sources and not the cloud                                                                                                                                                                                                                                    | #18           |
+| The closing of stage S1 is two steps: `S1.9-04` builds the scenario tests and the record of the stage, `S1.9-99` is the gate that judges them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Found by the critic of this change: work done inside a gate would escape the review of a step and be judged by the session that did it                                                                                                                                                                                                                                                                                                    | #18           |
+| The engine of an Outing and the device check stand in `S1.3` (`S1.3-10`, `S1.3-11`); interface languages stand before the first screens (`S1.1-08`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The check takes a walk by the owner and decides how `S1.6` is built, and the client lanes are free while the data is gathered; the rule against written-out texts should hold from the first screen                                                                                                                                                                                                                                       | #18           |
+| After the gate of `S1.0`: `S1.1-01` reuses the pace rule of `contracts`; `S1.1-03` adds the request for memorial plaques to `contracts` before its lanes; `S1.1-07` answers duplicates in a wire request as an invalid request; `S1.1-08` owns the `lang` of the page; `S1.1-09` owns the bar of the sections and proves the map's glyphs and sprites are served by the image; `S1.7-01` narrows what `GET /health` tells before the API is public                                                                                                                                                                                                                                                                                                                                                                                                                       | Found by the critic at the gate of `S1.0` and confirmed against the code ([the report](reviews/S1.0.md)). No step was added, split or reordered                                                                                                                                                                                                                                                                                           |
+| The "Done when" of `S1.1-08` says that the console switches by its own switch, not by the one of the application shell                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | The console is served from another origin (ADR-0007, point 4), so nothing a person sets in the app or on the web reaches it before the Profile is kept on the server. Found while the step was built; the owner was away and left such decisions to the session                                                                                                                                                                           |
+| The "Done when" of `S1.1-02` no longer asks that the seed hold no real city's language: the fixed town is named in Russian and English                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | The town is shown in the language of the interface from `S1.1-09` and narrated in both languages in `S1.5`; a town named in invented languages could serve neither. The names themselves name nothing real. Found by the lane and the reviewer; the owner was away and left such decisions to the session                                                                                                                                 |
+| The task of `S1.1-07` that keeps Firebase's removal of old anonymous users off moved, for the cloud project, to `S1.7-01`; `S1.7-01`, `S1.1-09`, `S1.1-10` and `S1.2-01` gained what `S1.1-07` left them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | The setting of the cloud project is Terraform, and `infra/` declares no resource before the cloud; locally the emulator has it off                                                                                                                                                                                                                                                                                                        |
+| The "Done when" of `S1.1-09` is two lines: the walk on the web is an end-to-end test of the pipeline, and the walk on Android is the owner's recorded check; `S1.1-10` gained the names of a city and its areas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | The machine the sessions work on has no Android SDK and no emulator; the Android build itself is compiled by the pipeline                                                                                                                                                                                                                                                                                                                 |
+| `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                                                                                                                                                | #35           |
+| At the gate of `S1.1`, three steps were added to the increment and its gate waits for them: `S1.1-11` (Routes a local would walk), `S1.1-12` (answers within three seconds on the first city) and `S1.1-13` (the request and the Routes, to the bar of the screen rules). `S1.2-02` keeps a saved Route of the web in the browser's storage and sends it straight to the server, without the journal; `S1.2-05` waits for `S1.1-11`; `S4.1-01` downloads the map of the whole city. The walk on Android of `S1.1-09` is done by a session in an emulator                                                                                                                                                                                                                                                                                                                 | Found by the critic at the gate of `S1.1` and confirmed against the code ([the report](reviews/S1.1.md)); the owner's decisions of 4 December 2026: the Routes are the product's focus and are mended before the next increment, `NFR-4` is claimed met in `S1.1`, the web has no journal, the yardstick of the planner measures the problem as it will be posed, and tile requests reveal a person's area until the map is on the device | #43           |
+| `S1.1-11` counts monotony over a category of a Place and marks the Places no Source of popularity knows: its lane `api` owns the build of a city version and the popularity composite for it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | The owner's answers of 4 December 2026, before the step: the kind `sight` holds nine stops in ten in the first city                                                                                                                                                                                                                                                                                                                       | #48           |
+| Stage S1 is closed on the developer's machine. `S1.7` became "the cloud, imitated on this machine": configuration and secrets mounted as the cloud will mount them, telemetry, release and rollback by digest into the local environment, the reachability page, the compatibility suites and the load harness run on it, a new step `S1.7-04` with the stand-ins compose lacked (a pooler, the limits and the cold start of an instance, a proxy, push, the console's hosting), and the field protocol (`S1.7-05`, was `S1.7-08`). The cloud became the first increment of S2, `S2.0`: Terraform, deployment by the pipeline, the checks from Belarus, of idle cost and of sizes, the move of the data, and the platform's alerts, budgets and sizes, taken from `S1.7` and `S1.9`. `S1.8-01` no longer waits for the check from Belarus; `S2.2-01` waits for `S2.0-04` | The owner's decision of 5 December 2026: the minimum viable product is the whole of stage S1 without the cloud; it must work locally, the local environment must imitate the cloud as fully as it can, and the move to the cloud must stay easy                                                                                                                                                                                           |
 
 ## Where the work packages of the first plan went
 
@@ -8509,9 +8703,9 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | C-02 | S1.4-07 |
 | C-03 | S1.5-03 |
 | C-04 | S1.4-08 |
-| C-05 | S1.7-05 |
-| C-06 | S1.7-04 |
-| C-07 | S1.7-07, S4.1-01 |
+| C-05 | S2.0-04 |
+| C-06 | S2.0-03 |
+| C-07 | S2.0-06, S4.1-01 |
 | D-01 | S0.1-01 |
 | D-02 | S0.1-02 |
 | D-03 | S0.1-03 |
@@ -8589,17 +8783,17 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-KNW-21 | S1.4-12, S1.5-04 |
 | S1-KNW-22 | S1.4-13, S1.5-06 |
 | S1-OPS-01 | S1.3-01 |
-| S1-OPS-02 | S1.7-01 |
+| S1-OPS-02 | S2.0-01 |
 | S1-OPS-03 | S1.7-01 |
-| S1-OPS-04 | S1.7-02 |
-| S1-OPS-05 | S1.7-02 |
+| S1-OPS-04 | S1.7-02, S2.0-02 |
+| S1-OPS-05 | S1.7-02, S2.0-02 |
 | S1-OPS-06 | S1.8-06, S1.9-01 |
-| S1-OPS-07 | S1.9-01 |
+| S1-OPS-07 | S1.9-01, S2.0-07 |
 | S1-OPS-08 | S1.9-01 |
 | S1-OPS-09 | S1.9-02 |
 | S1-OPS-10 | S1.7-03 |
 | S1-OPS-11 | S1.7-03 |
-| S1-OPS-12 | S1.9-03 |
+| S1-OPS-12 | S1.9-03, S2.0-07 |
 | S1-OUT-01 | S1.0-09 |
 | S1-OUT-02 | S1.1-09, S4.1-01 |
 | S1-OUT-03 | S1.0-10 |
@@ -8621,7 +8815,7 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-OUT-19 | S1.6-04 |
 | S1-OUT-20 | S1.5-04 |
 | S1-OUT-21 | S1.6-01 |
-| S1-OUT-22 | S1.7-08, S4.1-03 |
+| S1-OUT-22 | S1.7-05, S4.1-03 |
 | S1-PLC-01 | S1.1-01 |
 | S1-PLC-02 | S1.3-02 |
 | S1-PLC-03 | S1.1-02, S1.3-02 |
@@ -8640,7 +8834,7 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-PLC-16 | S1.3-09 |
 | S1-PLC-17 | S1.3-09 |
 | S1-PLC-18 | S1.1-02, S1.1-06, S1.3-09 |
-| S1-PLC-19 | S1.3-12, S1.7-06 |
+| S1-PLC-19 | S1.3-12, S2.0-05 |
 | S1-RTE-01 | S1.0-08 |
 | S1-RTE-02 | S1.1-01, S4.1-01 |
 | S1-RTE-03 | S1.1-03 |
@@ -8699,9 +8893,9 @@ A package that appears in several steps was divided, because the chain asks for 
 - **S1-OPS-06** — the result of the first cloud rehearsal of a restore is shown where the operations view is built (S1.9).
 - **S1-FBK-01, F-09, S1-ACC-04 … S1-ACC-11, S1-FBK-03 … S1-FBK-05, S1-OPS-07, S1-OUT-22** — divided into lanes of one step, by the part of the repository each task changes.
 - **S1-ACC-10** — moved whole from the accounts to the first screens.
-- **C-07** — the size of a Route Pack is measured where the Pack first exists (S1.6); the rest waits for the cloud (S1.7).
-- **S1-PLC-19** — the country is gathered and the first city published in the local environment (S1.3); what was made there is moved to the cloud, not made again (S1.7).
-- **S1-OUT-22** — moved whole to the cloud increment: a phone in the street cannot reach the developer's machine.
+- **C-07** — the size of a Route Pack is measured where the Pack first exists (S1.6); the rest waits for the cloud (S2.0).
+- **S1-PLC-19** — the country is gathered and the first city published in the local environment (S1.3); what was made there is moved to the cloud, not made again (S2.0).
+- **S1-OUT-22** — moved whole to the cloud increment, because a phone in the street cannot reach the developer's machine; moved back to S1 (`S1.7-05`) on 5 December 2026, because the walk needs no server once the Route Pack is on the phone.
 - **S1-GATE-01** — its scenario tests, its table of acceptance criteria and the record of the stage are a build step; the gate after it judges them.
 - **S1-RTE-17** — moved whole: the yardsticks need a real city, not the cloud.
 
