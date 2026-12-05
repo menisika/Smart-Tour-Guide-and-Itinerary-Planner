@@ -54,6 +54,18 @@ export function wallClockAt(epochSeconds: number, timeZone: string): WallClock {
   return read;
 }
 
+/**
+ * How many days of the calendar of `timeZone` lie from the day of `from` to
+ * the day of `to`: 0 on the same day, 1 on the next, whatever their hours.
+ */
+export function daysBetween(from: number, to: number, timeZone: string): number {
+  const dayOf = (epochSeconds: number) => {
+    const { year, month, day } = wallClockAt(epochSeconds, timeZone);
+    return Date.UTC(year, month - 1, day) / 1000 / SECONDS_PER_DAY;
+  };
+  return dayOf(to) - dayOf(from);
+}
+
 /** The instant a clock in Greenwich would show `wall` at. */
 function asIfUtc(wall: WallClock): number {
   return Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute) / 1000;

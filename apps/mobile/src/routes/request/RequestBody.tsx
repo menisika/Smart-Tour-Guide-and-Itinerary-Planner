@@ -181,10 +181,21 @@ export function RequestBody({
 
   const startAt = form.when.kind === 'at' ? form.when.startAt : null;
   const earliest = now ?? 0;
-  const setStart = (next: number) => {
-    // A start is never in the past, and never further ahead than the planner looks.
-    if (next < earliest || next > earliest + FARTHEST_START_SECONDS) return;
-    onChange({ ...form, when: { kind: 'at', startAt: next } });
+  // A start is never in the past, and never further ahead than the planner
+  // looks: a step past either is no step, and its key cannot be pressed.
+  const startAtStep = (next: number) =>
+    next < earliest || next > earliest + FARTHEST_START_SECONDS
+      ? undefined
+      : () => {
+          onChange({ ...form, when: { kind: 'at', startAt: next } });
+        };
+  const durationStep = (steps: number) => {
+    const next = steppedDuration(form.durationSeconds, steps);
+    return next === form.durationSeconds
+      ? undefined
+      : () => {
+          onChange({ ...form, durationSeconds: next });
+        };
   };
 
   return (
@@ -259,15 +270,11 @@ export function RequestBody({
             <Stepper
               name={t('request.when.day')}
               note={translator.date(startAt * 1000, timeZone)}
-              value={dayText(translator.locale, startAt, timeZone)}
+              value={dayText(translator, startAt, timeZone, now)}
               less={t('request.when.dayBefore')}
               more={t('request.when.dayAfter')}
-              onLess={() => {
-                setStart(sameTimeAfterDays(startAt, timeZone, -1));
-              }}
-              onMore={() => {
-                setStart(sameTimeAfterDays(startAt, timeZone, 1));
-              }}
+              onLess={startAtStep(sameTimeAfterDays(startAt, timeZone, -1))}
+              onMore={startAtStep(sameTimeAfterDays(startAt, timeZone, 1))}
             />
             <Stepper
               name={t('request.when.time')}
@@ -275,12 +282,8 @@ export function RequestBody({
               value={translator.time(startAt * 1000, timeZone)}
               less={t('request.when.earlier')}
               more={t('request.when.later15')}
-              onLess={() => {
-                setStart(startAt - DURATION_STEP_SECONDS);
-              }}
-              onMore={() => {
-                setStart(startAt + DURATION_STEP_SECONDS);
-              }}
+              onLess={startAtStep(startAt - DURATION_STEP_SECONDS)}
+              onMore={startAtStep(startAt + DURATION_STEP_SECONDS)}
             />
           </>
         )}
@@ -292,12 +295,8 @@ export function RequestBody({
         value={durationText(t, form.durationSeconds)}
         less={t('request.duration.less')}
         more={t('request.duration.more')}
-        onLess={() => {
-          onChange({ ...form, durationSeconds: steppedDuration(form.durationSeconds, -1) });
-        }}
-        onMore={() => {
-          onChange({ ...form, durationSeconds: steppedDuration(form.durationSeconds, 1) });
-        }}
+        onLess={durationStep(-1)}
+        onMore={durationStep(1)}
       />
 
       <Field name={t('request.unusual')}>

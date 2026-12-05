@@ -786,13 +786,19 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     await click(screen.getByRole('radio', { name: say('request.when.later') }));
     // The next quarter of an hour, then a day and half an hour later.
     const time = within(screen.getByRole('group', { name: say('request.when.time') }));
+    const day = within(screen.getByRole('group', { name: say('request.when.day') }));
     expect(time.getByText(clock(-15))).toBeTruthy();
+    // The day is named while it is near: today, then tomorrow, by the calendar of the town.
+    expect(day.getByText(say('request.when.today'))).toBeTruthy();
     await press(say('request.when.dayAfter'));
+    expect(day.getByText(say('request.when.tomorrow'))).toBeTruthy();
     await press(say('request.when.later15'));
     await press(say('request.when.later15'));
     expect(time.getByText(clock(15))).toBeTruthy();
-    // A start is never in the past.
+    // A start is never in the past: at today the key of the day before cannot be pressed.
     for (let step = 0; step < 4; step += 1) await press(say('request.when.dayBefore'));
+    expect(button(say('request.when.dayBefore')).getAttribute('aria-disabled')).toBe('true');
+    expect(day.getByText(say('request.when.today')).getAttribute('aria-live')).toBe('polite');
 
     await askFromPickedStart(say);
     await screen.findByRole('radiogroup', { name: say('options.name') });

@@ -18,13 +18,15 @@ export interface StepperProps {
   /** What a screen reader says of each key. */
   readonly less: string;
   readonly more: string;
-  readonly onLess?: () => void;
-  readonly onMore?: () => void;
+  /** A key without its step is there and cannot be pressed: the value is at its bound. */
+  readonly onLess?: (() => void) | undefined;
+  readonly onMore?: (() => void) | undefined;
 }
 
 /**
  * A number that is stepped: two keys, never a wheel or a drag alone
- * (design/system/parts/controls.js, `stepper`).
+ * (design/system/parts/controls.js, `stepper`). The value is told to a screen
+ * reader as it changes, and a key at a bound cannot be pressed.
  */
 export function Stepper({ name, note, value, less, more, onLess, onMore }: StepperProps) {
   const theme = useTheme();
@@ -35,6 +37,7 @@ export function Stepper({ name, note, value, less, more, onLess, onMore }: Stepp
   const key = (icon: IconName, label: string, onPress: (() => void) | undefined) => (
     <Touch
       accessibilityLabel={label}
+      disabled={onPress === undefined}
       onPress={onPress}
       style={{
         width: side,
@@ -69,6 +72,7 @@ export function Stepper({ name, note, value, less, more, onLess, onMore }: Stepp
         type="clockM"
         centred
         numberOfLines={1}
+        aria-live="polite"
         style={{ minWidth: (clock.fontSize ?? 0) * VALUE_EMS }}
       >
         {value}
