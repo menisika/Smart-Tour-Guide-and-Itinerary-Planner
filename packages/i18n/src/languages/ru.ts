@@ -209,8 +209,20 @@ export const russian: Language = {
       'Новый маршрут строится на сервере. Попробуйте ещё раз, когда появится сеть.',
     'options.nowhere': 'Здесь мы пока не работаем',
     'options.nowhere.note':
-      'Вы за пределами городов, для которых есть данные. Выберите начало в городе из списка.',
+      'Старт за пределами городов, для которых есть данные. Выберите город из списка.',
     'options.chooseCity': 'Выбрать город',
+    'options.outside.start': 'Старт за границей города {city}',
+    'options.outside.finish': 'Финиш за границей города {city}',
+    'options.outside.end.note':
+      'Маршруты строятся в пределах города. Выберите точку на карте заново.',
+    'options.outside.both': 'Старт и финиш за границей города {city}',
+    'options.outside.both.note':
+      'Оба конца маршрута за пределами выбранного города. Выберите другой город или измените запрос.',
+    'options.outside.unknown': 'Старт или финиш далеко от улиц города {city}',
+    'options.outside.unknown.note':
+      'Каждый конец маршрута должен быть рядом с улицей. Измените запрос и выберите концы заново.',
+    'options.pickStartAgain': 'Выбрать старт заново',
+    'options.pickFinishAgain': 'Выбрать финиш заново',
     'options.retryIn.seconds':
       'Повторить можно через {seconds, plural, one {# секунду} few {# секунды} many {# секунд} other {# секунды}}.',
     'options.retryIn.minutes':

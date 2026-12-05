@@ -16,7 +16,7 @@ import { StateView } from '../../ui/states/StateView';
 import { Steps } from '../../ui/states/Steps';
 import { useTheme } from '../../ui/theme/theme';
 import { SECONDS_PER_MINUTE } from './city-clock';
-import type { More } from './flow';
+import type { More, OutsideEnd } from './flow';
 import { endsWhereItStarts, nameOf, type ShownOption, type ShownStop } from './offered';
 import { relaxedDuration } from './request-form';
 import { QuietAction } from './QuietAction';
@@ -460,26 +460,69 @@ export function Infeasible({
 }
 
 /** The start is outside every city with data (specification §4.5). */
+/**
+ * An end of the request lies where no Route is planned (specification §4.5):
+ * the end at fault is named, and moving it is the main action. Without a city
+ * the start is outside every city with data, and a city is chosen instead.
+ */
 export function Nowhere({
+  end,
+  cityName,
   onChooseCity,
+  onPickAgain,
   onChangeRequest,
 }: {
+  readonly end: OutsideEnd | null;
+  /** The city the request was for; `null` when the start is in none. */
+  readonly cityName: string | null;
   readonly onChooseCity: () => void;
+  readonly onPickAgain: (end: 'start' | 'finish') => void;
   readonly onChangeRequest: () => void;
 }) {
   const { t } = useTranslator();
+  const change = <QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />;
+  const chooseCity = <Action icon="pin" label={t('options.chooseCity')} onPress={onChooseCity} />;
+  let title = t('options.nowhere');
+  let text = t('options.nowhere.note');
+  let main: ReactNode = chooseCity;
+  if (cityName !== null && (end === 'start' || end === 'finish')) {
+    title = t(end === 'start' ? 'options.outside.start' : 'options.outside.finish', {
+      city: cityName,
+    });
+    text = t('options.outside.end.note');
+    main = (
+      <Action
+        icon="pin"
+        label={t(end === 'start' ? 'options.pickStartAgain' : 'options.pickFinishAgain')}
+        onPress={() => {
+          onPickAgain(end);
+        }}
+      />
+    );
+  } else if (cityName !== null && end === 'both') {
+    title = t('options.outside.both', { city: cityName });
+    text = t('options.outside.both.note');
+  } else if (cityName !== null) {
+    title = t('options.outside.unknown', { city: cityName });
+    text = t('options.outside.unknown.note');
+    main = null;
+  }
   return (
     <InSheet>
       <StateView
         icon="map"
-        title={t('options.nowhere')}
-        text={t('options.nowhere.note')}
+        title={title}
+        text={text}
         tone="off"
         actions={
-          <>
-            <Action icon="pin" label={t('options.chooseCity')} onPress={onChooseCity} />
-            <QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />
-          </>
+          main === null ? (
+            <Action label={t('options.changeRequest')} onPress={onChangeRequest} />
+          ) : (
+            <>
+              {main}
+              {change}
+            </>
+          )
         }
       />
     </InSheet>

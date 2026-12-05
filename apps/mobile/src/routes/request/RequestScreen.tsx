@@ -10,7 +10,7 @@ import { RoundControl } from '../../ui/controls/RoundControl';
 import { Bar } from '../../ui/layout/Bar';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { useTheme } from '../../ui/theme/theme';
-import { EndChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
+import { cityName, EndChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
 import { roundUpTo } from './city-clock';
 import {
   boundsOfForm,
@@ -21,7 +21,7 @@ import {
   type Stage,
 } from './flow';
 import { Frame } from './Frame';
-import { boundsOfPositions, cityAt, withMargin } from './geometry';
+import { boundsOfBoundary, boundsOfPositions, cityAt, withMargin } from './geometry';
 import { barRoom, useWide } from './layout';
 import {
   boundsOfOption,
@@ -262,9 +262,12 @@ export function RequestScreen({
       setExpanded(false);
       setStage({ kind: 'building' });
       const answer = await api.routes(request);
-      if (mounted.current && mine === turn.current) setStage(stageOfAnswer(answer));
+      const city = published.find((one) => one.cityId === request.cityId) ?? null;
+      if (mounted.current && mine === turn.current) {
+        setStage(stageOfAnswer(answer, request, city));
+      }
     },
-    [api],
+    [api, published],
   );
 
   /** Sends the form off, or says what it still needs. */
@@ -289,7 +292,7 @@ export function RequestScreen({
     }
     const city = cityOfRequest(current, published, at);
     if (city === null) {
-      setStage({ kind: 'nowhere' });
+      setStage({ kind: 'nowhere', cityId: null, end: 'start' });
       return;
     }
     const built = buildRouteRequest(current, {
@@ -444,16 +447,28 @@ export function RequestScreen({
     [where, published, me, shownCity],
   );
   const optionBounds = useMemo(() => (chosen === null ? null : boundsOfOption(chosen)), [chosen]);
-  // Where nothing fits a walk that ends somewhere else, the map shows both of its ends: why is there to see.
+  // Where nothing fits a walk that ends somewhere else, the map shows both of its ends; where
+  // an end lies outside the city, the city and both ends: why is there to see.
   const startAt = pickedStart ?? (form.start.kind === 'position' ? me : null);
   const finishAt = form.finish.kind === 'position' ? me : pickedFinish;
+  const outsideOf =
+    stage.kind === 'nowhere' && stage.cityId !== null
+      ? (published.find((city) => city.cityId === stage.cityId) ?? null)
+      : null;
   const endsBounds = useMemo(() => {
-    if (stage.kind !== 'infeasible' || !farFinish || startAt === null || finishAt === null) {
-      return null;
-    }
-    const both = boundsOfPositions([startAt, finishAt]);
+    const showsEnds = (stage.kind === 'infeasible' && farFinish) || outsideOf !== null;
+    if (!showsEnds || startAt === null || finishAt === null) return null;
+    const cityBounds = outsideOf === null ? null : boundsOfBoundary(outsideOf.boundary);
+    const corners: MapPosition[] =
+      cityBounds === null
+        ? []
+        : [
+            [cityBounds[0], cityBounds[1]],
+            [cityBounds[2], cityBounds[3]],
+          ];
+    const both = boundsOfPositions([startAt, finishAt, ...corners]);
     return both === null ? null : withMargin(both, 0.25);
-  }, [stage.kind, farFinish, startAt, finishAt]);
+  }, [stage.kind, farFinish, outsideOf, startAt, finishAt]);
 
   // The map is put on the screen once there is something for it to show: it
   // starts at its bounds, and until a city is known there are none.
@@ -651,9 +666,17 @@ export function RequestScreen({
     controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;
     body = (
       <Nowhere
+        end={stage.end}
+        cityName={
+          stage.cityId === null ? null : cityName(published, stage.cityId, translator.locale).name
+        }
         onChooseCity={() => {
           toForm();
           setChoice('where');
+        }}
+        onPickAgain={(end) => {
+          toForm();
+          startPicking(end, true);
         }}
         onChangeRequest={toForm}
       />

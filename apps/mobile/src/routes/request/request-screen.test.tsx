@@ -559,13 +559,54 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     ]);
   });
 
-  it('gives the answer of the server that a start is outside any city the same message', async () => {
+  it('an end the server cannot place: names the finish outside the town, shows it, and picks it again', async () => {
+    const { api, say } = open(locale, {
+      api: planningDouble((_request, sent) =>
+        sent.length === 1 ? refused('planning.outside-any-city') : threeOptions(),
+      ),
+    });
+    await ready(say);
+    const pickEnd = async (end: 'request.start' | 'request.finish', point: MapPosition) => {
+      await click(row(say(end)));
+      const choice = within(screen.getByRole('dialog', { name: say(end) }));
+      await click(choice.getByRole('radio', { name: say('request.end.pick') }));
+      tapMap(point);
+    };
+    const beyond: MapPosition = [2.02, 1.005];
+    await pickEnd('request.start', inTown);
+    await pickEnd('request.finish', beyond);
+    await press(say('request.build'));
+
+    // The server refuses either end with one code; the boundary of the town tells which it is.
+    const city = nameIn(town.names, locale);
+    await screen.findByRole('heading', { name: say('options.outside.finish', { city }) });
+    // The map holds the town and the finish beyond it.
+    const [west, south, east, north] = map.props?.bounds ?? [];
+    expect(west).toBeLessThanOrEqual(2);
+    expect(south).toBeLessThanOrEqual(1);
+    expect(east).toBeGreaterThan(beyond[0]);
+    expect(north).toBeGreaterThanOrEqual(1.011);
+    expect(map.props?.finish).toEqual(beyond);
+
+    // Picking the finish again sends the request with it.
+    await press(say('options.pickFinishAgain'));
+    await screen.findByRole('heading', { name: say('request.pick.finish') });
+    tapMap([2.009, 1.008]);
+    await screen.findByRole('radiogroup', { name: say('options.name') });
+    expect(api.sent[1]?.finish).toEqual({ kind: 'point', longitude: 2.009, latitude: 1.008 });
+    expect(api.sent[1]?.start).toEqual(api.sent[0]?.start);
+  });
+
+  it('an end the server cannot place inside the town: says the device cannot tell which, and leads to the request', async () => {
     const { say } = open(locale, {
       api: planningDouble(() => refused('planning.outside-any-city')),
     });
     await askFromPickedStart(say);
 
-    expect(await screen.findByRole('heading', { name: say('options.nowhere') })).toBeTruthy();
+    const city = nameIn(town.names, locale);
+    await screen.findByRole('heading', { name: say('options.outside.unknown', { city }) });
+    await press(say('options.changeRequest'));
+    expect(button(say('request.build'))).toBeTruthy();
   });
 
   it('"near me" when the device cannot tell where it is: asks to pick a point', async () => {

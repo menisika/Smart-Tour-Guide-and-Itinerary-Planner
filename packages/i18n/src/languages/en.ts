@@ -231,7 +231,7 @@ const messages = {
   'options.infeasible.nothing-fits': 'Nothing fits',
   'options.relax.time-budget.note': 'makes {duration}',
   'options.relax.startElsewhere': 'Start somewhere else',
-  'options.relax.startElsewhere.note': 'choose a point on the map',
+  'options.relax.startElsewhere.note': 'pick a point on the map',
   'options.relax.finishCloser': 'Finish closer',
   'options.relax.finishCloser.note': 'pick a point on the map',
   'options.infeasible.least': '{budget} is not enough: it takes at least {least}.',
@@ -244,8 +244,20 @@ const messages = {
   'options.offline.note': 'A new route is built on the server. Try again when the network is back.',
   'options.nowhere': 'We do not work here yet',
   'options.nowhere.note':
-    'You are outside the cities that have data. Choose a start in a city from the list.',
+    'The start is outside the cities that have data. Choose a city from the list.',
   'options.chooseCity': 'Choose a city',
+  'options.outside.start': 'The start is outside {city}',
+  'options.outside.finish': 'The finish is outside {city}',
+  'options.outside.end.note':
+    'Routes are planned inside the city. Pick the point again on the map.',
+  'options.outside.both': 'The start and the finish are outside {city}',
+  'options.outside.both.note':
+    'Both ends lie beyond the city chosen. Choose another city, or change the request.',
+  'options.outside.unknown': 'The start or the finish is too far from the streets of {city}',
+  'options.outside.unknown.note':
+    'Each end of a route has to be near a street. Change the request and pick the ends again.',
+  'options.pickStartAgain': 'Pick the start again',
+  'options.pickFinishAgain': 'Pick the finish again',
   'options.retryIn.seconds':
     'You can try again in {seconds, plural, one {# second} other {# seconds}}.',
   'options.retryIn.minutes':
