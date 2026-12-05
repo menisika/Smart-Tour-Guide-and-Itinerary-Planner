@@ -51,8 +51,14 @@ export interface WebMapOptions {
   readonly covered: MapCovered;
   /** What a screen reader calls the map. */
   readonly label: string;
-  /** A tap on the map itself, where no mark stands. */
+  /**
+   * A tap on the map itself, where no mark stands — or, while points are
+   * picked, Enter or Space on the map: the point at the middle of what is not
+   * covered, where the arrow keys have moved the map.
+   */
   readonly onPick: (position: MapPosition) => void;
+  /** The map took the focus from a keyboard (`true`), or lost it: the component draws the ring. */
+  readonly onKeyFocus: (shown: boolean) => void;
   /** How close the map looks, told at the start and whenever it changes: marks are arranged by it. */
   readonly onZoom: (zoom: number) => void;
 }
@@ -109,8 +115,19 @@ export class WebMap {
   private readonly marks = new Map<HTMLElement, Placed>();
   /** Watches the marks: one that grows or shrinks may come to be cut by an edge, or no longer be. */
   private readonly measurer: ResizeObserver;
+  /** Points are picked from the map now: Enter and Space are the map's. */
+  private picking = false;
 
-  constructor({ container, style, bounds, covered, label, onPick, onZoom }: WebMapOptions) {
+  constructor({
+    container,
+    style,
+    bounds,
+    covered,
+    label,
+    onPick,
+    onKeyFocus,
+    onZoom,
+  }: WebMapOptions) {
     prepare();
     this.showing = bounds;
     this.covered = covered;
@@ -156,6 +173,7 @@ export class WebMap {
       if (event.originalEvent.target !== this.map.getCanvas()) return;
       onPick([event.lngLat.lng, event.lngLat.lat]);
     });
+    this.listenToKeys(onPick, onKeyFocus);
 
     this.map.on('zoom', () => {
       onZoom(this.map.getZoom());
@@ -186,6 +204,64 @@ export class WebMap {
       this.reachAll();
     });
     this.watcher.observe(container);
+  }
+
+  /**
+   * The keyboard's way to the map. The arrow keys move it and + and − zoom it
+   * (MapLibre's own keys); while points are picked, Enter and Space put the
+   * point at the middle of what is not covered. The ring of the browser is
+   * not drawn: the component draws the one of the design system.
+   */
+  private listenToKeys(
+    onPick: WebMapOptions['onPick'],
+    onKeyFocus: WebMapOptions['onKeyFocus'],
+  ): void {
+    const canvas = this.map.getCanvas();
+    canvas.style.outline = 'none';
+    const fromKeys = () => {
+      try {
+        return canvas.matches(':focus-visible');
+      } catch {
+        // An engine that does not know the selector cannot tell: the ring is shown.
+        return true;
+      }
+    };
+    canvas.addEventListener('focus', () => {
+      onKeyFocus(fromKeys());
+    });
+    canvas.addEventListener('blur', () => {
+      onKeyFocus(false);
+    });
+    canvas.addEventListener('keydown', (event) => {
+      // A key after a press of the mouse: the person now uses the keyboard.
+      onKeyFocus(true);
+      if (!this.picking || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      onPick(this.middle());
+    });
+  }
+
+  /**
+   * Whether Enter and Space pick a point, and what a screen reader is told
+   * about the keys that do it: `null` while no point is picked. A press picks
+   * one whenever the screen takes it.
+   */
+  setPicking(keys: string | null): void {
+    this.picking = keys !== null;
+    const canvas = this.map.getCanvas();
+    if (keys === null) canvas.removeAttribute('aria-description');
+    else canvas.setAttribute('aria-description', keys);
+  }
+
+  /** The point at the middle of what is not covered: where a key puts a point, and the mark shows it. */
+  middle(): MapPosition {
+    const { top, right, bottom, left } = this.covered;
+    const { width, height } = this.size;
+    const { lng, lat } = this.map.unproject([
+      left + Math.max(0, width - left - right) / 2,
+      top + Math.max(0, height - top - bottom) / 2,
+    ]);
+    return [lng, lat];
   }
 
   /** The room around what is shown, in the frame as it is now. */

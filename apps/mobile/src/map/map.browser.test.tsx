@@ -3,7 +3,7 @@ import { translate } from '@promenade/i18n';
 import axe from 'axe-core';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import area from '../../scripts/map-test-area/fixture/test-area.json';
 import { LocaleProvider } from '../i18n/LocaleProvider';
@@ -104,6 +104,7 @@ interface Shown {
   readonly scheme?: Scheme;
   readonly onStopPress?: (routeId: string, stopId: string) => void;
   readonly onPick?: (position: MapPosition) => void;
+  readonly pickKeys?: string;
   readonly padding?: MapPadding;
   readonly routes?: readonly MapRoute[];
   /** What the map is asked to show, and from which archive; the test area unless given. */
@@ -121,6 +122,7 @@ function view({
   scheme = 'light',
   onStopPress,
   onPick,
+  pickKeys,
   padding,
   routes = [chosen, other],
   bounds = BOUNDS,
@@ -139,6 +141,7 @@ function view({
           {...(bare ? {} : { start: START, me: at(0.26, 0.42) })}
           {...(onStopPress === undefined ? {} : { onStopPress })}
           {...(onPick === undefined ? {} : { onPick })}
+          {...(pickKeys === undefined ? {} : { pickKeys })}
           accessibilityLabel={translate(language, 'map.label')}
         />
       </LocaleProvider>
@@ -347,6 +350,60 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     expect(picked[0]).toBeCloseTo((WEST + EAST) / 2, 3);
     expect(picked[1]).toBeGreaterThan((SOUTH + NORTH) / 2);
     expect(picked[1]).toBeLessThan(NORTH + (NORTH - SOUTH));
+  });
+
+  it('lets a keyboard pick a point: the arrow keys move the map, and Enter puts the point on the square at the middle of what is not covered', async () => {
+    const onPick = vi.fn();
+    const keys = translate('en', 'map.pick.start');
+    const covered = { bottom: 300 };
+    const shown = { language: 'en', onPick, pickKeys: keys, padding: covered } as const;
+    const { map, frame } = await show(shown);
+    const canvas = frame.querySelector('canvas');
+    const ring = () => host?.querySelector<HTMLElement>('[data-testid="map-key-focus"]') ?? null;
+    expect(canvas?.getAttribute('aria-description')).toBe(keys);
+    expect(ring()).toBeNull();
+
+    // The map is reached by Tab, from what comes before it on the page.
+    const before = document.createElement('button');
+    host?.before(before);
+    before.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(canvas);
+    await expect.poll(ring).not.toBeNull();
+    // The ring goes round what is not covered, with the square and the keys at its middle.
+    const within = frame.getBoundingClientRect();
+    const box = ring()?.getBoundingClientRect();
+    expect(box?.top).toBeCloseTo(within.top, 0);
+    expect(box?.bottom).toBeCloseTo(within.bottom - covered.bottom, 0);
+    expect(ring()?.textContent).toBe(keys);
+
+    await userEvent.keyboard('{Enter}');
+    expect(onPick).toHaveBeenCalledTimes(1);
+    const [[first]] = onPick.mock.calls as [[MapPosition]];
+    const place = map.placeOf(first);
+    expect(place.x).toBeCloseTo(within.width / 2, 0);
+    expect(place.y).toBeCloseTo((within.height - covered.bottom) / 2, 0);
+
+    // The arrow keys move the map; the next point is to the east of the first.
+    await userEvent.keyboard('{ArrowRight}');
+    await map.settled();
+    await userEvent.keyboard(' ');
+    expect(onPick).toHaveBeenCalledTimes(2);
+    const [, [second]] = onPick.mock.calls as [[MapPosition], [MapPosition]];
+    expect(second[0]).toBeGreaterThan(first[0]);
+    expect(second[1]).toBeCloseTo(first[1], 6);
+
+    // Once no point is picked, Enter is not the map's, and the ring has no square.
+    root?.render(view({ language: 'en', padding: covered }));
+    await expect.poll(() => canvas?.hasAttribute('aria-description')).toBe(false);
+    await userEvent.keyboard('{Enter}');
+    expect(onPick).toHaveBeenCalledTimes(2);
+    expect(ring()?.textContent).toBe('');
+
+    // The focus leaves the map, and the ring with it.
+    await userEvent.tab({ shift: true });
+    await expect.poll(ring).toBeNull();
+    before.remove();
   });
 
   it.each(['dark', 'sun'] as const)('draws the same map in the "%s" theme', async (scheme) => {

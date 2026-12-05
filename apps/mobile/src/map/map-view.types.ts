@@ -96,6 +96,12 @@ export interface MapViewProps {
   readonly me?: MapPosition | null;
   /** A point the person picked on the map, by a tap where no stop is. */
   readonly onPick?: (position: MapPosition) => void;
+  /**
+   * While a point is picked, how a keyboard puts it: on the web the map then
+   * shows a mark at its middle with these words, and Enter puts the point
+   * there. A phone picks by touch alone.
+   */
+  readonly pickKeys?: string;
   readonly onStopPress?: (routeId: string, stopId: string) => void;
   /** What a screen reader calls the map on this screen. */
   readonly accessibilityLabel: string;

@@ -18,6 +18,7 @@ import { useTheme } from '../ui/theme/theme';
 import { approvedStyles } from './approved-styles';
 import { Attribution } from './Attribution';
 import { coveredBy, sameBounds } from './camera';
+import { KeyFocus } from './KeyFocus';
 import { WEB_MAP_FILES } from './map-files';
 import { composeStyle } from './map-style';
 import type { MapBounds, MapPosition, MapViewProps } from './map-view.types';
@@ -116,6 +117,7 @@ export function MapView({
   finish,
   me,
   onPick,
+  pickKeys,
   onStopPress,
   accessibilityLabel,
 }: MapViewProps) {
@@ -126,6 +128,8 @@ export function MapView({
   const [failed, setFailed] = useState(false);
   /** How close the map looks, in sixteenths of a level; not known until it is started. */
   const [zoom, setZoom] = useState<number | null>(null);
+  /** The map has the focus, and it came from a keyboard: the ring is drawn. */
+  const [keyFocus, setKeyFocus] = useState(false);
   const drawable = useSyncExternalStore(never, canDraw, assumed);
 
   const archiveUrl = source?.archiveUrl ?? null;
@@ -182,6 +186,7 @@ export function MapView({
           covered: latest.current.covered,
           label: latest.current.accessibilityLabel,
           onPick: (position) => latest.current.onPick?.(position),
+          onKeyFocus: setKeyFocus,
           onZoom: (level) => {
             setZoom(Math.round(level * ZOOM_STEP) / ZOOM_STEP);
           },
@@ -222,6 +227,12 @@ export function MapView({
   useEffect(() => {
     map?.setLabel(accessibilityLabel);
   }, [map, accessibilityLabel]);
+
+  // A point is picked when the screen takes one; the keys are told only then.
+  const keys = onPick === undefined ? null : (pickKeys ?? '');
+  useEffect(() => {
+    map?.setPicking(keys);
+  }, [map, keys]);
 
   const unavailable = failed || !drawable;
 
@@ -284,6 +295,7 @@ export function MapView({
               </Standing>
             )),
           ]}
+      {keyFocus && !unavailable ? <KeyFocus covered={covered} keys={keys} /> : null}
       {unavailable ? (
         <View
           style={{

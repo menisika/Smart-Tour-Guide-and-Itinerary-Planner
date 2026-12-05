@@ -251,6 +251,8 @@ const messages = {
   'map.terminus.finish': 'Finish',
   'map.terminus.both': 'Start and finish',
   'map.unavailable': 'The map cannot be drawn in this browser.',
+  'map.pick.start': 'Move the map with the arrow keys. Enter puts the start on the square.',
+  'map.pick.finish': 'Move the map with the arrow keys. Enter puts the finish on the square.',
   // The service page of the stored runs of Route requests (S1.1-10): the local environment only.
   'runs.title': 'Runs of route requests',
   'runs.kicker': 'Run of route requests',

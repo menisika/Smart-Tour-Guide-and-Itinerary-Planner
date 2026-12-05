@@ -216,6 +216,8 @@ export const russian: Language = {
     'map.terminus.finish': 'Финиш',
     'map.terminus.both': 'Старт и финиш',
     'map.unavailable': 'В этом браузере карту нарисовать не удаётся.',
+    'map.pick.start': 'Сдвиньте карту стрелками. Enter поставит старт на квадрат.',
+    'map.pick.finish': 'Сдвиньте карту стрелками. Enter поставит финиш на квадрат.',
     // The service page of the stored runs of Route requests (S1.1-10).
     'runs.title': 'Прогоны запросов маршрутов',
     'runs.kicker': 'Прогон запросов маршрутов',

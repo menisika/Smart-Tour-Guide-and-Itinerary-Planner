@@ -454,7 +454,12 @@ export function RequestScreen({
         start={ends === null ? pickedStart : ends.start}
         finish={ends === null ? pickedFinish : ends.finish}
         me={me}
-        {...(picking === null ? {} : { onPick: pick })}
+        {...(picking === null
+          ? {}
+          : {
+              onPick: pick,
+              pickKeys: t(picking === 'start' ? 'map.pick.start' : 'map.pick.finish'),
+            })}
         onStopPress={(routeId) => {
           const optionNumber = optionOfMapRoute(routeId);
           if (optionNumber === null) return;
