@@ -42,7 +42,6 @@ import {
   Refused,
 } from './OptionsBody';
 import { devicePosition, type PositionAnswer, type PositionSource } from './position';
-import { QuietAction } from './QuietAction';
 import { NoticeBand, RequestBody, type FormChoice, type Notice } from './RequestBody';
 import {
   buildRouteRequest,
@@ -140,6 +139,12 @@ export function RequestScreen({
   const [stage, setStage] = useState<Stage>({ kind: 'form' });
   const [sent, setSent] = useState<RouteRequest | null>(null);
   const [askedForStart, setAskedForStart] = useState(false);
+  /**
+   * The point being picked is what a request waits for — Build had no start,
+   * or a way out of "Not enough time" asked for another end —: once it is
+   * picked, the request goes off, with no second press of Build.
+   */
+  const [sendAfterPick, setSendAfterPick] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [sources, setSources] = useState<Readonly<Record<string, MapSource>>>({});
   const [clock, setClock] = useState<number | null>(null);
@@ -277,6 +282,7 @@ export function RequestScreen({
     if (current.start.kind === 'unset') {
       // "Near me" without the position, or a city with no start yet: the person picks a point.
       setAskedForStart(true);
+      setSendAfterPick(true);
       setStage({ kind: 'form' });
       setPicking('start');
       return;
@@ -320,21 +326,28 @@ export function RequestScreen({
 
   // ── What the person does on the form ──────────────────────────────────────
 
-  const startPicking = (end: 'start' | 'finish') => {
+  const startPicking = (end: 'start' | 'finish', thenSend = false) => {
     setChoice(null);
     setExpanded(false);
+    setSendAfterPick(thenSend);
     setPicking(end);
+  };
+
+  const stopPicking = () => {
+    setSendAfterPick(false);
+    setPicking(null);
   };
 
   const pick = (point: MapPosition) => {
     if (picking === null) return;
-    setForm((held) =>
+    const next: RequestForm =
       picking === 'start'
-        ? { ...held, start: { kind: 'picked', position: point } }
-        : { ...held, finish: { kind: 'picked', position: point } },
-    );
+        ? { ...form, start: { kind: 'picked', position: point } }
+        : { ...form, finish: { kind: 'picked', position: point } };
+    setForm(next);
     setAskedForStart(false);
-    setPicking(null);
+    stopPicking();
+    if (sendAfterPick) void build(next);
   };
 
   const fromPosition = (end: 'start' | 'finish') => {
@@ -373,6 +386,7 @@ export function RequestScreen({
       if (choice !== null) {
         setChoice(null);
       } else if (picking !== null) {
+        setSendAfterPick(false);
         setPicking(null);
       } else if (stage.kind === 'options' && stage.opened) {
         setExpanded(false);
@@ -504,9 +518,7 @@ export function RequestScreen({
       <Bar
         lead="close"
         leadLabel={t('request.pick.cancel')}
-        onLead={() => {
-          setPicking(null);
-        }}
+        onLead={stopPicking}
         overPhoto={overMap}
         trailing={locateControl}
       />
@@ -520,14 +532,8 @@ export function RequestScreen({
         {picking === 'start' && issue !== null ? <NoticeBand notice={issue} /> : null}
       </>
     );
-    foot = (
-      <QuietAction
-        label={t('request.pick.cancel')}
-        onPress={() => {
-          setPicking(null);
-        }}
-      />
-    );
+    // The bar's close is the one way back: a second Cancel at the foot said the same.
+    foot = null;
   } else if (stage.kind === 'form') {
     const offline = cities.state === 'missing';
     const notice: Notice | null = offline
@@ -620,12 +626,12 @@ export function RequestScreen({
         onRelax={relax}
         onStartElsewhere={() => {
           toForm();
-          startPicking('start');
+          startPicking('start', true);
         }}
         farFinish={farFinish}
         onFinishCloser={() => {
           toForm();
-          startPicking('finish');
+          startPicking('finish', true);
         }}
         onOtherTime={() => {
           toForm();

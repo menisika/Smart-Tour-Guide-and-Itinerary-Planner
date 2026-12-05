@@ -142,13 +142,12 @@ function tapMap(point: MapPosition) {
     onPick(point);
   });
 }
-/** States a request with its start picked on the map, and sends it off. */
+/** Asks for a Route with no position: the start is picked on the map, and the request goes off. */
 async function askFromPickedStart(say: (key: MessageKey) => string, point: MapPosition = inTown) {
   await ready(say);
   await press(say('request.build'));
   await screen.findByRole('heading', { name: say('request.pick.start') });
   tapMap(point);
-  await press(say('request.build'));
 }
 const infeasible = (
   reason: (typeof infeasibleReasons)[number],
@@ -167,11 +166,9 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     expect(screen.getByRole('status').textContent).toContain(say('request.noPermission.note'));
     expect(api.sent).toHaveLength(0);
 
+    // The point Build waited for: once it is picked, the request goes off, with no second press.
     tapMap(inTown);
     expect(map.props?.start).toEqual(inTown);
-    expect(screen.getByText(say('request.end.picked'))).toBeTruthy();
-
-    await press(say('request.build'));
     const choice = await screen.findByRole('radiogroup', { name: say('options.name') });
 
     // The request: the picked point as picked, in the city it is in, for the first options.
@@ -528,7 +525,6 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     await screen.findByRole('heading', { name: say('request.pick.start') });
     const elsewhere: MapPosition = [2.003, 1.003];
     tapMap(elsewhere);
-    await press(say('request.build'));
     await waitFor(() => {
       expect(api.sent).toHaveLength(2);
     });
@@ -676,7 +672,6 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     await press(say('request.build'));
     await screen.findByRole('heading', { name: say('request.pick.start') });
     tapMap([2.004, 1.004]);
-    await press(say('request.build'));
     await screen.findByRole('radiogroup', { name: say('options.name') });
     expect(api.sent[0]).toMatchObject({
       cityId: town.cityId,
@@ -746,6 +741,8 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     await click(starts.getByRole('radio', { name: say('request.end.pick') }));
     await screen.findByRole('heading', { name: say('request.pick.start') });
     tapMap(inTown);
+    // A point the person chose to pick is a change of the form: nothing is sent yet.
+    expect(api.sent).toHaveLength(0);
     expect(row(say('request.start')).textContent).toBe(
       `${say('request.start')}${say('request.end.picked')}`,
     );

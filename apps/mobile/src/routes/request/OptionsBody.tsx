@@ -414,7 +414,8 @@ export function Infeasible({
             return (
               <Action
                 key={index}
-                kind="second"
+                // The planner names its ways out most useful first: the first is the one recommended.
+                kind={index === 0 ? 'main' : 'second'}
                 icon={RELAXATION_ICONS[relaxation.relax]}
                 label={label}
                 {...(note === undefined ? {} : { value: note })}

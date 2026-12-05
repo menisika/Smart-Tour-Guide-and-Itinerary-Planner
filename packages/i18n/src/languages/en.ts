@@ -413,7 +413,7 @@ const messages = {
   'planning.infeasible.pinned-do-not-fit':
     'The places you pinned do not fit into this route. Give it more time, start at another time, or unpin one of them.',
   'planning.infeasible.nothing-fits':
-    'No route fits this request. Give it more time, or loosen one of its conditions.',
+    'With the time and the conditions you set, the places within reach make no route. Give it more time, or loosen one of its conditions.',
 
   // What to relax: each is one change that gives a Route.
   'planning.relax.time-budget': 'Add {minutes, plural, one {# minute} other {# minutes}}',
