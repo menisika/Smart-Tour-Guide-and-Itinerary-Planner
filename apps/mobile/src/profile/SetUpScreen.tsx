@@ -1,6 +1,6 @@
 import { dealbreakers, paces, themeIds } from '@promenade/contracts';
 import { useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, Platform, ScrollView, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { useInterfaceLanguage } from '../i18n/InterfaceLanguage';
 import { useTranslator } from '../i18n/LocaleProvider';
@@ -32,6 +32,12 @@ import { setUpPictures, type SetUpPicture } from './set-up-pictures';
 
 /** The heights of the photographs at the head of the pages (design/screens/phone/before.js). */
 const WELCOME_HEAD = { ios: 440, android: 460 } as const;
+/**
+ * The most of the height of the window the photograph of the welcome takes:
+ * what it takes of a phone held upright. A window held on its side, or text
+ * enlarged in a browser, keeps the rest for the words and the buttons.
+ */
+const WELCOME_SHARE = 0.52;
 const INTERESTS_HEAD = 196;
 /** The sign beside the name on the first page (design/system/css/screens.css, `tt-lockup`). */
 const SIGN = 24;
@@ -121,6 +127,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   const kept = useProfile();
   // A photograph reaches as far down a page of the web as it does on a phone.
   const spared = useTopSpared();
+  const windowSize = useWindowDimensions();
 
   const [step, setStep] = useState<SetUpStep>(edit ?? 'welcome');
   // The first launch works on a draft, kept when the person is done; a page
@@ -178,7 +185,11 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   const stepOf = (number: number) => t('setup.step', { step: number, steps: STEPS });
 
   if (step === 'welcome') {
-    const height = (android ? WELCOME_HEAD.android : WELCOME_HEAD.ios) + spared;
+    const height =
+      Math.min(
+        android ? WELCOME_HEAD.android : WELCOME_HEAD.ios,
+        Math.round(windowSize.height * WELCOME_SHARE),
+      ) + spared;
     const chosen = language.languages.findIndex(({ code }) => code === language.locale);
     return (
       <PageColumn lifted>

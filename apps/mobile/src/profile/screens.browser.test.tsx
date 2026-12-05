@@ -197,4 +197,20 @@ describe.each(supportedLocales)('the set-up and the Profile in "%s"', (lang) => 
     });
     expect(report, report.join('\n\n')).toEqual([]);
   });
+
+  it.each([
+    { name: 'a phone held on its side', size: { width: 844, height: 390 }, system: 'ios' as const },
+    {
+      name: 'a window at twice the size of text',
+      size: { width: 640, height: 400 },
+      system: 'web' as const,
+    },
+  ])('keeps the way on from the welcome in sight on $name', async ({ size, system }) => {
+    await show(lang, system, 'light', <SetUpScreen onLeave={() => undefined} />, size);
+    for (const name of [say('setup.welcome.start'), say('setup.skip')]) {
+      const box = screen.getByRole('button', { name }).getBoundingClientRect();
+      expect(box.bottom, name).toBeLessThanOrEqual(size.height);
+      expect(box.top, name).toBeGreaterThanOrEqual(0);
+    }
+  });
 });
