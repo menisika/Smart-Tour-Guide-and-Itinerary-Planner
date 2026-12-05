@@ -20,6 +20,7 @@ import {
   withAnotherOption,
   type Stage,
 } from './flow';
+import { FadingScroll } from './FadingScroll';
 import { Frame } from './Frame';
 import { boundsOfBoundary, boundsOfPositions, cityAt, withMargin } from './geometry';
 import { barRoom, useWide } from './layout';
@@ -92,7 +93,9 @@ const CLOCK_TICK_MS = 20_000;
 /** The share of the height a phone leaves to the map above the sheet, by what the sheet holds. */
 const MAP_SHARE = {
   form: 0.22,
-  picking: 0.68,
+  /** A point is picked: the sheet holds a line of words, and a notice when the position failed. */
+  picking: 0.78,
+  pickingNoticed: 0.68,
   state: 0.42,
   options: 0.35,
   opened: 0.3,
@@ -139,6 +142,8 @@ export function RequestScreen({
   const [stage, setStage] = useState<Stage>({ kind: 'form' });
   const [sent, setSent] = useState<RouteRequest | null>(null);
   const [askedForStart, setAskedForStart] = useState(false);
+  /** The start is picked because the position could not be had: the notice says why. */
+  const [pickForPosition, setPickForPosition] = useState(false);
   /**
    * The point being picked is what a request waits for — Build had no start,
    * or a way out of "Not enough time" asked for another end —: once it is
@@ -286,6 +291,7 @@ export function RequestScreen({
       // "Near me" without the position, or a city with no start yet: the person picks a point.
       setAskedForStart(true);
       setSendAfterPick(true);
+      setPickForPosition(needsPosition && at === null);
       setStage({ kind: 'form' });
       setPicking('start');
       return;
@@ -333,6 +339,8 @@ export function RequestScreen({
     setChoice(null);
     setExpanded(false);
     setSendAfterPick(thenSend);
+    // The person chose to pick: the position is not what is asked about.
+    setPickForPosition(false);
     setPicking(end);
   };
 
@@ -484,8 +492,14 @@ export function RequestScreen({
           ? { padding: { left: leadReach(theme) } }
           : {})}
         routes={routes}
-        start={ends === null ? pickedStart : ends.start}
-        finish={ends === null ? pickedFinish : ends.finish}
+        start={picking === 'start' ? null : ends === null ? pickedStart : ends.start}
+        finish={
+          picking === 'finish' || (picking === 'start' && form.finish.kind === 'same')
+            ? null
+            : ends === null
+              ? pickedFinish
+              : ends.finish
+        }
         me={me}
         {...(picking === null
           ? {}
@@ -526,13 +540,17 @@ export function RequestScreen({
   let mapShare: number = MAP_SHARE.state;
 
   if (picking !== null) {
-    const issue: Notice | null =
-      positionIssue === 'denied'
+    // Why a point is picked is said only where the position was asked for and could not be had.
+    const issue: Notice | null = !pickForPosition
+      ? null
+      : positionIssue === 'denied'
         ? 'no-permission'
         : positionIssue === 'unavailable'
           ? 'no-position'
           : null;
-    mapShare = MAP_SHARE.picking;
+    const noticed = picking === 'start' && issue !== null;
+    // The sheet is as tall as its words; drawn up, it gives them the room of a state.
+    mapShare = expanded ? MAP_SHARE.state : noticed ? MAP_SHARE.pickingNoticed : MAP_SHARE.picking;
     controls = (
       <Bar
         lead="close"
@@ -543,13 +561,14 @@ export function RequestScreen({
       />
     );
     body = (
-      <>
+      // Large text may need more than the sheet has: it scrolls.
+      <FadingScroll>
         <SheetHead
           title={t(picking === 'start' ? 'request.pick.start' : 'request.pick.finish')}
           note={t(picking === 'start' ? 'request.pick.start.note' : 'request.pick.finish.note')}
         />
-        {picking === 'start' && issue !== null ? <NoticeBand notice={issue} /> : null}
-      </>
+        {noticed ? <NoticeBand notice={issue} /> : null}
+      </FadingScroll>
     );
     // The bar's close is the one way back: a second Cancel at the foot said the same.
     foot = null;

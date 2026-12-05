@@ -831,6 +831,23 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     expect(city.querySelector('[lang]')?.getAttribute('lang')).toBe('de');
   });
 
+  it('says the position was refused only where it was asked for, not where the person chose to pick', async () => {
+    const { say } = open(locale);
+    await ready(say);
+    // "Near me" with the position refused: the start is picked, and the notice says why.
+    await press(say('request.build'));
+    await screen.findByRole('heading', { name: say('request.pick.start') });
+    expect(screen.getByText(say('request.noPermission'))).toBeTruthy();
+    await press(say('request.pick.cancel'));
+
+    // The person chooses to pick the start: the refusal is not said again.
+    await click(row(say('request.start')));
+    const starts = within(screen.getByRole('dialog', { name: say('request.start') }));
+    await click(starts.getByRole('radio', { name: say('request.end.pick') }));
+    await screen.findByRole('heading', { name: say('request.pick.start') });
+    expect(screen.queryByText(say('request.noPermission'))).toBeNull();
+  });
+
   it('states a start and another finish, each picked on the map', async () => {
     const { api, say } = open(locale);
     await ready(say);
@@ -864,6 +881,9 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     ]);
     await click(finishes.getByRole('radio', { name: say('request.end.pick') }));
     await screen.findByRole('heading', { name: say('request.pick.finish') });
+    // While the finish is picked, the old one is not drawn: the start alone is, as the start.
+    expect(map.props?.finish).toBeNull();
+    expect(map.props?.start).toEqual(inTown);
     tapMap([2.009, 1.008]);
     expect(map.props?.finish).toEqual([2.009, 1.008]);
     expect(row(say('request.finish')).textContent).toBe(
