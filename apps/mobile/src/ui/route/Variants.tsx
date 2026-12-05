@@ -1,5 +1,14 @@
-import type { ReactNode } from 'react';
-import { View, type ImageSourcePropType } from 'react-native';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { View, type ImageSourcePropType, type LayoutChangeEvent } from 'react-native';
 
 import { Icon } from '../base/Icon';
 import { Touch } from '../base/Touch';
@@ -36,6 +45,58 @@ const MARK = 22;
 const SIGN = 13;
 
 /**
+ * The head of every card of one list in the same form: where the times of
+ * one card do not fit beside its name, the times of all go under the names,
+ * so that the eye finds them in one place from card to card.
+ */
+interface Heads {
+  readonly stacked: boolean;
+  /** Whether the name and the times of a card fit side by side; null as it goes. */
+  readonly report: (card: string, fits: boolean | null) => void;
+}
+const HeadsContext = createContext<Heads | null>(null);
+
+/** The width a laid-out view takes. */
+const widthOf = (event: LayoutChangeEvent) => event.nativeEvent.layout.width;
+
+/**
+ * Whether the name and the times of a card fit side by side, measured in
+ * either form: each text keeps its own width in both, so the answer does not
+ * change with the form it chooses.
+ */
+function useHead(gap: number, reserved: number) {
+  const card = useId();
+  const heads = useContext(HeadsContext);
+  const [row, setRow] = useState<number | null>(null);
+  const [name, setName] = useState<number | null>(null);
+  const [times, setTimes] = useState<number | null>(null);
+  const fits =
+    row === null || name === null || times === null
+      ? null
+      : name + gap + times <= row - reserved + 0.5;
+  const report = heads?.report;
+  useEffect(() => {
+    if (report === undefined || fits === null) return undefined;
+    report(card, fits);
+    return () => {
+      report(card, null);
+    };
+  }, [report, card, fits]);
+  return {
+    stacked: heads === null ? fits === false : heads.stacked,
+    onRow: (event: LayoutChangeEvent) => {
+      setRow(widthOf(event));
+    },
+    onName: (event: LayoutChangeEvent) => {
+      setName(widthOf(event));
+    },
+    onTimes: (event: LayoutChangeEvent) => {
+      setTimes(widthOf(event));
+    },
+  };
+}
+
+/**
  * One of the Routes offered (RTE-7; design/system/parts/route.js, `variant`):
  * its character, why, its two times, its Places as photographs and its
  * measures. The chosen one carries a tick as well as a ring.
@@ -54,6 +115,8 @@ export function Variant({
   const { color, space } = theme;
   const shown = places.slice(0, SHOWN);
   const more = places.length - shown.length;
+  // The right of the head is the mark's.
+  const head = useHead(space[8], space[32]);
   const ring = chosen
     ? `inset 0 0 0 2px ${color.accentInk}`
     : theme.scheme === 'sun'
@@ -74,20 +137,28 @@ export function Variant({
       }}
     >
       <View
-        style={{
-          flexDirection: 'row',
-          // Where the name and the times do not fit side by side, the times go
-          // under the name: a name is never broken inside a word.
-          flexWrap: 'wrap',
-          alignItems: 'baseline',
-          columnGap: space[8],
-          paddingRight: space[32],
-        }}
+        onLayout={head.onRow}
+        style={
+          head.stacked
+            ? { alignItems: 'flex-start', paddingRight: space[32] }
+            : {
+                flexDirection: 'row',
+                // Until it is measured, times that do not fit go under the name:
+                // a name is never broken inside a word.
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
+                columnGap: space[8],
+                paddingRight: space[32],
+              }
+        }
       >
-        <Txt type="bodyStrong" style={{ flexGrow: 1 }}>
+        <Txt type="bodyStrong" onLayout={head.onName}>
           {name}
         </Txt>
-        <FigureText>{times}</FigureText>
+        <View onLayout={head.onTimes}>
+          <FigureText>{times}</FigureText>
+        </View>
       </View>
       <Txt type="guideAside" tone="ink2" style={{ marginTop: space[2] }}>
         {why}
@@ -194,9 +265,22 @@ export function Variants({
   readonly children: ReactNode;
 }) {
   const { space } = useTheme();
+  const [misfits, setMisfits] = useState<ReadonlySet<string>>(new Set());
+  const report = useCallback((card: string, fits: boolean | null) => {
+    setMisfits((now) => {
+      if (now.has(card) === (fits === false)) return now;
+      const next = new Set(now);
+      if (fits === false) next.add(card);
+      else next.delete(card);
+      return next;
+    });
+  }, []);
+  const heads = useMemo(() => ({ stacked: misfits.size > 0, report }), [misfits, report]);
   return (
-    <View role="radiogroup" aria-label={label} style={{ gap: space[8] }}>
-      {children}
-    </View>
+    <HeadsContext.Provider value={heads}>
+      <View role="radiogroup" aria-label={label} style={{ gap: space[8] }}>
+        {children}
+      </View>
+    </HeadsContext.Provider>
   );
 }
