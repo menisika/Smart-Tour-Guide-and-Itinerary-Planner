@@ -21,7 +21,7 @@ export interface ActionProps {
   readonly label: string;
   readonly kind?: ActionKind;
   readonly icon?: IconName;
-  /** A value under the name of a second action. */
+  /** A value under the name: what the action makes, or what it is now. */
   readonly value?: string;
   /** The action is being carried out: its icon turns, and `label` says what is being done. */
   readonly busy?: boolean;
@@ -86,7 +86,8 @@ export function Action({
         <Txt type="bodyStrong" tone={tone}>
           {label}
         </Txt>
-        <Txt type="caption" tone="ink2">
+        {/* On a pane of colour the value is in the ink of the action, never grey. */}
+        <Txt type="caption" tone={second ? 'ink2' : tone}>
           {value}
         </Txt>
       </View>
