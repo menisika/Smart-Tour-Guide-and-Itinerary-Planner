@@ -24,6 +24,12 @@ export interface BarProps {
   readonly trailing?: ReactNode;
   /** The page opens with a photograph: the controls are regular glass, the title is the head's. */
   readonly overPhoto?: boolean;
+  /**
+   * The title is the page's heading; `false` where it only says where one is
+   * in a flow — "Step 2 of 2" — and the page has a heading of its own, so
+   * that a page has one main heading.
+   */
+  readonly titleIsHeading?: boolean;
 }
 
 /**
@@ -39,6 +45,7 @@ export function Bar({
   onLead,
   trailing,
   overPhoto = false,
+  titleIsHeading = true,
 }: BarProps) {
   const theme = useTheme();
   const { space } = theme;
@@ -93,8 +100,7 @@ export function Bar({
             type={android ? 'title' : 'bodyStrong'}
             centred={!android}
             numberOfLines={1}
-            role="heading"
-            aria-level={1}
+            {...(titleIsHeading ? { role: 'heading', 'aria-level': 1 } : {})}
           >
             {title}
           </Txt>

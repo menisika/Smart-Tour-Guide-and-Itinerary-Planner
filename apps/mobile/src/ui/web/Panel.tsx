@@ -101,6 +101,7 @@ export function WebCard({
       <Scrim />
       <View
         role="dialog"
+        aria-modal
         aria-label={label}
         style={{
           width: CARD_WIDTH,

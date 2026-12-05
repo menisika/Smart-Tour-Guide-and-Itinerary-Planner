@@ -329,6 +329,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
         bar={
           <Bar
             title={editing ? '' : stepOf(STEPS)}
+            titleIsHeading={false}
             leadLabel={t('setup.back')}
             onLead={
               editing

@@ -34,6 +34,7 @@ export function Over({
       <Scrim />
       <View
         role="dialog"
+        aria-modal
         aria-label={label}
         style={{
           marginHorizontal: inset,

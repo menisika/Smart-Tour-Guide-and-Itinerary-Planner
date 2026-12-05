@@ -118,7 +118,10 @@ describe.each(supportedLocales)('the set-up of the first launch, in "%s"', (loca
 
     press(say('setup.next'));
     expect(screen.getByText(say('setup.step', { step: 2, steps: 2 }))).toBeTruthy();
-    expect(screen.getByRole('heading', { name: say('setup.limits.title') })).toBeTruthy();
+    // The count of the steps says where one is; the page has one main heading, its own.
+    expect(screen.getAllByRole('heading', { level: 1 }).map((one) => one.textContent)).toEqual([
+      say('setup.limits.title'),
+    ]);
     const switches = screen.getAllByRole('switch');
     expect(switches.map((one) => one.textContent)).toEqual(
       dealbreakers.map((dealbreaker) => say(`dealbreaker.${dealbreaker}`)),
