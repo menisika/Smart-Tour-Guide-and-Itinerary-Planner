@@ -235,6 +235,8 @@ const messages = {
   'options.relax.finishCloser': 'Finish closer',
   'options.relax.finishCloser.note': 'pick a point on the map',
   'options.infeasible.least': '{budget} is not enough: it takes at least {least}.',
+  'options.infeasible.oneChange':
+    'With these conditions the places within reach make no route. Any one change below makes one.',
   'options.relax.otherTime': 'Choose another time',
   'options.relax.otherTime.note': 'date and time',
   'options.changeRequest': 'Change the request',

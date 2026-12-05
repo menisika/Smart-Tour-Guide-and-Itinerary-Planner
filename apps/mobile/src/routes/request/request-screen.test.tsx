@@ -38,7 +38,7 @@ import { RoutesScreen } from '../../screens/RoutesScreen';
 import { coarsenToCell } from './cell';
 import type { PositionAnswer } from './position';
 import { RequestScreen } from './RequestScreen';
-import { timeSpanText } from './say';
+import { durationText, timeSpanText } from './say';
 import {
   cityList,
   classicRoute,
@@ -402,6 +402,51 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     expect(button(say('request.build'))).toBeTruthy();
   });
 
+  it('where nothing fits and more time would, says that one cause, with more time first', async () => {
+    const { say } = open(locale, {
+      api: planningDouble(() =>
+        infeasible('nothing-fits', [
+          { relax: 'time-budget', addSeconds: 900 },
+          { relax: 'allow-inside' },
+        ]),
+      ),
+    });
+    await askFromPickedStart(say);
+
+    await screen.findByRole('heading', { name: say('options.infeasible.budget-below-travel') });
+    const threeHours = 3 * 3600;
+    expect(
+      screen.getByText(
+        say('options.infeasible.least', {
+          budget: durationText(say, threeHours),
+          least: durationText(say, threeHours + 900),
+        }),
+      ),
+    ).toBeTruthy();
+    // The advice of "nothing fits" asks to loosen a condition no action below names: not said.
+    expect(screen.queryByText(say('planning.infeasible.nothing-fits'))).toBeNull();
+    expect(screen.queryByText(say('options.infeasible.oneChange'))).toBeNull();
+    // The ways out: more time first, then the next change.
+    const ways = screen.getAllByRole('button').map((way) => way.textContent);
+    const more = ways.findIndex((text) =>
+      text.startsWith(say('planning.relax.time-budget', { minutes: 15 })),
+    );
+    const inside = ways.findIndex((text) => text.startsWith(say('planning.relax.allow-inside')));
+    expect(more).toBeGreaterThanOrEqual(0);
+    expect(inside).toBeGreaterThan(more);
+  });
+
+  it('where nothing fits and a condition is the cause, says one change below makes a route', async () => {
+    const { say } = open(locale, {
+      api: planningDouble(() => infeasible('nothing-fits', [{ relax: 'allow-inside' }])),
+    });
+    await askFromPickedStart(say);
+
+    await screen.findByRole('heading', { name: say('options.infeasible.nothing-fits') });
+    expect(screen.getByText(say('options.infeasible.oneChange'))).toBeTruthy();
+    expect(screen.queryByText(say('planning.infeasible.nothing-fits'))).toBeNull();
+  });
+
   const taps: readonly {
     readonly relaxation: Relaxation;
     readonly label: (
@@ -456,7 +501,15 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
         screen.getByRole('switch', { name: new RegExp(say('request.excludeUnknownHours')) }),
       );
       await askFromPickedStart(say);
-      await screen.findByRole('heading', { name: say('options.infeasible.nothing-fits') });
+      // More time is the cause where it is the change offered; else the change below is.
+      await screen.findByRole('heading', {
+        name: say(
+          relaxation.relax === 'time-budget'
+            ? 'options.infeasible.budget-below-travel'
+            : 'options.infeasible.nothing-fits',
+        ),
+      });
+      expect(screen.queryByText(say('planning.infeasible.nothing-fits'))).toBeNull();
 
       await click(
         screen.getByRole('button', { name: new RegExp(`^${escaped(label(say, clock))}`) }),

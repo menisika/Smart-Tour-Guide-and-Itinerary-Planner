@@ -199,6 +199,8 @@ export const russian: Language = {
     'options.relax.finishCloser': 'Финиш ближе',
     'options.relax.finishCloser.note': 'выбрать точку на карте',
     'options.infeasible.least': 'За {budget} не успеть: нужно хотя бы {least}.',
+    'options.infeasible.oneChange':
+      'С такими условиями места поблизости не складываются в маршрут. Любое из изменений ниже это исправит.',
     'options.relax.otherTime': 'Выбрать другое время',
     'options.relax.otherTime.note': 'дата и время',
     'options.changeRequest': 'Изменить запрос',

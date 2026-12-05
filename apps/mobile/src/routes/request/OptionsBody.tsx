@@ -384,23 +384,50 @@ export function Infeasible({
   const { space } = useTheme();
   const shiftsStart = relaxations.some((relaxation) => relaxation.relax === 'start-time');
   const moreTime = relaxations.find((relaxation) => relaxation.relax === 'time-budget');
-  const advice = t(`planning.infeasible.${reason}`);
-  const text =
+  const least =
     moreTime === undefined
-      ? advice
-      : `${t('options.infeasible.least', {
+      ? null
+      : t('options.infeasible.least', {
           budget: durationText(t, budgetSeconds),
           least: durationText(t, relaxedDuration(budgetSeconds, moreTime.addSeconds)),
-        })} ${advice}`;
+        });
+  // One cause, said once, with its ways out under it. Where nothing fits and the planner names
+  // the changes that would, the changes say it: more time is "not enough time", any other is one
+  // of the changes below. The advice of the reason is said where no change of its own is offered.
+  const named = reason === 'nothing-fits' && relaxations.length > 0;
+  const title = t(
+    named && moreTime !== undefined
+      ? 'options.infeasible.budget-below-travel'
+      : `options.infeasible.${reason}`,
+  );
+  const said = named
+    ? (least ?? t('options.infeasible.oneChange'))
+    : [least, t(`planning.infeasible.${reason}`)].filter((line) => line !== null).join(' ');
   const theWay =
     reason === 'no-path' || reason === 'budget-below-travel' || reason === 'nothing-fits';
+  const otherTime = reason === 'all-closed' && !shiftsStart;
+  const finishCloser = theWay && farFinish;
+  // A walk that ends elsewhere is mended by its finish, but for no way at all, which either end can mend.
+  const startElsewhere = theWay && (!farFinish || reason === 'no-path');
+  // The first way out is the one recommended: the planner's first, or the first of the screen's own.
+  const first =
+    relaxations.length > 0
+      ? null
+      : otherTime
+        ? 'otherTime'
+        : finishCloser
+          ? 'finishCloser'
+          : startElsewhere
+            ? 'startElsewhere'
+            : null;
+  const kindOf = (way: typeof first) => (way === first ? 'main' : 'second');
 
   return (
     <InSheet>
       <StateView
         icon={REASON_ICONS[reason]}
-        title={t(`options.infeasible.${reason}`)}
-        text={text}
+        title={title}
+        text={said}
         actions={<QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />}
       >
         <View style={{ alignSelf: 'stretch', gap: space[8], marginTop: space[16] }}>
@@ -425,28 +452,27 @@ export function Infeasible({
               />
             );
           })}
-          {reason === 'all-closed' && !shiftsStart ? (
+          {otherTime ? (
             <Action
-              kind="second"
+              kind={kindOf('otherTime')}
               icon="calendar"
               label={t('options.relax.otherTime')}
               value={t('options.relax.otherTime.note')}
               onPress={onOtherTime}
             />
           ) : null}
-          {theWay && farFinish ? (
+          {finishCloser ? (
             <Action
-              kind="second"
+              kind={kindOf('finishCloser')}
               icon="flag"
               label={t('options.relax.finishCloser')}
               value={t('options.relax.finishCloser.note')}
               onPress={onFinishCloser}
             />
           ) : null}
-          {/* A walk that ends elsewhere is mended by its finish, but for no way at all, which either end can mend. */}
-          {theWay && (!farFinish || reason === 'no-path') ? (
+          {startElsewhere ? (
             <Action
-              kind="second"
+              kind={kindOf('startElsewhere')}
               icon="pin"
               label={t('options.relax.startElsewhere')}
               value={t('options.relax.startElsewhere.note')}
@@ -459,7 +485,6 @@ export function Infeasible({
   );
 }
 
-/** The start is outside every city with data (specification §4.5). */
 /**
  * An end of the request lies where no Route is planned (specification §4.5):
  * the end at fault is named, and moving it is the main action. Without a city
