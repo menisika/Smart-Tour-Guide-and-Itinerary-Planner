@@ -158,7 +158,7 @@ const messages = {
   'request.when.dayBefore': 'A day earlier',
   'request.when.dayAfter': 'A day later',
   'request.when.time': 'Start time',
-  'request.when.time.note': 'city time, 15-minute steps',
+  'request.when.time.note': 'city time, 15-minute steps; hold a key to go faster',
   'request.when.earlier': 'Earlier',
   'request.when.later15': 'Later',
   'request.duration': 'How long do you have',

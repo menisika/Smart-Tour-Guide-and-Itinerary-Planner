@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
 import { Icon } from '../base/Icon';
@@ -8,6 +9,56 @@ import { useTheme } from '../theme/theme';
 
 /** The value keeps its width as it changes (`min-width: 3.4em` of design/system/css/controls.css). */
 const VALUE_EMS = 3.4;
+
+/**
+ * A key held down steps on by itself: after a moment, then faster the longer
+ * it is held, down to a step a frame or two apart — a long way is a hold,
+ * not dozens of taps.
+ */
+export const HOLD = { delay: 400, first: 160, faster: 0.8, fastest: 40 } as const;
+
+/** What a key does: a press steps once; held down, it steps on until let go or at its bound. */
+function useHeldStep(step: (() => void) | undefined) {
+  // The step of the last render: each step draws the value anew, and the next step is from it.
+  const latest = useRef(step);
+  useEffect(() => {
+    latest.current = step;
+  }, [step]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const repeated = useRef(false);
+  const stop = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+  useEffect(() => stop, [stop]);
+  const start = useCallback(() => {
+    stop();
+    repeated.current = false;
+    let wait: number = HOLD.first;
+    const tick = () => {
+      const now = latest.current;
+      // At its bound the key has no step: holding it on does nothing more.
+      if (now === undefined) {
+        stop();
+        return;
+      }
+      repeated.current = true;
+      now();
+      wait = Math.max(HOLD.fastest, wait * HOLD.faster);
+      timer.current = setTimeout(tick, wait);
+    };
+    timer.current = setTimeout(tick, HOLD.delay);
+  }, [stop]);
+  const press = useCallback(() => {
+    // The press that ends a hold has stepped already.
+    if (repeated.current) {
+      repeated.current = false;
+      return;
+    }
+    latest.current?.();
+  }, []);
+  return { onPressIn: start, onPressOut: stop, onPress: press };
+}
 
 export interface StepperProps {
   /** What is stepped; it names the group for a screen reader. */
@@ -25,20 +76,28 @@ export interface StepperProps {
 
 /**
  * A number that is stepped: two keys, never a wheel or a drag alone
- * (design/system/parts/controls.js, `stepper`). The value is told to a screen
- * reader as it changes, and a key at a bound cannot be pressed.
+ * (design/system/parts/controls.js, `stepper`); a key held down steps on by
+ * itself, faster the longer it is held. The value is told to a screen reader
+ * as it changes, and a key at a bound cannot be pressed.
  */
 export function Stepper({ name, note, value, less, more, onLess, onMore }: StepperProps) {
   const theme = useTheme();
   const { color, space } = theme;
   const side = theme.size.control;
   const clock = theme.text('clockM');
+  const lessHeld = useHeldStep(onLess);
+  const moreHeld = useHeldStep(onMore);
 
-  const key = (icon: IconName, label: string, onPress: (() => void) | undefined) => (
+  const key = (
+    icon: IconName,
+    label: string,
+    step: (() => void) | undefined,
+    held: ReturnType<typeof useHeldStep>,
+  ) => (
     <Touch
       accessibilityLabel={label}
-      disabled={onPress === undefined}
-      onPress={onPress}
+      disabled={step === undefined}
+      {...held}
       style={{
         width: side,
         height: side,
@@ -67,7 +126,7 @@ export function Stepper({ name, note, value, less, more, onLess, onMore }: Stepp
           </Txt>
         )}
       </View>
-      {key('minus', less, onLess)}
+      {key('minus', less, onLess, lessHeld)}
       <Txt
         type="clockM"
         centred
@@ -77,7 +136,7 @@ export function Stepper({ name, note, value, less, more, onLess, onMore }: Stepp
       >
         {value}
       </Txt>
-      {key('plus', more, onMore)}
+      {key('plus', more, onMore, moreHeld)}
     </View>
   );
 }
