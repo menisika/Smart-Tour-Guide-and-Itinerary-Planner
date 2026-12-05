@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Icon } from '../base/Icon';
 import { Touch } from '../base/Touch';
 import { Txt } from '../base/Txt';
+import type { IconName } from '../icons.generated';
 import { useTheme } from '../theme/theme';
 
 /** The mark of a row (design/system/css/controls.css). */
@@ -14,7 +15,12 @@ const ANDROID_ROW = 56;
 export interface Option {
   readonly label: string;
   readonly note?: string;
+  /** A sign before the words, where it says at a glance what the option is: a position, the map. */
+  readonly icon?: IconName;
 }
+
+/** The side of the sign before the words of an option. */
+const SIGN = 22;
 
 export interface OptionsProps {
   /** What is being chosen: the name of the group for a screen reader. */
@@ -92,6 +98,9 @@ export function Options({ name, items, chosen, onChoose, langs }: OptionsProps) 
               index > 0 && !android ? { boxShadow: `inset 0 0.5px 0 ${color.rule}` } : null,
             ]}
           >
+            {item.icon === undefined ? null : (
+              <Icon name={item.icon} tone={on ? 'accentInk' : 'ink2'} size={SIGN} />
+            )}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt type={on ? 'bodyStrong' : 'body'} {...(lang === undefined ? {} : { lang })}>
                 {item.label}

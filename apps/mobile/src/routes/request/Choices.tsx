@@ -183,8 +183,8 @@ export function EndChoice({
         <Options
           name={name}
           items={[
-            { label: t('request.end.position') },
-            { label: point(form.start.kind === 'picked') },
+            { label: t('request.end.position'), icon: 'locate' },
+            { label: point(form.start.kind === 'picked'), icon: 'map' },
           ]}
           chosen={STARTS.findIndex((kind) => kind === form.start.kind)}
           onChoose={(index) => {
@@ -196,9 +196,9 @@ export function EndChoice({
         <Options
           name={name}
           items={[
-            { label: t('request.end.same') },
-            { label: t('request.end.position') },
-            { label: point(form.finish.kind === 'picked') },
+            { label: t('request.end.same'), icon: 'pin' },
+            { label: t('request.end.position'), icon: 'locate' },
+            { label: point(form.finish.kind === 'picked'), icon: 'map' },
           ]}
           chosen={FINISHES.findIndex((kind) => kind === form.finish.kind)}
           onChoose={(index) => {
