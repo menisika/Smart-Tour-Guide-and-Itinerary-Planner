@@ -20,6 +20,19 @@ export function durationText(t: Translator['t'], seconds: number): string {
   return t('request.duration.hoursMinutes', { hours, minutes });
 }
 
+/** An instant as a clock shows it: to the minute it is in. */
+const toTheMinute = (epochSeconds: number) =>
+  Math.floor(epochSeconds / SECONDS_PER_MINUTE) * SECONDS_PER_MINUTE;
+
+/**
+ * The time left of a budget after a walk, counted from the times the walk is
+ * shown at, so that the two agree: 10:00–11:57 out of three hours leaves
+ * 1 h 3 min, whatever seconds the times have.
+ */
+export function spareSeconds(startAt: number, finishAt: number, budgetSeconds: number): number {
+  return Math.max(0, budgetSeconds - (toTheMinute(finishAt) - toTheMinute(startAt)));
+}
+
 /** A distance on foot: metres up to a kilometre, then kilometres to one decimal. */
 export function distanceText({ t, locale }: Translator, meters: number): string {
   if (meters < METERS_PER_KILOMETER) {

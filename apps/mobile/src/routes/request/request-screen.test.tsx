@@ -355,8 +355,9 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     expect(quiet.getAttribute('role')).toBe('status');
     expect(api.sent[2]?.optionNumber).toBe(4);
     expect(screen.getAllByRole('radio')).toHaveLength(4);
-    // It is not asked for again.
+    // It is not asked for again, and its key promises no more calculation.
     expect(another().getAttribute('aria-disabled')).toBe('true');
+    expect(another().textContent).not.toContain(say('options.another.note'));
   });
 
   it('takes a start from the position only as the centre of its cell', async () => {

@@ -21,7 +21,7 @@ import { endsWhereItStarts, nameOf, type ShownOption, type ShownStop } from './o
 import { relaxedDuration } from './request-form';
 import { QuietAction } from './QuietAction';
 import { ReadingScroll } from './ReadingScroll';
-import { distanceText, durationText, timeSpanText } from './say';
+import { distanceText, durationText, spareSeconds, timeSpanText } from './say';
 import { Timeline } from './Timeline';
 
 /**
@@ -63,7 +63,7 @@ function timesText(translator: Translator, option: ShownOption, timeZone: string
 
 function reserveText(t: Translator['t'], option: ShownOption, budgetSeconds: number): string {
   return t('options.reserve', {
-    duration: durationText(t, Math.max(0, budgetSeconds - (option.finishAt - option.startAt))),
+    duration: durationText(t, spareSeconds(option.startAt, option.finishAt, budgetSeconds)),
   });
 }
 
@@ -164,15 +164,17 @@ export function OptionsFoot({
 }) {
   const { t } = useTranslator();
   const asking = more.kind === 'asking';
+  // Once no other option is left, the key promises no calculation: the line above says why.
+  const none = more.kind === 'none';
   return (
     <>
       <Action
         kind="second"
         icon="reload"
         label={t(asking ? 'options.another.busy' : 'options.another')}
-        value={t('options.another.note')}
+        {...(none ? {} : { value: t('options.another.note') })}
         busy={asking}
-        disabled={more.kind === 'none'}
+        disabled={none}
         onPress={onAnother}
       />
       <Action label={t('options.open')} onPress={onOpen} />

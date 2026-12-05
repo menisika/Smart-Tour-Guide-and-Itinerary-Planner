@@ -242,13 +242,11 @@ export function Timeline({
               </Txt>
             </View>
           )}
+          {/* The time at a place is said under its name; a sign on every row would repeat itself. */}
           {shown.type === 'break' ? null : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
-              <Icon name="clock" tone="ink2" size={SIGN} />
-              <Txt type="caption" tone="ink2">
-                {t('options.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
-              </Txt>
-            </View>
+            <Txt type="caption" tone="ink2">
+              {t('options.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
+            </Txt>
           )}
           {shown.warnings.map((warning) => (
             <View
