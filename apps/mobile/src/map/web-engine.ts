@@ -8,7 +8,7 @@ import {
 } from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
 
-import { CLOSEST_ZOOM, frame, roomAround, sameCovered, type Covered } from './camera';
+import { CLOSEST_ZOOM, frame, roomAround, sameCovered, wholeInSight, type Covered } from './camera';
 import { WEB_MAP_FILES } from './map-files';
 import { BASEMAP_SOURCE, type MapStyle } from './map-style';
 import type { MapBounds, MapPosition } from './map-view.types';
@@ -87,6 +87,12 @@ export const DRAWN_ATTRIBUTE = 'data-map-drawn';
  */
 export const BASE_ATTRIBUTE = 'data-map-base';
 
+/** Where a mark stands on the map, and how far from there it is drawn on the screen. */
+interface Placed {
+  position: MapPosition;
+  offset: readonly [x: number, y: number];
+}
+
 /** One map on a page of the web. */
 export class WebMap {
   private readonly map: MapLibreMap;
@@ -99,6 +105,10 @@ export class WebMap {
   /** The size of the frame the map was last drawn for, in points. */
   private size: { width: number; height: number };
   private readonly watcher: ResizeObserver;
+  /** The marks standing on the map, each by its element: where it stands, and how far it is drawn from there. */
+  private readonly marks = new Map<HTMLElement, Placed>();
+  /** Watches the marks: one that grows or shrinks may come to be cut by an edge, or no longer be. */
+  private readonly measurer: ResizeObserver;
 
   constructor({ container, style, bounds, covered, label, onPick, onZoom }: WebMapOptions) {
     prepare();
@@ -151,6 +161,15 @@ export class WebMap {
       onZoom(this.map.getZoom());
     });
     onZoom(this.map.getZoom());
+    // Once the camera stops, and once what it shows is drawn.
+    for (const settled of ['moveend', 'idle'] as const) {
+      this.map.on(settled, () => {
+        this.reachAll();
+      });
+    }
+    this.measurer = new ResizeObserver((entries) => {
+      for (const entry of entries) this.reach(entry.target as HTMLElement);
+    });
 
     // A screen changes the size of the map — a form gives way to the map, a
     // sheet comes up. MapLibre would keep its centre and its zoom, and what
@@ -164,6 +183,7 @@ export class WebMap {
       this.size = size;
       this.map.resize();
       this.fit(false);
+      this.reachAll();
     });
     this.watcher.observe(container);
   }
@@ -222,28 +242,91 @@ export class WebMap {
     if (sameCovered(covered, this.covered)) return;
     this.covered = covered;
     this.fit(glide);
+    this.reachAll();
   }
 
   setLabel(label: string): void {
     this.map.getCanvas().setAttribute('aria-label', label);
   }
 
-  /** Stands `element` on the map at `position`, centred on it. */
+  /**
+   * Stands `element` on the map at `position`, centred on it. While the whole
+   * of it is not in sight — the edge of the frame cuts it, what the screen
+   * says covers the map stands over it, or a control of the page floats over
+   * it — it is seen but not reached: no finger, pointer, keyboard or screen
+   * reader gets to it (`inert`), and a press there goes to what is over it,
+   * or to the map. It is reached again once the map shows it whole. It is
+   * judged when the camera stops and when the map is drawn, not on every
+   * frame of a glide.
+   */
   stand(element: HTMLElement, position: MapPosition): StandingMark {
     const marker = new Marker({ element, anchor: 'center' })
       .setLngLat([position[0], position[1]])
       .addTo(this.map);
+    const placed: Placed = { position, offset: [0, 0] };
+    this.marks.set(element, placed);
+    this.measurer.observe(element);
+    this.reach(element);
     return {
       moveTo: (next) => {
+        placed.position = next;
         marker.setLngLat([next[0], next[1]]);
+        this.reach(element);
       },
       offsetBy: ([x, y]) => {
+        placed.offset = [x, y];
         marker.setOffset([x, y]);
+        this.reach(element);
       },
       remove: () => {
+        this.marks.delete(element);
+        this.measurer.unobserve(element);
+        element.inert = false;
         marker.remove();
       },
     };
+  }
+
+  /** Lets a mark be reached when the whole of it is in sight, and keeps it out of reach when not. */
+  private reach(element: HTMLElement): void {
+    const placed = this.marks.get(element);
+    if (placed === undefined) return;
+    const point = this.map.project([placed.position[0], placed.position[1]]);
+    const whole =
+      wholeInSight(
+        { x: point.x + placed.offset[0], y: point.y + placed.offset[1] },
+        { width: element.offsetWidth, height: element.offsetHeight },
+        this.size,
+        this.covered,
+      ) && this.nothingOver(element);
+    if (element.inert === whole) element.inert = !whole;
+  }
+
+  /**
+   * Whether no part of the page outside the map stands over `element`: at
+   * its corners, the middles of its sides and its middle, what a press would
+   * reach first, the map's own drawing and marks left aside, is the map
+   * itself or what holds it.
+   */
+  private nothingOver(element: HTMLElement): boolean {
+    const container = this.map.getContainer();
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return true;
+    // A point inside each edge, so that a neighbour touching it is not taken for one over it.
+    const xs = [box.left + 1, box.left + box.width / 2, box.right - 1];
+    const ys = [box.top + 1, box.top + box.height / 2, box.bottom - 1];
+    return xs.every((x) =>
+      ys.every((y) => {
+        const first = document
+          .elementsFromPoint(x, y)
+          .find((found) => found === container || !container.contains(found));
+        return first?.contains(container) === true;
+      }),
+    );
+  }
+
+  private reachAll(): void {
+    for (const element of this.marks.keys()) this.reach(element);
   }
 
   /**
@@ -293,6 +376,8 @@ export class WebMap {
 
   remove(): void {
     this.watcher.disconnect();
+    this.measurer.disconnect();
+    this.marks.clear();
     const container = this.map.getContainer();
     maps.delete(container);
     container.removeAttribute(DRAWN_ATTRIBUTE);

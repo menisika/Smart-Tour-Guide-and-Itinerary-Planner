@@ -476,6 +476,116 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     expect(errors).toEqual([]);
   });
 
+  it('keeps a stop the edge of the frame cuts, or a sheet stands over, out of reach until the map shows it whole', async () => {
+    const onStopPress = vi.fn();
+    const { map, frame } = await show({ language: 'en', routes: [chosen], onStopPress });
+    // Where a stop stands with its middle a few points above the bottom edge of the frame.
+    const [bottom, top] = [map.placeOf(at(0.5, 0)).y, map.placeOf(at(0.5, 1)).y];
+    const up = (frame.clientHeight - 6 - bottom) / (top - bottom);
+    const cut: MapRoute = {
+      id: 'beside',
+      emphasis: 'other',
+      legLines: [[START, at(0.5, up), at(0.5, -0.6)]],
+      stops: [
+        { id: 'edge', order: 1, position: at(0.5, up), kind: 'place', label: 'At the edge' },
+        { id: 'far', order: 2, position: at(0.5, -0.6), kind: 'place', label: 'Far south' },
+      ],
+    };
+    const stop = async (label: string) => {
+      const selector = `[data-testid="map-stop"][aria-label*="${label}"]`;
+      await expect
+        .poll(() => frame.querySelector<HTMLElement>(selector), { timeout: 30_000 })
+        .not.toBeNull();
+      const found = frame.querySelector<HTMLElement>(selector);
+      if (found === null) throw new Error(`The stop "${label}" is not on the map.`);
+      return found;
+    };
+    const reached = (element: HTMLElement) => element.closest('[inert]') === null;
+
+    // The camera stays where it was: half of the stop is below the frame.
+    root?.render(view({ language: 'en', routes: [chosen, cut], onStopPress }));
+    const atEdge = await stop('At the edge');
+    const farSouth = await stop('Far south');
+    await expect.poll(() => reached(atEdge)).toBe(false);
+    const seen = atEdge.getBoundingClientRect();
+    expect(seen.bottom).toBeGreaterThan(frame.getBoundingClientRect().bottom);
+    // The stops of the chosen Route are in sight and reached, and no target is cut.
+    const chosenStops = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-stop"]')].filter(
+      (element) => element !== atEdge && element !== farSouth,
+    );
+    expect(chosenStops).toHaveLength(3);
+    expect(chosenStops.every(reached)).toBe(true);
+    const results = await axe.run(frame, {
+      runOnly: { type: 'rule', values: ['target-size'] },
+      resultTypes: ['violations', 'incomplete'],
+    });
+    expect(results.violations.flatMap((found) => found.nodes.map((node) => node.target))).toEqual(
+      [],
+    );
+    expect(results.incomplete.flatMap((found) => found.nodes.map((node) => node.target))).toEqual(
+      [],
+    );
+    // A press on the part in sight falls through to the map, and the keyboard passes it by.
+    const pressed = document.elementFromPoint(seen.left + seen.width / 2, seen.top + 4);
+    expect(pressed?.closest('[data-testid="map-stop"]') ?? null).toBeNull();
+    atEdge.focus();
+    expect(document.activeElement).not.toBe(atEdge);
+
+    // The map is asked to show more of the south: the stop is whole, and reached.
+    const wider: MapBounds = [WEST, SOUTH - (NORTH - SOUTH) * 0.4, EAST, NORTH];
+    root?.render(view({ language: 'en', routes: [chosen, cut], onStopPress, bounds: wider }));
+    await expect.poll(() => reached(atEdge), { timeout: 30_000 }).toBe(true);
+    await map.settled();
+    atEdge.focus();
+    expect(document.activeElement).toBe(atEdge);
+    atEdge.click();
+    expect(onStopPress.mock.calls).toEqual([['beside', 'edge']]);
+
+    // A control of the page floats over half of it — a back button over the map.
+    const whole = atEdge.getBoundingClientRect();
+    const hostBox = host?.getBoundingClientRect();
+    if (host === undefined || hostBox === undefined) throw new Error('The map has no host.');
+    host.style.position = 'relative';
+    const control = document.createElement('button');
+    control.textContent = 'Back';
+    control.style.cssText = `position:absolute;width:44px;height:44px;left:${
+      whole.left - hostBox.left - 44 + whole.width / 2
+    }px;top:${whole.top - hostBox.top}px`;
+    host.append(control);
+    // The page is laid out anew: the map is drawn for its frame again.
+    host.style.height = `${hostBox.height - 1}px`;
+    await expect.poll(() => reached(atEdge), { timeout: 30_000 }).toBe(false);
+    const halfway = atEdge.getBoundingClientRect();
+    expect(document.elementFromPoint(halfway.left + 2, halfway.top + halfway.height / 2)).toBe(
+      control,
+    );
+    control.remove();
+    host.style.height = `${hostBox.height}px`;
+    await expect.poll(() => reached(atEdge), { timeout: 30_000 }).toBe(true);
+
+    // The area again, with a sheet over the bottom of the frame: what is shown is fitted above it,
+    // the stop at the edge with it, and the stop far to the south stands in the frame, under the sheet.
+    const sheet = 300;
+    root?.render(
+      view({ language: 'en', routes: [chosen, cut], onStopPress, padding: { bottom: sheet } }),
+    );
+    const within = frame.getBoundingClientRect();
+    await expect
+      .poll(
+        () => {
+          const under = farSouth.getBoundingClientRect();
+          return under.top > within.bottom - sheet && under.bottom < within.bottom;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+    await map.settled();
+    expect(reached(farSouth)).toBe(false);
+    expect(reached(atEdge)).toBe(true);
+    await picture('cut');
+    expect(errors).toEqual([]);
+  });
+
   it('draws the streets of a small city in the strip of map over a form on a phone, and again when the map takes the screen', async () => {
     // A city a kilometre or so across in the frame of a phone: the inner half
     // of the test area, or a published city named by the settings of the run.
