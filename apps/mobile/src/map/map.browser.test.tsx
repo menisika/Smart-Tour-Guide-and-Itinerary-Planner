@@ -263,18 +263,25 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     // The Route: the line of every leg, and the line of the other option beneath it.
     expect(map.drawn(['line']).map((feature) => feature.properties.route)).toContain('chosen');
     expect(map.drawn(['line-other']).map((feature) => feature.properties.route)).toContain('other');
-    expect(map.drawn(['terminus'])).toHaveLength(1);
+    // The start, a sign with its name, which a screen reader reads as one.
+    const ends = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-terminus"]')];
+    expect(ends.map((end) => end.getAttribute('aria-label'))).toEqual([
+      translate('ru', 'map.terminus.start'),
+    ]);
 
-    // Its stops in order, standing on the map where the Route has them.
+    // Its stops in order, standing on the map where the Route has them; the stop of the other
+    // option is a faint picture, which neither a pointer nor a screen reader reaches.
     const stops = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-stop"]')];
     expect(stops.map((stop) => stop.getAttribute('aria-label'))).toEqual([
-      translate('ru', 'map.stop', { order: 1, name: 'Another stop' }),
       translate('ru', 'map.stop', { order: 1, name: 'First stop' }),
       translate('ru', 'map.stop', { order: 2, name: 'Second stop' }),
       translate('ru', 'map.stop', { order: 3, name: 'Third stop' }),
     ]);
+    const faint = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-stop-faint"]')];
+    expect(faint).toHaveLength(1);
+    expect(faint.every((mark) => mark.closest('[aria-hidden="true"]') !== null)).toBe(true);
     const within = frame.getBoundingClientRect();
-    const centres = stops.slice(1).map((stop) => {
+    const centres = stops.map((stop) => {
       const box = stop.getBoundingClientRect();
       return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
     });
@@ -482,9 +489,11 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     // Where a stop stands with its middle a few points above the bottom edge of the frame.
     const [bottom, top] = [map.placeOf(at(0.5, 0)).y, map.placeOf(at(0.5, 1)).y];
     const up = (frame.clientHeight - 6 - bottom) / (top - bottom);
+    // A second Route looked at, as a person can press its stops: an option only offered beside
+    // it has faint stops, which nothing reaches anyway.
     const cut: MapRoute = {
       id: 'beside',
-      emphasis: 'other',
+      emphasis: 'chosen',
       legLines: [[START, at(0.5, up), at(0.5, -0.6)]],
       stops: [
         { id: 'edge', order: 1, position: at(0.5, up), kind: 'place', label: 'At the edge' },

@@ -229,9 +229,13 @@ describe.each(cases)('the ring of focus, in "$locale" on $system', ({ locale, sy
     }
     expect(reached.size).toBeGreaterThan(0);
 
-    // Back through the form with Shift and Tab: the rows, the segments, the keys and the switches.
+    // Back through the form with Shift and Tab from its last control, the last switch: the other
+    // switch, the segments, the keys, the choices of when and the rows.
     const back = new Set<Element>();
-    await userEvent.click(radio(say('request.unusual.familiar')));
+    const last = [...sheet().querySelectorAll<HTMLElement>('[role="switch"]')].at(-1);
+    if (last === undefined) throw new Error('the form has no switch');
+    last.focus();
+    await settled();
     for (let step = 0; step < 16; step += 1) {
       await userEvent.tab({ shift: true });
       await settled();
@@ -240,7 +244,7 @@ describe.each(cases)('the ring of focus, in "$locale" on $system', ({ locale, sy
       expectRingInside(`Shift+Tab ${step + 1}`);
       back.add(focused);
     }
-    // The two switches, the two keys of the stepper, the two choices of when and the four rows.
+    // A switch, the segments, the two keys of the stepper, the two choices of when and the four rows.
     expect(back.size).toBeGreaterThanOrEqual(10);
   });
 
