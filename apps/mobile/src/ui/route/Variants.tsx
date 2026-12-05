@@ -75,12 +75,15 @@ export function Variant({
       <View
         style={{
           flexDirection: 'row',
+          // Where the name and the times do not fit side by side, the times go
+          // under the name: a name is never broken inside a word.
+          flexWrap: 'wrap',
           alignItems: 'baseline',
-          gap: space[8],
+          columnGap: space[8],
           paddingRight: space[32],
         }}
       >
-        <Txt type="bodyStrong" style={{ flex: 1, minWidth: 0 }}>
+        <Txt type="bodyStrong" style={{ flexGrow: 1 }}>
           {name}
         </Txt>
         <Txt type="clockM" numberOfLines={1}>
@@ -121,7 +124,8 @@ export function Variant({
                 size={PHOTO}
                 round
                 ring={color.surface2}
-                style={{ marginRight: -space[6] }}
+                // Each disc lies a little over the next; the last one over nothing, and is whole.
+                {...(i < shown.length - 1 ? { style: { marginRight: -space[6] } } : {})}
               />
             ))}
           </View>
