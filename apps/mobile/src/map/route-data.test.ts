@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { coveredBy, frame, roomAround, sameBounds } from './camera';
+import { coveredBy, frame, roomAround, sameBounds, wholeInSight } from './camera';
 import type { MapRoute } from './map-view.types';
 import { routeCollection, stopMarks } from './route-data';
 
@@ -205,5 +205,36 @@ describe('the room the camera leaves around what it shows', () => {
   it('tells bounds apart by their numbers, not by the array they come in', () => {
     expect(sameBounds([2, 1, 2.01, 1.01], [2, 1, 2.01, 1.01])).toBe(true);
     expect(sameBounds([2, 1, 2.01, 1.01], [2, 1, 2.01, 1.011])).toBe(false);
+  });
+});
+
+describe('whether the whole of a mark is in sight', () => {
+  const PHONE = { width: 390, height: 295 };
+  const TARGET = { width: 44, height: 44 };
+  const nothing = coveredBy(undefined);
+
+  it('is so for a mark inside the frame, up to its very edge', () => {
+    expect(wholeInSight({ x: 195, y: 150 }, TARGET, PHONE, nothing)).toBe(true);
+    expect(wholeInSight({ x: 22, y: 22 }, TARGET, PHONE, nothing)).toBe(true);
+    expect(wholeInSight({ x: 368, y: 273 }, TARGET, PHONE, nothing)).toBe(true);
+    // Drawn a fraction of a point past the edge, it is still whole.
+    expect(wholeInSight({ x: 368.3, y: 273.4 }, TARGET, PHONE, nothing)).toBe(true);
+  });
+
+  it('is not so for a mark the edge of the frame cuts, at any edge, or that stands beyond it', () => {
+    // The mark of an option offered beside the chosen one, half under the sheet below the map.
+    expect(wholeInSight({ x: 169, y: 299 }, { width: 42, height: 42 }, PHONE, nothing)).toBe(false);
+    expect(wholeInSight({ x: 10, y: 150 }, TARGET, PHONE, nothing)).toBe(false);
+    expect(wholeInSight({ x: 380, y: 150 }, TARGET, PHONE, nothing)).toBe(false);
+    expect(wholeInSight({ x: 195, y: 10 }, TARGET, PHONE, nothing)).toBe(false);
+    expect(wholeInSight({ x: 195, y: -400 }, TARGET, PHONE, nothing)).toBe(false);
+  });
+
+  it('is not so for a mark that what covers the frame stands over', () => {
+    const sheet = coveredBy({ bottom: 120, top: 56 });
+
+    expect(wholeInSight({ x: 195, y: 120 }, TARGET, PHONE, sheet)).toBe(true);
+    expect(wholeInSight({ x: 195, y: 170 }, TARGET, PHONE, sheet)).toBe(false);
+    expect(wholeInSight({ x: 195, y: 70 }, TARGET, PHONE, sheet)).toBe(false);
   });
 });

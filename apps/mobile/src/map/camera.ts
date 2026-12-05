@@ -90,6 +90,32 @@ export function roomAround(
   return { top, right, bottom, left };
 }
 
+/** How far past an edge a mark may be drawn and still count as whole: a renderer places it to a fraction of a point. */
+const EDGE_SLACK = 0.5;
+
+/**
+ * Whether the whole of a mark is in sight: inside the frame of the map, and
+ * clear of what covers it. `centre` is where the mark stands in the frame and
+ * `size` how large it is, in points. A mark the edge of the frame cuts, or a
+ * sheet stands over, is seen in part only, and the part a finger or a pointer
+ * could reach may be smaller than the least target (WCAG 2.2, 2.5.8).
+ */
+export function wholeInSight(
+  centre: { readonly x: number; readonly y: number },
+  size: { readonly width: number; readonly height: number },
+  frameSize: { readonly width: number; readonly height: number },
+  covered: Covered,
+): boolean {
+  const across = size.width / 2;
+  const up = size.height / 2;
+  return (
+    centre.x - across >= covered.left - EDGE_SLACK &&
+    centre.x + across <= frameSize.width - covered.right + EDGE_SLACK &&
+    centre.y - up >= covered.top - EDGE_SLACK &&
+    centre.y + up <= frameSize.height - covered.bottom + EDGE_SLACK
+  );
+}
+
 export const sameCovered = (a: Covered, b: Covered) =>
   a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
 

@@ -71,6 +71,9 @@ export function Bar({
 
   return (
     <View
+      // The bar floats over the page: only its controls take a press, and
+      // what stands under the rest of it — a stop on the map — is reached.
+      pointerEvents="box-none"
       style={{
         position: 'absolute',
         top: android ? TOP.android : TOP.ios,
@@ -84,7 +87,7 @@ export function Bar({
       }}
     >
       {first}
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View pointerEvents="box-none" style={{ flex: 1, minWidth: 0 }}>
         {overPhoto || title === '' ? null : (
           <Txt
             type={android ? 'title' : 'bodyStrong'}
@@ -97,7 +100,7 @@ export function Bar({
           </Txt>
         )}
       </View>
-      {trailing ?? <View style={{ width: theme.size.control }} />}
+      {trailing ?? <View pointerEvents="none" style={{ width: theme.size.control }} />}
     </View>
   );
 }
