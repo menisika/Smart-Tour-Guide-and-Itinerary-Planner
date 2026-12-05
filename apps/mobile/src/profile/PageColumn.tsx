@@ -13,6 +13,13 @@ import { useTheme } from '../ui/theme/theme';
  */
 const WITHOUT_SYSTEM_BAR = 48;
 
+/**
+ * Where a destination of the application begins, under the bar of the
+ * system (design/system/css/screens.css, `.tt-page.is-root`); a page of the
+ * web begins one step of the scale from its top (design/system/css/web.css).
+ */
+export const ROOT_TOP = 66;
+
 /** How much of the top of a page the web gives back: what a phone keeps for the bar of its system. */
 export function useTopSpared(): number {
   return useTheme().system === 'web' ? WITHOUT_SYSTEM_BAR : 0;

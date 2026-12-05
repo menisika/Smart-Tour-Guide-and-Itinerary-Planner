@@ -278,6 +278,9 @@ describe.each(supportedLocales)('the set-up of the first launch, in "%s"', (loca
       for (const control of container.querySelectorAll(
         'a, button, input, select, [tabindex], [role=button], [role=switch], [role=radio]',
       )) {
+        // The dimmed screen behind a sheet, which a press closes, is hidden from a
+        // screen reader and out of the keyboard's way: no control to name.
+        if (control.closest('[aria-hidden="true"]') !== null) continue;
         const name = control.getAttribute('aria-label') ?? control.textContent;
         expect(name.trim(), control.outerHTML).not.toBe('');
       }

@@ -14,18 +14,11 @@ import { SheetHead } from '../ui/layout/SheetHead';
 import { SettingList } from '../ui/lists/Settings';
 import { Banner } from '../ui/states/Banner';
 import { useTheme } from '../ui/theme/theme';
-import { PageColumn } from './PageColumn';
+import { PageColumn, ROOT_TOP } from './PageColumn';
 import { tasteCounts, withStoryLanguage } from './profile-edits';
 import { useProfile } from './ProfileProvider';
 import { photoCredits, type PhotoCredit } from './set-up-pictures';
 import type { SetUpStep } from './SetUpScreen';
-
-/**
- * Where a destination of the application begins, under the bar of the
- * system (design/system/css/screens.css, `.tt-page.is-root`); a page of the
- * web begins one step of the scale from its top (design/system/css/web.css).
- */
-const ROOT_TOP = 66;
 
 /**
  * Whom one photograph is to be credited to: what it shows, its author and
@@ -163,7 +156,7 @@ export function ProfileView({ onEdit }: ProfileViewProps) {
                     value:
                       profile.dealbreakers.length === 0
                         ? t('profile.dealbreakers.none')
-                        : String(profile.dealbreakers.length),
+                        : t('profile.dealbreakers.count', { count: profile.dealbreakers.length }),
                     onPress: () => {
                       onEdit('limits');
                     },

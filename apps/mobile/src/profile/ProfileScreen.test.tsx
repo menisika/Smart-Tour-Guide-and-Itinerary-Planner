@@ -113,7 +113,7 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
       say('profile.interests.liked', { liked: 2, disliked: 1 }),
     );
     expect((await row(say('profile.dealbreakers'))).textContent).toBe(
-      `${say('profile.dealbreakers')}2`,
+      `${say('profile.dealbreakers')}${say('profile.dealbreakers.count', { count: 2 })}`,
     );
     expect((await row(say('profile.pace'))).textContent).toBe(
       `${say('profile.pace')}${say('pace.relaxed')}`,
@@ -268,6 +268,9 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
     for (const control of container.querySelectorAll(
       'a, button, input, select, [tabindex], [role=button], [role=radio]',
     )) {
+      // The dimmed screen behind a sheet, which a press closes, is hidden from a
+      // screen reader and out of the keyboard's way: no control to name.
+      if (control.closest('[aria-hidden="true"]') !== null) continue;
       const name = control.getAttribute('aria-label') ?? control.textContent;
       expect(name.trim(), control.outerHTML).not.toBe('');
     }

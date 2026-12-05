@@ -21,16 +21,19 @@ export const russian: Language = {
     'routes.title': 'Маршруты',
     'routes.empty': 'Маршрутов пока нет. Сохранённые маршруты появятся здесь.',
     'outing.title': 'Прогулка',
-    'outing.none':
-      'Сейчас прогулки нет. Постройте маршрут на карте и посмотрите, куда можно пойти.',
+    'outing.none': 'Сейчас прогулки нет',
+    'outing.none.note': 'Постройте маршрут на карте и посмотрите, куда можно пойти.',
+    'outing.plan': 'Построить маршрут',
     'profile.title': 'Профиль',
     // The Profile screen (`PRF-5`, `PRF-7`): what is set now, row by row, and the two languages.
     'profile.preferences': 'Предпочтения',
     'profile.interests': 'Интересы',
     'profile.interests.liked':
-      'нравится: {liked}{disliked, plural, =0 {} one { · не интересно: #} few { · не интересно: #} many { · не интересно: #} other { · не интересно: #}}',
+      '{liked, plural, one {# нравится} few {# нравятся} many {# нравятся} other {# нравятся}}{disliked, plural, =0 {} one {, # нет} few {, # нет} many {, # нет} other {, # нет}}',
     'profile.dealbreakers': 'Запреты',
     'profile.dealbreakers.none': 'нет',
+    'profile.dealbreakers.count':
+      '{count, plural, one {# выбран} few {# выбрано} many {# выбрано} other {# выбрано}}',
     'profile.pace': 'Темп',
     'profile.languages': 'Язык',
     'profile.interfaceLanguage': 'Язык интерфейса',
