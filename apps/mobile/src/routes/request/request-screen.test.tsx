@@ -244,14 +244,16 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     const stops = within(screen.getByRole('list', { name: say('options.stops') })).getAllByRole(
       'listitem',
     );
-    expect(stops).toHaveLength(4);
-    const [garden, museum, pause, theatre] = stops.map((stop) => stop.textContent);
+    // The start, the four stops and the finish.
+    expect(stops).toHaveLength(6);
+    const [start, garden, museum, pause, theatre] = stops.map((stop) => stop.textContent);
+    expect(start).toContain(say('map.terminus.start'));
     expect(garden).toContain(locale === 'ru' ? 'Botanichesky sad' : 'Botanical Garden');
     expect(garden).toContain(say('planning.why.theme', { theme: say('theme.nature') }));
     expect(garden).toContain(clock(10));
     expect(museum).toContain(say('planning.why.off-the-beaten-path'));
     expect(museum).toContain(say('options.warning.unknown-hours'));
-    expect(pause).toContain(say('options.stop.break'));
+    expect(pause).toContain(say('options.break.title', { duration: '·' }).split('·')[0] ?? '');
     expect(theatre).toContain(say('planning.why.pinned'));
     expect(theatre).toContain(say('options.warning.temporarily-closed'));
     // A stop with no warning says none.

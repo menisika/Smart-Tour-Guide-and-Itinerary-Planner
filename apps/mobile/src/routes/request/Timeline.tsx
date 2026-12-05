@@ -1,3 +1,4 @@
+import { messageKeys, type MessageKey } from '@promenade/i18n';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -9,20 +10,40 @@ import { Txt } from '../../ui/base/Txt';
 import { Thumb } from '../../ui/route/Thumb';
 import { withAlpha } from '../../ui/theme/colour';
 import { useTheme } from '../../ui/theme/theme';
-import { whyText } from '../request/OptionsBody';
-import type { ShownOption, ShownStop } from '../request/offered';
-import { distanceText, durationText } from '../request/say';
-import type { ShownLeg } from './shown-run';
+import type { ShownLeg, ShownOption, ShownStop } from './offered';
+import { distanceText, durationText } from './say';
 
 /**
- * The stops of a Route in order, as the chart of a Route draws them
- * (`ui/route/Chart`; the approved screen `web-route`): the clock time in a
- * column of its own, a capsule with the number on the line, the walk of each
- * leg between them. Where the chart gives every minute the same height, a
- * row here is as tall as what it says, so that every reason and every
- * warning is read in full — the page is for judging the Routes, not for
- * walking them.
+ * The stops of a Route in order, as the approved screen `route--list` draws
+ * them and the chart of a Route lays them out (`ui/route/Chart`): the clock
+ * time in a column of its own, the start, a capsule with the number of each
+ * stop on the line, the walk of each leg between them, and the finish. A row
+ * is as tall as what it says, so that every reason and every warning is read
+ * in full. A stop has its photograph beside it, or the sign of its kind until
+ * the base has one (the owner's decision of 5 December 2026).
  */
+
+const KNOWN_KEYS: ReadonlySet<string> = new Set(messageKeys);
+
+/** The name of a theme of Interests; its identifier when this version has no text for it. */
+function themeName(t: Translator['t'], themeId: string): string {
+  const key = `theme.${themeId}`;
+  return KNOWN_KEYS.has(key) ? t(key as MessageKey) : themeId;
+}
+
+/**
+ * "Why it is here", in one line (`RTE-9`): the leading feature the planner
+ * names, in the words of the catalogue — never a text a model wrote
+ * (ADR-0015, point 4). A Break says what it is in its own row.
+ */
+export function whyText(t: Translator['t'], stop: ShownStop): string | null {
+  if (stop.type === 'break') return null;
+  const lead = stop.why[0];
+  if (lead === undefined) return null;
+  return lead.feature === 'theme'
+    ? t('planning.why.theme', { theme: themeName(t, lead.themeId) })
+    : t(`planning.why.${lead.feature}`);
+}
 
 /**
  * The measures of the chart, so that the two read as one — but for the
@@ -63,25 +84,37 @@ function whySign(shown: ShownStop): IconName {
  */
 const LEAST_WALK_SECONDS = 60;
 
+/** How long a leg's walk is said to take, in seconds: none, or at least a minute. */
+function walkSeconds(leg: ShownLeg): number {
+  return leg.seconds > 0 ? Math.max(leg.seconds, LEAST_WALK_SECONDS) : 0;
+}
+
+/** The walking time of a leg, as the map writes it on the leg's line: "7 min"; nothing for no walk. */
+export function legTimeText(t: Translator['t'], leg: ShownLeg): string | null {
+  return leg.seconds > 0 ? durationText(t, walkSeconds(leg)) : null;
+}
+
 /** The walk of a leg in words: "13 min · 970 m". */
 function legText(translator: Translator, leg: ShownLeg): string {
-  const seconds = leg.seconds > 0 ? Math.max(leg.seconds, LEAST_WALK_SECONDS) : 0;
-  return `${durationText(translator.t, seconds)} · ${distanceText(translator, leg.meters)}`;
+  return `${durationText(translator.t, walkSeconds(leg))} · ${distanceText(translator, leg.meters)}`;
 }
 
 export function Timeline({
   label,
   option,
-  legs,
   timeZone,
+  startWord,
+  finishWord,
 }: {
   /** What the list is, for a screen reader. */
   readonly label: string;
   readonly option: ShownOption;
-  /** The leg to each stop, then the one back. */
-  readonly legs: readonly ShownLeg[];
   readonly timeZone: string;
+  /** What the rows of the start and the finish are called. */
+  readonly startWord: string;
+  readonly finishWord: string;
 }) {
+  const { legs } = option;
   const translator = useTranslator();
   const { t } = translator;
   const theme = useTheme();
@@ -175,9 +208,20 @@ export function Timeline({
           </View>
         </View>
         <View style={{ flex: 1, minWidth: 0, paddingLeft: space[8], gap: space[2] }}>
-          <Txt type="row" lang={shown.lang}>
-            {shown.name}
-          </Txt>
+          {shown.type === 'break' ? (
+            <>
+              <Txt type="row">
+                {t('options.break.title', { duration: durationText(t, shown.visitSeconds) })}
+              </Txt>
+              <Txt type="caption" tone="ink2" lang={shown.lang}>
+                {shown.name}
+              </Txt>
+            </>
+          ) : (
+            <Txt type="row" lang={shown.lang}>
+              {shown.name}
+            </Txt>
+          )}
           {why === null ? null : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
               <View style={{ marginTop: space[2] }}>
@@ -188,12 +232,14 @@ export function Timeline({
               </Txt>
             </View>
           )}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
-            <Icon name="clock" tone="ink2" size={SIGN} />
-            <Txt type="caption" tone="ink2">
-              {t('runs.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
-            </Txt>
-          </View>
+          {shown.type === 'break' ? null : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
+              <Icon name="clock" tone="ink2" size={SIGN} />
+              <Txt type="caption" tone="ink2">
+                {t('options.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
+              </Txt>
+            </View>
+          )}
           {shown.warnings.map((warning) => (
             <View
               key={warning}
@@ -217,13 +263,13 @@ export function Timeline({
     );
   };
 
-  const rows: ReactNode[] = [end('start', option.startAt, t('options.leave'), 'pin')];
+  const rows: ReactNode[] = [end('start', option.startAt, startWord, 'pin')];
   option.stops.forEach((shown, index) => {
     rows.push(leg(`leg-${shown.order}`, legs[index]));
     rows.push(stop(shown));
   });
   rows.push(leg('leg-back', legs[option.stops.length]));
-  rows.push(end('finish', option.finishAt, t('options.return'), 'flag'));
+  rows.push(end('finish', option.finishAt, finishWord, 'flag'));
 
   return (
     <View role="list" aria-label={label}>

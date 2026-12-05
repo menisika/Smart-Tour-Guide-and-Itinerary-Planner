@@ -206,8 +206,9 @@ const messages = {
   'options.walk': 'On foot',
   'options.fits': 'Fits your {duration}',
   'options.stops': 'Places in order',
-  'options.stop.time': '{arrive} · {visit} at the place',
-  'options.stop.break': 'A break: time to rest and eat',
+  'options.stop.visit': '{visit} at the place',
+  'options.break.title': 'A break at a café, ~{duration}',
+  'options.finish': 'Finish',
   'options.warning.unknown-hours': 'Opening hours unknown: we may not get inside',
   'options.warning.temporarily-closed': 'Temporarily closed: seen from outside only',
   'options.building': 'Building your route',
@@ -222,6 +223,9 @@ const messages = {
   'options.relax.time-budget.note': 'makes {duration}',
   'options.relax.startElsewhere': 'Start somewhere else',
   'options.relax.startElsewhere.note': 'choose a point on the map',
+  'options.relax.finishCloser': 'Finish closer',
+  'options.relax.finishCloser.note': 'pick a point on the map',
+  'options.infeasible.least': '{budget} is not enough: it takes at least {least}.',
   'options.relax.otherTime': 'Choose another time',
   'options.relax.otherTime.note': 'date and time',
   'options.changeRequest': 'Change the request',
@@ -240,6 +244,9 @@ const messages = {
   'map.label': 'Map',
   'map.stop': 'Stop {order}: {name}',
   'map.me': 'You are here',
+  'map.terminus.start': 'Start',
+  'map.terminus.finish': 'Finish',
+  'map.terminus.both': 'Start and finish',
   'map.unavailable': 'The map cannot be drawn in this browser.',
   // The service page of the stored runs of Route requests (S1.1-10): the local environment only.
   'runs.title': 'Runs of Route requests',
@@ -307,7 +314,6 @@ const messages = {
   'runs.relaxations': 'Ways out the planner named',
   'runs.relaxations.none': 'The planner named none.',
   'runs.stops': '{character}: the stops in order',
-  'runs.stop.visit': '{visit} at the place',
   // The measures of the options of a request and of a whole run (S1.1-11).
   'runs.measures': 'Measures of the options',
   'runs.measures.note':
@@ -400,7 +406,7 @@ const messages = {
   'planning.infeasible.pinned-do-not-fit':
     'The Places you pinned do not fit into this Route. Give it more time, start at another time, or unpin one of them.',
   'planning.infeasible.nothing-fits':
-    'No Route fits this request. Give it more time, or loosen one of its conditions.',
+    'No route fits this request. Give it more time, or loosen one of its conditions.',
 
   // What to relax: each is one change that gives a Route.
   'planning.relax.time-budget': 'Add {minutes, plural, one {# minute} other {# minutes}}',

@@ -21,8 +21,8 @@ import { coveredBy, sameBounds } from './camera';
 import { WEB_MAP_FILES } from './map-files';
 import { composeStyle } from './map-style';
 import type { MapBounds, MapPosition, MapViewProps } from './map-view.types';
-import { MeOnMap, StopOnMap } from './marks';
-import { routeCollection, stopMarks } from './route-data';
+import { MeOnMap, StopOnMap, TerminusOnMap } from './marks';
+import { routeCollection, stopMarks, terminusMarks } from './route-data';
 import { arrange } from './spread';
 import type { WebMap } from './web-engine';
 
@@ -56,20 +56,27 @@ const AT_ITS_PLACE = [0, 0] as const;
  * A mark of the design system standing on the map: drawn by React into an
  * element MapLibre holds in place. `offset` moves it on the screen from its
  * position, which stays where it is — how marks that would overlap stand
- * apart (`spread.ts`).
+ * apart (`spread.ts`). A mark that stands `above` lies over every other.
  */
 function Standing({
   map,
   position,
   offset = AT_ITS_PLACE,
+  above = false,
   children,
 }: {
   readonly map: WebMap;
   readonly position: MapPosition;
   readonly offset?: readonly [x: number, y: number] | undefined;
+  readonly above?: boolean;
   readonly children: ReactNode;
 }) {
-  const [element] = useState(() => document.createElement('div'));
+  const [element] = useState(() => {
+    const made = document.createElement('div');
+    // Marks are drawn in the order they were stood, and a stop stood again later would cover a start.
+    if (above) made.style.zIndex = '1';
+    return made;
+  });
   const [longitude, latitude] = position;
   const [right, down] = offset;
   const at = useRef<MapPosition>([longitude, latitude]);
@@ -128,9 +135,9 @@ export function MapView({
         archiveUrl,
         glyphs: WEB_MAP_FILES.glyphs,
         language,
-        route: routeCollection({ routes, start, finish }),
+        route: routeCollection({ routes }),
       }),
-    [theme.scheme, archiveUrl, language, routes, start, finish],
+    [theme.scheme, archiveUrl, language, routes],
   );
   const [west, south, east, north] = bounds ?? [];
   const shown = useMemo(
@@ -219,15 +226,19 @@ export function MapView({
   const unavailable = failed || !drawable;
 
   const marks = useMemo(() => stopMarks(routes), [routes]);
-  // Stops that would stand on one another are moved apart on the screen; the line stays where it runs.
+  const termini = useMemo(() => terminusMarks(start, finish), [start, finish]);
+  // Stops that would stand on one another are moved apart on the screen, and
+  // away from the start and the finish, which keep their points; the line
+  // stays where it runs.
   const arranged = useMemo(
     () =>
       arrange(
-        marks.map((mark) => mark.stop.position),
+        [...marks.map((mark) => mark.stop.position), ...termini.map((end) => end.position)],
         zoom,
         theme.size.target,
+        [...marks.map(() => false), ...termini.map(() => true)],
       ),
-    [marks, zoom, theme.size.target],
+    [marks, termini, zoom, theme.size.target],
   );
 
   return (
@@ -258,6 +269,11 @@ export function MapView({
                   side={arranged[index]?.side ?? theme.size.target}
                   onPress={onStopPress}
                 />
+              </Standing>
+            )),
+            ...termini.map((end) => (
+              <Standing key={`terminus-${end.end}`} map={map} position={end.position} above>
+                <TerminusOnMap end={end.end} />
               </Standing>
             )),
           ]}

@@ -85,6 +85,29 @@ describe('marks that would overlap', () => {
     }
   });
 
+  it('keeps a start or a finish on its point and moves the stop beside it the whole way', () => {
+    const [stop, start] = arrange([metres(0, 0), metres(4, 0)], ZOOM, TARGET, [false, true]);
+    if (stop === undefined || start === undefined) throw new Error('A mark was left out.');
+    const [freeStop] = arrange([metres(0, 0), metres(4, 0)], ZOOM, TARGET);
+    if (freeStop === undefined) throw new Error('A mark was left out.');
+
+    expect(start.offset).toEqual([0, 0]);
+    expect(stop.offset[0]).toBeCloseTo(2 * freeStop.offset[0], 0);
+    const stopAt = onScreen(metres(0, 0), ZOOM).x + stop.offset[0];
+    expect(onScreen(metres(4, 0), ZOOM).x - stopAt).toBeGreaterThanOrEqual(
+      LEAST_TARGET * Math.SQRT2,
+    );
+  });
+
+  it('leaves two fixed marks where they are, however close', () => {
+    const placed = arrange([metres(0, 0), metres(1, 0)], ZOOM, TARGET, [true, true]);
+
+    expect(placed.map((mark) => mark.offset)).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+  });
+
   it('keeps a mark as large as the room around it allows', () => {
     const [near, , far] = standing([metres(0, 0), metres(4, 0), metres(400, 0)]);
 

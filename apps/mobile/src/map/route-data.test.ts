@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { coveredBy, frame, roomAround, sameBounds, wholeInSight } from './camera';
 import type { MapRoute } from './map-view.types';
-import { routeCollection, stopMarks } from './route-data';
+import { halfway, routeCollection, stopMarks, terminusMarks } from './route-data';
 
 const chosen: MapRoute = {
   id: 'first',
@@ -82,19 +82,35 @@ describe('a Route as the data of the map (RTE-19)', () => {
     expect(routeCollection({ routes: [withGap] }).features).toHaveLength(2);
   });
 
-  it('marks the start and the finish, once where they are one point', () => {
-    const start = [2.001, 1.001] as const;
-    const finish = [2.004, 1.003] as const;
+  it('writes the walking time of each leg halfway along it, for the Route being looked at only', () => {
+    const labelled: MapRoute = {
+      ...chosen,
+      legLabels: chosen.legLines.map((_, index) => `${index + 1} min`),
+    };
+    const marks = routeCollection({
+      routes: [labelled, { ...other, legLabels: ['9 min'] }],
+    }).features.filter((feature) => feature.properties.part === 'mark');
 
-    expect(partsOf(routeCollection({ start, finish }))).toEqual(['terminus', 'terminus']);
-    expect(routeCollection({ start, finish: start }).features).toEqual([
-      {
-        type: 'Feature',
-        properties: { part: 'terminus' },
-        geometry: { type: 'Point', coordinates: [2.001, 1.001] },
-      },
-    ]);
-    expect(routeCollection({ start: null, finish }).features).toHaveLength(1);
+    expect(marks.map((feature) => feature.properties.clock)).toEqual(
+      chosen.legLines.filter((line) => line.length >= 2).map((_, index) => `${index + 1} min`),
+    );
+    expect(marks.every((feature) => feature.properties.route === labelled.id)).toBe(true);
+  });
+
+  it('finds the point halfway along a line by its length', () => {
+    expect(
+      halfway([
+        [0, 0],
+        [0.002, 0],
+        [0.002, 0.002],
+      ]),
+    ).toEqual([0.002, 0]);
+    expect(halfway([[1, 1]])).toEqual([1, 1]);
+    expect(halfway([])).toBeNull();
+  });
+
+  it('draws no start or finish: they are marks standing on the map', () => {
+    expect(partsOf(routeCollection({ routes: [chosen] }))).not.toContain('terminus');
   });
 
   it('is empty when there is nothing to draw', () => {
@@ -236,5 +252,20 @@ describe('whether the whole of a mark is in sight', () => {
     expect(wholeInSight({ x: 195, y: 120 }, TARGET, PHONE, sheet)).toBe(true);
     expect(wholeInSight({ x: 195, y: 170 }, TARGET, PHONE, sheet)).toBe(false);
     expect(wholeInSight({ x: 195, y: 70 }, TARGET, PHONE, sheet)).toBe(false);
+  });
+});
+
+describe('the start and the finish as marks on the map', () => {
+  it('stands one mark for each end, and one where they are one point', () => {
+    const start = [2.001, 1.001] as const;
+    const finish = [2.004, 1.003] as const;
+
+    expect(terminusMarks(start, finish)).toEqual([
+      { end: 'start', position: start },
+      { end: 'finish', position: finish },
+    ]);
+    expect(terminusMarks(start, [2.001, 1.001])).toEqual([{ end: 'both', position: start }]);
+    expect(terminusMarks(null, finish)).toEqual([{ end: 'finish', position: finish }]);
+    expect(terminusMarks(undefined, null)).toEqual([]);
   });
 });

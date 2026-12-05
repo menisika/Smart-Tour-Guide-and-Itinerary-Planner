@@ -222,20 +222,28 @@ describe('the map of the web', () => {
     expect(routeOf(lastStyle(engine)).features.map((feature) => feature.properties.part)).toEqual([
       'other',
       'ahead',
-      'terminus',
     ]);
+    // The stops, then the start: a mark of its own, standing over them.
     expect([...engine.standing.values()]).toEqual([
       [2.003, 1.004],
       [2.002, 1.002],
       [2.004, 1.003],
+      [2.001, 1.001],
     ]);
     const stops = screen.getAllByTestId('map-stop');
     expect(stops.map((stop) => stop.getAttribute('aria-label'))).toEqual([
-      translate('en', 'map.stop', { order: 1, name: 'The Mill' }),
       translate('en', 'map.stop', { order: 1, name: 'The Gate' }),
       translate('en', 'map.stop', { order: 2, name: 'Tea Room' }),
     ]);
-    expect(stops.map((stop) => stop.textContent)).toEqual(['1', '1', '2']);
+    expect(stops.map((stop) => stop.textContent)).toEqual(['1', '2']);
+    // A stop of the option only offered beside it is a faint picture that a screen reader does not hear.
+    const faint = screen.getAllByTestId('map-stop-faint');
+    expect(faint.map((stop) => [stop.getAttribute('aria-hidden'), stop.textContent])).toEqual([
+      ['true', '1'],
+    ]);
+    expect(screen.getByTestId('map-terminus').getAttribute('aria-label')).toBe(
+      translate('en', 'map.terminus.start'),
+    );
   });
 
   it('tells the screen which stop of which Route was pressed', async () => {
@@ -247,16 +255,14 @@ describe('the map of the web', () => {
         name: translate('en', 'map.stop', { order: 2, name: 'Tea Room' }),
       }),
     );
-    fireEvent.click(
-      screen.getByRole('button', {
+    // The stops of an option only offered beside the chosen one are not there to press.
+    expect(
+      screen.queryByRole('button', {
         name: translate('en', 'map.stop', { order: 1, name: 'The Mill' }),
       }),
-    );
+    ).toBeNull();
 
-    expect(onStopPress.mock.calls).toEqual([
-      ['first', 'tea'],
-      ['second', 'mill'],
-    ]);
+    expect(onStopPress.mock.calls).toEqual([['first', 'tea']]);
   });
 
   it('tells the screen the point picked on the map, to whoever listens now', async () => {

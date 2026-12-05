@@ -21,7 +21,7 @@ import {
   type Stage,
 } from './flow';
 import { Frame } from './Frame';
-import { cityAt } from './geometry';
+import { boundsOfPositions, cityAt, withMargin } from './geometry';
 import { barRoom, useWide } from './layout';
 import {
   boundsOfOption,
@@ -54,6 +54,7 @@ import {
   type RequestForm,
 } from './request-form';
 import { setShellBarAside } from './shell-bar';
+import { legTimeText } from './Timeline';
 
 /**
  * The person as a member of a request until their Profile is wired in: the
@@ -397,11 +398,31 @@ export function RequestScreen({
     [offer, translator.locale],
   );
   const chosen = options.find((option) => option.optionNumber === chosenNumber) ?? null;
+  const opened = stage.kind === 'options' && stage.opened;
+  // An opened option is shown alone; while they are compared, the others lie faint beside it.
   const routes = useMemo(
-    () => (chosenNumber === null ? [] : mapRoutesOf(options, chosenNumber)),
-    [options, chosenNumber],
+    () =>
+      chosenNumber === null
+        ? []
+        : mapRoutesOf(
+            opened ? options.filter((option) => option.optionNumber === chosenNumber) : options,
+            chosenNumber,
+            (leg) => legTimeText(t, leg),
+          ),
+    [options, chosenNumber, opened, t],
   );
   const ends = useMemo(() => (chosen === null ? null : endsOf(chosen)), [chosen]);
+
+  // The ends of the form: a point picked on the map, and the finish of a round trip at its start.
+  // An end taken from the position is where the dot of the person is.
+  const pickedStart = form.start.kind === 'picked' ? form.start.position : null;
+  const pickedFinish =
+    form.finish.kind === 'picked'
+      ? form.finish.position
+      : form.finish.kind === 'same'
+        ? pickedStart
+        : null;
+  const farFinish = form.finish.kind !== 'same';
 
   const { where } = form;
   const formBounds = useMemo(
@@ -409,10 +430,20 @@ export function RequestScreen({
     [where, published, me, shownCity],
   );
   const optionBounds = useMemo(() => (chosen === null ? null : boundsOfOption(chosen)), [chosen]);
+  // Where nothing fits a walk that ends somewhere else, the map shows both of its ends: why is there to see.
+  const startAt = pickedStart ?? (form.start.kind === 'position' ? me : null);
+  const finishAt = form.finish.kind === 'position' ? me : pickedFinish;
+  const endsBounds = useMemo(() => {
+    if (stage.kind !== 'infeasible' || !farFinish || startAt === null || finishAt === null) {
+      return null;
+    }
+    const both = boundsOfPositions([startAt, finishAt]);
+    return both === null ? null : withMargin(both, 0.25);
+  }, [stage.kind, farFinish, startAt, finishAt]);
 
   // The map is put on the screen once there is something for it to show: it
   // starts at its bounds, and until a city is known there are none.
-  const bounds = optionBounds ?? formBounds;
+  const bounds = optionBounds ?? endsBounds ?? formBounds;
   const map =
     bounds === null ? null : (
       <MapView
@@ -420,16 +451,8 @@ export function RequestScreen({
         language={translator.locale}
         bounds={bounds}
         routes={routes}
-        start={
-          ends === null ? (form.start.kind === 'picked' ? form.start.position : null) : ends.start
-        }
-        finish={
-          ends === null
-            ? form.finish.kind === 'picked'
-              ? form.finish.position
-              : null
-            : ends.finish
-        }
+        start={ends === null ? pickedStart : ends.start}
+        finish={ends === null ? pickedFinish : ends.finish}
         me={me}
         {...(picking === null ? {} : { onPick: pick })}
         onStopPress={(routeId) => {
@@ -593,6 +616,11 @@ export function RequestScreen({
         onStartElsewhere={() => {
           toForm();
           startPicking('start');
+        }}
+        farFinish={farFinish}
+        onFinishCloser={() => {
+          toForm();
+          startPicking('finish');
         }}
         onOtherTime={() => {
           toForm();

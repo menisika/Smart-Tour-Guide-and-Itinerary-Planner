@@ -168,8 +168,9 @@ export const russian: Language = {
     'options.walk': 'Пешком',
     'options.fits': 'Укладывается в ваши {duration}',
     'options.stops': 'Места по порядку',
-    'options.stop.time': '{arrive} · {visit} на месте',
-    'options.stop.break': 'Пауза: время отдохнуть и поесть',
+    'options.stop.visit': '{visit} на месте',
+    'options.break.title': 'Перерыв в кафе, ~{duration}',
+    'options.finish': 'Финиш',
     'options.warning.unknown-hours': 'Часы работы неизвестны: можем не попасть внутрь',
     'options.warning.temporarily-closed': 'Временно закрыто: посмотрим только снаружи',
     'options.building': 'Строим маршрут',
@@ -184,6 +185,9 @@ export const russian: Language = {
     'options.relax.time-budget.note': 'станет {duration}',
     'options.relax.startElsewhere': 'Начать в другом месте',
     'options.relax.startElsewhere.note': 'выбрать точку на карте',
+    'options.relax.finishCloser': 'Финиш ближе',
+    'options.relax.finishCloser.note': 'выбрать точку на карте',
+    'options.infeasible.least': 'За {budget} не успеть: нужно хотя бы {least}.',
     'options.relax.otherTime': 'Выбрать другое время',
     'options.relax.otherTime.note': 'дата и время',
     'options.changeRequest': 'Изменить запрос',
@@ -203,6 +207,9 @@ export const russian: Language = {
     'map.label': 'Карта',
     'map.stop': 'Остановка {order}: {name}',
     'map.me': 'Вы здесь',
+    'map.terminus.start': 'Старт',
+    'map.terminus.finish': 'Финиш',
+    'map.terminus.both': 'Старт и финиш',
     'map.unavailable': 'В этом браузере карту нарисовать не удаётся.',
     // The service page of the stored runs of Route requests (S1.1-10).
     'runs.title': 'Прогоны запросов маршрутов',
@@ -272,7 +279,6 @@ export const russian: Language = {
     'runs.relaxations': 'Выходы, которые назвал планировщик',
     'runs.relaxations.none': 'Планировщик ни одного не назвал.',
     'runs.stops': '{character}: места по порядку',
-    'runs.stop.visit': '{visit} на месте',
     'runs.measures': 'Показатели вариантов',
     'runs.measures.note':
       'Занято времени — от старта до финиша, в доле от запрошенного. Перерыв местом не считается. Повторы — места, которые есть и в другом варианте.',
@@ -348,9 +354,9 @@ export const russian: Language = {
     'planning.why.pinned': 'Вы сами добавили это место в маршрут',
 
     'planning.infeasible.no-path':
-      'От начала до конца маршрута нет пути. Выберите другое начало или другой конец.',
+      'От старта до финиша нет пути. Выберите другой старт или другой финиш.',
     'planning.infeasible.budget-below-travel':
-      'Одна только дорога от начала до конца занимает больше времени, чем у вас есть. Добавьте время или выберите конец ближе к началу.',
+      'Одна только дорога от старта до финиша занимает больше времени, чем у вас есть. Добавьте время или выберите финиш ближе к старту.',
     'planning.infeasible.all-closed':
       'Все места поблизости в это время закрыты. Начните в другое время.',
     'planning.infeasible.pinned-do-not-fit':

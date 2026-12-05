@@ -178,7 +178,7 @@ describe.each(supportedLocales.flatMap((locale) => WINDOWS.map((shape) => ({ loc
       expect(rows[2]).toContain(say('planning.why.off-the-beaten-path'));
       expect(rows[2]).toContain(say('options.warning.unknown-hours'));
       expect(rows[3]).toContain(clock(90));
-      expect(rows[3]).toContain(say('options.stop.break'));
+      expect(rows[3]).toContain(say('options.break.title', { duration: '·' }).split('·')[0] ?? '');
       expect(rows[4]).toContain(clock(120));
       expect(rows[4]).toContain(say('planning.why.pinned'));
       expect(rows[4]).toContain(say('options.warning.temporarily-closed'));

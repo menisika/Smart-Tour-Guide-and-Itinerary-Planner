@@ -51,6 +51,11 @@ export interface MapRoute {
   readonly id: string;
   /** One line per leg, in the order of the legs. */
   readonly legLines: readonly (readonly MapPosition[])[];
+  /**
+   * What is written on the line of each leg of the Route being looked at — its
+   * walking time, "7 min" —, in the order of the legs; `null` where nothing is.
+   */
+  readonly legLabels?: readonly (string | null)[];
   readonly stops: readonly MapStop[];
   /** The Route being looked at is drawn in full; another offered beside it is drawn faint. */
   readonly emphasis: 'chosen' | 'other';

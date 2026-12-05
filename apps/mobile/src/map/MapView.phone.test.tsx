@@ -147,11 +147,13 @@ describe('the map of the phone', () => {
     expect(styleGiven().sources[ROUTE_SOURCE]).toBeUndefined();
     expect(last(given.source).id).toBe(ROUTE_SOURCE);
     const data = last(given.source).data as RouteCollection;
-    expect(data.features.map((feature) => feature.properties.part)).toEqual([
-      'other',
-      'ahead',
-      'terminus',
-    ]);
+    // The start is a mark of its own, not a part of the drawing.
+    expect(data.features.map((feature) => feature.properties.part)).toEqual(['other', 'ahead']);
+    expect(
+      given.markers
+        .filter((marker) => marker.id === 'terminus-start')
+        .map((marker) => [marker.lngLat, marker.anchor, marker.accessibilityLabel]),
+    ).toEqual([[[2.001, 1.001], 'left', translate('en', 'map.terminus.start')]]);
 
     const layers = new Map(given.layers.map((layer) => [layer.id, layer]));
     expect(layers.get('line')?.source).toBe(ROUTE_SOURCE);
@@ -175,12 +177,17 @@ describe('the map of the phone', () => {
     const onStopPress = vi.fn();
     show(<MapView {...props({ routes: [first, second], onStopPress })} />);
 
+    // A stop of the option only offered beside the chosen one is a faint picture, hidden from a screen reader.
     expect(given.markers.map((marker) => [marker.lngLat, marker.accessibilityLabel])).toEqual([
-      [[2.003, 1.004], translate('en', 'map.stop', { order: 1, name: 'The Mill' })],
+      [[2.003, 1.004], undefined],
       [[2.002, 1.002], translate('en', 'map.stop', { order: 1, name: 'The Gate' })],
       [[2.004, 1.003], translate('en', 'map.stop', { order: 2, name: 'Tea Room' })],
     ]);
-    expect(given.markers.every((marker) => marker.accessibilityRole === 'button')).toBe(true);
+    expect(given.markers[0]?.importantForAccessibility).toBe('no-hide-descendants');
+    expect(given.markers[0]?.onPress).toBeUndefined();
+    expect(given.markers.slice(1).every((marker) => marker.accessibilityRole === 'button')).toBe(
+      true,
+    );
 
     (given.markers[2]?.onPress as () => void)();
     expect(onStopPress).toHaveBeenCalledWith('first', 'tea');

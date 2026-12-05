@@ -59,14 +59,21 @@ export function onScreen([longitude, latitude]: MapPosition, zoom: number): Poin
   };
 }
 
-/** Moves points that are closer than `apart` away from each other, as little as needed. */
-function spread(points: readonly Point[], apart: number): Point[] {
+/**
+ * Moves points that are closer than `apart` away from each other, as little
+ * as needed. A point that is `fixed` stays where it is, and the other of a
+ * pair takes the whole move.
+ */
+function spread(points: readonly Point[], apart: number, fixed: readonly boolean[]): Point[] {
   const moved = points.map((point) => ({ ...point }));
   for (let pass = 0; pass < PASSES; pass += 1) {
     let touched = false;
     for (const [i, one] of moved.entries()) {
       for (const [j, other] of moved.entries()) {
         if (j <= i) continue;
+        const holdsOne = fixed[i] === true;
+        const holdsOther = fixed[j] === true;
+        if (holdsOne && holdsOther) continue;
         const dx = other.x - one.x;
         const dy = other.y - one.y;
         const distance = Math.hypot(dx, dy);
@@ -76,11 +83,13 @@ function spread(points: readonly Point[], apart: number): Point[] {
         const together = distance < 0.001;
         const alongX = together ? Math.cos((i + j) * TURN) : dx / distance;
         const alongY = together ? Math.sin((i + j) * TURN) : dy / distance;
-        const push = (apart - distance) / 2;
-        one.x -= alongX * push;
-        one.y -= alongY * push;
-        other.x += alongX * push;
-        other.y += alongY * push;
+        const gap = apart - distance;
+        const pushOne = holdsOne ? 0 : holdsOther ? gap : gap / 2;
+        const pushOther = holdsOther ? 0 : holdsOne ? gap : gap / 2;
+        one.x -= alongX * pushOne;
+        one.y -= alongY * pushOne;
+        other.x += alongX * pushOther;
+        other.y += alongY * pushOther;
         touched = true;
       }
     }
@@ -106,18 +115,21 @@ const fine = (value: number) => Math.round(value * 10) / 10 || 0;
  * The marks of the stops at `positions`, arranged for a map at `zoom`:
  * moved apart where they would overlap, each with the largest target the
  * room around it allows, up to `target` — the target of a control on this
- * system. While the zoom is not known, nothing is moved.
+ * system. A mark that is `fixed` — the start, the finish — keeps its point,
+ * and the stops around it move away from it. While the zoom is not known,
+ * nothing is moved.
  */
 export function arrange(
   positions: readonly MapPosition[],
   zoom: number | null,
   target: number,
+  fixed: readonly boolean[] = [],
 ): Arranged[] {
   if (zoom === null || positions.length < 2) {
     return positions.map(() => ({ offset: AT_ITS_PLACE, side: target }));
   }
   const truly = positions.map((position) => onScreen(position, zoom));
-  const offsets = spread(truly, APART).map((mark, index): [number, number] => {
+  const offsets = spread(truly, APART, fixed).map((mark, index): [number, number] => {
     const from = truly[index] ?? mark;
     return [fine(mark.x - from.x), fine(mark.y - from.y)];
   });

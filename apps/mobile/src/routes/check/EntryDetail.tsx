@@ -15,14 +15,13 @@ import { distanceText, durationText, timeSpanText } from '../request/say';
 import { MeasureTable } from './MeasureTable';
 import {
   chosenOption,
-  legsOf,
   measureRows,
   millisText,
   requestFacts,
   type Fact,
   type ShownEntry,
 } from './shown-run';
-import { Timeline } from './Timeline';
+import { Timeline } from '../request/Timeline';
 
 /**
  * One request of a run, as the page reads it (S1.1-10): what it asked, how
@@ -332,8 +331,9 @@ export function EntryDetail({
           <Timeline
             label={t('options.stops')}
             option={looked}
-            legs={legsOf(shown, looked.optionNumber)}
             timeZone={timeZone}
+            startWord={t('options.leave')}
+            finishWord={t('options.return')}
           />
         </View>
       )}

@@ -3,24 +3,26 @@ import type { MapPosition, MapRoute, MapStop } from './map-view.types';
 /**
  * What the product draws over the base map, as the data of the style's
  * `route` source: the walking line of every leg of every Route shown
- * (`RTE-19`), and where the request or the Route starts and ends. Each
- * feature says which `part` it is, and the layers of the approved style pick
- * theirs by it (design/system/live-map.js is the reference).
+ * (`RTE-19`), and the walking time written on each leg of the Route being
+ * looked at. Each feature says which `part` it is, and the layers of the
+ * approved style pick theirs by it (design/system/live-map.js is the
+ * reference).
  *
- * The stops are not here: they are marks of the design system standing on the
- * map (`marks.tsx`), which a person can press and a screen reader can name.
+ * The stops, the start and the finish are not here: they are marks of the
+ * design system standing on the map (`marks.tsx`), which a screen reader can
+ * name and which stand over the drawing.
  */
 
 /**
  * - `ahead` — a leg of the Route being looked at;
  * - `other` — a leg of an option offered beside it;
- * - `terminus` — the start or the finish.
+ * - `mark` — what is written on the line: the walking time of a leg.
  */
-export type RoutePart = 'ahead' | 'other' | 'terminus';
+export type RoutePart = 'ahead' | 'other' | 'mark';
 
 export interface RouteFeature {
   type: 'Feature';
-  properties: { part: RoutePart; route?: string };
+  properties: { part: RoutePart; route?: string; clock?: string };
   geometry:
     | { type: 'LineString'; coordinates: [number, number][] }
     | { type: 'Point'; coordinates: [number, number] };
@@ -34,8 +36,6 @@ export interface RouteCollection {
 
 export interface Drawn {
   readonly routes?: readonly MapRoute[] | undefined;
-  readonly start?: MapPosition | null | undefined;
-  readonly finish?: MapPosition | null | undefined;
 }
 
 const point = ([longitude, latitude]: MapPosition): [number, number] => [longitude, latitude];
@@ -50,7 +50,34 @@ function bottomFirst(routes: readonly MapRoute[]): readonly MapRoute[] {
   ];
 }
 
-export function routeCollection({ routes = [], start, finish }: Drawn): RouteCollection {
+/**
+ * The point halfway along a line, by its length on the ground as a screen
+ * near the city draws it: where the walking time of a leg is written.
+ */
+export function halfway(line: readonly MapPosition[]): MapPosition | null {
+  const first = line[0];
+  if (first === undefined) return null;
+  // Across a city the degrees of longitude shrink by the cosine of the latitude, and no more.
+  const across = Math.cos((first[1] * Math.PI) / 180);
+  const pieces = line.slice(1).map((to, index) => {
+    const from = line[index] ?? to;
+    return Math.hypot((to[0] - from[0]) * across, to[1] - from[1]);
+  });
+  let left = pieces.reduce((sum, piece) => sum + piece, 0) / 2;
+  for (const [index, piece] of pieces.entries()) {
+    const from = line[index];
+    const to = line[index + 1];
+    if (from === undefined || to === undefined) break;
+    if (left <= piece) {
+      const share = piece === 0 ? 0 : left / piece;
+      return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+    }
+    left -= piece;
+  }
+  return line[line.length - 1] ?? first;
+}
+
+export function routeCollection({ routes = [] }: Drawn): RouteCollection {
   const lines = bottomFirst(routes).flatMap((route) =>
     route.legLines
       // A line needs two points; a leg that has none is a leg nobody walks.
@@ -62,18 +89,45 @@ export function routeCollection({ routes = [], start, finish }: Drawn): RouteCol
       })),
   );
 
-  // A round trip starts and ends at one point, and shows one mark there.
-  const ends = [start, finish].filter(
-    (end, index, all): end is MapPosition =>
-      end != null && all.findIndex((other) => other != null && same(other, end)) === index,
-  );
-  const termini = ends.map((end): RouteFeature => ({
-    type: 'Feature',
-    properties: { part: 'terminus' },
-    geometry: { type: 'Point', coordinates: point(end) },
-  }));
+  const labels = routes
+    .filter((route) => route.emphasis === 'chosen')
+    .flatMap((route) =>
+      route.legLines.flatMap((line, index): RouteFeature[] => {
+        const clock = route.legLabels?.[index] ?? null;
+        const at = line.length >= 2 ? halfway(line) : null;
+        return clock === null || at === null
+          ? []
+          : [
+              {
+                type: 'Feature',
+                properties: { part: 'mark', route: route.id, clock },
+                geometry: { type: 'Point', coordinates: point(at) },
+              },
+            ];
+      }),
+    );
 
-  return { type: 'FeatureCollection', features: [...lines, ...termini] };
+  return { type: 'FeatureCollection', features: [...lines, ...labels] };
+}
+
+/** Where a request or a Route starts and ends, as marks: `both` where it ends where it started. */
+export interface TerminusMark {
+  readonly end: 'start' | 'finish' | 'both';
+  readonly position: MapPosition;
+}
+
+/** The start and the finish as marks; a round trip starts and ends at one point and has one mark there. */
+export function terminusMarks(
+  start: MapPosition | null | undefined,
+  finish: MapPosition | null | undefined,
+): readonly TerminusMark[] {
+  if (start != null && finish != null && same(start, finish)) {
+    return [{ end: 'both', position: start }];
+  }
+  return [
+    ...(start == null ? [] : [{ end: 'start' as const, position: start }]),
+    ...(finish == null ? [] : [{ end: 'finish' as const, position: finish }]),
+  ];
 }
 
 /** A stop as a mark on the map: whose it is, and whether its Route is the one being looked at. */

@@ -84,34 +84,51 @@ export function ClockMark({ time }: { readonly time: string }) {
   );
 }
 
-const SQUARE = 16;
+/** The side of the square of a start or a finish, in points. */
+export const TERMINUS_SQUARE = 16;
+
+/** The square of a start or a finish, alone: what stands on the point. */
+export function TerminusSquare() {
+  const { color } = useTheme();
+  return (
+    <View
+      style={{
+        width: TERMINUS_SQUARE,
+        height: TERMINUS_SQUARE,
+        borderRadius: 4,
+        backgroundColor: color.ink,
+        borderWidth: 2,
+        borderColor: color.mStreet,
+      }}
+    />
+  );
+}
+
+/** The name beside the square, haloed in the map's ground so that it reads over streets and lines. */
+export function TerminusName({ name }: { readonly name: string }) {
+  const { color } = useTheme();
+  return (
+    <Txt
+      type="labelStrong"
+      numberOfLines={1}
+      style={{
+        textShadowColor: color.mGround,
+        textShadowRadius: 3,
+        textShadowOffset: { width: 0, height: 0 },
+      }}
+    >
+      {name}
+    </Txt>
+  );
+}
 
 /** Where the Outing starts and ends: a square, with the place's short name beside it. */
 export function Terminus({ name }: { readonly name: string }) {
-  const theme = useTheme();
-  const { color, space } = theme;
+  const { space } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
-      <View
-        style={{
-          width: SQUARE,
-          height: SQUARE,
-          borderRadius: 4,
-          backgroundColor: color.ink,
-          borderWidth: 2,
-          borderColor: color.mStreet,
-        }}
-      />
-      <Txt
-        type="labelStrong"
-        style={{
-          textShadowColor: color.mGround,
-          textShadowRadius: 3,
-          textShadowOffset: { width: 0, height: 0 },
-        }}
-      >
-        {name}
-      </Txt>
+      <TerminusSquare />
+      <TerminusName name={name} />
     </View>
   );
 }

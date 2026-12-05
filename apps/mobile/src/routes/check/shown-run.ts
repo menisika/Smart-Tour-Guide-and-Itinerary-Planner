@@ -11,7 +11,6 @@ import { messageKeys, type MessageKey } from '@promenade/i18n';
 import type { Translator } from '../../i18n/LocaleProvider';
 import type { MapPosition, MapRoute } from '../../map';
 import type { IconName } from '../../ui/icons.generated';
-import { lineLengthMeters } from '../request/geometry';
 import {
   mapRoutesOf,
   offerOf,
@@ -51,22 +50,6 @@ export function shownEntry(entry: MeasuredRouteRunEntry, locale: string): ShownE
     offer,
     options: shownOptions(offer, locale),
   };
-}
-
-/** A leg of a Route: how long the walk takes and how long its line is. */
-export interface ShownLeg {
-  readonly seconds: number;
-  readonly meters: number;
-}
-
-/** The legs of an option, in order: the one to each stop, then the one back. */
-export function legsOf(entry: ShownEntry, optionNumber: number): readonly ShownLeg[] {
-  const offered = entry.offer?.routes.find((one) => one.route.optionNumber === optionNumber);
-  if (offered === undefined) return [];
-  return offered.route.legs.map((leg, index) => ({
-    seconds: leg.travelSeconds,
-    meters: lineLengthMeters(offered.legLines[index] ?? []),
-  }));
 }
 
 /** The request of another run at the same place: the same request when both runs are of one file. */
