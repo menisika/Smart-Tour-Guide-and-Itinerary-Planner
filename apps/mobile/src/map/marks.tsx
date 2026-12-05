@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { View, type LayoutChangeEvent } from 'react-native';
 
 import { useTranslator, type Translator } from '../i18n/LocaleProvider';
 import { Touch } from '../ui/base/Touch';
@@ -7,6 +8,7 @@ import { StopDisc, TERMINUS_SQUARE, TerminusName, TerminusSquare } from '../ui/m
 import { useTheme } from '../ui/theme/theme';
 import type { MapStop } from './map-view.types';
 import type { StopMark, TerminusMark } from './route-data';
+import { nameSide, type Square } from './spread';
 
 /**
  * The marks of the design system standing on the map: the numbered disc of a
@@ -114,16 +116,42 @@ export function terminusLabel(t: Translator['t'], end: TerminusMark['end']): str
 /** How far the name beside the square may run before it is cut, in points. */
 const NAME_ROOM = 200;
 
+/** How far from the centre of the square its name begins, in points, with `space` between them. */
+export const nameGap = (space: number) => TERMINUS_SQUARE / 2 + space;
+
+/** The size of a name as it is drawn, once it is: which side it goes on depends on how long it is. */
+export function useNameBox(): {
+  readonly size: { readonly width: number; readonly height: number } | null;
+  readonly onLayout: (event: LayoutChangeEvent) => void;
+} {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const onLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSize((held) => (held?.width === width && held.height === height ? held : { width, height }));
+  }, []);
+  return { size, onLayout };
+}
+
 /**
  * A start or a finish on the map of the web: the square of the design system
  * on the point, with its name beside it. Only the square is the mark's box —
  * the map judges whether a mark is in sight by it —, and nothing of it takes
  * a press: a stop near it stays as easy to reach as any other.
  */
-export function TerminusOnMap({ end }: { readonly end: TerminusMark['end'] }) {
+export function TerminusOnMap({
+  end,
+  around,
+}: {
+  readonly end: TerminusMark['end'];
+  /** The stops near it as they are drawn: its name is written on the side they leave clear. */
+  readonly around: readonly Square[];
+}) {
   const { t } = useTranslator();
   const { space } = useTheme();
   const label = terminusLabel(t, end);
+  const box = useNameBox();
+  const side =
+    box.size === null ? 'right' : nameSide(around, { gap: nameGap(space[6]), ...box.size });
   return (
     <View
       accessible
@@ -138,14 +166,17 @@ export function TerminusOnMap({ end }: { readonly end: TerminusMark['end'] }) {
         aria-hidden
         style={{
           position: 'absolute',
-          left: TERMINUS_SQUARE + space[6],
+          [side === 'right' ? 'left' : 'right']: TERMINUS_SQUARE + space[6],
           top: -space[12],
           bottom: -space[12],
           width: NAME_ROOM,
           justifyContent: 'center',
+          alignItems: side === 'right' ? 'flex-start' : 'flex-end',
         }}
       >
-        <TerminusName name={label} />
+        <View onLayout={box.onLayout}>
+          <TerminusName name={label} />
+        </View>
       </View>
     </View>
   );

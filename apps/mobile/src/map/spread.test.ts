@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MapPosition } from './map-view.types';
-import { arrange, LEAST_TARGET, onScreen } from './spread';
+import { arrange, LEAST_TARGET, nameSide, onScreen, squaresAround } from './spread';
 
 /** The target of a control on the web and on an iPhone, in points. */
 const TARGET = 44;
@@ -138,5 +138,50 @@ describe('marks that would overlap', () => {
     const at = [metres(0, 0), metres(0, 0), metres(2, 1), metres(1, 3)];
 
     expect(arrange(at, ZOOM, TARGET)).toEqual(arrange(at, ZOOM, TARGET));
+  });
+});
+
+describe('the side of the name of a start or a finish', () => {
+  const name = { gap: 14, width: 100, height: 20 };
+
+  it('is the right where nothing stands there', () => {
+    expect(nameSide([], name)).toBe('right');
+    expect(nameSide([{ x: -60, y: 0, half: 12 }], name)).toBe('right');
+  });
+
+  it('is the left where a stop stands under the name on the right and the left is clear', () => {
+    expect(nameSide([{ x: 50, y: 4, half: 12 }], name)).toBe('left');
+  });
+
+  it('stays on the right where a stop stands on either side and the left is no clearer', () => {
+    expect(
+      nameSide(
+        [
+          { x: 50, y: 0, half: 12 },
+          { x: -50, y: 0, half: 12 },
+        ],
+        name,
+      ),
+    ).toBe('right');
+  });
+
+  it('is not moved by a stop above or below the line of the name', () => {
+    expect(nameSide([{ x: 50, y: 40, half: 12 }], name)).toBe('right');
+  });
+});
+
+describe('the squares of the stops around a point', () => {
+  it('stand where the stops are drawn, moved by their offsets, in points from the point', () => {
+    const center: MapPosition = [2, 1];
+    const [square] = squaresAround(
+      center,
+      [{ position: [2, 1], arranged: { offset: [30, -4], side: 44 } }],
+      15,
+    );
+    expect(square).toEqual({ x: 30, y: -4, half: 22 });
+  });
+
+  it('are none while the zoom is not known', () => {
+    expect(squaresAround([2, 1], [{ position: [2, 1], arranged: undefined }], null)).toEqual([]);
   });
 });

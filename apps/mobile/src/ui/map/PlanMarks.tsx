@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
 
 import { Txt } from '../base/Txt';
 import { withAlpha } from '../theme/colour';
@@ -122,13 +122,30 @@ export function TerminusName({ name }: { readonly name: string }) {
   );
 }
 
-/** Where the Outing starts and ends: a square, with the place's short name beside it. */
-export function Terminus({ name }: { readonly name: string }) {
+/** Where the Outing starts and ends: a square, with the place's short name beside it on `side`. */
+export function Terminus({
+  name,
+  side = 'right',
+  onNameLayout,
+}: {
+  readonly name: string;
+  readonly side?: 'right' | 'left';
+  /** The size the name is drawn at: which side it goes on depends on it. */
+  readonly onNameLayout?: (event: LayoutChangeEvent) => void;
+}) {
   const { space } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
+    <View
+      style={{
+        flexDirection: side === 'right' ? 'row' : 'row-reverse',
+        alignItems: 'center',
+        gap: space[6],
+      }}
+    >
       <TerminusSquare />
-      <TerminusName name={name} />
+      <View {...(onNameLayout === undefined ? {} : { onLayout: onNameLayout })}>
+        <TerminusName name={name} />
+      </View>
     </View>
   );
 }

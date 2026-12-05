@@ -154,3 +154,59 @@ export function arrange(
     };
   });
 }
+
+/** The square a stop is drawn in: its centre, in points from a point of the screen, and half its side. */
+export interface Square {
+  readonly x: number;
+  readonly y: number;
+  readonly half: number;
+}
+
+/**
+ * The squares of the stops as they are drawn — each moved by its offset —,
+ * in points from `center`, for a map at `zoom`. While the zoom is not known,
+ * there are none.
+ */
+export function squaresAround(
+  center: MapPosition,
+  stops: readonly { readonly position: MapPosition; readonly arranged: Arranged | undefined }[],
+  zoom: number | null,
+): Square[] {
+  if (zoom === null) return [];
+  const from = onScreen(center, zoom);
+  return stops.map(({ position, arranged }) => {
+    const at = onScreen(position, zoom);
+    const [x, y] = arranged?.offset ?? AT_ITS_PLACE;
+    return {
+      x: at.x + x - from.x,
+      y: at.y + y - from.y,
+      half: (arranged?.side ?? LEAST_TARGET) / 2,
+    };
+  });
+}
+
+/** The box of a name written beside a sign: how far from the sign's centre it begins, and its size. */
+export interface NameBox {
+  readonly gap: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The side of a sign of the start or the finish its name is written on: the
+ * right, unless the stops `around` it cover more of the name there than they
+ * would on the left. A stop is never moved for a name; the name moves.
+ */
+export function nameSide(around: readonly Square[], name: NameBox): 'right' | 'left' {
+  const covered = (left: number) =>
+    around.reduce((sum, square) => {
+      const width =
+        Math.min(left + name.width, square.x + square.half) -
+        Math.max(left, square.x - square.half);
+      const height =
+        Math.min(name.height / 2, square.y + square.half) -
+        Math.max(-name.height / 2, square.y - square.half);
+      return sum + (width > 0 && height > 0 ? width * height : 0);
+    }, 0);
+  return covered(-name.gap - name.width) < covered(name.gap) ? 'left' : 'right';
+}

@@ -23,7 +23,7 @@ import { composeStyle } from './map-style';
 import type { MapBounds, MapPosition, MapViewProps } from './map-view.types';
 import { MeOnMap, StopOnMap, TerminusOnMap } from './marks';
 import { routeCollection, stopMarks, terminusMarks } from './route-data';
-import { arrange } from './spread';
+import { arrange, squaresAround } from './spread';
 import type { WebMap } from './web-engine';
 
 /**
@@ -240,6 +240,13 @@ export function MapView({
       ),
     [marks, termini, zoom, theme.size.target],
   );
+  // Where the stops are drawn around a point: the name of a start or a finish keeps clear of them.
+  const around = (center: MapPosition) =>
+    squaresAround(
+      center,
+      marks.map((mark, index) => ({ position: mark.stop.position, arranged: arranged[index] })),
+      zoom,
+    );
 
   return (
     <View
@@ -273,7 +280,7 @@ export function MapView({
             )),
             ...termini.map((end) => (
               <Standing key={`terminus-${end.end}`} map={map} position={end.position} above>
-                <TerminusOnMap end={end.end} />
+                <TerminusOnMap end={end.end} around={around(end.position)} />
               </Standing>
             )),
           ]}

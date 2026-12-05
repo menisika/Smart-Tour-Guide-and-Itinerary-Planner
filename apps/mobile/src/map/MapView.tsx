@@ -20,9 +20,15 @@ import { PHONE_MAP_FILES } from './map-files';
 import { composeStyle, phoneStyle, ROUTE_SOURCE } from './map-style';
 import type { MapViewProps } from './map-view.types';
 import { Terminus, TERMINUS_SQUARE } from '../ui/map/PlanMarks';
-import { MeOnMap, StopFace, stopLabel, terminusLabel } from './marks';
-import { routeCollection, stopMarks, terminusMarks, type RouteCollection } from './route-data';
-import { arrange } from './spread';
+import { MeOnMap, nameGap, StopFace, stopLabel, terminusLabel, useNameBox } from './marks';
+import {
+  routeCollection,
+  stopMarks,
+  terminusMarks,
+  type RouteCollection,
+  type TerminusMark,
+} from './route-data';
+import { arrange, nameSide, squaresAround, type Square } from './spread';
 
 /**
  * The map on the phone: MapLibre Native over the city's archive in the public
@@ -225,22 +231,54 @@ export function MapView({
           </Marker>
         ))}
         {termini.map((end) => (
-          <Marker
+          <TerminusMarker
             key={`terminus-${end.end}`}
-            id={`terminus-${end.end}`}
-            lngLat={[end.position[0], end.position[1]]}
-            // The square stands on the point, its name beside it to the right.
-            anchor="left"
-            offset={[-TERMINUS_SQUARE / 2, 0]}
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={terminusLabel(t, end.end)}
-          >
-            <Terminus name={terminusLabel(t, end.end)} />
-          </Marker>
+            end={end}
+            label={terminusLabel(t, end.end)}
+            around={squaresAround(
+              end.position,
+              marks.map((mark, index) => ({
+                position: mark.stop.position,
+                arranged: arranged[index],
+              })),
+              zoom,
+            )}
+          />
         ))}
       </Map>
       {source == null ? null : <Attribution text={source.attribution} covered={covered} />}
     </View>
+  );
+}
+
+/**
+ * A start or a finish on the phone's map: the square stands on the point, and
+ * its name beside it on the side the stops `around` it leave clear.
+ */
+function TerminusMarker({
+  end,
+  label,
+  around,
+}: {
+  readonly end: TerminusMark;
+  readonly label: string;
+  readonly around: readonly Square[];
+}) {
+  const { space } = useTheme();
+  const box = useNameBox();
+  const side =
+    box.size === null ? 'right' : nameSide(around, { gap: nameGap(space[6]), ...box.size });
+  return (
+    <Marker
+      id={`terminus-${end.end}`}
+      lngLat={[end.position[0], end.position[1]]}
+      anchor={side === 'right' ? 'left' : 'right'}
+      offset={[side === 'right' ? -TERMINUS_SQUARE / 2 : TERMINUS_SQUARE / 2, 0]}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+    >
+      <Terminus name={label} side={side} onNameLayout={box.onLayout} />
+    </Marker>
   );
 }
