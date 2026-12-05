@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-146 steps in 20 increments: 117 todo · 0 in progress · 0 blocked · 29 done · 0 dropped.
+146 steps in 20 increments: 116 todo · 1 in progress · 0 blocked · 29 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -151,7 +151,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-10 | The first city on the developer's machine | build | **done** | data ‖ api ‖ api ‖ client | S1.1-06, S1.1-07, S1.1-09 |
 | S1.1-11 | Routes a local would walk | build | **done** | core ‖ api ‖ client | S1.1-10 |
 | S1.1-12 | Answers within three seconds on the first city | build | **done** | core | S1.1-11 |
-| S1.1-13 | The request and the Routes, to the bar of the screen rules | build | todo | client | S1.1-11 |
+| S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **in progress** | client | S1.1-11 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Route versions, the collection and editing operations | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09 |
@@ -874,7 +874,7 @@ flowchart LR
   S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine<br/>4 lanes"]:::done
   S1_1_11["<b>S1.1-11</b><br/>Routes a local would walk<br/>3 lanes"]:::done
   S1_1_12["<b>S1.1-12</b><br/>Answers within three seconds on the first city"]:::done
-  S1_1_13["<b>S1.1-13</b><br/>The request and the Routes, to the bar of the screen rules"]:::todo
+  S1_1_13["<b>S1.1-13</b><br/>The request and the Routes, to the bar of the screen rules"]:::progress
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -1935,13 +1935,13 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-13 · The request and the Routes, to the bar of the screen rules
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.1-11
 - **Requirements:** `RTE-7`, `RTE-9`, `RTE-10`, `RTE-19`, `NFR-27`
 - **Decisions:** ADR-0008 (point 1), ADR-0007 (point 1)
 - **Review:** —
-- **Asked:** —
+- **Asked:** before the code, on 5 December 2026, and the owner agreed to every recommendation: a stop with no photograph yet shows a square with the icon of its category, until the gathering of S1.3 brings photographs; the start and the finish are labelled with the Place's name, else «Старт» or «Финиш», and «Старт и финиш» when they are one point; with a far finish, "Not enough time" names the least time that fits and offers «Добавить N мин» and «Финиш ближе» with both ends on the map, while a loop keeps «Начать в другом месте»; a café shows as a Break row («Перерыв в кафе, ~20 мин») and the form says cafés come as Breaks; the walking time of a leg is written on its line on the map; and the UI review aims at 9 of 10
 
 **Outcome.** The request screen and the Routes offered meet [the rules of a screen](ui-rules.md) and the approved drawings, and score at least 8 of 10 in the UI review.
 
