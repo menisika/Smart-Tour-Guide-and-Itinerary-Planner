@@ -19,6 +19,7 @@ export interface SettingRowProps {
    * is shown, never hidden (OUT-15).
    */
   readonly off?: string;
+  /** A row without it only says what is set: it is not a control, and has no chevron. */
   readonly onPress?: () => void;
 }
 
@@ -39,10 +40,13 @@ export function SettingRow({
   const { space } = theme;
   const android = theme.system === 'android';
   const unavailable = off !== undefined;
+  // A row that opens nothing is said, not pressed; one that cannot be used now is still a control.
+  const control = onPress !== undefined || unavailable;
+  const Row = control ? Touch : View;
 
   return (
-    <Touch
-      aria-disabled={unavailable}
+    <Row
+      {...(control ? { 'aria-disabled': unavailable } : {})}
       {...(onPress === undefined || unavailable ? {} : { onPress })}
       style={[
         {
@@ -81,10 +85,10 @@ export function SettingRow({
               {value}
             </Txt>
           )}
-          {android ? null : <Icon name="chevronRight" tone="ink3" size={16} />}
+          {android || !control ? null : <Icon name="chevronRight" tone="ink3" size={16} />}
         </>
       )}
-    </Touch>
+    </Row>
   );
 }
 

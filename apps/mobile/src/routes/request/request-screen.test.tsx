@@ -812,13 +812,14 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
       row(say('request.where')),
       row(say('request.start')),
       row(say('request.finish')),
-      row(say('request.travelMode')),
+      // With one Travel Mode offered, its row says it and opens nothing.
+      screen.getByText(say('request.travelMode.foot')),
     ];
     expect(rows.map((item) => item.textContent)).toEqual([
       `${say('request.where')}${say('request.where.nearMe')}`,
       `${say('request.start')}${say('request.end.position')}`,
       `${say('request.finish')}${say('request.end.same.short')}`,
-      `${say('request.travelMode')}${say('request.travelMode.foot')}`,
+      say('request.travelMode.foot'),
     ]);
     // The rows stand in that order, and the name comes first in each.
     for (const [index, item] of rows.entries()) {
@@ -876,16 +877,15 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     });
   });
 
-  it('shows the Travel Mode with only "on foot" to choose', async () => {
+  it('states the Travel Mode, on foot, as the one there is: a row to read, not to press', async () => {
     const { say } = open(locale);
     await ready(say);
 
-    await click(row(say('request.travelMode')));
-
-    const modes = within(screen.getByRole('dialog', { name: say('request.travelMode') }));
-    expect(modes.getAllByRole('radio').map((mode) => mode.textContent)).toEqual([
-      say('request.travelMode.foot'),
-    ]);
+    expect(screen.getByText(say('request.travelMode'))).toBeTruthy();
+    expect(screen.getByText(say('request.travelMode.foot'))).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: new RegExp(`^${say('request.travelMode')}`) }),
+    ).toBeNull();
   });
 
   it('is the first section: one main region with the one first-level heading', async () => {

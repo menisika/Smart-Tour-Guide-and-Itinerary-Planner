@@ -122,7 +122,7 @@ export const russian: Language = {
     'request.when.dayBefore': 'На день раньше',
     'request.when.dayAfter': 'На день позже',
     'request.when.time': 'Время начала',
-    'request.when.time.note': 'по часам города, шаг 15 минут',
+    'request.when.time.note': 'по часам города, шаг 15 мин',
     'request.when.earlier': 'Раньше',
     'request.when.later15': 'Позже',
     'request.duration': 'Сколько есть времени',

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { offeredTravelModes } from '@promenade/contracts';
 import { View } from 'react-native';
 
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
@@ -232,9 +233,14 @@ export function RequestBody({
           icon="walk"
           label={t('request.travelMode')}
           value={t(`request.travelMode.${form.travelMode}`)}
-          onPress={() => {
-            onOpen('mode');
-          }}
+          // With one mode offered there is nothing to choose: the row says it.
+          {...(offeredTravelModes.length > 1
+            ? {
+                onPress: () => {
+                  onOpen('mode');
+                },
+              }
+            : {})}
         />
       </Rows>
 
