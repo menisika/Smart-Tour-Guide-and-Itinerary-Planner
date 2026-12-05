@@ -109,7 +109,8 @@ describe('a Route as the data of the map (RTE-19)', () => {
     const second = halfway(timed.legLines[1] ?? []);
     if (second === null) throw new Error('The second leg has no middle.');
     // Close to the street: a mark at the middle of the second leg stands on its time.
-    const onSecond = [{ position: second, halfWidth: 12, halfHeight: 12 }];
+    const disc = { position: second, halfWidth: 12, halfHeight: 12 };
+    const onSecond = [disc];
     const hidden = hiddenWords([timed, other], 17, onSecond);
     expect([...hidden]).toEqual([wordKey('first', 1)]);
     const clocks = routeCollection({ routes: [timed], hidden }).features.flatMap((feature) =>
@@ -118,7 +119,7 @@ describe('a Route as the data of the map (RTE-19)', () => {
     expect(clocks).toEqual(['4 min']);
 
     // The same mark, moved far enough on the screen, leaves the time clear.
-    expect(hiddenWords([timed], 17, [{ ...onSecond[0], offset: [0, 40] }]).size).toBe(0);
+    expect(hiddenWords([timed], 17, [{ ...disc, offset: [0, 40] }]).size).toBe(0);
     // While the zoom is not known, every time is written.
     expect(hiddenWords([timed], null, onSecond).size).toBe(0);
   });
