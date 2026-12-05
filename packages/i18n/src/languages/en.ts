@@ -169,6 +169,7 @@ const messages = {
   'request.unusual.familiar': 'Main sights',
   'request.unusual.balanced': 'A mix',
   'request.unusual.unusual': 'Off the beaten path',
+  'request.cafes.note': 'Cafés come as breaks, not as places',
   'request.build': 'Build the routes',
   'request.needsNetwork': 'Needs a network',
   'request.offline': 'No network',

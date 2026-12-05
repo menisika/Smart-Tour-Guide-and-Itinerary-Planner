@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
 import { Txt } from '../../ui/base/Txt';
@@ -17,6 +17,7 @@ import {
   unusualSettings,
   type RequestForm,
 } from './request-form';
+import { FadingScroll } from './FadingScroll';
 import { dayText, durationText } from './say';
 
 /** What stands in the way of the request, said in a band at the top of the form. */
@@ -187,11 +188,7 @@ export function RequestBody({
   };
 
   return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{ gap: space[16], paddingBottom: space[16] }}
-      showsVerticalScrollIndicator={false}
-    >
+    <FadingScroll contentContainerStyle={{ gap: space[16], paddingBottom: space[16] }}>
       {notice === null ? null : <NoticeBand notice={notice} />}
 
       <Rows>
@@ -303,6 +300,23 @@ export function RequestBody({
         }}
       />
 
+      <Field name={t('request.unusual')}>
+        <Segments
+          name={t('request.unusual')}
+          items={UNUSUAL_LABELS.map((key) => ({ label: t(key) }))}
+          chosen={Math.max(
+            0,
+            unusualSettings.findIndex((percent) => percent === form.unusualPercent),
+          )}
+          onChoose={(index) => {
+            onChange({ ...form, unusualPercent: unusualSettings[index] ?? form.unusualPercent });
+          }}
+        />
+        <Txt type="caption" tone="ink2">
+          {t('request.cafes.note')}
+        </Txt>
+      </Field>
+
       <Switch
         label={t('request.inside')}
         note={t('request.inside.note')}
@@ -318,20 +332,6 @@ export function RequestBody({
           onChange({ ...form, excludeUnknownHours });
         }}
       />
-
-      <Field name={t('request.unusual')}>
-        <Segments
-          name={t('request.unusual')}
-          items={UNUSUAL_LABELS.map((key) => ({ label: t(key) }))}
-          chosen={Math.max(
-            0,
-            unusualSettings.findIndex((percent) => percent === form.unusualPercent),
-          )}
-          onChoose={(index) => {
-            onChange({ ...form, unusualPercent: unusualSettings[index] ?? form.unusualPercent });
-          }}
-        />
-      </Field>
-    </ScrollView>
+    </FadingScroll>
   );
 }

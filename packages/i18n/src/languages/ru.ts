@@ -132,6 +132,7 @@ export const russian: Language = {
     'request.unusual.familiar': 'Главные',
     'request.unusual.balanced': 'Вперемешку',
     'request.unusual.unusual': 'Нехоженые',
+    'request.cafes.note': 'Кафе предложим как перерыв, а не как место',
     'request.build': 'Построить маршруты',
     'request.needsNetwork': 'Нужна сеть',
     'request.offline': 'Нет сети',
