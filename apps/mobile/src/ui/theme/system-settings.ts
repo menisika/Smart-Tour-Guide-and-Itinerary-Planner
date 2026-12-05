@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, useColorScheme } from 'react-native';
 
 /** What a phone says about one of its accessibility settings; `false` until it has answered. */
 function useSetting(
@@ -30,3 +30,6 @@ export const useReduceTransparency = () =>
 
 /** The person asked the system for less motion: nothing glides and nothing loops. */
 export const useReduceMotion = () => useSetting(readReduceMotion, 'reduceMotionChanged');
+
+/** The system is dark: a phone knows it from the first render. */
+export const useDarkScheme = () => useColorScheme() === 'dark';
