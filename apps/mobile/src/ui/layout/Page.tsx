@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, type DimensionValue } from 'react-native';
 
 import { useTheme } from '../theme/theme';
 import { FILL } from './face';
@@ -12,17 +12,25 @@ const BODY_TOP = { ios: 110, android: 104 } as const;
  * The head, when there is one, stands at the top and the body begins under
  * it; otherwise the body begins under the bar. A screen arranges these parts
  * and draws nothing of its own.
+ *
+ * The head is laid out, not measured: its height may be a share of the page
+ * with a ceiling, so it is right in the first paint of a page drawn on the
+ * server, where the window has no size yet, and gives way to the words when
+ * the page is short — a window on its side, or text enlarged in a browser.
  */
 export function Page({
   bar,
   hero,
   heroHeight = 0,
+  heroMaxHeight,
   children,
 }: {
   readonly bar?: ReactNode;
   readonly hero?: ReactNode;
-  /** The height of the head, when there is one. */
-  readonly heroHeight?: number;
+  /** The height of the head, when there is one: in points, or a share of the page (`'52%'`). */
+  readonly heroHeight?: DimensionValue;
+  /** The most the head takes, in points. */
+  readonly heroMaxHeight?: number;
   readonly children?: ReactNode;
 }) {
   const theme = useTheme();
@@ -31,14 +39,22 @@ export function Page({
   const headed = hero !== undefined;
   return (
     <View style={[FILL, { backgroundColor: theme.color.surface }]}>
-      {hero}
+      {headed ? (
+        <View
+          style={{
+            height: heroHeight,
+            ...(heroMaxHeight === undefined ? {} : { maxHeight: heroMaxHeight }),
+            flexShrink: 0,
+          }}
+        >
+          {hero}
+        </View>
+      ) : null}
       <View
         style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          top: headed ? heroHeight : android ? BODY_TOP.android : BODY_TOP.ios,
+          flex: 1,
+          minHeight: 0,
+          marginTop: headed ? 0 : android ? BODY_TOP.android : BODY_TOP.ios,
           paddingTop: headed ? space[16] : space[4],
           paddingHorizontal: android ? space[16] : space[20],
           overflow: 'hidden',

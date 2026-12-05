@@ -1,4 +1,4 @@
-import { Image, View, type ImageSourcePropType } from 'react-native';
+import { Image, View, type DimensionValue, type ImageSourcePropType } from 'react-native';
 
 import { Txt } from '../base/Txt';
 import { useTheme } from '../theme/theme';
@@ -12,17 +12,18 @@ const CREDIT_TOP = 108;
 /**
  * The head of a page: a photograph of a Place with the words of the page over
  * its foot, on a shade that belongs to the photograph, not on glass
- * (design/system/parts/layout.js, `hero`).
+ * (design/system/parts/layout.js, `hero`). Without a height it fills the
+ * place the page gives its head.
  */
 export function Hero({
   source,
-  height,
+  height = '100%',
   kicker,
   title,
   credit,
 }: {
   readonly source: ImageSourcePropType;
-  readonly height: number;
+  readonly height?: DimensionValue;
   readonly kicker?: string;
   readonly title?: string;
   readonly credit?: string;

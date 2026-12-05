@@ -1,6 +1,6 @@
 import { dealbreakers, paces, themeIds } from '@promenade/contracts';
 import { useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, View } from 'react-native';
 
 import { useInterfaceLanguage } from '../i18n/InterfaceLanguage';
 import { useTranslator } from '../i18n/LocaleProvider';
@@ -32,13 +32,15 @@ import { setUpPictures, type SetUpPicture } from './set-up-pictures';
 
 /** The heights of the photographs at the head of the pages (design/screens/phone/before.js). */
 const WELCOME_HEAD = { ios: 440, android: 460 } as const;
-/**
- * The most of the height of the window the photograph of the welcome takes:
- * what it takes of a phone held upright. A window held on its side, or text
- * enlarged in a browser, keeps the rest for the words and the buttons.
- */
-const WELCOME_SHARE = 0.52;
 const INTERESTS_HEAD = 196;
+/**
+ * The share of the page a photograph takes at most: on a phone held upright
+ * it reaches its height in the design first. A short page — a window held on
+ * its side, or text enlarged in a browser — keeps the rest for the words and
+ * the buttons, and the photograph gives way.
+ */
+const WELCOME_SHARE = '58%';
+const INTERESTS_SHARE = '30%';
 /** The sign beside the name on the first page (design/system/css/screens.css, `tt-lockup`). */
 const SIGN = 24;
 /** The two pages after the welcome. */
@@ -93,15 +95,19 @@ function Standing({ children, foot }: { readonly children: ReactNode; readonly f
  */
 function head(
   picture: SetUpPicture | null,
-  height: number,
+  share: `${number}%`,
+  most: number,
   kicker?: string,
-): { readonly hero?: ReactNode; readonly heroHeight?: number } {
+): {
+  readonly hero?: ReactNode;
+  readonly heroHeight?: `${number}%`;
+  readonly heroMaxHeight?: number;
+} {
   if (picture === null) return {};
   return {
-    heroHeight: height,
-    hero: (
-      <Hero source={picture.source} height={height} {...(kicker === undefined ? {} : { kicker })} />
-    ),
+    heroHeight: share,
+    heroMaxHeight: most,
+    hero: <Hero source={picture.source} {...(kicker === undefined ? {} : { kicker })} />,
   };
 }
 
@@ -127,7 +133,6 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   const kept = useProfile();
   // A photograph reaches as far down a page of the web as it does on a phone.
   const spared = useTopSpared();
-  const windowSize = useWindowDimensions();
 
   const [step, setStep] = useState<SetUpStep>(edit ?? 'welcome');
   // The first launch works on a draft, kept when the person is done; a page
@@ -185,16 +190,12 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   const stepOf = (number: number) => t('setup.step', { step: number, steps: STEPS });
 
   if (step === 'welcome') {
-    const height =
-      Math.min(
-        android ? WELCOME_HEAD.android : WELCOME_HEAD.ios,
-        Math.round(windowSize.height * WELCOME_SHARE),
-      ) + spared;
+    const most = (android ? WELCOME_HEAD.android : WELCOME_HEAD.ios) + spared;
     const chosen = language.languages.findIndex(({ code }) => code === language.locale);
     return (
       <PageColumn lifted>
         <Page
-          {...head(setUpPictures.welcome, height)}
+          {...head(setUpPictures.welcome, WELCOME_SHARE, most)}
           bar={
             <Bar
               lead="none"
@@ -275,6 +276,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
         <Page
           {...head(
             setUpPictures.interests,
+            INTERESTS_SHARE,
             INTERESTS_HEAD + spared,
             editing ? undefined : stepOf(1),
           )}

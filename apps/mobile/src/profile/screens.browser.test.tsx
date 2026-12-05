@@ -213,4 +213,19 @@ describe.each(supportedLocales)('the set-up and the Profile in "%s"', (lang) => 
       expect(box.top, name).toBeGreaterThanOrEqual(0);
     }
   });
+
+  it('lays the photograph of the welcome out by the page, never by the window: so it is right in a page drawn on the server', async () => {
+    // A page shorter than its window: a photograph sized from the window would take most of it.
+    const short = { width: PHONE.width, height: 500 };
+    await show(lang, 'web', 'light', <SetUpScreen onLeave={() => undefined} />, short);
+    await page.viewport(PHONE.width, PHONE.height);
+    await settled();
+
+    const title = screen.getByText(say('setup.welcome.title')).getBoundingClientRect();
+    const hostTop = host?.getBoundingClientRect().top ?? 0;
+    // The words begin under a photograph of 58 % of the page, and are in sight.
+    expect(title.top - hostTop).toBeGreaterThan(0.58 * short.height);
+    expect(title.top - hostTop).toBeLessThan(0.58 * short.height + 48);
+    expect(title.bottom - hostTop).toBeLessThanOrEqual(short.height);
+  });
 });
