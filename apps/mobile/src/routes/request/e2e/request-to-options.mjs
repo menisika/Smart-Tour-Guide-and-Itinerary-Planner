@@ -957,9 +957,11 @@ async function toOptions(on, run, town, origin) {
   await button(say('options.open')).click();
   const rows = page.getByRole('list', { name: say('options.stops') }).getByRole('listitem');
   await rows.first().waitFor();
+  // The start, each stop, the finish, and between them the walk of each leg.
+  const listed = chosen.route.stops.length + 2 + chosen.route.legs.length;
   expect(
-    (await rows.count()) === chosen.route.stops.length + 2,
-    `${await rows.count()} rows are listed, the option has ${chosen.route.stops.length} stops between its start and its finish`,
+    (await rows.count()) === listed,
+    `${await rows.count()} rows are listed, the option has ${chosen.route.stops.length} stops and ${chosen.route.legs.length} legs between its start and its finish`,
   );
   const shownAlone = {
     stops: await page.getByTestId('map-stop').count(),

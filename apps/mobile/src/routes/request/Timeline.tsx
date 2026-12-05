@@ -132,10 +132,20 @@ export function Timeline({
     </View>
   );
 
+  // A leg is a row of the list, read as the walk it is; only the line drawn along it is hidden.
   const leg = (key: string, shown: ShownLeg | undefined) => (
-    <View key={key} aria-hidden style={{ flexDirection: 'row', minHeight: LEG_HEIGHT }}>
+    <View
+      key={key}
+      {...(shown === undefined
+        ? { 'aria-hidden': true }
+        : {
+            role: 'listitem' as const,
+            'aria-label': t('options.leg', { leg: legText(translator, shown) }),
+          })}
+      style={{ flexDirection: 'row', minHeight: LEG_HEIGHT }}
+    >
       <View style={{ width: timeColumn }} />
-      <View style={{ width: DWELL_COLUMN, alignItems: 'center' }}>
+      <View aria-hidden style={{ width: DWELL_COLUMN, alignItems: 'center' }}>
         <View style={{ flex: 1, width: SPINE, backgroundColor: spine }} />
       </View>
       {shown === undefined ? null : (

@@ -238,11 +238,17 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
 
     await press(say('options.open'));
 
-    const stops = within(screen.getByRole('list', { name: say('options.stops') })).getAllByRole(
+    const rows = within(screen.getByRole('list', { name: say('options.stops') })).getAllByRole(
       'listitem',
     );
-    // The start, the four stops and the finish.
-    expect(stops).toHaveLength(6);
+    // The start, the four stops and the finish, and between each two the walk
+    // of a leg, said by a screen reader as it is drawn (RTE-9).
+    expect(rows).toHaveLength(11);
+    const stops = rows.filter((_, index) => index % 2 === 0);
+    const onFoot = say('options.leg', { leg: '·' }).split('·')[0] ?? '';
+    for (const leg of rows.filter((_, index) => index % 2 === 1)) {
+      expect(leg.getAttribute('aria-label')?.startsWith(onFoot)).toBe(true);
+    }
     const [start, garden, museum, pause, theatre] = stops.map((stop) => stop.textContent);
     expect(start).toContain(say('map.terminus.start'));
     expect(garden).toContain(locale === 'ru' ? 'Botanichesky sad' : 'Botanical Garden');

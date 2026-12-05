@@ -107,12 +107,21 @@ async function click(element: HTMLElement) {
   fireEvent.click(element);
 }
 
-/** The rows of the stops of the Route looked at, in order, as text; the first list of the page by default. */
-function stopRows(say: (key: MessageKey) => string, index = 0): string[] {
+/**
+ * The rows of the stops of the Route looked at, in order, as text; the first
+ * list of the page by default. The walks of the legs between them are rows of
+ * the list too, each said as a walk, and are left out here.
+ */
+function stopRows(
+  say: (key: MessageKey, values?: Record<string, string | number>) => string,
+  index = 0,
+): string[] {
   const list = screen.getAllByRole('list', { name: say('options.stops') })[index];
   if (list === undefined) throw new Error('no list of stops on the page');
+  const onFoot = say('options.leg', { leg: '·' }).split('·')[0] ?? '';
   return within(list)
     .getAllByRole('listitem')
+    .filter((item) => item.getAttribute('aria-label')?.startsWith(onFoot) !== true)
     .map((item) => item.textContent);
 }
 
