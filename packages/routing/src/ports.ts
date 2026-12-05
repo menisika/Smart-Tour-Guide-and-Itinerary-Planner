@@ -55,6 +55,18 @@ export interface PairQuery extends Way {
   readonly to: Endpoint;
 }
 
+/** A walk whose path is asked for. */
+export interface PathQuery extends PairQuery {
+  /**
+   * How far the path is searched for, in seconds at normal pace, when that is
+   * farther than the walking cut-off: the walk of the whole budget of an
+   * Outing, whose legs from its start and to its finish may go as far
+   * (`startToFinishLimitSeconds`). Within the cut-off the path is the same
+   * either way.
+   */
+  readonly farthestSeconds?: number;
+}
+
 export interface ProblemNodesQuery extends Way {
   readonly start: Endpoint;
   readonly finish: Endpoint;
@@ -68,6 +80,14 @@ export interface ProblemNodesQuery extends Way {
    * have no path whatever its budget.
    */
   readonly startToFinishLimitSeconds?: number;
+  /**
+   * When true, and the cut-off does not reach the finish from the start, the
+   * walks from the start to every point and from every point to the finish go
+   * as far as `startToFinishLimitSeconds` as well. Few points or none then lie
+   * within the cut-off of both ends, and a Route between them is built from a
+   * stop that has a time from the start and a time on to the finish.
+   */
+  readonly endsAsFarAsTheLimit?: boolean;
 }
 
 export interface TravelTimesPort {
@@ -85,7 +105,9 @@ export interface TravelTimesPort {
    * path" and a zero diagonal. Pairs of Places come from the sparse matrix;
    * the rest is searched for from the points that are nodes — as a rule the
    * start and the finish — with the same cut-off, except the walk between the
-   * start and the finish, which goes as far as `startToFinishLimitSeconds`.
+   * start and the finish, which goes as far as `startToFinishLimitSeconds`,
+   * and, where `endsAsFarAsTheLimit` asks so, the walks from the start and to
+   * the finish.
    */
   amongProblemNodes(query: ProblemNodesQuery): ProblemTravelTimesResult;
 }
@@ -93,9 +115,10 @@ export interface TravelTimesPort {
 export interface PathsPort {
   /**
    * The walk from one point to another as nodes of the graph, with its time.
-   * It is searched for with the walking cut-off of the city, as the times are.
+   * It is searched for with the walking cut-off of the city, as the times are,
+   * or as far as `farthestSeconds` where that is farther.
    */
-  path(query: PairQuery): PathResult;
+  path(query: PathQuery): PathResult;
 }
 
 /**

@@ -37,7 +37,7 @@ export interface RunningPlanningApi {
 }
 
 export async function startPlanningApi(
-  options: { readonly pool?: Pick<PlannerPool, 'plan'> } = {},
+  options: { readonly pool?: Pick<PlannerPool, 'plan' | 'planFirstOptions'> } = {},
 ): Promise<RunningPlanningApi> {
   const places = new PlacesDouble();
   const costly = new CostlyRequestsDouble();

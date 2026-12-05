@@ -6,6 +6,7 @@ import { PathSearch } from './search.ts';
 import {
   buildSparseMatrix,
   computeSparseMatrix,
+  forEachStoredPair,
   type MatrixPair,
   type SparseMatrix,
   storedSeconds,
@@ -59,6 +60,56 @@ describe('storedSeconds', () => {
     [1.5, 0],
   ])('refuses the pair %s → %s, which names no Place of the matrix', (from, to) => {
     expect(() => storedSeconds(matrix, from, to, false)).toThrow(RangeError);
+  });
+});
+
+describe('forEachStoredPair', () => {
+  const pairsOf = (from: number, avoidStairs: boolean): [number, number | null][] => {
+    const visited: [number, number | null][] = [];
+    forEachStoredPair(matrix, from, avoidStairs, (to, seconds) => visited.push([to, seconds]));
+    return visited;
+  };
+
+  it('visits the stored pairs of a Place with the times storedSeconds reads', () => {
+    expect(pairsOf(0, false)).toEqual([[1, 120]]);
+    expect(pairsOf(0, true)).toEqual([[1, 180]]);
+    expect(pairsOf(1, false)).toEqual([[0, 120]]);
+  });
+
+  it('visits a stored pair with no way round the stairs as "no path" when they are avoided', () => {
+    expect(pairsOf(1, true)).toEqual([[0, null]]);
+  });
+
+  it('visits nothing for a Place beyond the cut-off of every other', () => {
+    expect(pairsOf(2, false)).toEqual([]);
+  });
+
+  it('visits for every Place of a city exactly the pairs storedSeconds stores', () => {
+    fc.assert(
+      fc.property(
+        townArbitrary,
+        fc.boolean(),
+        ({ streets, placeNode, cutOffSeconds }, avoidStairs) => {
+          const city = computeSparseMatrix(footGraph(streets), placeNode, cutOffSeconds);
+          for (const from of indices(placeNode.length)) {
+            const visited = new Map<number, number | null>();
+            forEachStoredPair(city, from, avoidStairs, (to, seconds) => visited.set(to, seconds));
+            for (const to of indices(placeNode.length)) {
+              if (to === from) continue;
+              const stored = storedSeconds(city, from, to, avoidStairs);
+              if (visited.has(to)) expect(visited.get(to)).toBe(stored);
+              else expect(stored).toBeNull();
+            }
+          }
+        },
+      ),
+    );
+  });
+
+  it('refuses a Place the matrix does not hold', () => {
+    expect(() => {
+      forEachStoredPair(matrix, 3, false, () => undefined);
+    }).toThrow(RangeError);
   });
 });
 

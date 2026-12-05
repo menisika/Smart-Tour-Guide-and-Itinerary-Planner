@@ -1,12 +1,17 @@
 import { Logger } from '@nestjs/common';
-import { type RouteResponse, routeResponseSchema } from '@promenade/contracts';
+import {
+  type PlanningProblem,
+  type RouteResponse,
+  routeResponseSchema,
+} from '@promenade/contracts';
 import { currentPlannerConfig } from '@promenade/planner/config';
+import { computeSparseMatrix, writeMatrix } from '@promenade/routing';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { UnitOfWork } from '../../../platform/database/index.ts';
 import { ApiError } from '../../../platform/http/index.ts';
 import { PlannerPool, PlannerPoolBusyError } from '../../../platform/planner-pool/index.ts';
-import { LoadedCities } from './loaded-cities.ts';
+import { LoadedCities, loadCity } from './loaded-cities.ts';
 import type { Plan } from './offer-routes.ts';
 import { PlanningService } from './planning.service.ts';
 import { defaultPlanningSettings, type PlanningSettings } from './planning.settings.ts';
@@ -20,9 +25,10 @@ import {
   StoredRequestsDouble,
 } from './testing/requests.ts';
 import { PlacesDouble, publishedTown, TOWN_ID, TUESDAY_MORNING } from './testing/town.ts';
+import { poolOfPlan } from './testing/pool-of-plan.ts';
 
 /** The real pool: every Route below is planned and verified in a thread, as in production. */
-const pool = new PlannerPool({ size: 1, queueLength: 8 });
+const pool = new PlannerPool({ size: 1, queueLength: 8, timeoutSeconds: 60 });
 
 afterAll(async () => {
   await pool.close();
@@ -43,6 +49,8 @@ interface Stage {
 
 function stage(
   options: {
+    /** A pool of its own: the threads of a deliberately broken planner. */
+    readonly pool?: PlannerPool;
     readonly plan?: Plan;
     readonly settings?: PlanningSettings;
     readonly places?: PlacesDouble;
@@ -55,7 +63,7 @@ function stage(
   const clock = { now: TUESDAY_MORNING + 5, reads: 0 };
   const planning = new PlanningService(
     cities,
-    options.plan === undefined ? pool : ({ plan: options.plan } as unknown as PlannerPool),
+    options.pool ?? (options.plan === undefined ? pool : poolOfPlan(options.plan)),
     requests.store as unknown as RouteRequestStore,
     requests.unitOfWork as unknown as UnitOfWork,
     costly,
@@ -216,6 +224,37 @@ describe('a Route request answered', () => {
     expect(routeResponseSchema.safeParse(response).success).toBe(true);
   });
 
+  it('plans a request with no Route again over the walking cut-off only when that adds Places (S1.1-12)', async () => {
+    let plans = 0;
+    const counting = {
+      plan: (problem: PlanningProblem) => pool.plan(problem),
+      planFirstOptions: (problem: PlanningProblem) => {
+        plans += 1;
+        return pool.planFirstOptions(problem);
+      },
+    } as unknown as PlannerPool;
+    const { planning } = stage({ pool: counting });
+
+    // Five minutes: the Places walked to in one go lie beyond the budget.
+    const short = await planning.requestRoutes(routeRequest({ durationSeconds: 300 }), guest);
+    expect(short.answer.outcome).toBe('infeasible');
+    expect(plans).toBe(2);
+
+    // Four hours, with a Break no Place of the town gives at the hour asked: every
+    // Place walked to in one go is inside the budget already.
+    plans = 0;
+    const late = await planning.requestRoutes(
+      routeRequest({
+        durationSeconds: 4 * 3600,
+        break: 'requested',
+        when: { kind: 'at', startAt: TUESDAY_MORNING - 6 * 3600 },
+      }),
+      guest,
+    );
+    expect(late.answer.outcome).toBe('infeasible');
+    expect(plans).toBe(1);
+  });
+
   it('says what to relax when the Break that was asked for does not fit', async () => {
     const { planning } = stage();
 
@@ -223,6 +262,100 @@ describe('a Route request answered', () => {
 
     if (response.answer.outcome !== 'infeasible') throw new Error('Forty minutes hold no Break.');
     expect(response.answer.relaxations.map((one) => one.relax)).toContain('break');
+  });
+});
+
+describe('a start and a finish the walking cut-off does not join (S1.1-12)', () => {
+  /**
+   * The town with a cut-off of 250 s: the inn's street node and the far
+   * tower's are 520 s apart, and no Place is within the cut-off of both.
+   */
+  function apartTown(): PlacesDouble {
+    const town = publishedTown('town-apart');
+    const { graph, matrix } = loadCity(town, 'foot');
+    return new PlacesDouble({
+      ...town,
+      matrix: writeMatrix(computeSparseMatrix(graph, matrix.placeNode, 250)),
+    });
+  }
+
+  /** A stage over that town whose pool counts the plans of first options. */
+  function countingStage(): Stage & { plans: () => number } {
+    let plans = 0;
+    const counting = {
+      plan: (problem: PlanningProblem) => pool.plan(problem),
+      planFirstOptions: (problem: PlanningProblem) => {
+        plans += 1;
+        return pool.planFirstOptions(problem);
+      },
+    } as unknown as PlannerPool;
+    return { ...stage({ pool: counting, places: apartTown() }), plans: () => plans };
+  }
+
+  it('has Routes, planned again with the walks from the start and to the finish as far as the budget', async () => {
+    const { planning, plans } = countingStage();
+
+    const response = await planning.requestRoutes(routeRequest(), guest);
+
+    expect(routeResponseSchema.safeParse(response).error).toBeUndefined();
+    if (response.answer.outcome !== 'options') throw new Error('Forty minutes hold a Route.');
+    for (const { route, legLines } of response.answer.routes) {
+      // A leg from the start or to the finish may be longer than the cut-off, and has its line.
+      expect(legLines).toHaveLength(route.stops.length + 1);
+    }
+    expect(plans()).toBe(2);
+  });
+
+  it('is planned once when the walk between the ends is what it lacks', async () => {
+    const { planning, plans } = countingStage();
+
+    // Five minutes: the walk alone takes more.
+    const response = await planning.requestRoutes(routeRequest({ durationSeconds: 300 }), guest);
+
+    expect(response.answer).toEqual({ outcome: 'infeasible', reason: 'no-path', relaxations: [] });
+    expect(plans()).toBe(1);
+  });
+
+  it('keeps the first answer when the second plan has no Route either', async () => {
+    const { planning, plans } = countingStage();
+
+    const response = await planning.requestRoutes(routeRequest({ durationSeconds: 1200 }), guest);
+
+    expect(response.answer.outcome).toBe('infeasible');
+    expect(plans()).toBe(2);
+  });
+
+  it('is planned once where the cut-off joins the ends, in the same town', async () => {
+    const { planning, plans } = countingStage();
+    const request = routeRequest();
+
+    const response = await planning.requestRoutes({ ...request, finish: request.start }, guest);
+
+    expect(response.answer.outcome).toBe('options');
+    expect(plans()).toBe(1);
+  });
+
+  it('gives an option rebuilt from the record as it was offered (RTE-8)', async () => {
+    const { planning, requests, places } = countingStage();
+    await planning.requestRoutes(routeRequest(), guest);
+    const [stored] = requests.stored;
+    const version = places.published;
+    if (stored === undefined || version === null) throw new Error('The request was stored.');
+
+    expect(stored.routes.length).toBeGreaterThan(0);
+    for (const offered of stored.routes) {
+      const rebuilt = await rebuildOption({
+        stored: structuredClone(stored),
+        optionNumber: offered.optionNumber,
+        version,
+        plan: (problem) => pool.plan(problem),
+      });
+
+      expect(rebuilt).toEqual({
+        kind: 'offered',
+        offered: { route: offered.route, legLines: offered.legLines },
+      });
+    }
   });
 });
 
@@ -541,7 +674,7 @@ describe('a Route the verifier rejects (RTE-6)', () => {
     const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const breaking = breakingPlannerPool([0, 1, 2]);
     try {
-      const { planning, requests } = stage({ plan: (problem) => breaking.plan(problem) });
+      const { planning, requests } = stage({ pool: breaking });
 
       const response = await planning.requestRoutes(routeRequest(), guest);
 

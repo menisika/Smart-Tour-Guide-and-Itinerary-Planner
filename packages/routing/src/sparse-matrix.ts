@@ -212,6 +212,37 @@ export function storedSeconds(
   return free === NO_STAIRS_FREE_PATH ? null : free;
 }
 
+/**
+ * Every pair a Place leads to in the matrix, in ascending order of the Place
+ * it leads to, with the time {@link storedSeconds} gives for it — `null` for
+ * a stored pair with no path without stairs when stairs are to be avoided.
+ * A pair that is not stored is not visited, and neither is the Place itself.
+ *
+ * It reads the pairs of one Place in one run, where asking for each pair
+ * would search the row of the Place again every time.
+ */
+export function forEachStoredPair(
+  matrix: SparseMatrix,
+  fromPlace: number,
+  avoidStairs: boolean,
+  visit: (toPlace: number, seconds: number | null) => void,
+): void {
+  if (!isIndexBelow(fromPlace, matrix.placeCount)) {
+    throw new RangeError(`${fromPlace} is no Place of a matrix of ${matrix.placeCount} Places.`);
+  }
+  const end = matrix.firstPair[fromPlace + 1] ?? 0;
+  for (let pair = matrix.firstPair[fromPlace] ?? 0; pair < end; pair += 1) {
+    const toPlace = matrix.to[pair] ?? 0;
+    if (toPlace === fromPlace) continue;
+    if (!avoidStairs) {
+      visit(toPlace, matrix.seconds[pair] ?? null);
+      continue;
+    }
+    const free = matrix.secondsNoStairs[pair] ?? NO_STAIRS_FREE_PATH;
+    visit(toPlace, free === NO_STAIRS_FREE_PATH ? null : free);
+  }
+}
+
 function hasStairs(graph: PedestrianGraph): boolean {
   return graph.flags.some((flags) => (flags & STAIRS_FLAG) !== 0);
 }

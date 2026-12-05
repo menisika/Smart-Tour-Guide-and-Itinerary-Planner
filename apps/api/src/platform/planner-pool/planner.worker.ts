@@ -8,7 +8,8 @@
  * (`NFR-2`).
  *
  * Only plain data crosses the boundary of the thread: the planning problem of
- * `contracts` comes in, the answer and the violations go out.
+ * `contracts` comes in, with its matrix as one block of memory, and the
+ * answer and the violations go out.
  *
  * Rules of this file:
  * - it imports the planner, the verifier and the types of `contracts` — and
@@ -17,15 +18,58 @@
  */
 import { parentPort } from 'node:worker_threads';
 
-import type { PlanningAnswer, PlanningProblem, RouteViolation } from '@promenade/contracts';
-import { planRoute } from '@promenade/planner';
+import {
+  type FlatTravelTimes,
+  type PlanningAnswer,
+  type PlanningOptions,
+  type PlanningProblem,
+  type RouteViolation,
+  unflattenTravelTimes,
+} from '@promenade/contracts';
+import { planFirstOptions, planRoute } from '@promenade/planner';
 import { verifyRoute } from '@promenade/verifier';
 
-/** What the pool sends to a thread: one planning problem, numbered by the pool. */
+/**
+ * What a run is asked for: the option the problem's number names
+ * (`planRoute`), or the first options of the request, each planned once
+ * (`planFirstOptions`).
+ */
+export type PlanAsk = 'option' | 'first-options';
+
+/**
+ * What the pool sends to a thread: one planning problem, numbered by the pool.
+ * The matrix of the problem comes apart, as one block of memory handed over
+ * to the thread (`contracts`, `travel-transfer.ts`); the problem's own rows
+ * are left empty.
+ */
 export interface PlanRequest {
   readonly id: number;
+  readonly ask: PlanAsk;
   readonly problem: PlanningProblem;
+  readonly travel: FlatTravelTimes;
 }
+
+/** The planner's answer for one option, and what the verifier found in its Route. */
+export interface CheckedAnswer {
+  readonly answer: PlanningAnswer;
+  /** Empty for a Route the verifier accepts, and when the answer holds no Route. */
+  readonly violations: readonly RouteViolation[];
+}
+
+/** The first options of a request, and what the verifier found in each of their Routes. */
+export interface CheckedOptions {
+  readonly answer: PlanningOptions;
+  /**
+   * For each Route of the answer, in its order, what the verifier found in it;
+   * empty when the answer holds no Route.
+   */
+  readonly violations: readonly (readonly RouteViolation[])[];
+}
+
+/** What a run gave, by what it was asked for. */
+export type PlanResult =
+  | ({ readonly ask: 'option' } & CheckedAnswer)
+  | ({ readonly ask: 'first-options' } & CheckedOptions);
 
 /** What went wrong inside the planner or the verifier, as plain data. */
 export interface PlanFailure {
@@ -36,13 +80,7 @@ export interface PlanFailure {
 
 /** What a thread sends back for the request with the same number. */
 export type PlanReply =
-  | {
-      readonly id: number;
-      readonly ok: true;
-      readonly answer: PlanningAnswer;
-      /** What the verifier found in the planned Route; empty when there is no Route. */
-      readonly violations: readonly RouteViolation[];
-    }
+  | { readonly id: number; readonly ok: true; readonly result: PlanResult }
   | { readonly id: number; readonly ok: false; readonly failure: PlanFailure };
 
 function failureOf(error: unknown): PlanFailure {
@@ -52,11 +90,29 @@ function failureOf(error: unknown): PlanFailure {
   return { name: 'Error', message: String(error), stack: null };
 }
 
-function answerTo({ id, problem }: PlanRequest): PlanReply {
-  try {
+function resultOf(ask: PlanAsk, problem: PlanningProblem): PlanResult {
+  if (ask === 'option') {
     const answer = planRoute(problem);
     const violations = answer.outcome === 'route' ? verifyRoute(problem, answer.route) : [];
-    return { id, ok: true, answer, violations };
+    return { ask, answer, violations };
+  }
+  const answer = planFirstOptions(problem);
+  const violations =
+    answer.outcome === 'options'
+      ? answer.routes.map((route) =>
+          verifyRoute({ ...problem, optionNumber: route.optionNumber }, route),
+        )
+      : [];
+  return { ask, answer, violations };
+}
+
+function answerTo({ id, ask, problem, travel }: PlanRequest): PlanReply {
+  try {
+    const whole: PlanningProblem = {
+      ...problem,
+      travel: { avoidsStairs: problem.travel.avoidsStairs, seconds: unflattenTravelTimes(travel) },
+    };
+    return { id, ok: true, result: resultOf(ask, whole) };
   } catch (error) {
     // A failed run is an answer too: the thread stays and takes the next request.
     return { id, ok: false, failure: failureOf(error) };

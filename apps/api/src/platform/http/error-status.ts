@@ -26,6 +26,8 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'planning.city-not-published': 422,
   'planning.outside-any-city': 422,
   'planning.unknown-place': 422,
+  // The server could not answer in its time; like `server.busy`, it may on another try.
+  'planning.timed-out': 503,
 
   // Places (`packages/contracts/src/city-version.ts`).
   'places.city-unknown': 404,
