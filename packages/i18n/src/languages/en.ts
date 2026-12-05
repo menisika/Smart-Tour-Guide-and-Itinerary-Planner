@@ -62,7 +62,8 @@ const messages = {
   // The Profile screen (`PRF-5`, `PRF-7`): what is set now, row by row, and the two languages.
   'profile.preferences': 'Preferences',
   'profile.interests': 'Interests',
-  'profile.interests.liked': 'liked: {liked}{disliked, plural, =0 {} other { · not interested: #}}',
+  'profile.interests.liked':
+    'liked: {liked}{disliked, plural, =0 {} one { · not interested: #} other { · not interested: #}}',
   'profile.dealbreakers': 'Dealbreakers',
   'profile.dealbreakers.none': 'none',
   'profile.pace': 'Pace',

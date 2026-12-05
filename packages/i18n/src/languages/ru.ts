@@ -28,7 +28,7 @@ export const russian: Language = {
     'profile.preferences': 'Предпочтения',
     'profile.interests': 'Интересы',
     'profile.interests.liked':
-      'нравится: {liked}{disliked, plural, =0 {} other { · не интересно: #}}',
+      'нравится: {liked}{disliked, plural, =0 {} one { · не интересно: #} few { · не интересно: #} many { · не интересно: #} other { · не интересно: #}}',
     'profile.dealbreakers': 'Запреты',
     'profile.dealbreakers.none': 'нет',
     'profile.pace': 'Темп',
