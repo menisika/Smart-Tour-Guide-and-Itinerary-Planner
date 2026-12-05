@@ -1053,7 +1053,9 @@ async function toRelaxation(on, run, town) {
     Math.ceil((sent[0].body.durationSeconds + first.addSeconds) / step) * step,
   );
   const minutes = (duration - sent[0].body.durationSeconds) / 60;
-  await button(new RegExp(`^${say('planning.relax.time-budget', { minutes })}`)).click();
+  // A browser reads the no-break space between a number and its unit as a plain one in a name.
+  const more = say('planning.relax.time-budget', { minutes }).replace(/\s+/gu, ' ');
+  await button(new RegExp(`^${more}`)).click();
   await answered(2);
   expect(
     same(sent[1].body, {
