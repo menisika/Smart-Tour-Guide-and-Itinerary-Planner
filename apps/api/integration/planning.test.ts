@@ -350,7 +350,7 @@ describe('what is stored with a Route offered (§3.4)', () => {
     // From here on nothing is asked of the API, of the database or of a clock: a
     // planner pool of the test's own, the record as it came out of the database,
     // and the bytes of the version.
-    const pool = new PlannerPool({ size: 1, queueLength: 0 });
+    const pool = new PlannerPool({ size: 1, queueLength: 0, timeoutSeconds: 60 });
     try {
       const options = stored.outcome === 'options' ? stored.routes : [];
       expect(options.length).toBe(

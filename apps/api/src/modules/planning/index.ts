@@ -6,4 +6,10 @@ export {
   type StoredOfferedRoute,
   type StoredRouteRequest,
 } from './planning.api.ts';
-export { ROUTE_RUNS_API, type RouteRunsApi } from './internal/runs/route-runs.api.ts';
+export {
+  ROUTE_RUNS_API,
+  type RouteBench,
+  type RouteBenchEntry,
+  type RouteBenchOptions,
+  type RouteRunsApi,
+} from './internal/runs/route-runs.api.ts';

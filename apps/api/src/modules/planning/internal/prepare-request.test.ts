@@ -13,7 +13,12 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../../platform/http/index.ts';
 import { loadCity } from './loaded-cities.ts';
 import { defaultPlanningSettings } from './planning.settings.ts';
-import { breakIdAt, type PreparedRequest, prepareRequest } from './prepare-request.ts';
+import {
+  breakIdAt,
+  plansEndsApartAgain,
+  type PreparedRequest,
+  prepareRequest,
+} from './prepare-request.ts';
 import { routeRequest } from './testing/requests.ts';
 import {
   daily,
@@ -63,6 +68,12 @@ function candidateIds(prepared: PreparedRequest): string[] {
 function fromStart(prepared: PreparedRequest, id: string): number | null {
   const index = candidateIds(prepared).indexOf(id);
   return prepared.problem.travel.seconds[START_NODE]?.[candidateNode(index)] ?? null;
+}
+
+/** Seconds from a candidate to the finish, as the problem states them. */
+function toFinish(prepared: PreparedRequest, id: string): number | null {
+  const index = candidateIds(prepared).indexOf(id);
+  return prepared.problem.travel.seconds[candidateNode(index)]?.[FINISH_NODE] ?? null;
 }
 
 describe('a Route request turned into a planning problem', () => {
@@ -342,6 +353,46 @@ describe('the start and the finish', () => {
   });
 });
 
+describe('the walks from a start and to a finish the walking cut-off does not join (S1.1-12)', () => {
+  const short = publishedTown('town-short-cut-off');
+  // The inn's street node and the far tower's are 520 s apart; the cut-off is 300 s.
+  const near = loadCity({ ...short, matrix: loadCityMatrixWithCutOff(short, 300) }, 'foot');
+  const narrow = prepare({ durationSeconds: 5000 }, { city: near });
+  const far = prepare({ durationSeconds: 5000 }, { city: near, ends: 'time-budget' });
+
+  it('stop at the cut-off, as every walk does, unless asked to go as far as the budget', () => {
+    expect(narrow.endsApart).toBe(true);
+    expect(narrow.limitSeconds).toBe(5000);
+    expect(fromStart(narrow, 'oak')).toBeNull();
+    expect(toFinish(narrow, 'fountain')).toBeNull();
+
+    expect(far.endsApart).toBe(true);
+    expect(fromStart(far, 'oak')).toBe(7 * 80 - 120 + 20);
+    expect(toFinish(far, 'fountain')).toBe(7 * 80 - 120 + 20);
+    // Within the cut-off the times are those of the cut-off, and the candidates the same.
+    expect(fromStart(far, 'cafe')).toBe(fromStart(narrow, 'cafe'));
+    expect(toFinish(far, 'oak')).toBe(toFinish(narrow, 'oak'));
+    expect(candidateIds(far)).toEqual(candidateIds(narrow));
+    expect(planningProblemSchema.safeParse(far.problem).success).toBe(true);
+  });
+
+  it('are the same asked either way where the cut-off joins the ends', () => {
+    const joined = prepare();
+
+    expect(joined.endsApart).toBe(false);
+    expect(prepare({}, { ends: 'time-budget' }).problem).toEqual(joined.problem);
+  });
+
+  it('are searched again as far as the budget for a request with no Route, unless the walk between the ends is what it lacked', () => {
+    expect(plansEndsApartAgain(narrow, 'nothing-fits')).toBe(true);
+    expect(plansEndsApartAgain(narrow, 'all-closed')).toBe(true);
+    expect(plansEndsApartAgain(narrow, 'pinned-do-not-fit')).toBe(true);
+    expect(plansEndsApartAgain(narrow, 'no-path')).toBe(false);
+    expect(plansEndsApartAgain(narrow, 'budget-below-travel')).toBe(false);
+    expect(plansEndsApartAgain(prepare(), 'nothing-fits')).toBe(false);
+  });
+});
+
 /** The matrix of the town computed again with another cut-off, as bytes. */
 function loadCityMatrixWithCutOff(
   published: ReturnType<typeof publishedTown>,
@@ -474,6 +525,17 @@ describe('the candidates of the problem', () => {
       breakIdAt('cafe'),
     ]);
     expect(planningProblemSchema.safeParse(wide.problem).success).toBe(true);
+    // Only the problem over the time budget says whether the cut-off adds a Place.
+    expect(narrow.widerReachAddsPlaces).toBe(true);
+    expect(wide.widerReachAddsPlaces).toBe(false);
+  });
+
+  it('say when the walking cut-off adds no Place, so that the problem would be the same (S1.1-12)', () => {
+    const narrow = prepare({ durationSeconds: 4 * 3600 });
+    const wide = prepare({ durationSeconds: 4 * 3600 }, { reach: 'walking-cut-off' });
+
+    expect(narrow.widerReachAddsPlaces).toBe(false);
+    expect(wide.problem).toEqual(narrow.problem);
   });
 
   it('keep a pinned Place however far it is: the planner says that it does not fit', () => {

@@ -13,7 +13,7 @@ import type {
   TravelTimesPort,
 } from './ports.ts';
 import { PathSearch, type SearchOptions } from './search.ts';
-import { type SparseMatrix, storedSeconds } from './sparse-matrix.ts';
+import { forEachStoredPair, type SparseMatrix, storedSeconds } from './sparse-matrix.ts';
 
 export interface Routing {
   readonly travelTimes: TravelTimesPort;
@@ -99,22 +99,34 @@ export function createRouting(city: {
       points[candidateNode(index)] = candidate;
     });
     const nodes = points.map(nodeOf);
-    const seconds: (number | null)[][] = points.map(() => points.map(() => null));
+    const size = points.length;
+    // Rows of their full length from the start: a request of the first city
+    // has thousands of points, and the matrix is filled in place.
+    const seconds: (number | null)[][] = [];
+    for (let row = 0; row < size; row += 1) seconds.push(Array<number | null>(size).fill(null));
     const set = (from: number, to: number, time: number | null): void => {
       const row = seconds[from];
       if (row !== undefined) row[to] = time;
     };
     const everywhere = within(query.avoidStairs, null);
 
+    // The points at each Place: a Place may stand in a problem more than once,
+    // as a Place and as the Place of a Break.
+    const pointsAt = new Map<number, number[]>();
+    points.forEach((point, index) => {
+      if (point.type !== 'place') return;
+      const at = pointsAt.get(point.place);
+      if (at === undefined) pointsAt.set(point.place, [index]);
+      else at.push(index);
+    });
+
     points.forEach((point, index) => {
       if (point.type === 'place') {
-        points.forEach((other, otherIndex) => {
-          if (other.type !== 'place') return;
-          set(
-            index,
-            otherIndex,
-            storedSeconds(matrix, point.place, other.place, query.avoidStairs),
-          );
+        // From a Place to itself the time is zero; to another, what the
+        // matrix stores, read along the pairs of the Place.
+        for (const same of pointsAt.get(point.place) ?? []) set(index, same, 0);
+        forEachStoredPair(matrix, point.place, query.avoidStairs, (toPlace, time) => {
+          for (const other of pointsAt.get(toPlace) ?? []) set(index, other, time);
         });
         return;
       }
@@ -134,6 +146,29 @@ export function createRouting(city: {
     // cut-off: an Outing may end far from where it began. It is searched for
     // only when the cut-off did not reach it, and no farther than the budget.
     const limit = query.startToFinishLimitSeconds;
+    const startNode = nodes[START_NODE];
+    const finishNode = nodes[FINISH_NODE];
+    if (
+      query.endsAsFarAsTheLimit === true &&
+      limit !== undefined &&
+      limit > matrix.cutOffSeconds &&
+      seconds[START_NODE]?.[FINISH_NODE] === null &&
+      startNode !== undefined &&
+      finishNode !== undefined
+    ) {
+      // So are the walks from the start to every point and from every point to
+      // the finish, where the caller asks (S1.1-12). Within the cut-off the
+      // times are the same; only those beyond it are added.
+      const farther = { avoidStairs: query.avoidStairs, cutOffSeconds: limit, until: null };
+      const from = searchFrom(startNode, farther);
+      nodes.forEach((node, otherIndex) => {
+        set(START_NODE, otherIndex, from.secondsTo(node));
+      });
+      const towards = searchTowards(finishNode, farther);
+      nodes.forEach((node, otherIndex) => {
+        set(otherIndex, FINISH_NODE, towards.secondsTo(node));
+      });
+    }
     if (limit !== undefined && limit > matrix.cutOffSeconds) {
       for (const [from, to] of [
         [START_NODE, FINISH_NODE],
@@ -192,7 +227,12 @@ export function createRouting(city: {
         if (refusal !== null) return refusal;
 
         const [fromNode, toNode] = [nodeOf(query.from), nodeOf(query.to)];
-        const search = searchFrom(fromNode, within(query.avoidStairs, toNode));
+        const farthest = Math.max(matrix.cutOffSeconds, query.farthestSeconds ?? 0);
+        const search = searchFrom(fromNode, {
+          avoidStairs: query.avoidStairs,
+          cutOffSeconds: farthest,
+          until: toNode,
+        });
         const seconds = search.secondsTo(toNode);
         const nodes = search.pathTo(toNode);
 

@@ -21,6 +21,12 @@ export interface ReachOfPlaces {
    * in one go: both within the walking cut-off of the city, whatever the limit.
    */
   readonly inOneGo: readonly boolean[];
+  /**
+   * Whether the start and the finish lie farther apart than the walking
+   * cut-off, with a limit beyond it: a request between them may be written
+   * with the walks from the start and to the finish as far as the limit.
+   */
+  readonly endsApart: boolean;
 }
 
 /** A binary heap of Places by time, the nearest first. */
@@ -121,7 +127,10 @@ function pairsInto(matrix: SparseMatrix): PairsInto {
  * The time to a Place is the least over every chain of Places, as the
  * planner's own rule counts it: the times of a city are a sparse matrix
  * (ADR-0009, point 4), and a Place beyond the walking cut-off of the start is
- * still reached through a Place between. Visits are not counted and every
+ * still reached through a Place between. Where the caller asks, and the
+ * cut-off does not join the start and the finish, a Place is also walked to
+ * straight from the start and on straight to the finish as far as the limit,
+ * as the travel times of the problem are searched for then. Visits are not counted and every
  * Place may stand in a chain, so the answer is never more than the planner
  * would count: a Place left out here is one no Route of the request can hold.
  *
@@ -149,6 +158,7 @@ export class PlaceReach {
     finishNode: number,
     avoidStairs: boolean,
     limitSeconds: number,
+    endsAsFarAsTheLimit = false,
   ): ReachOfPlaces {
     const { matrix } = this;
     const within = { avoidStairs, cutOffSeconds: matrix.cutOffSeconds, until: null };
@@ -158,12 +168,23 @@ export class PlaceReach {
       return avoidStairs && seconds === NO_STAIRS_FREE_PATH ? null : seconds;
     };
 
+    // The walks within the cut-off say which Places are walked to in one go.
+    // Where the caller asks and the cut-off does not join the start and the
+    // finish, the walks from the start and to the finish go as far as the
+    // limit, as the travel times of the problem then do (S1.1-12).
     this.forward ??= new PathSearch(this.graph);
     this.forward.run(startNode, within);
     const along = this.forward;
-    const outward = Array.from({ length: matrix.placeCount }, (_, place) =>
-      along.secondsTo(matrix.placeNode[place] ?? 0),
-    );
+    const inReach = (search: PathSearch) =>
+      Array.from({ length: matrix.placeCount }, (_, place) =>
+        search.secondsTo(matrix.placeNode[place] ?? 0),
+      );
+    const outwardInOneGo = inReach(along);
+    const endsApart = limitSeconds > matrix.cutOffSeconds && along.secondsTo(finishNode) === null;
+    const apart = endsAsFarAsTheLimit && endsApart;
+    const farther = { avoidStairs, cutOffSeconds: limitSeconds, until: null };
+    if (apart) along.run(startNode, farther);
+    const outward = apart ? inReach(along) : outwardInOneGo;
     const fromStart = this.least(outward, limitSeconds, (place, visit) => {
       for (
         let pair = matrix.firstPair[place] ?? 0;
@@ -177,9 +198,9 @@ export class PlaceReach {
     this.backward ??= new PathSearch(reverseGraph(this.graph));
     this.backward.run(finishNode, within);
     const against = this.backward;
-    const homeward = Array.from({ length: matrix.placeCount }, (_, place) =>
-      against.secondsTo(matrix.placeNode[place] ?? 0),
-    );
+    const homewardInOneGo = inReach(against);
+    if (apart) against.run(finishNode, farther);
+    const homeward = apart ? inReach(against) : homewardInOneGo;
     this.into ??= pairsInto(matrix);
     const into = this.into;
     const toFinish = this.least(homeward, limitSeconds, (place, visit) => {
@@ -191,7 +212,10 @@ export class PlaceReach {
     return {
       fromStart,
       toFinish,
-      inOneGo: outward.map((seconds, place) => seconds !== null && homeward[place] !== null),
+      inOneGo: outwardInOneGo.map(
+        (seconds, place) => seconds !== null && homewardInOneGo[place] !== null,
+      ),
+      endsApart,
     };
   }
 

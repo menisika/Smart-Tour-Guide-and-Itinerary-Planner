@@ -3,6 +3,7 @@ import {
   FINISH_NODE,
   type Hours,
   latestFinishAt,
+  NORMAL_PACE_PERCENT,
   partyPacePercent,
   type PlanningProblem,
   secondsAtPace,
@@ -76,7 +77,7 @@ export interface Ground {
   /** The number of points: the start, the finish and the stops. */
   readonly size: number;
   /** Travel seconds from point `a` to point `b` at `a * size + b`; {@link NONE} where there is no path. */
-  readonly travel: readonly number[];
+  readonly travel: Int32Array;
 }
 
 function intervalsOf(hours: Hours): Pick<GroundStop, 'alwaysOpen' | 'closesAt' | 'opensAt'> {
@@ -146,21 +147,27 @@ export function groundOf(
     nodes.push(candidateNode(entry.candidateIndex));
   }
 
-  const travel: number[] = [];
-  for (const from of nodes) {
+  // Written into a block of its size: with every Break option of a long
+  // Outing in the first city, the ground has millions of legs.
+  const size = nodes.length;
+  const travel = new Int32Array(size * size);
+  const atPace = pace !== NORMAL_PACE_PERCENT;
+  nodes.forEach((from, fromPoint) => {
     const row = problem.travel.seconds[from];
-    for (const to of nodes) {
-      const seconds = row?.[to];
-      travel.push(seconds === undefined || seconds === null ? NONE : secondsAtPace(seconds, pace));
-    }
-  }
+    const first = fromPoint * size;
+    nodes.forEach((to, toPoint) => {
+      const seconds = row?.[to] ?? null;
+      travel[first + toPoint] =
+        seconds === null ? NONE : atPace ? secondsAtPace(seconds, pace) : seconds;
+    });
+  });
 
   return {
     startAt: problem.startAt,
     deadline: latestFinishAt(problem),
     stops,
     placeCount: preselection.places.length,
-    size: nodes.length,
+    size,
     travel,
   };
 }
