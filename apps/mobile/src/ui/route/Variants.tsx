@@ -93,24 +93,42 @@ export function Variant({
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: space[10], marginTop: space[8] }}
       >
+        {/*
+          The signs of the stops give way where the card is narrow: they are cut
+          at the right, and the count of the others and the measures stay whole.
+        */}
         <View
           aria-hidden
           style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' }}
         >
-          {shown.map((place, i) => (
-            <Thumb
-              key={i}
-              photo={place.photo}
-              kind={place.kind}
-              size={PHOTO}
-              round
-              ring={color.surface2}
-              style={{ marginRight: -space[6] }}
-            />
-          ))}
+          <View
+            style={{
+              flexShrink: 1,
+              minWidth: 0,
+              flexDirection: 'row',
+              alignItems: 'center',
+              overflow: 'hidden',
+              // Room for the ring each disc draws round itself.
+              paddingVertical: space[2],
+              paddingLeft: space[2],
+            }}
+          >
+            {shown.map((place, i) => (
+              <Thumb
+                key={i}
+                photo={place.photo}
+                kind={place.kind}
+                size={PHOTO}
+                round
+                ring={color.surface2}
+                style={{ marginRight: -space[6] }}
+              />
+            ))}
+          </View>
           {more > 0 ? (
             <View
               style={{
+                flexShrink: 0,
                 width: PHOTO,
                 height: PHOTO,
                 borderRadius: theme.radius.full,
@@ -126,7 +144,7 @@ export function Variant({
             </View>
           ) : null}
         </View>
-        <View style={{ alignItems: 'flex-end', gap: space[2] }}>
+        <View style={{ flexShrink: 0, alignItems: 'flex-end', gap: space[2] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
             <Icon name="walk" tone="ink2" size={SIGN} />
             <Txt type="caption" tone="ink2">
