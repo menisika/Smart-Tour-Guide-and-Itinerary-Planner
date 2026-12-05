@@ -327,6 +327,7 @@ export function RequestBody({
       />
       <Switch
         label={t('request.excludeUnknownHours')}
+        note={t('request.excludeUnknownHours.note')}
         on={form.excludeUnknownHours}
         onChange={(excludeUnknownHours) => {
           onChange({ ...form, excludeUnknownHours });

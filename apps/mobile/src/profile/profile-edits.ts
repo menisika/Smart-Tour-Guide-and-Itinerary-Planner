@@ -50,7 +50,11 @@ export function withStoryLanguage(profile: Profile, storyLanguage: LocaleCode | 
   return { ...profile, storyLanguage };
 }
 
-/** How many themes the person likes: what the Profile says of its Interests in a row. */
-export function likedCount(profile: Profile): number {
-  return Object.values(profile.interests).filter((attitude) => attitude === 'like').length;
+/** How many themes the person likes and how many not: what the Profile says of its Interests in a row. */
+export function tasteCounts(profile: Profile): { liked: number; disliked: number } {
+  const attitudes = Object.values(profile.interests);
+  return {
+    liked: attitudes.filter((attitude) => attitude === 'like').length,
+    disliked: attitudes.filter((attitude) => attitude === 'dislike').length,
+  };
 }

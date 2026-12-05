@@ -15,7 +15,7 @@ import { SettingList } from '../ui/lists/Settings';
 import { Banner } from '../ui/states/Banner';
 import { useTheme } from '../ui/theme/theme';
 import { PageColumn } from './PageColumn';
-import { likedCount, withStoryLanguage } from './profile-edits';
+import { tasteCounts, withStoryLanguage } from './profile-edits';
 import { useProfile } from './ProfileProvider';
 import { photoCredits, type PhotoCredit } from './set-up-pictures';
 import type { SetUpStep } from './SetUpScreen';
@@ -152,7 +152,7 @@ export function ProfileView({ onEdit }: ProfileViewProps) {
                   {
                     icon: 'star',
                     label: t('profile.interests'),
-                    value: t('profile.interests.liked', { count: likedCount(profile) }),
+                    value: t('profile.interests.liked', tasteCounts(profile)),
                     onPress: () => {
                       onEdit('interests');
                     },

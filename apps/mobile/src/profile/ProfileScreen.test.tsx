@@ -108,8 +108,9 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
     keep(profile, 'done');
     renderIn(locale, <ProfileScreen />);
 
+    // Both what is liked and what is not: a dislike is set as deliberately as a like.
     expect((await row(say('profile.interests'))).textContent).toContain(
-      say('profile.interests.liked', { count: 2 }),
+      say('profile.interests.liked', { liked: 2, disliked: 1 }),
     );
     expect((await row(say('profile.dealbreakers'))).textContent).toBe(
       `${say('profile.dealbreakers')}2`,
@@ -131,7 +132,7 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
     renderIn(locale, <ProfileScreen />);
 
     expect((await row(say('profile.interests'))).textContent).toContain(
-      say('profile.interests.liked', { count: 0 }),
+      say('profile.interests.liked', { liked: 0, disliked: 0 }),
     );
     expect((await row(say('profile.dealbreakers'))).textContent).toContain(
       say('profile.dealbreakers.none'),

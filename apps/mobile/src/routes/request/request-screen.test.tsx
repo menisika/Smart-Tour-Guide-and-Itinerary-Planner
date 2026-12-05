@@ -449,7 +449,9 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
       const { say, clock } = open(locale, { api });
       await ready(say);
       // A request strict enough for every relaxation to change something.
-      await click(screen.getByRole('switch', { name: say('request.excludeUnknownHours') }));
+      await click(
+        screen.getByRole('switch', { name: new RegExp(say('request.excludeUnknownHours')) }),
+      );
       await askFromPickedStart(say);
       await screen.findByRole('heading', { name: say('options.infeasible.nothing-fits') });
 
@@ -856,7 +858,9 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
       screen.getByText(say('request.duration.hoursMinutes', { hours: 2, minutes: 30 })),
     ).toBeTruthy();
     await click(screen.getByRole('switch', { name: new RegExp(say('request.inside')) }));
-    await click(screen.getByRole('switch', { name: say('request.excludeUnknownHours') }));
+    await click(
+      screen.getByRole('switch', { name: new RegExp(say('request.excludeUnknownHours')) }),
+    );
     await click(screen.getByRole('radio', { name: say('request.unusual.unusual') }));
 
     await askFromPickedStart(say);
