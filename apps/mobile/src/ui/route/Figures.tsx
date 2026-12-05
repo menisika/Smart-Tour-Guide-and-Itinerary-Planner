@@ -4,6 +4,7 @@ import { Icon } from '../base/Icon';
 import { Txt } from '../base/Txt';
 import type { IconName } from '../icons.generated';
 import { useTheme } from '../theme/theme';
+import { FigureText } from './FigureText';
 
 /** The sign before the name of a measure. */
 const SIGN = 14;
@@ -43,9 +44,9 @@ export function Figures({
               {item.label}
             </Txt>
           </View>
-          <Txt type="clockM" numberOfLines={1} style={{ marginTop: space[2] }}>
-            {item.value}
-          </Txt>
+          <View style={{ marginTop: space[2] }}>
+            <FigureText>{item.value}</FigureText>
+          </View>
         </View>
       ))}
     </View>

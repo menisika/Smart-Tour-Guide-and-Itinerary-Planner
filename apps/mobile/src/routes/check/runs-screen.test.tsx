@@ -106,6 +106,17 @@ function open(
  * one, the no-break space that keeps a number with its unit too.
  */
 const spaced = (text: string) => text.replace(/\s+/g, ' ');
+/**
+ * A figure of the page by its whole text: its unit is drawn smaller than its
+ * number, so the text is the line's, not one piece of it.
+ */
+const figure = (text: string) => {
+  const whole = (element: Element) => spaced(element.textContent) === spaced(text);
+  return screen.getByText(
+    (_, element) =>
+      element !== null && whole(element) && [...element.children].every((child) => !whole(child)),
+  );
+};
 const settle = () => act(() => Promise.resolve());
 async function click(element: HTMLElement) {
   await settle();
@@ -200,9 +211,9 @@ describe.each(supportedLocales.flatMap((locale) => WINDOWS.map((shape) => ({ loc
       expect(rows[5]).toContain(clock(150));
 
       // How long it took, by part.
-      expect(screen.getByText(translate(locale, 'runs.millis', { ms: 140 }))).toBeTruthy();
+      expect(figure(translate(locale, 'runs.millis', { ms: 140 }))).toBeTruthy();
       expect(
-        screen.getByText(
+        figure(
           translate(locale, 'runs.seconds', {
             s: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(1.84),
           }),

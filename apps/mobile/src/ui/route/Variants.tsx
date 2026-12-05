@@ -5,6 +5,7 @@ import { Icon } from '../base/Icon';
 import { Touch } from '../base/Touch';
 import { Txt } from '../base/Txt';
 import { useTheme } from '../theme/theme';
+import { FigureText } from './FigureText';
 import { Thumb } from './Thumb';
 
 export interface VariantProps {
@@ -86,9 +87,7 @@ export function Variant({
         <Txt type="bodyStrong" style={{ flexGrow: 1 }}>
           {name}
         </Txt>
-        <Txt type="clockM" numberOfLines={1}>
-          {times}
-        </Txt>
+        <FigureText>{times}</FigureText>
       </View>
       <Txt type="guideAside" tone="ink2" style={{ marginTop: space[2] }}>
         {why}

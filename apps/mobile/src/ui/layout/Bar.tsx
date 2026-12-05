@@ -20,6 +20,11 @@ export function leadReach(theme: Theme): number {
   return (theme.system === 'android' ? theme.space[4] : SIDE_IOS) + theme.size.control;
 }
 
+/** How far down the screen the bar reaches, in points: what a map under it keeps clear of a sheet. */
+export function barReach(theme: Theme): number {
+  return (theme.system === 'android' ? TOP.android : TOP.ios) + theme.size.control + theme.space[8];
+}
+
 export interface BarProps {
   /** Where one is; empty over a photograph, whose head says it. */
   readonly title?: string;
