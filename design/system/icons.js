@@ -254,6 +254,9 @@ export const icons = {
     '<circle cx="8" cy="15.5" r="4"/><path d="M11 12.5 19.5 4M16.5 7l2.5 2.5M13.8 9.7l2 2"/>',
   ),
   gauge: stroke(`<path d="M4.6 17a8.5 8.5 0 1 1 14.8 0M12 13.5l4-5.5"/>${dot('M12 13.5h.01')}`),
+  camera: stroke(
+    '<path d="M3.5 9A1.5 1.5 0 0 1 5 7.5h2.6l1.6-2.5h5.6l1.6 2.5H19A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V9Z"/><circle cx="12" cy="13" r="3.5"/>',
+  ),
 };
 
 /** @typedef {keyof typeof icons} IconName */
@@ -393,4 +396,5 @@ export const ICON_NAMES = {
   radius: { ru: 'Радиус срабатывания', en: 'Trigger radius' },
   key: { ru: 'Ключевое место', en: 'Key place' },
   gauge: { ru: 'Эксплуатация', en: 'Operations' },
+  camera: { ru: 'Фотографии', en: 'Photographs' },
 };

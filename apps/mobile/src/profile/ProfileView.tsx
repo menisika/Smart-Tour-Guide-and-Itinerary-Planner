@@ -200,7 +200,7 @@ export function ProfileView({ onEdit }: ProfileViewProps) {
             title={t('profile.about')}
             rows={[
               {
-                icon: 'info',
+                icon: 'camera',
                 label: t('profile.photoCredits'),
                 onPress: () => {
                   setChoosing('credits');

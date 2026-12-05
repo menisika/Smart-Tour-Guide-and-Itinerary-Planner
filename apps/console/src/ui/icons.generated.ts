@@ -1575,6 +1575,23 @@ export const icons = {
       },
     }],
   },
+  camera: {
+    solid: false,
+    filled: false,
+    shapes: [{
+      tag: 'path',
+      attrs: {
+        d: 'M3.5 9A1.5 1.5 0 0 1 5 7.5h2.6l1.6-2.5h5.6l1.6 2.5H19A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V9Z',
+      },
+    }, {
+      tag: 'circle',
+      attrs: {
+        cx: '12',
+        cy: '13',
+        r: '3.5',
+      },
+    }],
+  },
 } as const satisfies Record<string, IconDrawing>;
 
 export type IconName = keyof typeof icons;
@@ -2004,5 +2021,9 @@ export const iconNames: Readonly<Partial<Record<IconName, { readonly ru: string;
   gauge: {
     ru: 'Эксплуатация',
     en: 'Operations',
+  },
+  camera: {
+    ru: 'Фотографии',
+    en: 'Photographs',
   },
 };
