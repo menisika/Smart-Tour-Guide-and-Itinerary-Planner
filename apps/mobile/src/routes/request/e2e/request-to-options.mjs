@@ -479,7 +479,10 @@ async function openPage(browser, origin, run, town) {
           (/** @type {any} */ violation) =>
             `${violation.id} (${violation.help}): ${violation.nodes
               .slice(0, 4)
-              .map((/** @type {any} */ node) => node.target.join(' '))
+              .map(
+                (/** @type {any} */ node) =>
+                  `${node.target.join(' ')} [${String(node.failureSummary).replace(/\s+/g, ' ')}]`,
+              )
               .join(', ')}`,
         ),
       WCAG_22_AA,
