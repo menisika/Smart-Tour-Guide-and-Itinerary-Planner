@@ -11,7 +11,9 @@ A step is one outcome, one branch, one pull request. You are its session: you fi
 
 Update `main`, run `pnpm lint:plan`, and take the first step of the status board that is `todo`, whose dependencies are all `done` or `dropped`, in the earliest increment whose earlier gates are closed. When the owner named a step, take that one and check the same conditions. A step of kind `gate` is run with the `stage-gate` skill instead.
 
-Done when you can name the step and say why it is ready.
+When the step is the first of its increment, prune the increment before you take it. Read all its steps against what the earlier increments really built and what the owner has decided since, and cut the plan to what is still worth doing: drop a step that no longer fits, merge steps that are one outcome, reorder where a dependency was wrong. Make the change in a pull request of the plan alone, recorded in its change log, and merge it first. A change that loses a requirement, or that touches the specification, a decision record or the glossary, goes to the owner before it is made.
+
+Done when you can name the step and say why it is ready — and, for the first step of an increment, the increment is pruned or you can say why it needed nothing.
 
 ## 2. Read
 

@@ -46,7 +46,7 @@ Done when the last round scored every screen at 8 of 10 or more, with no cap in 
 
 ## 6. Re-read the next increment
 
-Read the next increment of the plan against what this one really left behind and against the critic's "The next increment". Correct its steps, lanes, dependencies and order where they no longer fit, and record each change in the plan change log.
+Read the next increment of the plan against what this one really left behind and against the critic's "The next increment". Correct its steps, lanes, dependencies and order where they no longer fit, and record each change in the plan change log. Dropping or merging a step that holds a requirement goes to the owner first. This re-reading does not replace the pruning that `run-step` makes before the first step of the increment is claimed.
 
 ## 7. Write the report
 
