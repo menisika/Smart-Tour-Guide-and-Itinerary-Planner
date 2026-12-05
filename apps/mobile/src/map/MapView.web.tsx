@@ -22,8 +22,8 @@ import { KeyFocus } from './KeyFocus';
 import { WEB_MAP_FILES } from './map-files';
 import { composeStyle } from './map-style';
 import type { MapBounds, MapPosition, MapViewProps } from './map-view.types';
-import { MeOnMap, StopOnMap, TerminusOnMap } from './marks';
-import { routeCollection, stopMarks, terminusMarks } from './route-data';
+import { MeOnMap, StopOnMap, TerminusOnMap, useRouteCollection } from './marks';
+import { stopMarks, terminusMarks } from './route-data';
 import { arrange, squaresAround } from './spread';
 import type { WebMap } from './web-engine';
 
@@ -132,6 +132,22 @@ export function MapView({
   const [keyFocus, setKeyFocus] = useState(false);
   const drawable = useSyncExternalStore(never, canDraw, assumed);
 
+  const marks = useMemo(() => stopMarks(routes), [routes]);
+  const termini = useMemo(() => terminusMarks(start, finish), [start, finish]);
+  // Stops that would stand on one another are moved apart on the screen, and
+  // away from the start and the finish, which keep their points; the line
+  // stays where it runs.
+  const arranged = useMemo(
+    () =>
+      arrange(
+        [...marks.map((mark) => mark.stop.position), ...termini.map((end) => end.position)],
+        zoom,
+        theme.size.target,
+        [...marks.map(() => false), ...termini.map(() => true)],
+      ),
+    [marks, termini, zoom, theme.size.target],
+  );
+  const route = useRouteCollection({ routes, zoom, stops: marks, arranged, termini, me });
   const archiveUrl = source?.archiveUrl ?? null;
   const style = useMemo(
     () =>
@@ -139,10 +155,11 @@ export function MapView({
         archiveUrl,
         glyphs: WEB_MAP_FILES.glyphs,
         language,
-        route: routeCollection({ routes }),
+        route,
       }),
-    [theme.scheme, archiveUrl, language, routes],
+    [theme.scheme, archiveUrl, language, route],
   );
+
   const [west, south, east, north] = bounds ?? [];
   const shown = useMemo(
     () =>
@@ -236,21 +253,6 @@ export function MapView({
 
   const unavailable = failed || !drawable;
 
-  const marks = useMemo(() => stopMarks(routes), [routes]);
-  const termini = useMemo(() => terminusMarks(start, finish), [start, finish]);
-  // Stops that would stand on one another are moved apart on the screen, and
-  // away from the start and the finish, which keep their points; the line
-  // stays where it runs.
-  const arranged = useMemo(
-    () =>
-      arrange(
-        [...marks.map((mark) => mark.stop.position), ...termini.map((end) => end.position)],
-        zoom,
-        theme.size.target,
-        [...marks.map(() => false), ...termini.map(() => true)],
-      ),
-    [marks, termini, zoom, theme.size.target],
-  );
   // Where the stops are drawn around a point: the name of a start or a finish keeps clear of them.
   const around = (center: MapPosition) =>
     squaresAround(

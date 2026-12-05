@@ -1,14 +1,27 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 
 import { useTranslator, type Translator } from '../i18n/LocaleProvider';
 import { Touch } from '../ui/base/Touch';
 import { MeDot } from '../ui/map/MeDot';
-import { StopDisc, TERMINUS_SQUARE, TerminusName, TerminusSquare } from '../ui/map/PlanMarks';
+import {
+  STOP_DISC,
+  StopDisc,
+  TERMINUS_SQUARE,
+  TerminusName,
+  TerminusSquare,
+} from '../ui/map/PlanMarks';
 import { useTheme } from '../ui/theme/theme';
-import type { MapStop } from './map-view.types';
-import type { StopMark, TerminusMark } from './route-data';
-import { nameSide, type Square } from './spread';
+import type { MapPosition, MapRoute, MapStop } from './map-view.types';
+import {
+  hiddenWords,
+  routeCollection,
+  type Obstacle,
+  type RouteCollection,
+  type StopMark,
+  type TerminusMark,
+} from './route-data';
+import { nameSide, type Arranged, type Square } from './spread';
 
 /**
  * The marks of the design system standing on the map: the numbered disc of a
@@ -119,6 +132,99 @@ const NAME_ROOM = 200;
 /** How far from the centre of the square its name begins, in points, with `space` between them. */
 export const nameGap = (space: number) => TERMINUS_SQUARE / 2 + space;
 
+/** How wide a letter of a name beside a square is taken to be before the name is drawn. */
+const NAME_LETTER = 8.5;
+/** Half the height of a line of a name beside a square. */
+const NAME_HALF_HEIGHT = 10;
+/** Half the side of the person's dot. */
+const ME_HALF = 12;
+
+/**
+ * What a walking time written on the line must keep clear of: the disc of
+ * every stop where it is drawn, every start and finish with room for its name
+ * on either side, and the person.
+ */
+export function markObstacles({
+  stops,
+  arranged,
+  termini,
+  me,
+  nameOf,
+  gap,
+}: {
+  readonly stops: readonly StopMark[];
+  readonly arranged: readonly (Arranged | undefined)[];
+  readonly termini: readonly TerminusMark[];
+  readonly me: MapPosition | null | undefined;
+  /** The name written beside a start or a finish. */
+  readonly nameOf: (end: TerminusMark['end']) => string;
+  /** How far from the centre of a square its name begins. */
+  readonly gap: number;
+}): Obstacle[] {
+  return [
+    ...stops.map((mark, index) => ({
+      position: mark.stop.position,
+      offset: arranged[index]?.offset,
+      halfWidth: STOP_DISC / 2,
+      halfHeight: STOP_DISC / 2,
+    })),
+    ...termini.map((end) => ({
+      position: end.position,
+      halfWidth: gap + Math.min(NAME_ROOM, nameOf(end.end).length * NAME_LETTER),
+      halfHeight: Math.max(TERMINUS_SQUARE / 2, NAME_HALF_HEIGHT),
+    })),
+    ...(me == null ? [] : [{ position: me, halfWidth: ME_HALF, halfHeight: ME_HALF }]),
+  ];
+}
+
+/**
+ * The lines of the Routes and their walking times, as both renderers draw
+ * them: a time that would stand on a mark at this zoom is left out. The
+ * collection changes only when which times are left out does, not on every
+ * step of the zoom.
+ */
+export function useRouteCollection({
+  routes,
+  zoom,
+  stops,
+  arranged,
+  termini,
+  me,
+}: {
+  readonly routes: readonly MapRoute[] | undefined;
+  readonly zoom: number | null;
+  readonly stops: readonly StopMark[];
+  readonly arranged: readonly (Arranged | undefined)[];
+  readonly termini: readonly TerminusMark[];
+  readonly me: MapPosition | null | undefined;
+}): RouteCollection {
+  const { t } = useTranslator();
+  const { space } = useTheme();
+  const gap = nameGap(space[6]);
+  const hidden = useMemo(
+    () =>
+      [
+        ...hiddenWords(
+          routes,
+          zoom,
+          markObstacles({
+            stops,
+            arranged,
+            termini,
+            me,
+            nameOf: (end) => terminusLabel(t, end),
+            gap,
+          }),
+        ),
+      ].join('\n'),
+    [routes, zoom, stops, arranged, termini, me, t, gap],
+  );
+  return useMemo(
+    () => routeCollection({ routes, hidden: new Set(hidden.split('\n').filter(Boolean)) }),
+    [routes, hidden],
+  );
+}
+
 /** The size of a name as it is drawn, once it is: which side it goes on depends on how long it is. */
 export function useNameBox(): {
   readonly size: { readonly width: number; readonly height: number } | null;
@@ -166,12 +272,15 @@ export function TerminusOnMap({
         aria-hidden
         style={{
           position: 'absolute',
-          [side === 'right' ? 'left' : 'right']: TERMINUS_SQUARE + space[6],
+          [side === 'left' ? 'right' : 'left']: TERMINUS_SQUARE + space[6],
           top: -space[12],
           bottom: -space[12],
           width: NAME_ROOM,
           justifyContent: 'center',
-          alignItems: side === 'right' ? 'flex-start' : 'flex-end',
+          alignItems: side === 'left' ? 'flex-end' : 'flex-start',
+          // A name that would cover a stop on either side is not shown; it is
+          // still laid out, so that it is shown again once the stops leave room.
+          opacity: side === 'none' ? 0 : 1,
         }}
       >
         <View onLayout={box.onLayout}>

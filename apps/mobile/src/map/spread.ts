@@ -194,19 +194,47 @@ export interface NameBox {
 
 /**
  * The side of a sign of the start or the finish its name is written on: the
- * right, unless the stops `around` it cover more of the name there than they
- * would on the left. A stop is never moved for a name; the name moves.
+ * right where no stop `around` it stands under the name there, else the left
+ * where none stands there, else neither — `none`: the name is not written,
+ * and the sign, which a screen reader names, stands alone. A stop is never
+ * moved or covered for a name.
  */
-export function nameSide(around: readonly Square[], name: NameBox): 'right' | 'left' {
-  const covered = (left: number) =>
-    around.reduce((sum, square) => {
-      const width =
-        Math.min(left + name.width, square.x + square.half) -
-        Math.max(left, square.x - square.half);
-      const height =
-        Math.min(name.height / 2, square.y + square.half) -
-        Math.max(-name.height / 2, square.y - square.half);
-      return sum + (width > 0 && height > 0 ? width * height : 0);
-    }, 0);
-  return covered(-name.gap - name.width) < covered(name.gap) ? 'left' : 'right';
+export function nameSide(around: readonly Square[], name: NameBox): 'right' | 'left' | 'none' {
+  const clear = (left: number) =>
+    around.every((square) =>
+      apart(
+        { x: left + name.width / 2, y: 0, halfWidth: name.width / 2, halfHeight: name.height / 2 },
+        { x: square.x, y: square.y, halfWidth: square.half, halfHeight: square.half },
+      ),
+    );
+  if (clear(name.gap)) return 'right';
+  if (clear(-name.gap - name.width)) return 'left';
+  return 'none';
+}
+
+/** A box on the screen: its centre, in points, and half its width and its height. */
+export interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly halfWidth: number;
+  readonly halfHeight: number;
+}
+
+/** Two boxes share no ground; boxes that only touch share none. */
+const apart = (a: Box, b: Box) =>
+  Math.abs(a.x - b.x) >= a.halfWidth + b.halfWidth ||
+  Math.abs(a.y - b.y) >= a.halfHeight + b.halfHeight;
+
+/**
+ * Which of the words written on a line can be read: each must stand clear of
+ * every mark and of the words kept before it, and one that would not is left
+ * out. A mark is never moved for a word.
+ */
+export function clearWords(words: readonly Box[], marks: readonly Box[]): boolean[] {
+  const kept: Box[] = [];
+  return words.map((word) => {
+    const clear = [...marks, ...kept].every((other) => apart(word, other));
+    if (clear) kept.push(word);
+    return clear;
+  });
 }

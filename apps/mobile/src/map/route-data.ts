@@ -1,4 +1,5 @@
 import type { MapPosition, MapRoute, MapStop } from './map-view.types';
+import { clearWords, onScreen, type Box } from './spread';
 
 /**
  * What the product draws over the base map, as the data of the style's
@@ -36,7 +37,12 @@ export interface RouteCollection {
 
 export interface Drawn {
   readonly routes?: readonly MapRoute[] | undefined;
+  /** The walking times left out, each by `wordKey`: they would stand on a mark or on one another. */
+  readonly hidden?: ReadonlySet<string> | undefined;
 }
+
+/** What names the walking time of a leg: its Route and the leg's place in it. */
+export const wordKey = (routeId: string, leg: number) => `${routeId}/${leg}`;
 
 const point = ([longitude, latitude]: MapPosition): [number, number] => [longitude, latitude];
 
@@ -77,7 +83,7 @@ export function halfway(line: readonly MapPosition[]): MapPosition | null {
   return line[line.length - 1] ?? first;
 }
 
-export function routeCollection({ routes = [] }: Drawn): RouteCollection {
+export function routeCollection({ routes = [], hidden }: Drawn): RouteCollection {
   const lines = bottomFirst(routes).flatMap((route) =>
     route.legLines
       // A line needs two points; a leg that has none is a leg nobody walks.
@@ -95,7 +101,7 @@ export function routeCollection({ routes = [] }: Drawn): RouteCollection {
       route.legLines.flatMap((line, index): RouteFeature[] => {
         const clock = route.legLabels?.[index] ?? null;
         const at = line.length >= 2 ? halfway(line) : null;
-        return clock === null || at === null
+        return clock === null || at === null || hidden?.has(wordKey(route.id, index)) === true
           ? []
           : [
               {
@@ -108,6 +114,69 @@ export function routeCollection({ routes = [] }: Drawn): RouteCollection {
     );
 
   return { type: 'FeatureCollection', features: [...lines, ...labels] };
+}
+
+/**
+ * How the approved style writes a walking time (`marks` layer of
+ * design/system/map): 11 points high, centred on its point. A letter is taken
+ * as wide as the widest of the face's figures, and a little of the halo
+ * around the word is kept clear too.
+ */
+const WORD_SIZE = 11;
+const WORD_LETTER = 0.62 * WORD_SIZE;
+const WORD_HALO = 2;
+
+/** Something drawn on the map that a walking time must not stand on: where, how far moved, how large. */
+export interface Obstacle {
+  readonly position: MapPosition;
+  readonly offset?: readonly [x: number, y: number] | undefined;
+  readonly halfWidth: number;
+  readonly halfHeight: number;
+}
+
+/**
+ * The walking times that would stand on a stop, a start, a finish, a name or
+ * the person, or on another walking time, at `zoom` — each by `wordKey`. The
+ * marks are what is looked at; a time that would cover one is left out until
+ * the map comes close enough for it to stand clear, and the list of the
+ * Route says every time. While the zoom is not known, none is left out.
+ */
+export function hiddenWords(
+  routes: readonly MapRoute[] = [],
+  zoom: number | null,
+  obstacles: readonly Obstacle[],
+): ReadonlySet<string> {
+  if (zoom === null) return new Set();
+  const words = routes
+    .filter((route) => route.emphasis === 'chosen')
+    .flatMap((route) =>
+      route.legLines.flatMap((line, index) => {
+        const clock = route.legLabels?.[index] ?? null;
+        const at = line.length >= 2 ? halfway(line) : null;
+        if (clock === null || at === null) return [];
+        const box: Box = {
+          ...onScreen(at, zoom),
+          halfWidth: (clock.length * WORD_LETTER) / 2 + WORD_HALO,
+          halfHeight: WORD_SIZE / 2 + WORD_HALO,
+        };
+        return [{ key: wordKey(route.id, index), box }];
+      }),
+    );
+  const marks = obstacles.map((obstacle): Box => {
+    const at = onScreen(obstacle.position, zoom);
+    const [x, y] = obstacle.offset ?? [0, 0];
+    return {
+      x: at.x + x,
+      y: at.y + y,
+      halfWidth: obstacle.halfWidth,
+      halfHeight: obstacle.halfHeight,
+    };
+  });
+  const clear = clearWords(
+    words.map((word) => word.box),
+    marks,
+  );
+  return new Set(words.filter((_, index) => clear[index] !== true).map((word) => word.key));
 }
 
 /** Where a request or a Route starts and ends, as marks: `both` where it ends where it started. */

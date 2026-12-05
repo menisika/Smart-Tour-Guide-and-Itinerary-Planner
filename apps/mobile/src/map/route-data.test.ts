@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { coveredBy, frame, roomAround, sameBounds, wholeInSight } from './camera';
 import type { MapRoute } from './map-view.types';
-import { halfway, routeCollection, stopMarks, terminusMarks } from './route-data';
+import {
+  halfway,
+  hiddenWords,
+  routeCollection,
+  stopMarks,
+  terminusMarks,
+  wordKey,
+} from './route-data';
 
 const chosen: MapRoute = {
   id: 'first',
@@ -95,6 +102,25 @@ describe('a Route as the data of the map (RTE-19)', () => {
       chosen.legLines.filter((line) => line.length >= 2).map((_, index) => `${index + 1} min`),
     );
     expect(marks.every((feature) => feature.properties.route === labelled.id)).toBe(true);
+  });
+
+  it('leaves out a walking time that would stand on a mark, and keeps the others', () => {
+    const timed: MapRoute = { ...chosen, legLabels: ['4 min', '6 min'] };
+    const second = halfway(timed.legLines[1] ?? []);
+    if (second === null) throw new Error('The second leg has no middle.');
+    // Close to the street: a mark at the middle of the second leg stands on its time.
+    const onSecond = [{ position: second, halfWidth: 12, halfHeight: 12 }];
+    const hidden = hiddenWords([timed, other], 17, onSecond);
+    expect([...hidden]).toEqual([wordKey('first', 1)]);
+    const clocks = routeCollection({ routes: [timed], hidden }).features.flatMap((feature) =>
+      feature.properties.clock === undefined ? [] : [feature.properties.clock],
+    );
+    expect(clocks).toEqual(['4 min']);
+
+    // The same mark, moved far enough on the screen, leaves the time clear.
+    expect(hiddenWords([timed], 17, [{ ...onSecond[0], offset: [0, 40] }]).size).toBe(0);
+    // While the zoom is not known, every time is written.
+    expect(hiddenWords([timed], null, onSecond).size).toBe(0);
   });
 
   it('finds the point halfway along a line by its length', () => {

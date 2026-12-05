@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MapPosition } from './map-view.types';
-import { arrange, LEAST_TARGET, nameSide, onScreen, squaresAround } from './spread';
+import { arrange, clearWords, LEAST_TARGET, nameSide, onScreen, squaresAround } from './spread';
 
 /** The target of a control on the web and on an iPhone, in points. */
 const TARGET = 44;
@@ -153,7 +153,7 @@ describe('the side of the name of a start or a finish', () => {
     expect(nameSide([{ x: 50, y: 4, half: 12 }], name)).toBe('left');
   });
 
-  it('stays on the right where a stop stands on either side and the left is no clearer', () => {
+  it('is written on neither side where a stop stands under it on both: the sign stands alone', () => {
     expect(
       nameSide(
         [
@@ -162,7 +162,7 @@ describe('the side of the name of a start or a finish', () => {
         ],
         name,
       ),
-    ).toBe('right');
+    ).toBe('none');
   });
 
   it('is not moved by a stop above or below the line of the name', () => {
@@ -183,5 +183,26 @@ describe('the squares of the stops around a point', () => {
 
   it('are none while the zoom is not known', () => {
     expect(squaresAround([2, 1], [{ position: [2, 1], arranged: undefined }], null)).toEqual([]);
+  });
+});
+
+describe('the words written on a line', () => {
+  const word = (x: number, y: number) => ({ x, y, halfWidth: 20, halfHeight: 8 });
+  const mark = (x: number, y: number) => ({ x, y, halfWidth: 12, halfHeight: 12 });
+
+  it('are kept where they stand clear of every mark and of one another', () => {
+    expect(clearWords([word(0, 0), word(100, 0)], [mark(0, 40)])).toEqual([true, true]);
+  });
+
+  it('leave out a word a mark stands on, and the later of two words on one another', () => {
+    expect(clearWords([word(0, 0), word(100, 0), word(110, 6)], [mark(25, 5)])).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('keep a word that only touches a mark', () => {
+    expect(clearWords([word(0, 0)], [mark(32, 0)])).toEqual([true]);
   });
 });

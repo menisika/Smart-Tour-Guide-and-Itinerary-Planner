@@ -12,7 +12,9 @@ import { useTheme } from '../theme/theme';
  */
 export type StopState = 'next' | 'current' | 'done' | 'skipped';
 
-const DISC = 24;
+/** The side of the disc of a stop, in points. */
+export const STOP_DISC = 24;
+const DISC = STOP_DISC;
 
 /**
  * A stop on the map of the plan (design/system/parts/map.js, `overlay`): a
@@ -122,14 +124,18 @@ export function TerminusName({ name }: { readonly name: string }) {
   );
 }
 
-/** Where the Outing starts and ends: a square, with the place's short name beside it on `side`. */
+/**
+ * Where the Outing starts and ends: a square, with the place's short name
+ * beside it on `side` — or, on `none`, the square alone, the name laid out
+ * unseen so that it is measured still.
+ */
 export function Terminus({
   name,
   side = 'right',
   onNameLayout,
 }: {
   readonly name: string;
-  readonly side?: 'right' | 'left';
+  readonly side?: 'right' | 'left' | 'none';
   /** The size the name is drawn at: which side it goes on depends on it. */
   readonly onNameLayout?: (event: LayoutChangeEvent) => void;
 }) {
@@ -137,13 +143,16 @@ export function Terminus({
   return (
     <View
       style={{
-        flexDirection: side === 'right' ? 'row' : 'row-reverse',
+        flexDirection: side === 'left' ? 'row-reverse' : 'row',
         alignItems: 'center',
         gap: space[6],
       }}
     >
       <TerminusSquare />
-      <View {...(onNameLayout === undefined ? {} : { onLayout: onNameLayout })}>
+      <View
+        {...(onNameLayout === undefined ? {} : { onLayout: onNameLayout })}
+        style={side === 'none' ? { opacity: 0 } : null}
+      >
         <TerminusName name={name} />
       </View>
     </View>

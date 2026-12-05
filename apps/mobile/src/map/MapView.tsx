@@ -20,14 +20,16 @@ import { PHONE_MAP_FILES } from './map-files';
 import { composeStyle, phoneStyle, ROUTE_SOURCE } from './map-style';
 import type { MapViewProps } from './map-view.types';
 import { Terminus, TERMINUS_SQUARE } from '../ui/map/PlanMarks';
-import { MeOnMap, nameGap, StopFace, stopLabel, terminusLabel, useNameBox } from './marks';
 import {
-  routeCollection,
-  stopMarks,
-  terminusMarks,
-  type RouteCollection,
-  type TerminusMark,
-} from './route-data';
+  MeOnMap,
+  nameGap,
+  StopFace,
+  stopLabel,
+  terminusLabel,
+  useNameBox,
+  useRouteCollection,
+} from './marks';
+import { stopMarks, terminusMarks, type RouteCollection, type TerminusMark } from './route-data';
 import { arrange, nameSide, squaresAround, type Square } from './spread';
 
 /**
@@ -79,7 +81,6 @@ export function MapView({
       ),
     [theme.scheme, archiveUrl, language],
   );
-  const route = useMemo(() => routeCollection({ routes }), [routes]);
 
   const [west, south, east, north] = bounds ?? [];
   /** What the camera is fitted to: the bounds a screen asks for, never less than a street's worth of ground. */
@@ -136,6 +137,7 @@ export function MapView({
       ),
     [marks, termini, zoom, theme.size.target],
   );
+  const route = useRouteCollection({ routes, zoom, stops: marks, arranged, termini, me });
 
   return (
     <View
@@ -272,8 +274,8 @@ function TerminusMarker({
     <Marker
       id={`terminus-${end.end}`}
       lngLat={[end.position[0], end.position[1]]}
-      anchor={side === 'right' ? 'left' : 'right'}
-      offset={[side === 'right' ? -TERMINUS_SQUARE / 2 : TERMINUS_SQUARE / 2, 0]}
+      anchor={side === 'left' ? 'right' : 'left'}
+      offset={[side === 'left' ? TERMINUS_SQUARE / 2 : -TERMINUS_SQUARE / 2, 0]}
       accessible
       accessibilityRole="image"
       accessibilityLabel={label}

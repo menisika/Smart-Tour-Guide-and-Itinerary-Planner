@@ -24,6 +24,8 @@ interface EngineDouble {
   readonly shown: { bounds: readonly number[]; glide: boolean }[];
   readonly covered: { covered: MapCovered; glide: boolean }[];
   readonly labels: string[];
+  /** What the renderer was told of picking, each time: the keys, or `null` while no point is picked. */
+  readonly picking: (string | null)[];
   /** Where each mark stands, by its element. */
   readonly standing: Map<HTMLElement, readonly number[]>;
   /** How far from its place each mark was last moved on the screen. */
@@ -47,6 +49,7 @@ vi.mock('./web-engine', () => ({
         shown: [],
         covered: [],
         labels: [],
+        picking: [],
         standing: new Map(),
         offsets: new Map(),
         removed: false,
@@ -65,6 +68,9 @@ vi.mock('./web-engine', () => ({
     }
     setLabel(label: string) {
       this.double.labels.push(label);
+    }
+    setPicking(keys: string | null) {
+      this.double.picking.push(keys);
     }
     stand(element: HTMLElement, position: readonly number[]) {
       // MapLibre holds the element on the map; here the page does.
@@ -275,6 +281,38 @@ describe('the map of the web', () => {
 
     expect(before).not.toHaveBeenCalled();
     expect(after).toHaveBeenCalledWith([2.005, 1.006]);
+  });
+
+  it('tells the renderer the keys while a point is picked, and that none is once it is not', async () => {
+    const keys = translate('en', 'map.pick.start');
+    const { engine, rerender } = await started(
+      <MapView {...props({ onPick: vi.fn(), pickKeys: keys })} />,
+    );
+    expect(engine.picking.at(-1)).toBe(keys);
+
+    rerender(<MapView {...props()} />);
+    expect(engine.picking.at(-1)).toBeNull();
+  });
+
+  it('draws the ring of focus and, while a point is picked, the square with the keys, while the map has the focus of a keyboard', async () => {
+    const keys = translate('en', 'map.pick.start');
+    const { engine, rerender } = await started(
+      <MapView {...props({ onPick: vi.fn(), pickKeys: keys })} />,
+    );
+    expect(screen.queryByTestId('map-key-focus')).toBeNull();
+
+    act(() => {
+      engine.options.onKeyFocus(true);
+    });
+    expect(screen.getByTestId('map-key-focus').textContent).toBe(keys);
+
+    rerender(<MapView {...props()} />);
+    expect(screen.getByTestId('map-key-focus').textContent).toBe('');
+
+    act(() => {
+      engine.options.onKeyFocus(false);
+    });
+    expect(screen.queryByTestId('map-key-focus')).toBeNull();
   });
 
   it('stands the person on the map and moves the dot with them', async () => {
