@@ -26,18 +26,30 @@
 // `--only <walk>` runs one walk. Nothing here names a city: the script asks
 // the API which city is published.
 //
-// The walks do not depend on the hour they are run at. Those that expect two
-// or three options state when through the form — «Date and time», the next
-// day, ten in the morning by the clock of the city — because late in the
-// evening and early in the morning most Places of a town are closed and the
-// planner rightly offers one option. One walk, `now-phone`, asks for "now"
-// and takes whatever the planner rightly answers at that hour: one, two or
-// three options, or nothing fits with its message.
+// The walks do not depend on the hour or the day they are run at. Those that
+// expect two or three options state when through the form — «Date and time»,
+// the next day, ten in the morning by the clock of the city — and the day they
+// ask for is then told, never read from the machine's own clock (`--day`).
+// One walk, `now-phone`, asks for "now" and takes whatever the planner rightly
+// answers at that hour: one, two or three options, or nothing fits with its
+// message. What it is shown then — which Routes, where their stops stand — is
+// not the same at every hour, so the walk is also run at many (`--sweep`).
 //
-// `--clock HH:MM` runs the walks as if it were that hour of today by the
-// clock of the city: the clock of the browser is moved there, and — the
-// server's "now" being the server's own — a request for "now" is handed to the
-// API as a request for that instant. It is how the night is walked by day.
+// `--clock HH:MM` runs the walks as if it were that hour by the clock of the
+// city, and `--day N` as if it were the day N days after today (the city holds
+// its Places' hours for a fortnight from the day it was built): the clock of
+// the browser is moved there, and — the server's "now" being the server's own —
+// a request for "now" is handed to the API as a request for that instant. It is
+// how the night is walked by day. CI runs the walks at a told time, so that
+// the hour of its run decides nothing.
+//
+// `--sweep` runs each walk that depends on the clock again at many told
+// instants: `now-phone` on each of the next seven days, so on each day of the
+// week, at an hour every three hours, begun an hour later on each day (so every
+// hour of the day is visited, on two or three of the seven days); the walks
+// that ask for the next morning once on each of the seven days. Every instant is
+// told, so the result is the same whenever the sweep is run. `--sweep-step
+// <hours>` changes the step: 1 visits every hour of every day.
 //
 // A run sends ten Route requests, and they count towards the limit of the
 // caller's network address (ADR-0028). Over it the walks fail and say so. The
@@ -55,7 +67,14 @@ const require = createRequire(import.meta.url);
 const { formatDate, formatTime, translate } = await import('@promenade/i18n');
 
 const { values: options } = parseArgs({
-  options: { shots: { type: 'string' }, only: { type: 'string' }, clock: { type: 'string' } },
+  options: {
+    shots: { type: 'string' },
+    only: { type: 'string' },
+    clock: { type: 'string' },
+    day: { type: 'string' },
+    sweep: { type: 'boolean' },
+    'sweep-step': { type: 'string' },
+  },
 });
 const api = (process.env['PROMENADE_API'] ?? 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const exported = resolve(fileURLToPath(new URL('../../../../dist', import.meta.url)));
@@ -248,6 +267,11 @@ const WIDE = { width: 1280, height: 800 };
  * expected whatever the hour of the run; `now` — whatever the planner
  * rightly answers at the hour of the run.
  *
+ * `sweeps` says what a sweep (`--sweep`) varies for the walk: `hours` — the
+ * hour and the day, as the walk asks for "now"; `days` — the day, as the walk
+ * asks for the next morning, whose Places' hours depend on the day of the
+ * week. A walk without it is the same at every time and is not swept.
+ *
  * And `walk` says what follows:
  *
  * - `picked` — the browser gives no position: "near me" asks for a point, and
@@ -272,6 +296,7 @@ const RUNS = [
     walk: 'picked',
     setUp: 'skipped',
     when: 'morning',
+    sweeps: 'days',
   },
   {
     name: 'wide-ru',
@@ -288,6 +313,7 @@ const RUNS = [
     walk: 'position',
     setUp: 'skipped-later',
     when: 'morning',
+    sweeps: 'days',
   },
   {
     name: 'wide-en',
@@ -304,6 +330,7 @@ const RUNS = [
     walk: 'picked',
     setUp: 'skipped',
     when: 'now',
+    sweeps: 'hours',
   },
 ].filter((run) => options.only === undefined || run.name === options.only);
 
@@ -1106,8 +1133,10 @@ async function throughSections(on, run, origin) {
 /**
  * @param {import('playwright').Browser} browser @param {string} origin
  * @param {(typeof RUNS)[number]} run @param {Town} town
+ * @param {string} at when the walk was told it is, for the report: empty at the real time
  */
-async function walk(browser, origin, run, town) {
+async function walk(browser, origin, run, town, at) {
+  const name = `${run.name}${at}`;
   const on = await openPage(browser, origin, run, town);
   try {
     const said =
@@ -1122,15 +1151,15 @@ async function walk(browser, origin, run, town) {
       `the page of the server and the page of the browser disagreed: ${mismatch.join('; ')}`,
     );
     expect(on.problems.length === 0, `the page reported errors: ${on.problems.join('; ')}`);
-    console.log(`ok    ${run.name}: ${said}`);
+    console.log(`ok    ${name}: ${said}`);
   } catch (error) {
-    failures.push(run.name);
+    failures.push(name);
     await on.shot('failed').catch(() => undefined);
     const refused = on.answers.find((answer) => answer.status === 429);
     console.error(
       refused === undefined
-        ? `FAIL  ${run.name}: ${error instanceof Error ? error.message : String(error)}`
-        : `FAIL  ${run.name}: the API is at its limit of Route requests for this address; it takes them again in ${refused.body?.error?.retryAfterSeconds} s`,
+        ? `FAIL  ${name}: ${error instanceof Error ? error.message : String(error)}`
+        : `FAIL  ${name}: the API is at its limit of Route requests for this address; it takes them again in ${refused.body?.error?.retryAfterSeconds} s`,
     );
     console.error(`      at ${on.page.url()}`);
     for (const problem of on.problems) console.error(`      the page: ${problem}`);
@@ -1161,11 +1190,83 @@ const cityMap = await (
 ).json();
 const town = { ...published, attribution: cityMap.attribution };
 
+/** The day it is by the clock of the city when the script starts, so that a sweep over midnight keeps its days. */
+const today = wallClockAt(Date.now() / 1000, town.timeZone);
+
+/**
+ * The instant the clock of the city shows `hour`:`minute` on the day `day`
+ * days after today.
+ * @param {number} day @param {number} hour @param {number} minute
+ */
+function toldInstant(day, hour, minute) {
+  return instantOf({ ...daysLater(today, day), hour, minute }, town.timeZone);
+}
+
+/** The days of the week a sweep walks: each once, from today. */
+const SWEEP_DAYS = 7;
+
+/**
+ * What a sweep walks: for each walk that depends on the clock, the instants it
+ * is told. A walk that asks for "now" is told every `step` hours on each day,
+ * begun an hour later on each next day, so that the hours of the day are all
+ * visited; a walk that asks for the next morning is told noon on each day.
+ * @param {number} hoursBetween hours between two instants of a day
+ * @returns {{ run: (typeof RUNS)[number], told: number, at: string }[]}
+ */
+function sweepOf(hoursBetween) {
+  /** @type {{ run: (typeof RUNS)[number], told: number, at: string }[]} */
+  const points = [];
+  const pad = (/** @type {number} */ number) => String(number).padStart(2, '0');
+  for (const run of RUNS) {
+    for (let day = 0; day < SWEEP_DAYS; day += 1) {
+      const hours =
+        run.sweeps === 'hours'
+          ? Array.from(
+              { length: Math.ceil(24 / hoursBetween) },
+              (_, index) => (day + index * hoursBetween) % 24,
+            )
+          : run.sweeps === 'days'
+            ? [12]
+            : [];
+      for (const hour of new Set(hours)) {
+        points.push({
+          run,
+          told: toldInstant(day, hour, 0),
+          at: ` (+${day}d ${pad(hour)}:00)`,
+        });
+      }
+    }
+  }
+  return points;
+}
+
+const swept = options.sweep === true;
+expect(
+  !swept || (options.clock === undefined && options.day === undefined),
+  '--sweep chooses the instants itself: it takes neither --clock nor --day',
+);
+expect(
+  options['sweep-step'] === undefined || swept,
+  '--sweep-step is the step of a sweep: it goes with --sweep',
+);
+expect(
+  options.day === undefined || options.clock !== undefined,
+  '--day goes with --clock: it says which day the hour is of',
+);
+const sweepStep = Number(options['sweep-step'] ?? 3);
+expect(
+  Number.isInteger(sweepStep) && sweepStep >= 1 && sweepStep <= 24,
+  '--sweep-step takes hours, 1 to 24',
+);
+const daysAhead = Number(options.day ?? 0);
+expect(
+  Number.isInteger(daysAhead) && daysAhead >= 0 && daysAhead <= 13,
+  '--day takes a number of days from today, 0 to 13: the city holds its hours for a fortnight',
+);
 if (options.clock !== undefined) {
   const told = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(options.clock);
   expect(told !== null, `--clock takes an hour as HH:MM, not "${options.clock}"`);
-  const today = wallClockAt(Date.now() / 1000, town.timeZone);
-  toldNow = instantOf({ ...today, hour: Number(told[1]), minute: Number(told[2]) }, town.timeZone);
+  toldNow = toldInstant(daysAhead, Number(told[1]), Number(told[2]));
 }
 
 const { server, origin } = await serveWebBuild();
@@ -1175,22 +1276,41 @@ const browser = await chromium.launch({
   // A machine without a graphics card draws the map in software.
   args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
+let walked = 0;
 try {
   console.log(`The web build of ${exported} at ${origin}, the API at ${api}`);
   const really = formatTime('en-GB', Date.now(), town.timeZone);
-  console.log(
-    toldNow === null
-      ? `It is ${really} by the clock of the city (${town.timeZone}).`
-      : `It is ${really} by the clock of the city (${town.timeZone}); the walks are told it is ${formatTime('en-GB', toldNow * 1000, town.timeZone)}: the clock of the browser is moved there, and a request for "now" is handed to the API as a request for that instant.`,
-  );
-  for (const run of RUNS) await walk(browser, origin, run, town);
+  if (swept) {
+    console.log(
+      `It is ${really} by the clock of the city (${town.timeZone}); a sweep tells each walk the instants it depends on, over ${SWEEP_DAYS} days from today.`,
+    );
+    for (const { run, told, at } of sweepOf(sweepStep)) {
+      toldNow = told;
+      walked += 1;
+      await walk(browser, origin, run, town, at);
+    }
+  } else {
+    console.log(
+      toldNow === null
+        ? `It is ${really} by the clock of the city (${town.timeZone}).`
+        : `It is ${really} by the clock of the city (${town.timeZone}); the walks are told it is ${formatDate('en-GB', toldNow * 1000, town.timeZone)} ${formatTime('en-GB', toldNow * 1000, town.timeZone)}: the clock of the browser is moved there, and a request for "now" is handed to the API as a request for that instant.`,
+    );
+    for (const run of RUNS) {
+      walked += 1;
+      await walk(browser, origin, run, town, '');
+    }
+  }
 } finally {
   await browser.close();
   await new Promise((done) => server.close(() => done(undefined)));
 }
 
 if (failures.length > 0) {
-  console.error(`${failures.length} of ${RUNS.length} walks failed: ${failures.join(', ')}`);
+  console.error(`${failures.length} of ${walked} walks failed: ${failures.join(', ')}`);
   process.exit(1);
 }
-console.log(`${RUNS.length} walks, each from a first launch to what it set out to see`);
+console.log(
+  swept
+    ? `${walked} walks over the day and the week, each from a first launch to what it set out to see`
+    : `${walked} walks, each from a first launch to what it set out to see`,
+);
