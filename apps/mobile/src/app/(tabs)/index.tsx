@@ -2,6 +2,7 @@ import { memberOfProfile, useProfile } from '../../profile';
 import { FirstLaunch } from '../../profile/FirstLaunch';
 import { RoutesScreen } from '../../screens/RoutesScreen';
 import { shellPageMetadata } from '../../web/page-metadata';
+import { PageTitle } from '../../web/PageTitle';
 
 export const generateMetadata = shellPageMetadata();
 
@@ -18,6 +19,7 @@ export default function RoutesRoute() {
   const { profile } = useProfile();
   return (
     <FirstLaunch>
+      <PageTitle />
       <RoutesScreen member={memberOfProfile(profile, MEMBER)} />
     </FirstLaunch>
   );

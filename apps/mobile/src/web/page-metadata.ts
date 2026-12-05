@@ -13,9 +13,17 @@ export function shellPageMetadata(titleKey?: MessageKey): GenerateMetadataFuncti
     // The language of the page itself (`app/+html.tsx`); a page rendered with
     // no request behind it is written in the default language.
     const language = request === undefined ? defaultLocale : languageOfRequest(request.headers);
-    const name = translate(language, 'app.name');
-    const title = titleKey === undefined ? name : `${translate(language, titleKey)} — ${name}`;
+    const title = pageTitle((key) => translate(language, key), titleKey);
     const description = translate(language, 'app.tagline');
     return { title, description, openGraph: { title, description, locale: language } };
   };
+}
+
+/**
+ * The title of a page of the shell: the page's name and the application's, or
+ * the application's alone. One wording for the server and for `PageTitle`.
+ */
+export function pageTitle(say: (key: MessageKey) => string, titleKey?: MessageKey): string {
+  const name = say('app.name');
+  return titleKey === undefined ? name : `${say(titleKey)} — ${name}`;
 }
