@@ -118,12 +118,16 @@ jobs:
           PROMENADE_CLIENT_EMULATOR_TESTS: '1'
       # The Route request in a real browser: the web build of this commit
       # against the API of the compose environment, from the form to the
-      # options on the map.
+      # options on the map. What a town offers depends on the hour and on the
+      # day of the week, so no walk is left to the hour of the run: the walks
+      # are told it is noon, and a second step walks the day and the week.
       - name: Walk the Route request end to end on the web
         run: |
           pnpm build
           pnpm --filter @promenade/mobile export:web
-          pnpm test:e2e:web
+          pnpm test:e2e:web --clock 12:00
+      - name: Walk the Route request over the hours of the day and the days of the week
+        run: pnpm test:e2e:web --sweep
       - name: Run the worker entry point
         run: docker compose run --rm worker
       - name: Run a batch job entry point
