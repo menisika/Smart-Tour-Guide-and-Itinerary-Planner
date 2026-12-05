@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTheme } from '../theme/theme';
 import { FILL } from './face';
 import { Grabber } from './Grabber';
+import { useModalFocus } from './modal-focus';
 import { Scrim } from './Scrim';
 
 /**
@@ -29,10 +30,13 @@ export function Over({
   const android = theme.system === 'android';
   const inset = theme.size.sheetInset;
   const corner = theme.radius.sheet;
+  const sheet = useRef<ComponentRef<typeof View>>(null);
+  useModalFocus(sheet, onClose);
   return (
     <View style={[FILL, { justifyContent: 'flex-end' }]}>
-      <Scrim />
+      <Scrim {...(onClose === undefined ? {} : { onPress: onClose })} />
       <View
+        ref={sheet}
         role="dialog"
         aria-modal
         aria-label={label}

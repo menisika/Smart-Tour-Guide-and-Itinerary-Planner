@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Pane } from '../base/Pane';
+import { useModalFocus } from '../layout/modal-focus';
 import { Scrim } from '../layout/Scrim';
 import { useTheme } from '../theme/theme';
 
@@ -86,6 +87,8 @@ export function WebCard({
 }) {
   const theme = useTheme();
   const { space } = theme;
+  const card = useRef<ComponentRef<typeof View>>(null);
+  useModalFocus(card);
   return (
     <View
       style={{
@@ -100,6 +103,7 @@ export function WebCard({
     >
       <Scrim />
       <View
+        ref={card}
         role="dialog"
         aria-modal
         aria-label={label}
