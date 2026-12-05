@@ -7,7 +7,7 @@ import { useTranslator } from '../../i18n/LocaleProvider';
 import { MapView, type MapPosition, type MapSource } from '../../map';
 import { Action } from '../../ui/controls/Action';
 import { RoundControl } from '../../ui/controls/RoundControl';
-import { Bar } from '../../ui/layout/Bar';
+import { Bar, leadReach } from '../../ui/layout/Bar';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { useTheme } from '../../ui/theme/theme';
 import { cityName, EndChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
@@ -479,6 +479,10 @@ export function RequestScreen({
         source={shownCityId === null ? null : (sources[shownCityId] ?? null)}
         language={translator.locale}
         bounds={bounds}
+        // Away from the form the bar has a key at its start over the map: nothing shown is under it.
+        {...(picking === null && stage.kind !== 'form'
+          ? { padding: { left: leadReach(theme) } }
+          : {})}
         routes={routes}
         start={ends === null ? pickedStart : ends.start}
         finish={ends === null ? pickedFinish : ends.finish}

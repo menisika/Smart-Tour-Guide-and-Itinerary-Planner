@@ -153,16 +153,40 @@ describe('the side of the name of a start or a finish', () => {
     expect(nameSide([{ x: 50, y: 4, half: 12 }], name)).toBe('left');
   });
 
-  it('is written on neither side where a stop stands under it on both: the sign stands alone', () => {
+  it('goes above the sign where stops stand on both sides of it, and below where one stands above too', () => {
+    const flanked = [
+      { x: 50, y: 0, half: 12 },
+      { x: -50, y: 0, half: 12 },
+    ];
+    expect(nameSide(flanked, name)).toBe('above');
+    expect(nameSide([...flanked, { x: 0, y: -30, half: 12 }], name)).toBe('below');
+  });
+
+  it('is not written where a stop stands under it on every side: the sign stands alone', () => {
     expect(
       nameSide(
         [
           { x: 50, y: 0, half: 12 },
           { x: -50, y: 0, half: 12 },
+          { x: 0, y: -30, half: 12 },
+          { x: 0, y: 30, half: 12 },
         ],
         name,
       ),
     ).toBe('none');
+  });
+
+  it('keeps inside the part of the map in sight: no edge cuts the name and no control covers it', () => {
+    const wide = { top: 200, right: 200, bottom: 200, left: 200 };
+    // Near the right edge the name goes left, past the control at the left it goes right.
+    expect(nameSide([], name, { ...wide, right: 60 })).toBe('left');
+    expect(nameSide([{ x: 50, y: 0, half: 12 }], name, { ...wide, left: 55 })).toBe('above');
+    // Under the top edge as well: below.
+    expect(nameSide([{ x: 50, y: 0, half: 12 }], name, { ...wide, left: 55, top: 20 })).toBe(
+      'below',
+    );
+    // A sign in a corner with no room anywhere stands alone.
+    expect(nameSide([], name, { top: 10, right: 10, bottom: 10, left: 10 })).toBe('none');
   });
 
   it('is not moved by a stop above or below the line of the name', () => {

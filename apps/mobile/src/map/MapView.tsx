@@ -30,7 +30,7 @@ import {
   useRouteCollection,
 } from './marks';
 import { stopMarks, terminusMarks, type RouteCollection, type TerminusMark } from './route-data';
-import { arrange, nameSide, squaresAround, type Square } from './spread';
+import { arrange, nameSide, squaresAround, type NameSide, type Square } from './spread';
 
 /**
  * The map on the phone: MapLibre Native over the city's archive in the public
@@ -253,6 +253,24 @@ export function MapView({
   );
 }
 
+/** The edge of a start or a finish the marker is held by: the side of the square away from its name. */
+const ANCHOR_OF_NAME = {
+  right: 'left',
+  none: 'left',
+  left: 'right',
+  above: 'bottom',
+  below: 'top',
+} as const;
+
+/** How far the marker is moved so that its square, not its middle, stands on the point. */
+function squareOnPoint(side: NameSide): [number, number] {
+  const half = TERMINUS_SQUARE / 2;
+  if (side === 'left') return [half, 0];
+  if (side === 'above') return [0, half];
+  if (side === 'below') return [0, -half];
+  return [-half, 0];
+}
+
 /**
  * A start or a finish on the phone's map: the square stands on the point, and
  * its name beside it on the side the stops `around` it leave clear.
@@ -274,8 +292,8 @@ function TerminusMarker({
     <Marker
       id={`terminus-${end.end}`}
       lngLat={[end.position[0], end.position[1]]}
-      anchor={side === 'left' ? 'right' : 'left'}
-      offset={[side === 'left' ? TERMINUS_SQUARE / 2 : -TERMINUS_SQUARE / 2, 0]}
+      anchor={ANCHOR_OF_NAME[side]}
+      offset={squareOnPoint(side)}
       accessible
       accessibilityRole="image"
       accessibilityLabel={label}

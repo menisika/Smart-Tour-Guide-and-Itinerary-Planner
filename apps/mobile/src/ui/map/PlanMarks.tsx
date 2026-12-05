@@ -124,10 +124,19 @@ export function TerminusName({ name }: { readonly name: string }) {
   );
 }
 
+/** The flow of a square and its name, by the side the name is on. */
+const NAME_FLOW = {
+  right: 'row',
+  none: 'row',
+  left: 'row-reverse',
+  above: 'column-reverse',
+  below: 'column',
+} as const;
+
 /**
  * Where the Outing starts and ends: a square, with the place's short name
- * beside it on `side` — or, on `none`, the square alone, the name laid out
- * unseen so that it is measured still.
+ * beside it, above it or below it on `side` — or, on `none`, the square
+ * alone, the name laid out unseen so that it is measured still.
  */
 export function Terminus({
   name,
@@ -135,7 +144,7 @@ export function Terminus({
   onNameLayout,
 }: {
   readonly name: string;
-  readonly side?: 'right' | 'left' | 'none';
+  readonly side?: 'right' | 'left' | 'above' | 'below' | 'none';
   /** The size the name is drawn at: which side it goes on depends on it. */
   readonly onNameLayout?: (event: LayoutChangeEvent) => void;
 }) {
@@ -143,7 +152,7 @@ export function Terminus({
   return (
     <View
       style={{
-        flexDirection: side === 'left' ? 'row-reverse' : 'row',
+        flexDirection: NAME_FLOW[side],
         alignItems: 'center',
         gap: space[6],
       }}

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { useTranslator, type Translator } from '../i18n/LocaleProvider';
 import { Touch } from '../ui/base/Touch';
@@ -21,7 +21,7 @@ import {
   type StopMark,
   type TerminusMark,
 } from './route-data';
-import { nameSide, type Arranged, type Square } from './spread';
+import { nameSide, type Arranged, type Room, type Square } from './spread';
 
 /**
  * The marks of the design system standing on the map: the numbered disc of a
@@ -240,24 +240,49 @@ export function useNameBox(): {
 
 /**
  * A start or a finish on the map of the web: the square of the design system
- * on the point, with its name beside it. Only the square is the mark's box —
- * the map judges whether a mark is in sight by it —, and nothing of it takes
- * a press: a stop near it stays as easy to reach as any other.
+ * on the point, with its name beside it, above it or below it. Only the
+ * square is the mark's box — the map judges whether a mark is in sight by
+ * it —, and nothing of it takes a press: a stop near it stays as easy to
+ * reach as any other.
  */
 export function TerminusOnMap({
   end,
   around,
+  room,
 }: {
   readonly end: TerminusMark['end'];
   /** The stops near it as they are drawn: its name is written on the side they leave clear. */
   readonly around: readonly Square[];
+  /** How far it stands from the edges of the map in sight, once the map knows. */
+  readonly room?: Room | null;
 }) {
   const { t } = useTranslator();
   const { space } = useTheme();
   const label = terminusLabel(t, end);
   const box = useNameBox();
   const side =
-    box.size === null ? 'right' : nameSide(around, { gap: nameGap(space[6]), ...box.size });
+    box.size === null
+      ? 'right'
+      : nameSide(around, { gap: nameGap(space[6]), ...box.size }, room ?? null);
+  const gap = TERMINUS_SQUARE + space[6];
+  // The name's room is laid out on its side, as wide as a name may be; the name stands at its
+  // edge next to the square, so that its own size, measured, decides the side.
+  const across = side === 'above' || side === 'below';
+  const place: ViewStyle = across
+    ? {
+        [side === 'above' ? 'bottom' : 'top']: gap,
+        left: TERMINUS_SQUARE / 2 - NAME_ROOM / 2,
+        width: NAME_ROOM,
+        alignItems: 'center',
+      }
+    : {
+        [side === 'left' ? 'right' : 'left']: gap,
+        top: -space[12],
+        bottom: -space[12],
+        width: NAME_ROOM,
+        justifyContent: 'center',
+        alignItems: side === 'left' ? 'flex-end' : 'flex-start',
+      };
   return (
     <View
       accessible
@@ -270,16 +295,12 @@ export function TerminusOnMap({
       <TerminusSquare />
       <View
         aria-hidden
+        testID="map-terminus-name"
         style={{
           position: 'absolute',
-          [side === 'left' ? 'right' : 'left']: TERMINUS_SQUARE + space[6],
-          top: -space[12],
-          bottom: -space[12],
-          width: NAME_ROOM,
-          justifyContent: 'center',
-          alignItems: side === 'left' ? 'flex-end' : 'flex-start',
-          // A name that would cover a stop on either side is not shown; it is
-          // still laid out, so that it is shown again once the stops leave room.
+          ...place,
+          // A name with no clear side is not shown; it is still laid out, so
+          // that it is shown again once the stops or the edges leave room.
           opacity: side === 'none' ? 0 : 1,
         }}
       >

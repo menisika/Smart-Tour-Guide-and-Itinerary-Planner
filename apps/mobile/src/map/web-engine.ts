@@ -61,6 +61,8 @@ export interface WebMapOptions {
   readonly onKeyFocus: (shown: boolean) => void;
   /** How close the map looks, told at the start and whenever it changes: marks are arranged by it. */
   readonly onZoom: (zoom: number) => void;
+  /** The camera stopped: where a mark stands in the frame may have changed. */
+  readonly onMoved?: () => void;
 }
 
 /** A mark standing on the map: the element the component draws into, held at a position. */
@@ -127,6 +129,7 @@ export class WebMap {
     onPick,
     onKeyFocus,
     onZoom,
+    onMoved,
   }: WebMapOptions) {
     prepare();
     this.showing = bounds;
@@ -183,6 +186,12 @@ export class WebMap {
     for (const settled of ['moveend', 'idle'] as const) {
       this.map.on(settled, () => {
         this.reachAll();
+      });
+    }
+    // A map started at what it shows has not moved to it: it tells so once it is loaded.
+    for (const moved of ['load', 'moveend'] as const) {
+      this.map.on(moved, () => {
+        onMoved?.();
       });
     }
     this.measurer = new ResizeObserver((entries) => {
@@ -442,6 +451,21 @@ export class WebMap {
   view(): MapBounds {
     const bounds = this.map.getBounds();
     return [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+  }
+
+  /**
+   * How far a position stands from each edge of the part of the frame in
+   * sight — the frame, less what covers it —, in points; negative past an
+   * edge. A name written beside a mark keeps inside it.
+   */
+  roomAt(position: MapPosition): Covered {
+    const point = this.map.project([position[0], position[1]]);
+    return {
+      top: point.y - this.covered.top,
+      right: this.size.width - this.covered.right - point.x,
+      bottom: this.size.height - this.covered.bottom - point.y,
+      left: point.x - this.covered.left,
+    };
   }
 
   /** Where a position lies in the frame, in points from its top-left corner. For a test. */

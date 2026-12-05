@@ -468,6 +468,35 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     expect(errors).toEqual([]);
   });
 
+  it('writes the name of the start inside the part of the frame in sight: no edge cuts it and no control covers it', async () => {
+    // The start at the east edge of what is shown, and a control over the west of the frame.
+    const covered = { left: 58 };
+    // A strip wider than the frame is, so that its east edge is the frame's.
+    const [west, south] = at(-0.3, 0.29);
+    const [, north] = at(0.22, 0.31);
+    const { map, frame } = await show({
+      language: 'en',
+      bounds: [west, south, START[0], north],
+      padding: covered,
+      size: { width: 300, height: 260 },
+    });
+    const name = frame.querySelector<HTMLElement>('[data-testid="map-terminus-name"]');
+    const written = name?.firstElementChild;
+    if (name == null || written == null) throw new Error('The start has no name.');
+    // No room at the right of the start for its name: it is written elsewhere, and whole.
+    expect(frame.clientWidth - map.placeOf(START).x).toBeLessThan(
+      written.getBoundingClientRect().width + 12,
+    );
+    await expect.poll(() => getComputedStyle(name).opacity).toBe('1');
+    const within = frame.getBoundingClientRect();
+    const box = written.getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(within.left + covered.left);
+    expect(box.right).toBeLessThanOrEqual(within.right);
+    expect(box.top).toBeGreaterThanOrEqual(within.top);
+    expect(box.bottom).toBeLessThanOrEqual(within.bottom);
+    await picture('start-name-at-edge');
+  });
+
   it('keeps stops a few metres apart from standing on one another: each is seen, reached and large enough to press', async () => {
     // A café, the hall above it and the shop next door, and one stop far from the three.
     const door = at(0.5, 0.5);

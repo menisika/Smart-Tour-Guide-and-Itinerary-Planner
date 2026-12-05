@@ -128,6 +128,8 @@ export function MapView({
   const [failed, setFailed] = useState(false);
   /** How close the map looks, in sixteenths of a level; not known until it is started. */
   const [zoom, setZoom] = useState<number | null>(null);
+  /** How many times the camera has stopped: a mark's place in the frame is read anew each time. */
+  const [moves, setMoves] = useState(0);
   /** The map has the focus, and it came from a keyboard: the ring is drawn. */
   const [keyFocus, setKeyFocus] = useState(false);
   const drawable = useSyncExternalStore(never, canDraw, assumed);
@@ -207,6 +209,9 @@ export function MapView({
           onZoom: (level) => {
             setZoom(Math.round(level * ZOOM_STEP) / ZOOM_STEP);
           },
+          onMoved: () => {
+            setMoves((held) => held + 1);
+          },
         });
         asked.current = first;
         setMap(started);
@@ -253,6 +258,13 @@ export function MapView({
 
   const unavailable = failed || !drawable;
 
+  // How far each end stands from the edges of the map in sight once the camera has stopped: its
+  // name keeps inside, clear of the edges and of the controls over the map.
+  const rooms = useMemo(
+    () => termini.map((end) => (map === null || moves === 0 ? null : map.roomAt(end.position))),
+    [map, termini, moves],
+  );
+
   // Where the stops are drawn around a point: the name of a start or a finish keeps clear of them.
   const around = (center: MapPosition) =>
     squaresAround(
@@ -291,9 +303,13 @@ export function MapView({
                 />
               </Standing>
             )),
-            ...termini.map((end) => (
+            ...termini.map((end, index) => (
               <Standing key={`terminus-${end.end}`} map={map} position={end.position} above>
-                <TerminusOnMap end={end.end} around={around(end.position)} />
+                <TerminusOnMap
+                  end={end.end}
+                  around={around(end.position)}
+                  room={rooms[index] ?? null}
+                />
               </Standing>
             )),
           ]}

@@ -192,24 +192,51 @@ export interface NameBox {
   readonly height: number;
 }
 
+/** The side of a sign of the start or the finish its name is written on, or `none`. */
+export type NameSide = 'right' | 'left' | 'above' | 'below' | 'none';
+
+/**
+ * How far the sign of a start or a finish stands from each edge of the part
+ * of the map in sight — the frame, less what covers it —, in points: what a
+ * name written beside it may take before an edge cuts it or a control stands
+ * over it.
+ */
+export interface Room {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
 /**
  * The side of a sign of the start or the finish its name is written on: the
- * right where no stop `around` it stands under the name there, else the left
- * where none stands there, else neither — `none`: the name is not written,
- * and the sign, which a screen reader names, stands alone. A stop is never
- * moved or covered for a name.
+ * first of the right, the left, above and below where no stop `around` it
+ * stands under the name and, where the `room` in sight is known, no edge of
+ * it cuts the name nor a control covers it; else `none`: the name is not
+ * written, and the sign, which a screen reader names, stands alone. A stop is
+ * never moved or covered for a name.
  */
-export function nameSide(around: readonly Square[], name: NameBox): 'right' | 'left' | 'none' {
-  const clear = (left: number) =>
+export function nameSide(around: readonly Square[], name: NameBox, room?: Room | null): NameSide {
+  const halfWidth = name.width / 2;
+  const halfHeight = name.height / 2;
+  const boxes: readonly (readonly [Exclude<NameSide, 'none'>, Box])[] = [
+    ['right', { x: name.gap + halfWidth, y: 0, halfWidth, halfHeight }],
+    ['left', { x: -name.gap - halfWidth, y: 0, halfWidth, halfHeight }],
+    ['above', { x: 0, y: -name.gap - halfHeight, halfWidth, halfHeight }],
+    ['below', { x: 0, y: name.gap + halfHeight, halfWidth, halfHeight }],
+  ];
+  const inSight = (box: Box) =>
+    room == null ||
+    (box.x - box.halfWidth >= -room.left &&
+      box.x + box.halfWidth <= room.right &&
+      box.y - box.halfHeight >= -room.top &&
+      box.y + box.halfHeight <= room.bottom);
+  const clear = (box: Box) =>
+    inSight(box) &&
     around.every((square) =>
-      apart(
-        { x: left + name.width / 2, y: 0, halfWidth: name.width / 2, halfHeight: name.height / 2 },
-        { x: square.x, y: square.y, halfWidth: square.half, halfHeight: square.half },
-      ),
+      apart(box, { x: square.x, y: square.y, halfWidth: square.half, halfHeight: square.half }),
     );
-  if (clear(name.gap)) return 'right';
-  if (clear(-name.gap - name.width)) return 'left';
-  return 'none';
+  return boxes.find(([, box]) => clear(box))?.[0] ?? 'none';
 }
 
 /** A box on the screen: its centre, in points, and half its width and its height. */

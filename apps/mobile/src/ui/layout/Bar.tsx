@@ -6,11 +6,19 @@ import { Touch } from '../base/Touch';
 import { Txt } from '../base/Txt';
 import { RoundControl } from '../controls/RoundControl';
 import type { IconName } from '../icons.generated';
-import { useTheme } from '../theme/theme';
+import { useTheme, type Theme } from '../theme/theme';
 
 /** Where the bar stands from the top of the screen, under the system's own bar. */
 const TOP = { ios: 58, android: 48 } as const;
 const SIDE_IOS = 14;
+
+/**
+ * How far from the start edge of the screen the control at the start of the
+ * bar reaches, in points: what a map under the bar has covered there.
+ */
+export function leadReach(theme: Theme): number {
+  return (theme.system === 'android' ? theme.space[4] : SIDE_IOS) + theme.size.control;
+}
 
 export interface BarProps {
   /** Where one is; empty over a photograph, whose head says it. */
