@@ -165,6 +165,9 @@ export const russian: Language = {
     'options.kicker':
       '{count, plural, one {# вариант} few {# варианта} many {# вариантов} other {# варианта}} · проверено в {time}',
     'options.open': 'Открыть',
+    'options.save': 'Сохранить маршрут',
+    'options.saved': 'Сохранено',
+    'options.save.failed': 'Не сохранилось. Попробуйте ещё раз',
     'options.character.classic': 'С упором на главные места',
     'options.character.unusual': 'С упором на малоизвестные места',
     'options.character.relaxed': 'Без спешки, с запасом времени',

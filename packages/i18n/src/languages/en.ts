@@ -200,6 +200,10 @@ const messages = {
   'options.name': 'Route options',
   'options.kicker': '{count, plural, one {# option} other {# options}} · checked at {time}',
   'options.open': 'Open',
+  // Saving the opened option to the personal collection (`EDT-6`).
+  'options.save': 'Save route',
+  'options.saved': 'Saved',
+  'options.save.failed': 'Not saved. Try again',
   // What each character of an option leans to (`RTE-7`): the weighting, not a promise about any one Place.
   'options.character.classic': 'Mostly the main sights',
   'options.character.unusual': 'Mostly off the beaten path',
