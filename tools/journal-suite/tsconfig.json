@@ -1,0 +1,13 @@
+{
+  // Type-checks the suite, its processes and its tests together; emits nothing.
+  // The processes it starts run on Node.js as they are, so the TypeScript is
+  // erasable only.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src", "vitest.config.ts"]
+}
