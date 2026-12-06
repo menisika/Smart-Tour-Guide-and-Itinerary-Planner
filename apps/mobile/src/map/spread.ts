@@ -208,6 +208,9 @@ export interface Room {
   readonly left: number;
 }
 
+/** How far a name keeps from the edge of the part of the map in sight, in points. */
+export const EDGE_CLEARANCE = 8;
+
 /**
  * The side of a sign of the start or the finish its name is written on: the
  * first of the right, the left, above and below where no stop `around` it
@@ -225,12 +228,13 @@ export function nameSide(around: readonly Square[], name: NameBox, room?: Room |
     ['above', { x: 0, y: -name.gap - halfHeight, halfWidth, halfHeight }],
     ['below', { x: 0, y: name.gap + halfHeight, halfWidth, halfHeight }],
   ];
+  // A name keeps a little way from the edge of the part in sight: one that ends on the edge reads as cut.
   const inSight = (box: Box) =>
     room == null ||
-    (box.x - box.halfWidth >= -room.left &&
-      box.x + box.halfWidth <= room.right &&
-      box.y - box.halfHeight >= -room.top &&
-      box.y + box.halfHeight <= room.bottom);
+    (box.x - box.halfWidth >= -room.left + EDGE_CLEARANCE &&
+      box.x + box.halfWidth <= room.right - EDGE_CLEARANCE &&
+      box.y - box.halfHeight >= -room.top + EDGE_CLEARANCE &&
+      box.y + box.halfHeight <= room.bottom - EDGE_CLEARANCE);
   const clear = (box: Box) =>
     inSight(box) &&
     around.every((square) =>

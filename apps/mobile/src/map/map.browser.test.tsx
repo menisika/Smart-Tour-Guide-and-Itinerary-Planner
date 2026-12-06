@@ -283,6 +283,18 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     const faint = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-stop-faint"]')];
     expect(faint).toHaveLength(1);
     expect(faint.every((mark) => mark.closest('[aria-hidden="true"]') !== null)).toBe(true);
+    // It is faint by its disc: the number on it is drawn at its full strength, to be read.
+    const numeral = [...(faint[0]?.querySelectorAll<HTMLElement>('*') ?? [])].find(
+      (node) => node.childElementCount === 0 && /^\d+$/u.test(node.textContent),
+    );
+    expect(numeral).toBeDefined();
+    for (
+      let node: Element | null = numeral ?? null;
+      node !== null && node !== frame;
+      node = node.parentElement
+    ) {
+      expect(getComputedStyle(node).opacity).toBe('1');
+    }
     const within = frame.getBoundingClientRect();
     const centres = stops.map((stop) => {
       const box = stop.getBoundingClientRect();
@@ -312,7 +324,9 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
   });
 
   it('writes the names in Latin letters for a person who reads English, where the map data has them', async () => {
-    const { map } = await show({ language: 'en' });
+    // Without a Route: a Route holds the room of its line against the names of the streets
+    // (`line-room`), and the streets of the area with a Latin name are the ones it crosses.
+    const { map } = await show({ language: 'en', bare: true });
 
     // In Latin letters where the map data has the name in English, and by the
     // local name — in Cyrillic — where it has not (`I18N-2`): the area holds

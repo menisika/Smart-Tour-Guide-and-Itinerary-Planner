@@ -56,6 +56,7 @@ export function MapView({
   bounds,
   padding,
   routes,
+  area,
   start,
   finish,
   me,
@@ -137,7 +138,7 @@ export function MapView({
       ),
     [marks, termini, zoom, theme.size.target],
   );
-  const route = useRouteCollection({ routes, zoom, stops: marks, arranged, termini, me });
+  const route = useRouteCollection({ routes, area, zoom, stops: marks, arranged, termini, me });
 
   return (
     <View

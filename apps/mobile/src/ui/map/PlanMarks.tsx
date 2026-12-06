@@ -16,6 +16,9 @@ export type StopState = 'next' | 'current' | 'done' | 'skipped';
 export const STOP_DISC = 24;
 const DISC = STOP_DISC;
 
+/** How much of its colour the disc of a faint stop keeps. */
+const FAINT_DISC = 0.45;
+
 /**
  * A stop on the map of the plan (design/system/parts/map.js, `overlay`): a
  * numbered disc on the line. It is drawn centred on its point.
@@ -23,9 +26,15 @@ const DISC = STOP_DISC;
 export function StopDisc({
   order,
   state = 'next',
+  faint = false,
 }: {
   readonly order: number;
   readonly state?: StopState;
+  /**
+   * A stop of an option offered beside the one looked at: its disc lets the
+   * map through, and its number keeps the ink it is read by.
+   */
+  readonly faint?: boolean;
 }) {
   const theme = useTheme();
   const { color } = theme;
@@ -43,11 +52,14 @@ export function StopDisc({
         width: DISC,
         height: DISC,
         borderRadius: theme.radius.full,
-        backgroundColor: fill,
+        backgroundColor: faint ? withAlpha(fill, FAINT_DISC) : fill,
         borderWidth: 2.5,
-        borderColor: sun && state !== 'skipped' ? color.ink : edge,
+        borderColor: withAlpha(
+          sun && state !== 'skipped' ? color.ink : edge,
+          faint ? FAINT_DISC : 1,
+        ),
         borderStyle: state === 'skipped' ? 'dashed' : 'solid',
-        boxShadow: `0 1.5px 0 0.5px ${withAlpha(color.photoMin, 0.2)}`,
+        ...(faint ? {} : { boxShadow: `0 1.5px 0 0.5px ${withAlpha(color.photoMin, 0.2)}` }),
         alignItems: 'center',
         justifyContent: 'center',
       }}

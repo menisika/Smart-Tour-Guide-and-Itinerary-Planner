@@ -45,6 +45,38 @@ const other: MapRoute = {
 const partsOf = (collection: ReturnType<typeof routeCollection>) =>
   collection.features.map((feature) => feature.properties.part);
 
+describe('the edge of a city as the data of the map', () => {
+  // A square turning counter-clockwise, and one turning clockwise.
+  const counter: [number, number][] = [
+    [2, 1],
+    [2.01, 1],
+    [2.01, 1.01],
+    [2, 1.01],
+    [2, 1],
+  ];
+  const clockwise = [...counter].reverse();
+
+  it('dims the world outside the city and draws its edge, under the Routes', () => {
+    const { features } = routeCollection({ routes: [chosen], area: [[counter]] });
+    expect(features.map((feature) => feature.properties.part).slice(0, 2)).toEqual([
+      'outside',
+      'edge',
+    ]);
+    const outside = features[0]?.geometry;
+    expect(outside?.type).toBe('Polygon');
+    // The city is a hole in the world: it turns against it, whichever way its boundary was written.
+    for (const ring of [counter, clockwise]) {
+      const hole = routeCollection({ area: [[ring]] }).features[0]?.geometry;
+      expect(hole?.type === 'Polygon' ? hole.coordinates[1] : null).toEqual(clockwise);
+    }
+  });
+
+  it('draws nothing of the kind without a city', () => {
+    expect(partsOf(routeCollection({ routes: [chosen], area: null }))).not.toContain('outside');
+    expect(routeCollection({ area: [] }).features).toEqual([]);
+  });
+});
+
 describe('a Route as the data of the map (RTE-19)', () => {
   it('draws the walking line of every leg, in the order of the legs', () => {
     const { features } = routeCollection({ routes: [chosen] });

@@ -12,7 +12,7 @@ import {
   TerminusSquare,
 } from '../ui/map/PlanMarks';
 import { useTheme } from '../ui/theme/theme';
-import type { MapPosition, MapRoute, MapStop } from './map-view.types';
+import type { MapArea, MapPosition, MapRoute, MapStop } from './map-view.types';
 import {
   hiddenWords,
   routeCollection,
@@ -28,9 +28,6 @@ import { nameSide, type Arranged, type Room, type Square } from './spread';
  * stop and the dot of the person (`src/ui/map`, design/system/parts/map.js).
  * Both renderers stand the same marks on the map, each centred on its point.
  */
-
-/** How much of itself a stop of an option that is only offered beside the chosen one keeps. */
-const FAINT = 0.5;
 
 /** What a screen reader says for a stop: its number on the Route, and its Place. */
 export function stopLabel(t: Translator['t'], stop: MapStop): string {
@@ -51,10 +48,10 @@ export function StopFace({ mark, side }: { readonly mark: StopMark; readonly sid
         height: side,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: mark.faint ? FAINT : 1,
       }}
     >
-      <StopDisc order={mark.stop.order} state={mark.stop.state ?? 'next'} />
+      {/* A stop of an option only offered is faint by its disc: its number is read as clearly. */}
+      <StopDisc order={mark.stop.order} state={mark.stop.state ?? 'next'} faint={mark.faint} />
     </View>
   );
 }
@@ -185,6 +182,7 @@ export function markObstacles({
  */
 export function useRouteCollection({
   routes,
+  area,
   zoom,
   stops,
   arranged,
@@ -192,6 +190,7 @@ export function useRouteCollection({
   me,
 }: {
   readonly routes: readonly MapRoute[] | undefined;
+  readonly area?: MapArea | null | undefined;
   readonly zoom: number | null;
   readonly stops: readonly StopMark[];
   readonly arranged: readonly (Arranged | undefined)[];
@@ -220,8 +219,8 @@ export function useRouteCollection({
     [routes, zoom, stops, arranged, termini, me, t, gap],
   );
   return useMemo(
-    () => routeCollection({ routes, hidden: new Set(hidden.split('\n').filter(Boolean)) }),
-    [routes, hidden],
+    () => routeCollection({ routes, area, hidden: new Set(hidden.split('\n').filter(Boolean)) }),
+    [routes, area, hidden],
   );
 }
 

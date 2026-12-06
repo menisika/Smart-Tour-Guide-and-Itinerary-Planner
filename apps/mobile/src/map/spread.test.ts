@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MapPosition } from './map-view.types';
-import { arrange, clearWords, LEAST_TARGET, nameSide, onScreen, squaresAround } from './spread';
+import {
+  arrange,
+  clearWords,
+  EDGE_CLEARANCE,
+  LEAST_TARGET,
+  nameSide,
+  onScreen,
+  squaresAround,
+} from './spread';
 
 /** The target of a control on the web and on an iPhone, in points. */
 const TARGET = 44;
@@ -180,11 +188,14 @@ describe('the side of the name of a start or a finish', () => {
     const wide = { top: 200, right: 200, bottom: 200, left: 200 };
     // Near the right edge the name goes left, past the control at the left it goes right.
     expect(nameSide([], name, { ...wide, right: 60 })).toBe('left');
-    expect(nameSide([{ x: 50, y: 0, half: 12 }], name, { ...wide, left: 55 })).toBe('above');
+    expect(nameSide([{ x: 50, y: 0, half: 12 }], name, { ...wide, left: 60 })).toBe('above');
     // Under the top edge as well: below.
-    expect(nameSide([{ x: 50, y: 0, half: 12 }], name, { ...wide, left: 55, top: 20 })).toBe(
+    expect(nameSide([{ x: 50, y: 0, half: 12 }], name, { ...wide, left: 60, top: 20 })).toBe(
       'below',
     );
+    // A name that would end on the edge reads as cut: it keeps a little way from it.
+    expect(nameSide([], name, { ...wide, right: 114 })).toBe('left');
+    expect(nameSide([], name, { ...wide, right: 114 + EDGE_CLEARANCE })).toBe('right');
     // A sign in a corner with no room anywhere stands alone.
     expect(nameSide([], name, { top: 10, right: 10, bottom: 10, left: 10 })).toBe('none');
   });

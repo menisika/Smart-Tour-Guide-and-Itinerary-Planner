@@ -33,6 +33,12 @@ export interface MapSource {
  */
 export type MapStopState = 'next' | 'current' | 'done' | 'skipped';
 
+/**
+ * A city or an area of it, as the polygons of its boundary: each an outer
+ * ring and its holes, as GeoJSON writes a MultiPolygon.
+ */
+export type MapArea = readonly (readonly (readonly MapPosition[])[])[];
+
 /** A stop of a Route on the map: a numbered mark on the line. */
 export interface MapStop {
   /** The Place of the stop, or the Break option: what `onStopPress` names. */
@@ -86,6 +92,12 @@ export interface MapViewProps {
    * bottom, where it stays in sight (`NFR-19`).
    */
   readonly padding?: MapPadding;
+  /**
+   * The city a point is being picked in, or an end lies outside of: its edge
+   * is drawn and what lies outside it is dimmed, so that where a point can be
+   * picked is there to see.
+   */
+  readonly area?: MapArea | null;
   /** The start and the finish of a request or of a Route, when they are set. */
   readonly start?: MapPosition | null;
   readonly finish?: MapPosition | null;

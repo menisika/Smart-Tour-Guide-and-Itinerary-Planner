@@ -2,11 +2,20 @@ import { View } from 'react-native';
 
 import { Txt } from '../ui/base/Txt';
 import { withAlpha } from '../ui/theme/colour';
-import { useTheme } from '../ui/theme/theme';
+import { useTheme, type Theme } from '../ui/theme/theme';
 import { UNCOVERED, type Covered } from './camera';
 
 /** How much of the surface the chip keeps, so that the map shows through (design/system/css/core.css, `.tt-osm`). */
 const SURFACE = 0.82;
+
+/**
+ * How much of the foot of the map the credit takes, in points, with its
+ * margin: a screen that keeps a strip of map under its controls keeps this
+ * too, so that no key stands on the credit.
+ */
+export function creditReach(theme: Theme): number {
+  return theme.space[8] + theme.space[2] * 2 + (theme.text('micro').lineHeight ?? 0);
+}
 
 /**
  * Who the data of the map is by, always in sight (`NFR-19`; ADR-0008,

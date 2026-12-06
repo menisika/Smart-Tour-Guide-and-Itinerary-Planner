@@ -1,4 +1,4 @@
-import type { MapPosition, MapRoute, MapStop } from './map-view.types';
+import type { MapArea, MapPosition, MapRoute, MapStop } from './map-view.types';
 import { clearWords, onScreen, type Box } from './spread';
 
 /**
@@ -17,15 +17,19 @@ import { clearWords, onScreen, type Box } from './spread';
 /**
  * - `ahead` — a leg of the Route being looked at;
  * - `other` — a leg of an option offered beside it;
- * - `mark` — what is written on the line: the walking time of a leg.
+ * - `mark` — what is written on the line: the walking time of a leg;
+ * - `outside` — the world outside a city, dimmed;
+ * - `edge` — the boundary of that city.
  */
-export type RoutePart = 'ahead' | 'other' | 'mark';
+export type RoutePart = 'ahead' | 'other' | 'mark' | 'outside' | 'edge';
 
 export interface RouteFeature {
   type: 'Feature';
   properties: { part: RoutePart; route?: string; clock?: string };
   geometry:
     | { type: 'LineString'; coordinates: [number, number][] }
+    | { type: 'MultiLineString'; coordinates: [number, number][][] }
+    | { type: 'Polygon'; coordinates: [number, number][][] }
     | { type: 'Point'; coordinates: [number, number] };
 }
 
@@ -37,6 +41,8 @@ export interface RouteCollection {
 
 export interface Drawn {
   readonly routes?: readonly MapRoute[] | undefined;
+  /** A city whose edge is drawn, with the world outside it dimmed. */
+  readonly area?: MapArea | null | undefined;
   /** The walking times left out, each by `wordKey`: they would stand on a mark or on one another. */
   readonly hidden?: ReadonlySet<string> | undefined;
 }
@@ -83,7 +89,54 @@ export function halfway(line: readonly MapPosition[]): MapPosition | null {
   return line[line.length - 1] ?? first;
 }
 
-export function routeCollection({ routes = [], hidden }: Drawn): RouteCollection {
+/** Twice the area a ring encloses, signed: positive when it turns counter-clockwise. */
+function turning(ring: readonly MapPosition[]): number {
+  let sum = 0;
+  for (const [index, to] of ring.entries()) {
+    const from = ring[index - 1] ?? ring[ring.length - 1] ?? to;
+    sum += (to[0] - from[0]) * (to[1] + from[1]);
+  }
+  return -sum;
+}
+
+/** The world, as far north and south as the map draws it. */
+const WORLD: [number, number][] = [
+  [-180, -85],
+  [180, -85],
+  [180, 85],
+  [-180, 85],
+  [-180, -85],
+];
+
+/**
+ * The features of a city's edge: the world with a hole for each polygon of
+ * the city, which is dimmed, and the outline of each polygon. The holes turn
+ * against the world, as GeoJSON has a hole turn (RFC 7946, 3.1.6).
+ */
+function areaFeatures(area: MapArea): RouteFeature[] {
+  const outers = area.flatMap(([outer]) =>
+    outer === undefined || outer.length < 4 ? [] : [outer],
+  );
+  if (outers.length === 0) return [];
+  const holes = outers.map((ring) => {
+    const points = ring.map(point);
+    return turning(ring) > 0 ? points.reverse() : points;
+  });
+  return [
+    {
+      type: 'Feature',
+      properties: { part: 'outside' },
+      geometry: { type: 'Polygon', coordinates: [WORLD, ...holes] },
+    },
+    {
+      type: 'Feature',
+      properties: { part: 'edge' },
+      geometry: { type: 'MultiLineString', coordinates: outers.map((ring) => ring.map(point)) },
+    },
+  ];
+}
+
+export function routeCollection({ routes = [], hidden, area }: Drawn): RouteCollection {
   const lines = bottomFirst(routes).flatMap((route) =>
     route.legLines
       // A line needs two points; a leg that has none is a leg nobody walks.
@@ -113,7 +166,8 @@ export function routeCollection({ routes = [], hidden }: Drawn): RouteCollection
       }),
     );
 
-  return { type: 'FeatureCollection', features: [...lines, ...labels] };
+  const edge = area == null ? [] : areaFeatures(area);
+  return { type: 'FeatureCollection', features: [...edge, ...lines, ...labels] };
 }
 
 /**

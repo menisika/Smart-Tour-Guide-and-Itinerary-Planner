@@ -338,6 +338,27 @@ export function mapStyle(tokens, theme) {
         ...(sun ? { 'fill-outline-color': c['m-wall'] } : {}),
       },
     },
+    // Outside the city a point is picked in, the map is dimmed and the city's edge drawn: where a
+    // point can be picked is there to see.
+    {
+      id: 'outside',
+      type: 'fill',
+      source: 'route',
+      filter: part('outside'),
+      paint: { 'fill-color': c.scrim, 'fill-opacity': 0.6 },
+    },
+    {
+      id: 'edge',
+      type: 'line',
+      source: 'route',
+      filter: part('edge'),
+      layout: { 'line-join': 'round' },
+      paint: {
+        'line-color': sun ? c.ink : c['ink-2'],
+        'line-width': 1.5,
+        'line-dasharray': [3, 2],
+      },
+    },
     {
       id: 'places',
       type: 'fill',
@@ -421,6 +442,25 @@ export function mapStyle(tokens, theme) {
         'text-halo-color': c['m-street'],
         'text-halo-width': 1.5,
       },
+    },
+    // The way ahead holds the room of its line against the names of the streets, which are
+    // placed after it: a name that would cross the line gives way. Nothing of it is drawn.
+    {
+      id: 'line-room',
+      type: 'symbol',
+      source: 'route',
+      filter: part('ahead'),
+      layout: {
+        'symbol-placement': 'line',
+        'symbol-spacing': 14,
+        'text-field': 'x',
+        'text-font': mapFont,
+        'text-size': 12,
+        'text-allow-overlap': true,
+        'text-rotation-alignment': 'map',
+        'text-keep-upright': false,
+      },
+      paint: { 'text-opacity': 0 },
     },
     {
       id: 'marks',
