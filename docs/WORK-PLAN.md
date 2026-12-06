@@ -76,7 +76,7 @@ flowchart LR
   subgraph S1["Stage S1 — a solo Outing on foot"]
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
-    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>13 of 14 done"]:::progress
+    S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-146 steps in 20 increments: 115 todo · 1 in progress · 0 blocked · 30 done · 0 dropped.
+146 steps in 20 increments: 115 todo · 0 in progress · 0 blocked · 31 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -152,7 +152,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-11 | Routes a local would walk | build | **done** | core ‖ api ‖ client | S1.1-10 |
 | S1.1-12 | Answers within three seconds on the first city | build | **done** | core | S1.1-11 |
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | client | S1.1-11 |
-| S1.1-99 | Gate: the critic's review of S1.1 | gate | **in progress** | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
+| S1.1-99 | Gate: the critic's review of S1.1 | gate | **done** | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Route versions, the collection and editing operations | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09 |
 | S1.2-03 | Editing screens, and the Profile on every device | build | todo | client ‖ api ‖ client | S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
@@ -875,7 +875,7 @@ flowchart LR
   S1_1_11["<b>S1.1-11</b><br/>Routes a local would walk<br/>3 lanes"]:::done
   S1_1_12["<b>S1.1-12</b><br/>Answers within three seconds on the first city"]:::done
   S1_1_13["<b>S1.1-13</b><br/>The request and the Routes, to the bar of the screen rules"]:::done
-  S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::progress
+  S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::done
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -1978,12 +1978,12 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-99 · Gate: the critic's review of S1.1
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** gate
 - **Depends on:** S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
+- **Review:** docs/reviews/S1.1.md — 19 findings and 3 suspicions: 5 corrected in pull requests of their own (#38, #39, #40, #41, #45), 12 planned as the steps S1.1-11, S1.1-12 and S1.1-13 that #43 added (built in #48, #49 and #53), 1 divided between a correction (#42), those steps and a proposal, 1 proposed; of the suspicions 2 confirmed and dealt with (#37, #44) and 1 not confirmed. Open, the owner's: the start "near me" on a phone; the caption of the town's map and the names of areas in the language of the interface are proposed
+- **Asked:** the eight questions of the gate on 3 December 2026, each with a recommendation, and the owner answered on 4 December "accept all, as recommended": (1) a session installs the Android emulator, accepts the SDK licence and walks `docs/checks/S1.1-09-android.md` itself; (2) the step S1.1-11 for Routes a local would walk, with monotony as a price and not the first comparison; (3) the step S1.1-12 for answers within three seconds, `NFR-4` being claimed met in S1.1; (4) cafés stay Breaks only, the person is told so, and a person who likes food is offered a Break; (5) the web keeps a saved Route in the browser's storage and sends it straight to the server, with no journal; (6) `S1.2-05` waits for `S1.1-11`; (7) what map tiles tell of a person's position is a recorded limitation in ADR-0008 until S4, when the device holds the map of the whole city; (8) the terms in lower case on the screens, «Малоизвестные», «Часы работы неизвестны». The owner later said yes to marking the range requests of the map as seen on the emulator in ADR-0008 (4 December), and to the session's own questions inside the steps, each recorded in that step's "Asked"; the owner paused the UI review on 6 December. Left with the owner: the start "near me" on a phone, the forty marks of popularity, the reading of the twelve new Routes, and the proposals of this gate
 
 **Outcome.** An independent critic has used what S1.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.1.md`.
 
@@ -1998,10 +1998,10 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.1.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
+- [x] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.1.
+- [x] Verify every finding yourself before acting on it; correct the confirmed ones.
+- [x] Bring to the owner what only the owner can decide.
+- [x] Re-read the next increment of this plan and correct it.
 
 ## S1.2 — Keep, change and hand over a Route
 
@@ -8696,6 +8696,7 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-10                                 | Give each Place of an answer a finer category than its kind — church, museum, monument, castle, bridge, park — read from its tags, so that its sign says what it is                                                                                    | The kinds of `contracts` are broad: nearly every stop of the first city is a `sight` and is drawn as a building, while the set has signs for churches, museums, monuments and bridges; it changes the contract of a Route's Places and touches the ADR of kinds                                                                                                                        |
 | S1.1-99                                 | Make `GET /api/cities` light: simplify the boundaries of a city and its areas when the version is published, and compress the answers of the API                                                                                                       | It is 128 KB on every launch with the first city, 46 KB of them the city's boundary and 81 KB its nine areas, and the client uses them only to find the city of a point and to frame the map; compression is a new dependency of the API                                                                                                                                               |
 | S1.1-99                                 | Hide the viewpoints of the first city that are a car park or an office window, when the Curator's console can                                                                                                                                          | Of its 15 viewpoints two or three are not views, and nothing in their tags tells them from the real ones                                                                                                                                                                                                                                                                               |
+| S1.1-99                                 | Say the caption of the fixed town's map and the names of a city's areas in the language of the interface, where the data has them: the Russian interface shows the caption in English and areas as transliterations                                    | Of its 15 viewpoints two or three are not views, and nothing in their tags tells them from the real ones                                                                                                                                                                                                                                                                               |
 | S1.1-11                                 | Offer for "Similar" (`EDT-4`) a Place of the same category before one of the same kind only                                                                                                                                                            | The category of a Place is in the city version since S1.1-11, and the kind alone puts a mural beside a museum: nine Places in ten of the first city are a `sight`                                                                                                                                                                                                                      |
 | S1.1-11                                 | Hold the three settings of "Which places" to three different first options as a property of the suites, not only the two ends                                                                                                                          | Each setting gives a first option of its own in every generated district, but the step holds only "Main sights" against "Off the beaten path" to a third apart                                                                                                                                                                                                                         |
 | S1.1-11                                 | Give the bonus of a visit inside only from a visit of some length                                                                                                                                                                                      | At four times, a church of fifteen minutes inside is worth as much as a short stop the Party likes, as an hour in a museum is meant to be                                                                                                                                                                                                                                              |
