@@ -18,28 +18,39 @@ const CARD_WIDTH = 440;
 export function WebPanel({
   children,
   foot,
+  hug = false,
 }: {
   readonly children: ReactNode;
   readonly foot?: ReactNode;
+  /**
+   * The panel is as tall as what it holds, up to the height of the window,
+   * rather than the height of the window: a state of a few lines is not set
+   * in a column of empty glass.
+   */
+  readonly hug?: boolean;
 }) {
   const theme = useTheme();
   const { space } = theme;
-  return (
+  const panel = (
     <Pane
       kind="regular"
       corner="card"
-      style={{
-        position: 'absolute',
-        left: space[16],
-        top: space[16],
-        bottom: space[16],
-        width: PANEL_WIDTH,
-        overflow: 'hidden',
-      }}
+      style={
+        hug
+          ? { flexShrink: 1, minHeight: 0, overflow: 'hidden' }
+          : {
+              position: 'absolute',
+              left: space[16],
+              top: space[16],
+              bottom: space[16],
+              width: PANEL_WIDTH,
+              overflow: 'hidden',
+            }
+      }
     >
       <View
         style={{
-          flex: 1,
+          ...(hug ? { flexShrink: 1 } : { flex: 1 }),
           minHeight: 0,
           paddingTop: PANEL_TOP_INSET,
           paddingHorizontal: space[24],
@@ -63,6 +74,22 @@ export function WebPanel({
         </View>
       )}
     </Pane>
+  );
+  if (!hug) return panel;
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute',
+        left: space[16],
+        top: space[16],
+        bottom: space[16],
+        width: PANEL_WIDTH,
+        alignItems: 'stretch',
+      }}
+    >
+      {panel}
+    </View>
   );
 }
 

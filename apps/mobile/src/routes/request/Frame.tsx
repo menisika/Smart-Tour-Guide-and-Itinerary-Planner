@@ -33,6 +33,8 @@ export interface FrameProps {
   readonly foot?: ReactNode;
   /** A sheet that rises over everything and waits for an answer. */
   readonly over?: ReactNode;
+  /** On a wide window, the panel is as tall as what it holds: a state of a few lines. */
+  readonly hug?: boolean;
 }
 
 /**
@@ -56,6 +58,7 @@ export function Frame({
   children,
   foot,
   over,
+  hug = false,
 }: FrameProps) {
   const theme = useTheme();
   const { space } = theme;
@@ -70,8 +73,10 @@ export function Frame({
         </View>
         <View style={{ position: 'absolute', top: 0, left: 0, bottom: below, width: PANEL_COLUMN }}>
           {/* The foot stands inside the margins of the panel, on the edges of what is above it. */}
-          <WebPanel>
-            <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+          <WebPanel hug={hug}>
+            <View style={hug ? { flexShrink: 1, minHeight: 0 } : { flex: 1, minHeight: 0 }}>
+              {children}
+            </View>
             {foot === undefined ? null : (
               <View
                 style={{

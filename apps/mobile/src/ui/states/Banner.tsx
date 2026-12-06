@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Icon } from '../base/Icon';
 import { Txt } from '../base/Txt';
 import type { IconName } from '../icons.generated';
+import { fontOf } from '../theme/fonts';
 import { useTheme } from '../theme/theme';
 import type { ColorRole } from '../tokens.generated';
 
@@ -12,6 +13,8 @@ export type BannerTone = 'warn' | 'stop' | 'ok';
 
 const GROUND: Record<BannerTone, ColorRole> = { warn: 'warnTint', stop: 'stopTint', ok: 'okTint' };
 const SIGN: Record<BannerTone, ColorRole> = { warn: 'warn', stop: 'stop', ok: 'accentInk' };
+/** The weight of the band's second line (design/system/css/states.css, `.tt-banner`). */
+const REST = fontOf('text', 500, false, 'System');
 
 export interface BannerProps {
   readonly icon: IconName;
@@ -48,7 +51,10 @@ export function Banner({ icon, lead, rest, tone }: BannerProps) {
       <Icon name={icon} tone={SIGN[tone]} size={ICON_SIDE} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt type="labelStrong">{lead}</Txt>
-        <Txt type="label">{rest}</Txt>
+        {/* What it means is set lighter than what is so, as the band of the design system sets it. */}
+        <Txt type="label" style={REST}>
+          {rest}
+        </Txt>
       </View>
     </View>
   );
