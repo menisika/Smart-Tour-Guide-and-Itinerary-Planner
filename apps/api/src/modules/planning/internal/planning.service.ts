@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { RouteRequest, RouteRequestTimings, RouteResponse } from '@promenade/contracts';
+import type {
+  RouteRequest,
+  RouteRequestAnswer,
+  RouteRequestTimings,
+  RouteResponse,
+} from '@promenade/contracts';
 import { currentPlannerConfig } from '@promenade/planner/config';
 
 import { UnitOfWork } from '../../../platform/database/index.ts';
@@ -116,12 +121,18 @@ export class PlanningService implements PlanningApi {
       outcome: answer.outcome,
       routes:
         answer.outcome === 'options'
-          ? answer.routes.map(({ route, legLines }) => ({
-              optionNumber: route.optionNumber,
-              route,
-              legLines,
-              checkedAt,
-            }))
+          ? answer.routes.map((offered) => {
+              // What the answer shows of this option alone, so that a saved version holds it.
+              const alone: RouteRequestAnswer = { outcome: 'options', routes: [offered] };
+              return {
+                optionNumber: offered.route.optionNumber,
+                route: offered.route,
+                legLines: offered.legLines,
+                checkedAt,
+                places: placesOfAnswer(prepared, alone),
+                breaks: breaksOfAnswer(alone),
+              };
+            })
           : [],
       timings,
     };
