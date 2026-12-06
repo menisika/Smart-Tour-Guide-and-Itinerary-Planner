@@ -4,7 +4,7 @@ import { BackHandler, Platform } from 'react-native';
 
 import { planningApi, type PlanningApi } from '../../api/planning';
 import { useTranslator } from '../../i18n/LocaleProvider';
-import { MapView, type MapPosition, type MapSource } from '../../map';
+import { creditReach, MapView, type MapPosition, type MapSource } from '../../map';
 import { Action } from '../../ui/controls/Action';
 import { RoundControl } from '../../ui/controls/RoundControl';
 import { Bar, barReach, leadReach } from '../../ui/layout/Bar';
@@ -260,7 +260,7 @@ export function RequestScreen({
   // ── Asking for Routes ─────────────────────────────────────────────────────
 
   const send = useCallback(
-    async (request: RouteRequest) => {
+    async (request: RouteRequest, nearMe: boolean) => {
       turn.current += 1;
       const mine = turn.current;
       setSent(request);
@@ -269,7 +269,7 @@ export function RequestScreen({
       const answer = await api.routes(request);
       const city = published.find((one) => one.cityId === request.cityId) ?? null;
       if (mounted.current && mine === turn.current) {
-        setStage(stageOfAnswer(answer, request, city));
+        setStage(stageOfAnswer(answer, request, city, nearMe));
       }
     },
     [api, published],
@@ -307,7 +307,7 @@ export function RequestScreen({
       position: at,
       optionNumber: 0,
     });
-    if (built.ok) await send(built.request);
+    if (built.ok) await send(built.request, current.where.kind === 'near-me');
   };
 
   const another = async () => {
@@ -348,6 +348,21 @@ export function RequestScreen({
     setSendAfterPick(false);
     setPicking(null);
   };
+
+  // On the web Escape leaves picking, as it closes a sheet; a key that already did its work is let be.
+  useEffect(() => {
+    if (picking === null || typeof document === 'undefined') return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setSendAfterPick(false);
+      setPicking(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [picking]);
 
   const pick = (point: MapPosition) => {
     if (picking === null) return;
@@ -450,19 +465,34 @@ export function RequestScreen({
   const farFinish = form.finish.kind !== 'same';
 
   const { where } = form;
-  const formBounds = useMemo(
-    () => boundsOfForm(where, published, me, shownCity),
-    [where, published, me, shownCity],
-  );
+  // The form frames what was chosen, and a picked end beyond it as well: an end that is set is in sight.
+  const formBounds = useMemo(() => {
+    const chosen = boundsOfForm(where, published, me, shownCity);
+    const beyond = [pickedStart, pickedFinish].filter(
+      (end): end is MapPosition =>
+        end !== null &&
+        chosen !== null &&
+        (end[0] < chosen[0] || end[1] < chosen[1] || end[0] > chosen[2] || end[1] > chosen[3]),
+    );
+    if (chosen === null || beyond.length === 0) return chosen;
+    const all = boundsOfPositions([[chosen[0], chosen[1]], [chosen[2], chosen[3]], ...beyond]);
+    return all === null ? chosen : withMargin(all, 0.1);
+  }, [where, published, me, shownCity, pickedStart, pickedFinish]);
   const optionBounds = useMemo(() => (chosen === null ? null : boundsOfOption(chosen)), [chosen]);
   // Where nothing fits a walk that ends somewhere else, the map shows both of its ends; where
   // an end lies outside the city, the city and both ends: why is there to see.
   const startAt = pickedStart ?? (form.start.kind === 'position' ? me : null);
-  const finishAt = form.finish.kind === 'position' ? me : pickedFinish;
+  const finishAt =
+    form.finish.kind === 'position' ? me : form.finish.kind === 'same' ? startAt : pickedFinish;
+  // The city an end lies outside: the one named, or — where the person is in no city — the one
+  // the request went to, nearest to them.
   const outsideOf =
-    stage.kind === 'nowhere' && stage.cityId !== null
-      ? (published.find((city) => city.cityId === stage.cityId) ?? null)
+    stage.kind === 'nowhere'
+      ? (published.find((city) => city.cityId === (stage.cityId ?? sent?.cityId)) ?? null)
       : null;
+  // While a point is picked, and where an end lies outside, the city's edge is drawn.
+  const edgeCity = picking !== null ? shownCity : outsideOf;
+  const area = useMemo(() => edgeCity?.boundary.coordinates ?? null, [edgeCity]);
   const endsBounds = useMemo(() => {
     const showsEnds = (stage.kind === 'infeasible' && farFinish) || outsideOf !== null;
     if (!showsEnds || startAt === null || finishAt === null) return null;
@@ -492,6 +522,7 @@ export function RequestScreen({
           ? { padding: { left: leadReach(theme) } }
           : {})}
         routes={routes}
+        area={area}
         start={picking === 'start' ? null : ends === null ? pickedStart : ends.start}
         finish={
           picking === 'finish' || (picking === 'start' && form.finish.kind === 'same')
@@ -594,6 +625,7 @@ export function RequestScreen({
         timeZone={cityTime}
         now={clock}
         notice={notice}
+        member={member}
         onOpen={setChoice}
         onChange={setForm}
       />
@@ -603,7 +635,8 @@ export function RequestScreen({
     ) : (
       <Action
         icon="route"
-        label={t('request.build')}
+        // While the position is read, the key says what it waits for.
+        label={t(locating ? 'request.locating' : 'request.build')}
         busy={locating}
         disabled={cities.state !== 'ready' || published.length === 0}
         onPress={() => void build(form)}
@@ -709,7 +742,7 @@ export function RequestScreen({
     body = (
       <Offline
         onRetry={() => {
-          if (sent !== null) void send(sent);
+          if (sent !== null) void send(sent, form.where.kind === 'near-me');
         }}
         onChangeRequest={toForm}
       />
@@ -721,7 +754,7 @@ export function RequestScreen({
         code={stage.code}
         retryAfterSeconds={stage.retryAfterSeconds}
         onRetry={() => {
-          if (sent !== null) void send(sent);
+          if (sent !== null) void send(sent, form.where.kind === 'near-me');
         }}
         onChangeRequest={toForm}
       />
@@ -783,8 +816,9 @@ export function RequestScreen({
       map={map}
       controls={controls}
       mapShare={mapShare}
-      // Drawn up, the sheet covers the map and the bar's keys stand over the map's last strip.
-      mapLeast={expanded ? 0 : barReach(theme)}
+      // Drawn up, the sheet covers the map and the bar's keys stand over the map's last strip;
+      // otherwise the strip holds the keys and, under them, the credit of the map.
+      mapLeast={expanded ? 0 : barReach(theme) + creditReach(theme)}
       below={wide && !aside ? barRoom(theme.system) : 0}
       wide={wide}
       grabberLabel={t(expanded ? 'request.sheet.collapse' : 'request.sheet.expand')}
@@ -793,6 +827,8 @@ export function RequestScreen({
       }}
       foot={foot}
       over={over}
+      // A state of a few lines is a panel as tall as they are; the form and the options fill theirs.
+      hug={picking !== null || (stage.kind !== 'form' && stage.kind !== 'options')}
     >
       {body}
     </Frame>

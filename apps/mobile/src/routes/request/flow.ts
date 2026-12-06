@@ -10,7 +10,7 @@ import type {
 
 import type { ApiAnswer } from '../../api/endpoint';
 import type { MapBounds, MapPosition } from '../../map';
-import { boundaryHolds, boundsOfBoundary, cityAt, isPublished, withMargin } from './geometry';
+import { boundaryHolds, boundsOfBoundary, cityNearest, isPublished, withMargin } from './geometry';
 import { offerOf, offerWith, type Offer } from './offered';
 import type { RequestForm, Where } from './request-form';
 
@@ -93,21 +93,29 @@ export function outsideEnd(request: RouteRequest, city: CityListing): OutsideEnd
 
 /**
  * The step an answer to the first options of a request leads to; `city` is
- * the city the request was sent for, when the device holds it.
+ * the city the request was sent for, when the device holds it, and `nearMe`
+ * whether the person left the city to their start. A start of "near me" the
+ * server refuses is outside every city: the person never chose the one it
+ * was sent to, and is told that the service does not work there yet.
  */
 export function stageOfAnswer(
   answer: ApiAnswer<RouteResponse>,
   request?: RouteRequest,
   city?: CityListing | null,
+  nearMe = false,
 ): Stage {
   if (answer.kind === 'unreachable') return { kind: 'offline' };
   if (answer.kind === 'refused') {
     if (answer.code !== OUTSIDE_ANY_CITY) {
       return { kind: 'refused', code: answer.code, retryAfterSeconds: answer.retryAfterSeconds };
     }
-    return request === undefined || city === undefined || city === null
+    if (request === undefined || city === undefined || city === null) {
+      return { kind: 'nowhere', cityId: null, end: 'start' };
+    }
+    const end = outsideEnd(request, city);
+    return nearMe && (end === 'start' || end === 'both')
       ? { kind: 'nowhere', cityId: null, end: 'start' }
-      : { kind: 'nowhere', cityId: city.cityId, end: outsideEnd(request, city) };
+      : { kind: 'nowhere', cityId: city.cityId, end };
   }
 
   const response = answer.data;
@@ -171,8 +179,9 @@ export function publishedCities(cities: readonly CityListing[]): readonly CityLi
 
 /**
  * The city a request is for: the one the person chose, or — for "near me" —
- * the one its start is in. `null` when the start is in none: the person is
- * outside every city with data.
+ * the one its start is in, else the one nearest to it, so that the server,
+ * which knows the streets, judges a start just past a boundary as it does
+ * for a city the person chose. `null` where no city is published.
  */
 export function cityOfRequest(
   form: RequestForm,
@@ -184,7 +193,7 @@ export function cityOfRequest(
     return publishedCities(cities).find((city) => city.cityId === where.cityId) ?? null;
   }
   const from = form.start.kind === 'picked' ? form.start.position : position;
-  return from === null ? null : cityAt(cities, from);
+  return from === null ? null : cityNearest(cities, from);
 }
 
 /** A few hundred metres around a position: what the map shows for "near me". */

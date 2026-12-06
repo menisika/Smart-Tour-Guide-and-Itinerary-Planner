@@ -101,6 +101,27 @@ export interface ShownStop {
   readonly warnings: readonly StopWarning[];
 }
 
+/**
+ * The theme that leads more than one stop to the Route, the one that leads
+ * most: it is said once above the list, and each of its stops keeps only its
+ * sign, so that the lines under the names say what differs.
+ */
+export function sharedTheme(
+  stops: readonly ShownStop[],
+): { readonly themeId: string; readonly count: number } | null {
+  const counts = new Map<string, number>();
+  for (const stop of stops) {
+    if (stop.type === 'break') continue;
+    const lead = stop.why[0];
+    if (lead?.feature === 'theme') counts.set(lead.themeId, (counts.get(lead.themeId) ?? 0) + 1);
+  }
+  let shared: { themeId: string; count: number } | null = null;
+  for (const [themeId, count] of counts) {
+    if (count > 1 && (shared === null || count > shared.count)) shared = { themeId, count };
+  }
+  return shared;
+}
+
 /** A leg of a Route: how long the walk takes and how long its line is. */
 export interface ShownLeg {
   readonly seconds: number;

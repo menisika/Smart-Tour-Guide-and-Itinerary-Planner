@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { offeredTravelModes } from '@promenade/contracts';
+import { useMemo, type ReactNode } from 'react';
+import { MAX_OUTING_SECONDS, offeredTravelModes, type RequestMember } from '@promenade/contracts';
 import { View } from 'react-native';
 
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
@@ -8,12 +8,13 @@ import { Segments } from '../../ui/controls/Segments';
 import { Stepper } from '../../ui/controls/Stepper';
 import { Switch } from '../../ui/controls/Switch';
 import type { IconName } from '../../ui/icons.generated';
-import { SettingRow } from '../../ui/lists/Settings';
+import { listRow, SettingRow } from '../../ui/lists/Settings';
 import { Banner } from '../../ui/states/Banner';
 import { useTheme } from '../../ui/theme/theme';
 import { roundUpTo, sameTimeAfterDays, SECONDS_PER_DAY } from './city-clock';
 import {
   DURATION_STEP_SECONDS,
+  insideHeld,
   steppedDuration,
   unusualSettings,
   type RequestForm,
@@ -79,7 +80,10 @@ const UNUSUAL_LABELS = [
 /** How far ahead a start can be set: a year. */
 const FARTHEST_START_SECONDS = 365 * SECONDS_PER_DAY;
 
-/** The rows that open a choice, as one card (design/system/parts/lists.js, `list`). */
+/**
+ * Rows of the form as one card (design/system/parts/lists.js, `list`): the
+ * rows that open a choice, and the switches.
+ */
 function Rows({ children }: { readonly children: ReactNode }) {
   const theme = useTheme();
   if (theme.system === 'android') return <View>{children}</View>;
@@ -97,28 +101,56 @@ function Rows({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** Where the Route starts, in a word or two: the value of its row. */
+/**
+ * Where the Route starts, in a word or two: the value of its row, in the
+ * words of the choice its sheet marks. A start still to be picked is a point
+ * on the map already, as the sheet says: only the point is not there yet.
+ */
 export function startText(t: Translator['t'], form: RequestForm): string {
-  switch (form.start.kind) {
-    case 'position':
-      return t('request.end.position');
-    case 'picked':
-      return t('request.end.picked');
-    case 'unset':
-      return t('request.end.pick');
-  }
+  return t(form.start.kind === 'position' ? 'request.end.position' : 'request.end.picked');
 }
 
-/** Where the Route ends, in a word or two: the value of its row. */
+/** Where the Route ends, in a word or two: the value of its row, in the words of its sheet. */
 export function finishText(t: Translator['t'], form: RequestForm): string {
   switch (form.finish.kind) {
     case 'same':
-      return t('request.end.same.short');
+      return t('request.end.same');
     case 'position':
       return t('request.end.position');
     case 'picked':
       return t('request.end.picked');
   }
+}
+
+/** A day of each month, for the widest date. */
+const MONTHS = 12;
+/** Clock times of two figures in both halves of a day: the widest a clock writes. */
+const WIDEST_HOURS = [0, 10, 12, 22] as const;
+const LAST_MINUTES = 45;
+
+/**
+ * The widest values the steppers of the form can show, in the language of the
+ * interface: the words of a near day and the dates of the days further on, a
+ * clock time of two figures in either half of the day, and a length of two
+ * figures of hours and minutes. Given to each stepper, they make one width
+ * for every value, and the keys of the three steppers stand in one column.
+ */
+export function widestValues(translator: Translator): readonly string[] {
+  const { t } = translator;
+  const zone = 'UTC';
+  const dates = Array.from({ length: MONTHS }, (_, month) =>
+    dayText(translator, Date.UTC(2026, month, 28, 12) / 1000, zone, null),
+  );
+  const times = WIDEST_HOURS.map((hour) =>
+    translator.time(Date.UTC(2026, 0, 1, hour, LAST_MINUTES), zone),
+  );
+  return [
+    t('request.when.today'),
+    t('request.when.tomorrow'),
+    ...dates,
+    ...times,
+    durationText(t, MAX_OUTING_SECONDS - DURATION_STEP_SECONDS),
+  ];
 }
 
 /** A choice a row of the form opens. */
@@ -141,6 +173,11 @@ function Field({ name, children }: { readonly name: string; readonly children: R
 
 export interface RequestBodyProps {
   readonly form: RequestForm;
+  /**
+   * The person as a member of the request: a Dealbreaker of their Profile
+   * decides what the form can no longer allow. Without it, nothing does.
+   */
+  readonly member?: RequestMember;
   /** Where the Outing is, in words: "near me", or the city or the area chosen. */
   readonly whereText: string;
   /** The time zone of the city: every time is shown and entered by its clock (ADR-0029, point 5). */
@@ -169,6 +206,7 @@ export interface RequestBodyProps {
  */
 export function RequestBody({
   form,
+  member,
   whereText,
   timeZone,
   now,
@@ -178,7 +216,11 @@ export function RequestBody({
 }: RequestBodyProps) {
   const translator = useTranslator();
   const { t } = translator;
-  const { space } = useTheme();
+  const theme = useTheme();
+  const { space } = theme;
+  const widest = useMemo(() => widestValues(translator), [translator]);
+  // "No going inside" in the Profile leaves the planner no Place to go inside: the switch is held off.
+  const held = member !== undefined && insideHeld(form, member);
 
   const startAt = form.when.kind === 'at' ? form.when.startAt : null;
   const earliest = now ?? 0;
@@ -279,6 +321,7 @@ export function RequestBody({
               value={dayText(translator, startAt, timeZone, now)}
               less={t('request.when.dayBefore')}
               more={t('request.when.dayAfter')}
+              widest={widest}
               onLess={startAtStep(sameTimeAfterDays(startAt, timeZone, -1))}
               onMore={startAtStep(sameTimeAfterDays(startAt, timeZone, 1))}
             />
@@ -288,6 +331,7 @@ export function RequestBody({
               value={translator.time(startAt * 1000, timeZone)}
               less={t('request.when.earlier')}
               more={t('request.when.later15')}
+              widest={widest}
               onLess={startAtStep(startAt - DURATION_STEP_SECONDS)}
               onMore={startAtStep(startAt + DURATION_STEP_SECONDS)}
             />
@@ -301,6 +345,7 @@ export function RequestBody({
         value={durationText(t, form.durationSeconds)}
         less={t('request.duration.less')}
         more={t('request.duration.more')}
+        widest={widest}
         onLess={durationStep(-1)}
         onMore={durationStep(1)}
       />
@@ -322,22 +367,29 @@ export function RequestBody({
         </Txt>
       </Field>
 
-      <Switch
-        label={t('request.inside')}
-        note={t('request.inside.note')}
-        on={form.goInside}
-        onChange={(goInside) => {
-          onChange({ ...form, goInside });
-        }}
-      />
-      <Switch
-        label={t('request.excludeUnknownHours')}
-        note={t('request.excludeUnknownHours.note')}
-        on={form.excludeUnknownHours}
-        onChange={(excludeUnknownHours) => {
-          onChange({ ...form, excludeUnknownHours });
-        }}
-      />
+      {/* The switches are rows of a card, as the choices at the top are: the ring of a
+          keyboard's focus is drawn inside the edge of a row, and their words keep clear of it. */}
+      <Rows>
+        <Switch
+          label={t('request.inside')}
+          note={t(held ? 'request.inside.held' : 'request.inside.note')}
+          on={held ? false : form.goInside}
+          disabled={held}
+          style={listRow(theme, true)}
+          onChange={(goInside) => {
+            onChange({ ...form, goInside });
+          }}
+        />
+        <Switch
+          label={t('request.excludeUnknownHours')}
+          note={t('request.excludeUnknownHours.note')}
+          on={form.excludeUnknownHours}
+          style={listRow(theme, false)}
+          onChange={(excludeUnknownHours) => {
+            onChange({ ...form, excludeUnknownHours });
+          }}
+        />
+      </Rows>
     </FadingScroll>
   );
 }

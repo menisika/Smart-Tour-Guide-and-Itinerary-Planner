@@ -23,8 +23,9 @@ import { threeOptions, TOWN_TIME_ZONE } from './testing/answers';
  * 2026; WCAG 2.2, criteria 2.4.7 and 2.4.11): a press of the mouse leaves no
  * ring on anything, the Tab key puts one on what it reaches, and the ring is
  * inside the control — so inside the sheet that holds the control, whose edge
- * it used to run past. A real browser is needed: only it knows whether a
- * focus came from a keyboard (`:focus-visible`), and only real input tells it.
+ * it used to run past — and clear of the control's words. A real browser is
+ * needed: only it knows whether a focus came from a keyboard
+ * (`:focus-visible`), and only real input tells it.
  */
 const PHONE = { width: 390, height: 844 } as const;
 /** The name of the grabber of the sheet in these tests: how the sheet is found. */
@@ -130,6 +131,19 @@ function outlined(): Element[] {
   });
 }
 
+/** The boxes of the words a control holds, as they are drawn: line by line, glyph to glyph. */
+function wordsIn(control: HTMLElement): DOMRect[] {
+  const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+  const boxes: DOMRect[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if (node.textContent?.trim() === '') continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    boxes.push(...[...range.getClientRects()].filter((box) => box.width > 0));
+  }
+  return boxes;
+}
+
 /** Nothing shows a focus: no ring of ours, no outline of the browser's. */
 function expectNoRing(said: string) {
   expect(ringed(), said).toEqual([]);
@@ -141,7 +155,7 @@ function expectNoRing(said: string) {
  * drawn along the edge of that control from the inside, over what the
  * control holds, and so inside the sheet.
  */
-function expectRingInside(said: string) {
+function expectRingInside(said: string, { wordsClear = true } = {}) {
   const focused = document.activeElement;
   if (!(focused instanceof HTMLElement) || focused === document.body) {
     throw new Error(`${said}: nothing has the focus`);
@@ -175,6 +189,16 @@ function expectRingInside(said: string) {
       -within,
     );
     expect(by, `${said}: the ring is away from the ${edge} edge`).toBeLessThanOrEqual(hairline);
+  }
+  // Its line covers none of the control's words: the first and last letters keep clear of it.
+  const ringWidth = parseFloat(style.borderTopWidth);
+  for (const words of wordsClear ? wordsIn(focused) : []) {
+    expect(words.left - line.left, `${said}: words under the ring at the left`).toBeGreaterThan(
+      ringWidth,
+    );
+    expect(line.right - words.right, `${said}: words under the ring at the right`).toBeGreaterThan(
+      ringWidth,
+    );
   }
   // It is over everything else the control holds: the last thing drawn there.
   expect(ring.parentElement?.contains(focused), said).toBe(true);
@@ -317,6 +341,7 @@ describe.each(cases)('the ring of focus, in "$locale" on $system', ({ locale, sy
     await userEvent.tab();
     await settled();
     expect(document.activeElement).toBe(reading);
-    expectRingInside('the stops of an option, by Tab');
+    // The stops run to the edge of what is read: their words are not yet held clear of the ring.
+    expectRingInside('the stops of an option, by Tab', { wordsClear: false });
   });
 });

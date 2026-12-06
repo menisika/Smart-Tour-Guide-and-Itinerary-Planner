@@ -1003,7 +1003,7 @@ async function toRelaxation(on, run, town) {
   // be picked on the map: a change of the form, which sends nothing.
   await button(new RegExp(`^${say('request.start')}`)).click();
   const starts = page.getByRole('dialog', { name: say('request.start') });
-  await starts.getByRole('radio', { name: say('request.end.pick') }).click();
+  await starts.getByRole('radio', { name: say('request.end.picked') }).click();
   await on.heading(say('request.pick.start')).waitFor();
   await tapMap(0.12, 0.84);
   await build.waitFor();
@@ -1012,7 +1012,7 @@ async function toRelaxation(on, run, town) {
   const finishes = page.getByRole('dialog', { name: say('request.finish') });
   await shot('finish');
   await accessible('the choice of the finish');
-  await finishes.getByRole('radio', { name: say('request.end.pick') }).click();
+  await finishes.getByRole('radio', { name: say('request.end.picked') }).click();
   await on.heading(say('request.pick.finish')).waitFor();
   await tapMap(0.88, 0.16);
   await build.waitFor();

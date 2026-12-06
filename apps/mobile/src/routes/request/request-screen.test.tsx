@@ -37,7 +37,7 @@ import type { MapPosition, MapViewProps } from '../../map';
 import { RoutesScreen } from '../../screens/RoutesScreen';
 import { coarsenToCell } from './cell';
 import type { PositionAnswer } from './position';
-import { RequestScreen } from './RequestScreen';
+import { neutralMember, RequestScreen } from './RequestScreen';
 import { durationText, timeSpanText } from './say';
 import {
   cityList,
@@ -71,6 +71,7 @@ function nameIn(names: readonly LocalizedName[], locale: Locale): string {
 // what the screen gave it and lets a test tap it.
 const map = vi.hoisted(() => ({ props: null as MapViewProps | null }));
 vi.mock('../../map', () => ({
+  creditReach: () => 0,
   MapView: (props: MapViewProps) => {
     map.props = props;
     return <div data-testid="map" aria-label={props.accessibilityLabel} />;
@@ -94,14 +95,16 @@ function open(
   {
     api = planningDouble(),
     position = positionDouble(DENIED),
+    member = neutralMember,
   }: {
     api?: PlanningDouble;
     position?: ReturnType<typeof positionDouble>;
+    member?: RequestMember;
   } = {},
 ) {
   render(
     <LocaleProvider locale={locale}>
-      <RequestScreen api={api} position={position} now={() => NOW} />
+      <RequestScreen api={api} position={position} member={member} now={() => NOW} />
     </LocaleProvider>,
   );
   const say = (key: MessageKey, values?: Record<string, string | number>) =>
@@ -119,6 +122,11 @@ const clockOf = (locale: Locale) => (minutesAfterStart: number) =>
  */
 const spaced = (text: string) => text.replace(/\s+/g, ' ');
 const button = (name: string) => screen.getByRole('button', { name });
+/**
+ * What a query of text finds is what is shown: a stepper keeps its widest
+ * values beside its value, hidden, to take their width.
+ */
+const shown = { ignore: 'script, style, [aria-hidden="true"] *' } as const;
 /** The row of the form that opens the choice of a field, by the name of the field. */
 const row = (field: string) =>
   screen.getByRole('button', { name: new RegExp(`^${escaped(field)}`) });
@@ -601,13 +609,15 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
   // ── The other edge cases of specification §4.5 ────────────────────────────
 
   it('outside any city with data: says so, and leads to the list of cities', async () => {
-    const { api, say } = open(locale);
+    const { api, say } = open(locale, {
+      api: planningDouble(() => refused('planning.outside-any-city')),
+    });
     await askFromPickedStart(say, outOfTown);
 
     expect(await screen.findByRole('heading', { name: say('options.nowhere') })).toBeTruthy();
     expect(screen.getByText(say('options.nowhere.note'))).toBeTruthy();
-    // The device knows it is outside every city: nothing was sent.
-    expect(api.sent).toHaveLength(0);
+    // "Near me" goes to the nearest city with data, and the server judges: it found the start in none.
+    expect(api.sent).toHaveLength(1);
 
     await press(say('options.chooseCity'));
     const cities = within(screen.getByRole('dialog', { name: say('request.where') }));
@@ -630,7 +640,7 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     const pickEnd = async (end: 'request.start' | 'request.finish', point: MapPosition) => {
       await click(row(say(end)));
       const choice = within(screen.getByRole('dialog', { name: say(end) }));
-      await click(choice.getByRole('radio', { name: say('request.end.pick') }));
+      await click(choice.getByRole('radio', { name: say('request.end.picked') }));
       tapMap(point);
     };
     const beyond: MapPosition = [2.02, 1.005];
@@ -775,7 +785,7 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     // The map shows the area, and the start is to be picked.
     expect(map.props?.bounds).toEqual([2.002, 1.002, 2.008, 1.006]);
     expect(screen.getByText(quarter)).toBeTruthy();
-    expect(screen.getByText(say('request.end.pick'))).toBeTruthy();
+    expect(screen.getByText(say('request.end.picked'))).toBeTruthy();
 
     await press(say('request.build'));
     await screen.findByRole('heading', { name: say('request.pick.start') });
@@ -843,9 +853,17 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     // The person chooses to pick the start: the refusal is not said again.
     await click(row(say('request.start')));
     const starts = within(screen.getByRole('dialog', { name: say('request.start') }));
-    await click(starts.getByRole('radio', { name: say('request.end.pick') }));
+    await click(starts.getByRole('radio', { name: say('request.end.picked') }));
     await screen.findByRole('heading', { name: say('request.pick.start') });
     expect(screen.queryByText(say('request.noPermission'))).toBeNull();
+
+    // On the web Escape leaves picking, as it closes a sheet.
+    await settle();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: say('request.pick.start') })).toBeNull();
+    });
+    expect(button(say('request.build'))).toBeTruthy();
   });
 
   it('states a start and another finish, each picked on the map', async () => {
@@ -861,9 +879,9 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     const starts = await openEnd('request.start');
     expect(starts.getAllByRole('radio').map((item) => item.textContent)).toEqual([
       say('request.end.position'),
-      say('request.end.pick'),
+      say('request.end.picked'),
     ]);
-    await click(starts.getByRole('radio', { name: say('request.end.pick') }));
+    await click(starts.getByRole('radio', { name: say('request.end.picked') }));
     await screen.findByRole('heading', { name: say('request.pick.start') });
     tapMap(inTown);
     // A point the person chose to pick is a change of the form: nothing is sent yet.
@@ -877,9 +895,9 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     expect(finishes.getAllByRole('radio').map((item) => item.textContent)).toEqual([
       say('request.end.same'),
       say('request.end.position'),
-      say('request.end.pick'),
+      say('request.end.picked'),
     ]);
-    await click(finishes.getByRole('radio', { name: say('request.end.pick') }));
+    await click(finishes.getByRole('radio', { name: say('request.end.picked') }));
     await screen.findByRole('heading', { name: say('request.pick.finish') });
     // While the finish is picked, the old one is not drawn: the start alone is, as the start.
     expect(map.props?.finish).toBeNull();
@@ -912,18 +930,20 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     // The next quarter of an hour, then a day and half an hour later.
     const time = within(screen.getByRole('group', { name: say('request.when.time') }));
     const day = within(screen.getByRole('group', { name: say('request.when.day') }));
-    expect(time.getByText(clock(-15))).toBeTruthy();
+    expect(time.getByText(clock(-15), shown)).toBeTruthy();
     // The day is named while it is near: today, then tomorrow, by the calendar of the town.
-    expect(day.getByText(say('request.when.today'))).toBeTruthy();
+    expect(day.getByText(say('request.when.today'), shown)).toBeTruthy();
     await press(say('request.when.dayAfter'));
-    expect(day.getByText(say('request.when.tomorrow'))).toBeTruthy();
+    expect(day.getByText(say('request.when.tomorrow'), shown)).toBeTruthy();
     await press(say('request.when.later15'));
     await press(say('request.when.later15'));
-    expect(time.getByText(clock(15))).toBeTruthy();
+    expect(time.getByText(clock(15), shown)).toBeTruthy();
     // A start is never in the past: at today the key of the day before cannot be pressed.
     for (let step = 0; step < 4; step += 1) await press(say('request.when.dayBefore'));
     expect(button(say('request.when.dayBefore')).getAttribute('aria-disabled')).toBe('true');
-    expect(day.getByText(say('request.when.today')).getAttribute('aria-live')).toBe('polite');
+    expect(day.getByText(say('request.when.today'), shown).getAttribute('aria-live')).toBe(
+      'polite',
+    );
 
     await askFromPickedStart(say);
     await screen.findByRole('radiogroup', { name: say('options.name') });
@@ -946,7 +966,7 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     expect(rows.map((item) => item.textContent)).toEqual([
       `${say('request.where')}${say('request.where.nearMe')}`,
       `${say('request.start')}${say('request.end.position')}`,
-      `${say('request.finish')}${say('request.end.same.short')}`,
+      `${say('request.finish')}${say('request.end.same')}`,
       say('request.travelMode.foot'),
     ]);
     // The rows stand in that order, and the name comes first in each.
@@ -1003,6 +1023,163 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
       excludeUnknownHours: true,
       unusualPercent: 100,
     });
+  });
+
+  it('holds "go inside" off where the Profile says "No going inside", says why, and asks for none', async () => {
+    const member: RequestMember = { ...neutralMember, dealbreakers: ['no-inside'] };
+    const { api, say } = open(locale, { member });
+    await ready(say);
+
+    // The planner leaves out every Place that needs going inside: the switch has nothing to allow.
+    const inside = screen.getByRole('switch', { name: new RegExp(`^${say('request.inside')}`) });
+    expect(inside.getAttribute('aria-checked')).toBe('false');
+    expect(inside.getAttribute('aria-disabled')).toBe('true');
+    expect(inside.textContent).toBe(`${say('request.inside')}${say('request.inside.held')}`);
+    await click(inside);
+    expect(inside.getAttribute('aria-checked')).toBe('false');
+
+    await askFromPickedStart(say);
+    await screen.findByRole('radiogroup', { name: say('options.name') });
+    expect(api.sent[0]?.goInside).toBe(false);
+    expect(api.sent[0]?.members[0]?.dealbreakers).toEqual(['no-inside']);
+  });
+
+  it('lets "go inside" be switched where the Profile allows it, and says what it does', async () => {
+    const { say } = open(locale);
+    await ready(say);
+
+    const inside = screen.getByRole('switch', { name: new RegExp(`^${say('request.inside')}`) });
+    expect(inside.getAttribute('aria-disabled')).not.toBe('true');
+    expect(inside.textContent).toBe(`${say('request.inside')}${say('request.inside.note')}`);
+    await click(inside);
+    expect(inside.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('names each key of a stepper by what it changes, never by "less" or "more" alone', async () => {
+    const { say } = open(locale);
+    await ready(say);
+    await click(screen.getByRole('radio', { name: say('request.when.later') }));
+
+    const keysOf = (field: MessageKey) =>
+      within(screen.getByRole('group', { name: say(field) }))
+        .getAllByRole('button')
+        .map((key) => key.getAttribute('aria-label'));
+    const keys = {
+      day: keysOf('request.when.day'),
+      time: keysOf('request.when.time'),
+      duration: keysOf('request.duration'),
+    };
+    expect(keys).toEqual({
+      day: [say('request.when.dayBefore'), say('request.when.dayAfter')],
+      time: [say('request.when.earlier'), say('request.when.later15')],
+      duration: [say('request.duration.less'), say('request.duration.more')],
+    });
+    // Six keys, six names: a screen reader never hears two keys of the form alike.
+    expect(new Set(Object.values(keys).flat()).size).toBe(6);
+  });
+
+  it('gives each end of the Route one name, in its row and in its sheet, before and after a pick', async () => {
+    const { say } = open(locale);
+    await ready(say);
+    /** The value the row of an end shows, and the choice its sheet marks, and all the sheet offers. */
+    const look = async (end: 'request.start' | 'request.finish') => {
+      const value = row(say(end)).textContent.slice(say(end).length);
+      await click(row(say(end)));
+      const sheet = within(screen.getByRole('dialog', { name: say(end) }));
+      const chosen = sheet.getByRole('radio', { checked: true }).textContent;
+      const offered = sheet.getAllByRole('radio').map((item) => item.textContent);
+      return { value, chosen, offered, sheet };
+    };
+    const close = async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await settle();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    };
+
+    const finish = await look('request.finish');
+    expect(finish.value).toBe(say('request.end.same'));
+    expect(finish.chosen).toBe(finish.value);
+    await close();
+
+    const start = await look('request.start');
+    expect(start.value).toBe(say('request.end.position'));
+    expect(start.chosen).toBe(start.value);
+    await click(start.sheet.getByRole('radio', { name: say('request.end.picked') }));
+    tapMap(inTown);
+
+    // Picked, the start keeps the name the sheet gave the choice, and the sheet keeps its words.
+    const picked = await look('request.start');
+    expect(picked.value).toBe(say('request.end.picked'));
+    expect(picked.chosen).toBe(picked.value);
+    expect(picked.offered).toEqual(start.offered);
+    await close();
+
+    // A city with no start yet: the start is the point on the map still to be picked, in one name.
+    await click(row(say('request.start')));
+    await click(
+      within(screen.getByRole('dialog', { name: say('request.start') })).getByRole('radio', {
+        name: say('request.end.position'),
+      }),
+    );
+    await click(row(say('request.where')));
+    const cities = within(screen.getByRole('dialog', { name: say('request.where') }));
+    await click(cities.getByRole('radio', { name: nameIn(town.names, locale) }));
+    const unset = await look('request.start');
+    expect(unset.value).toBe(say('request.end.picked'));
+    expect(unset.chosen).toBe(unset.value);
+    expect(unset.offered).toEqual(start.offered);
+  });
+
+  it('signs where the Outing is as the sheets of the ends sign the same things', async () => {
+    const { say } = open(locale);
+    await ready(say);
+    /** The drawing of the sign of a choice, by its name, in the sheet a row opens. */
+    const signs = async (field: 'request.where' | 'request.start') => {
+      await click(row(say(field)));
+      const sheet = screen.getByRole('dialog', { name: say(field) });
+      const drawn = new Map(
+        within(sheet)
+          .getAllByRole('radio')
+          .map((item) => [item.textContent, item.querySelector('svg')?.innerHTML ?? null]),
+      );
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await settle();
+      return drawn;
+    };
+    const where = await signs('request.where');
+    const start = await signs('request.start');
+
+    const position = start.get(say('request.end.position'));
+    const onTheMap = start.get(say('request.end.picked'));
+    expect(position).toBeTruthy();
+    expect(onTheMap).not.toBe(position);
+    // "Near me" is the position; every city and area is a place on the map.
+    expect(where.get(say('request.where.nearMe'))).toBe(position);
+    const townName = nameIn(town.names, locale);
+    const places = [...where].filter(([name]) => name.includes(townName));
+    expect(places).toHaveLength(3);
+    for (const [, sign] of places) expect(sign).toBe(onTheMap);
+  });
+
+  it('closes a sheet by the cross in its head, named for a screen reader, and gives the focus back', async () => {
+    const { say } = open(locale);
+    await ready(say);
+    const opener = row(say('request.where'));
+    opener.focus();
+    await click(opener);
+    const sheet = screen.getByRole('dialog', { name: say('request.where') });
+
+    // The grabber and the cross both close it; the cross is the one in the head, beside the title.
+    const head = within(sheet).getByRole('heading', { name: say('request.where') });
+    const keys = within(sheet).getAllByRole('button', { name: say('request.close') });
+    expect(keys).toHaveLength(2);
+    const cross = keys.find((key) => key.querySelector('svg') !== null);
+    if (cross === undefined) throw new Error('the head has no cross');
+    expect(head.parentElement?.parentElement?.contains(cross)).toBe(true);
+
+    await click(cross);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 
   it('states the Travel Mode, on foot, as the one there is: a row to read, not to press', async () => {

@@ -14,6 +14,7 @@ import {
   buildRouteRequest,
   firstForm,
   DURATION_STEP_SECONDS,
+  insideHeld,
   relaxed,
   relaxedDuration,
   steppedDuration,
@@ -201,6 +202,28 @@ describe('the request a form becomes (RTE-1)', () => {
       break: 'auto',
       optionNumber: 0,
     });
+  });
+
+  it('asks for no going inside while the Profile rules it out, and asks again once it is lifted', () => {
+    const indoorsOff: RequestMember = { ...member, dealbreakers: ['no-stairs', 'no-inside'] };
+    const wanted: RequestForm = { ...picked, goInside: true };
+    const built = buildRouteRequest(wanted, { ...context(null), member: indoorsOff });
+    if (!built.ok) throw new Error('nothing was built');
+
+    // The planner drops every Place that needs going inside: the switch has nothing to allow.
+    expect(insideHeld(wanted, indoorsOff)).toBe(true);
+    expect(built.request.goInside).toBe(false);
+    expect(built.request.members[0]?.dealbreakers).toEqual(['no-stairs', 'no-inside']);
+
+    // Lifted for this request by a relaxation, the Dealbreaker holds nothing back.
+    const lifted = relaxed(wanted, { relax: 'dealbreaker', dealbreaker: 'no-inside' }, 0);
+    const again = buildRouteRequest(lifted, { ...context(null), member: indoorsOff });
+    expect(insideHeld(lifted, indoorsOff)).toBe(false);
+    expect(again.ok && again.request.goInside).toBe(true);
+
+    // Without the Dealbreaker the form says it alone.
+    expect(insideHeld(wanted, member)).toBe(false);
+    expect(requestOf(wanted, null).goInside).toBe(true);
   });
 
   it('asks for "another option" by the number it is given (RTE-8)', () => {

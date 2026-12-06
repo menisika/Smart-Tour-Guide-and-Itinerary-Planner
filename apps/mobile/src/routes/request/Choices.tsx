@@ -4,8 +4,8 @@ import { ScrollView } from 'react-native';
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
 import { Txt } from '../../ui/base/Txt';
 import { Options } from '../../ui/controls/Options';
+import type { IconName } from '../../ui/icons.generated';
 import { Over } from '../../ui/layout/Over';
-import { SheetHead } from '../../ui/layout/SheetHead';
 import { useTheme } from '../../ui/theme/theme';
 import type { FinishChoice, RequestForm, StartChoice, Where } from './request-form';
 
@@ -83,6 +83,17 @@ export function whereText(
   return whereName(translator, where, cities).name;
 }
 
+/**
+ * The sign of where the Outing is, as the sheets of the start and the finish
+ * sign the same things: around the person is their position, a city or an
+ * area of it is a place on the map.
+ */
+const WHERE_SIGNS: Record<Where['kind'], IconName> = {
+  'near-me': 'locate',
+  city: 'map',
+  area: 'map',
+};
+
 function sameWhere(a: Where, b: Where): boolean {
   if (a.kind === 'near-me' || b.kind === 'near-me') return a.kind === b.kind;
   if (a.cityId !== b.cityId) return false;
@@ -122,14 +133,19 @@ export function WhereChoice({
   const named = choices.map((choice) => whereName(translator, choice.where, cities));
 
   return (
-    <Over label={t('request.where')} closeLabel={t('request.close')} onClose={onClose}>
-      <SheetHead title={t('request.where')} />
+    <Over
+      label={t('request.where')}
+      title={t('request.where')}
+      closeLabel={t('request.close')}
+      onClose={onClose}
+    >
       <ScrollView showsVerticalScrollIndicator={false}>
         <Options
           name={t('request.where')}
           langs={named.map((one) => one.lang)}
           items={choices.map((choice, index) => ({
             label: named[index]?.name ?? '',
+            icon: WHERE_SIGNS[choice.where.kind],
             ...(choice.note === undefined ? {} : { note: choice.note }),
           }))}
           chosen={choices.findIndex((choice) => sameWhere(choice.where, where))}
@@ -155,7 +171,8 @@ const FINISHES = ['same', 'position', 'picked'] as const;
  * Where the Route starts, or where it ends (`RTE-1`) — the choice of the row
  * pressed: at the person's position, or at a point picked on the map; the
  * finish may also be the start. Choosing a point closes the sheet and hands
- * the map to the person.
+ * the map to the person. Each choice has one name, here and in the row of
+ * the form: a start still to be picked is already the point on the map.
  */
 export function EndChoice({
   end,
@@ -173,20 +190,19 @@ export function EndChoice({
   readonly onClose: () => void;
 }) {
   const { t } = useTranslator();
-  const point = (isPicked: boolean) => t(isPicked ? 'request.end.picked' : 'request.end.pick');
   const name = t(end === 'start' ? 'request.start' : 'request.finish');
+  const start = form.start.kind === 'unset' ? 'picked' : form.start.kind;
 
   return (
-    <Over label={name} closeLabel={t('request.close')} onClose={onClose}>
-      <SheetHead title={name} />
+    <Over label={name} title={name} closeLabel={t('request.close')} onClose={onClose}>
       {end === 'start' ? (
         <Options
           name={name}
           items={[
             { label: t('request.end.position'), icon: 'locate' },
-            { label: point(form.start.kind === 'picked'), icon: 'map' },
+            { label: t('request.end.picked'), icon: 'map' },
           ]}
-          chosen={STARTS.findIndex((kind) => kind === form.start.kind)}
+          chosen={STARTS.findIndex((kind) => kind === start)}
           onChoose={(index) => {
             const kind = STARTS[index];
             if (kind !== undefined) onStart(kind);
@@ -198,7 +214,7 @@ export function EndChoice({
           items={[
             { label: t('request.end.same'), icon: 'pin' },
             { label: t('request.end.position'), icon: 'locate' },
-            { label: point(form.finish.kind === 'picked'), icon: 'map' },
+            { label: t('request.end.picked'), icon: 'map' },
           ]}
           chosen={FINISHES.findIndex((kind) => kind === form.finish.kind)}
           onChoose={(index) => {
@@ -227,8 +243,12 @@ export function TravelModeChoice({
 }) {
   const { t } = useTranslator();
   return (
-    <Over label={t('request.travelMode')} closeLabel={t('request.close')} onClose={onClose}>
-      <SheetHead title={t('request.travelMode')} />
+    <Over
+      label={t('request.travelMode')}
+      title={t('request.travelMode')}
+      closeLabel={t('request.close')}
+      onClose={onClose}
+    >
       <Options
         name={t('request.travelMode')}
         items={offeredTravelModes.map((mode) => ({ label: t(`request.travelMode.${mode}`) }))}

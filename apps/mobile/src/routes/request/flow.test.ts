@@ -123,6 +123,13 @@ describe('the step an answer of the API leads to', () => {
     expect(outside(beyond, beyond)).toMatchObject({ end: 'start' });
     // Both inside, one too far from a street: the device cannot tell which.
     expect(outside(inTown, inTown)).toMatchObject({ end: null });
+    // "Near me" sent to the nearest city: a start the server refuses is in no city at all.
+    const nearMe = (start: readonly [number, number], finish: readonly [number, number]) =>
+      stageOfAnswer(refused('planning.outside-any-city'), request(start, finish), town, true);
+    expect(nearMe(beyond, beyond)).toEqual({ kind: 'nowhere', cityId: null, end: 'start' });
+    expect(nearMe(beyond, outOfTown)).toEqual({ kind: 'nowhere', cityId: null, end: 'start' });
+    // Its finish, picked past the boundary, is still the finish of that city.
+    expect(nearMe(inTown, beyond)).toEqual({ kind: 'nowhere', cityId: town.cityId, end: 'finish' });
     // An end taken from the position is the centre of its cell.
     expect(
       outsideEnd(
@@ -289,9 +296,11 @@ describe('the city of a request, and what the map shows while it is stated', () 
     ).toBeNull();
   });
 
-  it('for "near me" is the city the start is in: the picked point before the position', () => {
+  it('for "near me" is the city the start is in, else the nearest: the picked point before the position', () => {
     expect(cityOfRequest(firstForm, cities, inTown)?.cityId).toBe(town.cityId);
-    expect(cityOfRequest(firstForm, cities, outOfTown)).toBeNull();
+    // Past the boundary the start may still be near the streets: the server, which knows them, judges.
+    expect(cityOfRequest(firstForm, cities, outOfTown)?.cityId).toBe(town.cityId);
+    expect(cityOfRequest(firstForm, [], outOfTown)).toBeNull();
     expect(cityOfRequest(firstForm, cities, null)).toBeNull();
     expect(
       cityOfRequest(

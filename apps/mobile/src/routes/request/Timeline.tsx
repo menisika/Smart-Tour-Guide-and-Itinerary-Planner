@@ -10,7 +10,7 @@ import { Txt } from '../../ui/base/Txt';
 import { Thumb } from '../../ui/route/Thumb';
 import { withAlpha } from '../../ui/theme/colour';
 import { useTheme } from '../../ui/theme/theme';
-import type { ShownLeg, ShownOption, ShownStop } from './offered';
+import { sharedTheme, type ShownLeg, type ShownOption, type ShownStop } from './offered';
 import { distanceText, durationText } from './say';
 
 /**
@@ -124,6 +124,13 @@ export function Timeline({
   const spine = theme.scheme === 'sun' ? color.ink3 : withAlpha(color.ink, 0.16);
   const clock = (epochSeconds: number) => translator.time(epochSeconds * 1000, timeZone);
 
+  const shared = sharedTheme(option.stops);
+  const isShared = (shown: ShownStop) =>
+    shared !== null &&
+    shown.type !== 'break' &&
+    shown.why[0]?.feature === 'theme' &&
+    shown.why[0].themeId === shared.themeId;
+
   const time = (text: string) => (
     <View style={{ width: timeColumn, paddingRight: space[8] }}>
       <Txt type="bodyStrong" numberOfLines={1} style={{ textAlign: 'right' }}>
@@ -232,7 +239,12 @@ export function Timeline({
               {shown.name}
             </Txt>
           )}
-          {why === null ? null : (
+          {why === null ? null : isShared(shown) ? (
+            // Said once above the list: here its sign alone, and its words for a screen reader.
+            <View role="img" aria-label={why} style={{ alignSelf: 'flex-start' }}>
+              <Icon name={whySign(shown)} tone="ink2" size={SIGN} />
+            </View>
+          ) : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
               <View style={{ marginTop: space[2] }}>
                 <Icon name={whySign(shown)} tone="ink2" size={SIGN} />
@@ -279,9 +291,26 @@ export function Timeline({
   rows.push(leg('leg-back', legs[option.stops.length]));
   rows.push(end('finish', option.finishAt, finishWord, 'flag'));
 
-  return (
+  const list = (
     <View role="list" aria-label={label}>
       {rows}
+    </View>
+  );
+  if (shared === null) return list;
+  return (
+    <View style={{ gap: space[12] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
+        <View style={{ marginTop: space[2] }}>
+          <Icon name="like" tone="ink2" size={SIGN} />
+        </View>
+        <Txt type="guideAside" tone="ink2" style={{ flex: 1 }}>
+          {t('options.why.shared', {
+            count: shared.count,
+            theme: themeName(t, shared.themeId),
+          })}
+        </Txt>
+      </View>
+      {list}
     </View>
   );
 }

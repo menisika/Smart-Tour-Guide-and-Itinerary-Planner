@@ -109,3 +109,35 @@ export function isPublished(city: CityListing): boolean {
 export function cityAt(cities: readonly CityListing[], position: MapPosition): CityListing | null {
   return cities.find((city) => isPublished(city) && boundaryHolds(city.boundary, position)) ?? null;
 }
+
+/** How far a position lies from the nearest corner of a boundary, in metres: near enough to rank. */
+function metersToBoundary(boundary: Boundary, position: MapPosition): number {
+  let least = Infinity;
+  for (const corner of positionsOf(boundary))
+    least = Math.min(least, distanceMeters(position, corner));
+  return least;
+}
+
+/**
+ * The published city a position is in, or else the one nearest to it; `null`
+ * where no city is published. A point just past the boundary of a city may
+ * still be near its streets, and only the server, which knows them, can say.
+ */
+export function cityNearest(
+  cities: readonly CityListing[],
+  position: MapPosition,
+): CityListing | null {
+  const inside = cityAt(cities, position);
+  if (inside !== null) return inside;
+  let nearest: CityListing | null = null;
+  let least = Infinity;
+  for (const city of cities) {
+    if (!isPublished(city)) continue;
+    const meters = metersToBoundary(city.boundary, position);
+    if (meters < least) {
+      least = meters;
+      nearest = city;
+    }
+  }
+  return nearest;
+}
