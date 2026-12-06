@@ -35,4 +35,16 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
 
   // Runs of Route requests (`packages/contracts/src/route-runs.ts`).
   'planning.run-unknown': 404,
+
+  // Saved Routes (`packages/contracts/src/saved-routes.ts`). A Route or a
+  // version of another person is answered as one that does not exist.
+  'planning.route-unknown': 404,
+  'planning.route-version-unknown': 404,
+  'planning.route-request-unknown': 422,
+
+  // The journal (`packages/contracts/src/journal.ts`): codes of a single entry
+  // in the acknowledgement, never of a whole answer today.
+  'journal.entry-kind-unhandled': 422,
+  'journal.entry-version-unknown': 422,
+  'journal.entry-invalid': 422,
 };
