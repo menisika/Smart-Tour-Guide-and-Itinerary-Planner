@@ -100,9 +100,7 @@ export const russian: Language = {
     'request.finish': 'Финиш',
     'request.end.position': 'Где я сейчас',
     'request.end.picked': 'Точка на карте',
-    'request.end.pick': 'Выбрать на карте',
     'request.end.same': 'Там же, где старт',
-    'request.end.same.short': 'На старте',
     'request.pick.start': 'Старт маршрута',
     'request.pick.start.note': 'Нажмите на карту там, где маршрут начнётся.',
     'request.pick.finish': 'Финиш маршрута',
@@ -144,6 +142,7 @@ export const russian: Language = {
     'request.unusual.unusual': 'Необычные',
     'request.cafes.note': 'Кафе предложим как перерыв, а не как место',
     'request.build': 'Построить маршруты',
+    'request.locating': 'Определяем, где вы…',
     'request.needsNetwork': 'Нужна сеть',
     'request.offline': 'Нет сети',
     'request.offline.note': 'Чтобы построить новый маршрут, нужна сеть',
@@ -379,6 +378,8 @@ export const russian: Language = {
     'planning.why.off-the-beaten-path':
       'В стороне от привычных маршрутов: об этом месте мало кто знает',
     'planning.why.on-the-way': 'По пути, есть время заглянуть',
+    'options.why.shared':
+      '{count, plural, one {# место совпадает} few {# места совпадают} many {# мест совпадают} other {# места совпадают}} с вашим интересом: {theme}',
     'planning.why.pinned': 'Вы сами добавили это место в маршрут',
 
     'planning.infeasible.no-path':

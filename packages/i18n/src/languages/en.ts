@@ -136,9 +136,7 @@ const messages = {
   'request.finish': 'Finish',
   'request.end.position': 'My position',
   'request.end.picked': 'Point on the map',
-  'request.end.pick': 'Pick on the map',
   'request.end.same': 'Same as the start',
-  'request.end.same.short': 'At the start',
   'request.pick.start': 'Start of the route',
   'request.pick.start.note': 'Choose the point on the map where the route starts.',
   'request.pick.finish': 'Finish of the route',
@@ -179,6 +177,7 @@ const messages = {
   'request.unusual.unusual': 'Off the beaten path',
   'request.cafes.note': 'Cafés come as breaks, not as places',
   'request.build': 'Build the routes',
+  'request.locating': 'Finding your position…',
   'request.needsNetwork': 'Needs a network',
   'request.offline': 'No network',
   'request.offline.note': 'A new route needs a network',
@@ -420,6 +419,8 @@ const messages = {
   'planning.why.popular': 'One of the best-known places around',
   'planning.why.off-the-beaten-path': 'Off the beaten path: few people know this place',
   'planning.why.on-the-way': 'On the way, with time to drop in',
+  'options.why.shared':
+    '{count, plural, one {# place matches} other {# places match}} your interest: {theme}',
   'planning.why.pinned': 'You put this place on the route yourself',
 
   // Why nothing fits: what happened and what to do next.
