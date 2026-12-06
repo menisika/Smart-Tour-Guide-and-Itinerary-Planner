@@ -77,7 +77,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::progress
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>1 of 7 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 115 todo · 1 in progress · 0 blocked · 31 done · 0 dropped.
+147 steps in 20 increments: 115 todo · 0 in progress · 0 blocked · 32 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -157,7 +157,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-02 | Editing operations, on the device and on the server | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05 |
 | S1.2-03 | Editing screens and the collection | build | todo | client ‖ client | S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | client ‖ core ‖ client | S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99 |
-| S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **in progress** | tools | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
+| S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | tools | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | todo | — | S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | — | S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | api ‖ api ‖ api | S1.2-99, S1.1-07 |
@@ -2025,7 +2025,7 @@ flowchart LR
   S1_2_02["<b>S1.2-02</b><br/>Editing operations, on the device and on the server<br/>3 lanes"]:::todo
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection<br/>2 lanes"]:::todo
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications<br/>3 lanes"]:::todo
-  S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::progress
+  S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
@@ -2458,18 +2458,20 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 ### S1.2-05 · Yardsticks of Route quality and walking times on the real city
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-10, S1.1-05, S1.1-07, S1.1-11
 - **Requirements:** `NFR-3`, `NFR-1`
 - **Decisions:** ADR-0006 (point 8), ADR-0009 (point 7), ADR-0027 (point 13)
-- **Review:** —
+- **Review:** 3 findings and 2 suspicions — 2 corrected (the summary counted 64 proven where 68 are optimal and left the 12 unproven out; the report now says how the yardsticks differ from the wording of ADR-0006, -0009 and -0027), 1 answered (the sample's limits — over 50 Places, no Break search — are stated in the report and proposed), both suspicions settled; the reviewer's reading that the step stays open until the second run was not taken, since that run is a task of S1.3-12 — #56
 - **Asked:** nothing needed asking: the step names both yardsticks and both tools, each runs by hand outside the workspace on free local software, and whether the numbers are good enough is the owner's call after the run (its "Owner only")
 - **Was:** `S1-RTE-17`
 
 **Outcome.** Two scripts, run by hand, report how far the planner is from an exact solver and how far our walking times on the first city's graph are from a reference engine.
 
 **Measured in S1.1-10.** On 3 December 2026 `job city-measure minsk` read the first city's version `99e4c2e5` (the extract of 1 December 2026, 6 561 Places). Every Place is joined to a street. From a Place to the street node it is joined to: median 12.4 m, 90th percentile 27.3 m, 95th 35 m, 99th 59.2 m, at most 225 m; for Territories median 15.5 m, 90th percentile 45.6 m, at most 156.3 m; 16 Places lie 100–250 m away. No Place's own opening hours name sunrise, sunset, dawn or dusk.
+
+**Measured in S1.2-05.** On 6 December 2026, on the first city's version `5a20b519` (published on 4 December 2026 by S1.1-11, which superseded `99e4c2e5`; the extract of 1 December 2026), planner configuration `planner-2`, OR-Tools 9.15 and Valhalla 3.9.3 (`spikes/yardsticks/REPORT.md`). The planner against CP-SAT on 80 searches of at most 50 Places: 68 proven optimal, 64 of them with a gap — median 0.0 %, 90th percentile 0.0 %, largest 6.8 %; 12 of the largest not proven within 60 s, one of them at least 21.2 % below the best Route found. Our walking times against Valhalla on 600 pairs: median 3.2 %, 90th percentile 20.3 % (28 s and 105 s); 2–3 % from five minutes up, the short pairs differing most.
 
 **Done when**
 
@@ -2485,9 +2487,9 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Tasks**
 
-- [ ] Export generated planning problems to a neutral file format, and write a by-hand tool that solves them exactly with CP-SAT and prints the planner's gap per problem. Keep the tool outside the workspace and the pipeline.
-- [ ] Write a by-hand script that compares our walking times on a sample of pairs of the Minsk graph with Valhalla's pedestrian times, from a locally started Valhalla container. Store the sample and the result as a fixture and a report.
-- [ ] Record the results with the date and the versions used.
+- [x] Export generated planning problems to a neutral file format, and write a by-hand tool that solves them exactly with CP-SAT and prints the planner's gap per problem. Keep the tool outside the workspace and the pipeline.
+- [x] Write a by-hand script that compares our walking times on a sample of pairs of the Minsk graph with Valhalla's pedestrian times, from a locally started Valhalla container. Store the sample and the result as a fixture and a report.
+- [x] Record the results with the date and the versions used.
 
 **Lane done when**
 
@@ -8783,6 +8785,7 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-13 | Every sheet with a title has a visible cross to close it, at desk width as on a phone                                                                                                                                                                                                                                                                                                             | #53          |
 | S1.1-13 | A request for "near me" from outside every city is answered with the nearest city, and the same point gets the same verdict as when that city is named                                                                                                                                                                                                                                            | #53          |
 | S1.1-13 | The names of streets are kept off the line of the Route on the map                                                                                                                                                                                                                                                                                                                                | #53          |
+| S1.2-05 | The gap summary is printed from a stored result without solving again (`solve_gap.py --summary`), and names the unproven problems with the worst case their bounds allow                                                                                                                                                                                                                          |
 
 ## Proposals for the owner
 
@@ -8854,6 +8857,8 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-13                                 | Draw the page of the server in the person's colour scheme, kept in a cookie as the language is                                                                                                                                                         | The server knows no scheme: a dark browser shows the page light for the moment between its first paint and its taking over                                                                                                                                                                                                                                                             |
 | S1.1-13                                 | Keep a map mark the edge of the frame cuts from VoiceOver and TalkBack on a phone, as the web keeps it out of reach (`inert`)                                                                                                                          | The phone's renderer still reads such a stop to a screen reader; the web was fixed in #50                                                                                                                                                                                                                                                                                              |
 | S1.1-13                                 | Let the web walk run against a city of the owner's environment: name the city it walks by an option, and read every polygon of a boundary, not the first                                                                                               | `pnpm test:e2e:web` asks the running API at port 8080 by default, which now lists Minsk first; Minsk is three polygons, the first a small piece in the east, so the walk takes its centre for a point outside the city and 5 of 8 walks fail there, while all pass on the fixed town of the pipeline                                                                                   |
+| S1.2-05                                 | Close the planner's gap on the problems of about 50 Places, which CP-SAT did not prove within 60 s, by a longer limit or a tighter bound, and draw Break searches into the sample                                                                      | The measured 0 % is of the problems CP-SAT could close; on one of the largest the planner was at least 21 % below the best Route found, and requests over 50 Places, where the planner has most to lose, were left out                                                                                                                                                                 |
+| S1.2-05                                 | Say what a request answers when every Place within reach is one the Party dislikes                                                                                                                                                                     | Four problems of the sample give every Place the same negative worth, so the best Route is one disliked Place; the planner offers it as a Route                                                                                                                                                                                                                                        |
 
 ## Plan change log
 
