@@ -2,7 +2,15 @@
  "timeLimitSeconds": 60.0,
  "summary": {
   "problems": 80,
+  "optimal": 68,
   "proven": 64,
+  "optimumNotPositive": [
+   "r0029-first-search",
+   "r0033-without-the-door-rule",
+   "r0154-first-search",
+   "r0237-first-search"
+  ],
+  "notProvenCount": 12,
   "notProven": [
    "r0037-first-search",
    "r0076-first-search",
@@ -74,12 +82,10 @@
     73.908
    ]
   },
-  "optimumNotPositive": [
-   "r0029-first-search",
-   "r0033-without-the-door-rule",
-   "r0154-first-search",
-   "r0237-first-search"
-  ],
+  "notProvenWorstCasePercent": 96.462,
+  "notProvenWorstCaseId": "r0137-first-search",
+  "notProvenLargestFoundPercent": 21.199,
+  "notProvenLargestFoundId": "r0137-first-search",
   "modelDisagreements": []
  },
  "problems": [

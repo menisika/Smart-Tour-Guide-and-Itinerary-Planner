@@ -17,13 +17,19 @@ Command: `COUNT=80 MAX_PLACES=50 TIME_LIMIT=60 ./gap.sh <city>`
 Sample: 80 requests drawn with seed 2026 out of 287 (87 had no Route, 120 held more than 50 Places and were left out), giving 80 problems — 77 first searches and 3 searches without the door rule; no Break search was drawn. Median 42 Places per problem, largest 50. All 80 Routes of CP-SAT were re-checked by the planner's own timetable and monotony count and agree; the planner's own Route passed the model's check in all 80.
 
 ```
-problems 80: 64 proven optimal, 12 not proven within 60 s
-gap of the planner to the optimum, over the 64 proven: median 0.0 %, 90th percentile 0.0 %, largest 6.823 %
+problems 80: 68 proven optimal (64 with a gap, 4 with an optimum not above zero, gap undefined), 12 not proven within 60 s
+gap of the planner to the optimum, over the 64 with a gap: median 0.0 %, 90th percentile 0.0 %, largest 6.823 %
+not proven (12): worst case the bounds allow 96.462 % (r0137-first-search), largest gap found at least 21.199 % (r0137-first-search)
 ```
 
+The same lines, from the stored result without solving: `uv run python solve_gap.py --summary fixtures/gap-result.json`.
+
+The problems are built through the planning module's `prepareRequest` and run by hand outside the pipeline, as the step asks; ADR-0006 point 8, ADR-0009 point 7 and ADR-0027 point 13 speak of generated instances in tests, which this is not.
+
 - 60 of the 64 proven problems have no gap; the other four are 3.2, 4.8, 6.6 and 6.8 %.
-- **Not proven (12):** all of the largest problems (about 50 Places). For eleven, the best Route CP-SAT found is no better than the planner's, so the gap is somewhere between 0 and the bound (27–91 %, loose); for one (`r0137`) CP-SAT found a Route at least 21.2 % better. The summary above therefore describes the problems CP-SAT could close, which are the easier ones: it is a floor, not the planner's gap on a full-size problem.
-- 4 problems have an optimum that is not above zero (a Party that dislikes what is near); the gap is undefined and they are left out of the percentiles.
+- **Not proven (12):** all of the largest problems (about 50 Places). For eleven, the best Route CP-SAT found is no better than the planner's, so the gap is somewhere between 0 and the bound (27–91 %, loose); for one (`r0137`) CP-SAT found a Route at least 21.2 % better, and its bound allows 96.5 %, the worst case of the twelve. The summary above therefore describes the problems CP-SAT could close, which are the easier ones: it is a floor, not the planner's gap on a full-size problem.
+- 68 problems are proven optimal, 64 of them with a gap; the other 4 have an optimum that is not above zero (a Party that dislikes what is near), so the gap is undefined and they are left out of the percentiles.
+- The optimum -282840 of four of them (`r0029`, `r0033`, `r0154`, `r0237`; 50 and 27 Places, with and without the door rule) is a real case, not a defect: the objective is the sum of the stops' worths less the price of monotony, and in each the Party's worth of a Place is -282840 for every Place (all 50 Places of `r0029` carry it; `r0237` has 20 of 27 at it, the rest worse). Every Route must hold a Place (and the Break, when one is required, is worth 0), so the best Route is one Place at the least bad worth, with no excess. The planner reaches the same -282840 and the gap is 0; the equal value across problems is the shared worth of a Place for that kind of Party, not a constant added by the model.
 - What the model leaves out: the tie-breaks after the objective (fewer Places in a run, more Places, earlier finish); the three options of a request together (the gap is of one search); requests with more than 50 Places after preselection, which is where the planner has the most to lose and CP-SAT cannot prove. Exact in the model: the worth of each stop (the planner's own, so the visit weight and the inside bonus are inside it), the opening intervals, the walking times at the pace of the Party, the price of monotony per Place beyond the run, the Break, the door rule, the cap on free Places, the deadline.
 
 Fixture: `fixtures/gap-problems.json.gz`, `fixtures/gap-result.json`.

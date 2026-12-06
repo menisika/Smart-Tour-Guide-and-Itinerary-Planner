@@ -226,13 +226,78 @@ def percentile(sorted_values: list[float], percent: int) -> float:
     return sorted_values[rank - 1]
 
 
+def summarise(rows: list[dict]) -> dict:
+    """The summary block of a result, computed from its rows alone (no solving)."""
+    proven = [r for r in rows if r["optimal"] and "gapPercent" in r]
+    unproven = [r for r in rows if not r["optimal"]]
+    skipped = [r for r in rows if r["optimal"] and "gapPercent" not in r]
+    bad = [r for r in rows if not r["plannerRouteChecked"] or not r.get("modelAgrees", True)]
+    summary = {
+        "problems": len(rows),
+        "optimal": len(proven) + len(skipped),
+        "proven": len(proven),
+        "optimumNotPositive": [r["id"] for r in skipped],
+        "notProvenCount": len(unproven),
+        "notProven": [r["id"] for r in unproven],
+    }
+    if proven:
+        gaps = sorted(r["gapPercent"] for r in proven)
+        summary["gapMedianPercent"] = round(statistics.median(gaps), 3)
+        summary["gapP90Percent"] = percentile(gaps, 90)
+        summary["gapMaxPercent"] = gaps[-1]
+        summary["problemsWithZeroGap"] = sum(1 for g in gaps if g == 0)
+        finals = sorted(r["gapPercent"] for r in proven if r["final"])
+        if finals:
+            summary["finalSearchesProven"] = len(finals)
+            summary["finalGapMedianPercent"] = round(statistics.median(finals), 3)
+            summary["finalGapP90Percent"] = percentile(finals, 90)
+    if unproven:
+        summary["notProvenGapBoundsPercent"] = {
+            r["id"]: [r.get("gapAtLeastPercent"), r.get("gapAtMostPercent")] for r in unproven
+        }
+        uppers = [(r.get("gapAtMostPercent") or 0, r["id"]) for r in unproven]
+        lowers = [(r.get("gapAtLeastPercent") or 0, r["id"]) for r in unproven]
+        summary["notProvenWorstCasePercent"] = max(uppers)[0]
+        summary["notProvenWorstCaseId"] = max(uppers)[1]
+        summary["notProvenLargestFoundPercent"] = max(lowers)[0]
+        summary["notProvenLargestFoundId"] = max(lowers)[1]
+    summary["modelDisagreements"] = [r["id"] for r in bad]
+    return summary
+
+
+def print_summary(summary: dict, time_limit: float) -> None:
+    print(f"problems {summary['problems']}: {summary['optimal']} proven optimal "
+          f"({summary['proven']} with a gap, {len(summary['optimumNotPositive'])} with an optimum not above zero, gap undefined), "
+          f"{summary['notProvenCount']} not proven within {time_limit:g} s")
+    if summary["proven"]:
+        print(f"gap of the planner to the optimum, over the {summary['proven']} with a gap: "
+              f"median {summary['gapMedianPercent']} %, 90th percentile {summary['gapP90Percent']} %, "
+              f"largest {summary['gapMaxPercent']} %")
+    if summary["notProvenCount"]:
+        print(f"not proven ({summary['notProvenCount']}): worst case the bounds allow {summary['notProvenWorstCasePercent']} % "
+              f"({summary['notProvenWorstCaseId']}), largest gap found at least {summary['notProvenLargestFoundPercent']} % "
+              f"({summary['notProvenLargestFoundId']})")
+        print("not proven, gap between the best Route found and the bound (%): " + "; ".join(
+            f"{k} {v[0]}..{v[1]}" for k, v in summary["notProvenGapBoundsPercent"].items()))
+    if summary["modelDisagreements"]:
+        print("MODEL DISAGREES WITH THE PLANNER on: " + ", ".join(summary["modelDisagreements"]))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("problems")
+    parser.add_argument("problems", nargs="?")
+    parser.add_argument("--summary", metavar="RESULT", help="print the summary of a stored result and exit, without solving")
     parser.add_argument("--time-limit", type=float, default=60.0, help="seconds per problem")
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--out", required=True)
+    parser.add_argument("--out")
     args = parser.parse_args()
+    if args.summary:
+        stored = json.load(open(args.summary))
+        summary = summarise(stored["problems"])
+        print_summary(summary, stored["timeLimitSeconds"])
+        return 1 if summary["modelDisagreements"] else 0
+    if not args.problems or not args.out:
+        parser.error("problems and --out are required unless --summary is given")
 
     document = json.load(open(args.problems))
     rows = []
@@ -272,44 +337,13 @@ def main() -> int:
             flush=True,
         )
 
-    proven = [r for r in rows if r["optimal"] and "gapPercent" in r]
-    unproven = [r for r in rows if not r["optimal"]]
-    skipped = [r for r in rows if r["optimal"] and "gapPercent" not in r]
-    bad = [r for r in rows if not r["plannerRouteChecked"] or not r.get("modelAgrees", True)]
-    summary = {"problems": len(rows), "proven": len(proven), "notProven": [r["id"] for r in unproven]}
-    if proven:
-        gaps = sorted(r["gapPercent"] for r in proven)
-        summary["gapMedianPercent"] = round(statistics.median(gaps), 3)
-        summary["gapP90Percent"] = percentile(gaps, 90)
-        summary["gapMaxPercent"] = gaps[-1]
-        summary["problemsWithZeroGap"] = sum(1 for g in gaps if g == 0)
-        finals = sorted(r["gapPercent"] for r in proven if r["final"])
-        if finals:
-            summary["finalSearchesProven"] = len(finals)
-            summary["finalGapMedianPercent"] = round(statistics.median(finals), 3)
-            summary["finalGapP90Percent"] = percentile(finals, 90)
-    if unproven:
-        summary["notProvenGapBoundsPercent"] = {
-            r["id"]: [r.get("gapAtLeastPercent"), r.get("gapAtMostPercent")] for r in unproven
-        }
-    summary["optimumNotPositive"] = [r["id"] for r in skipped]
-    summary["modelDisagreements"] = [r["id"] for r in bad]
+    summary = summarise(rows)
     json.dump({"timeLimitSeconds": args.time_limit, "summary": summary, "problems": rows},
               open(args.out, "w"), indent=1)
 
     print()
-    print(f"problems {len(rows)}: {len(proven)} proven optimal, {len(unproven)} not proven within {args.time_limit:g} s")
-    if proven:
-        print(f"gap of the planner to the optimum, over the {len(proven)} proven: "
-              f"median {summary['gapMedianPercent']} %, 90th percentile {summary['gapP90Percent']} %, "
-              f"largest {summary['gapMaxPercent']} %")
-    if unproven:
-        print("not proven (gap between the best Route found and the bound, %): " + "; ".join(
-            f"{k} {v[0]}..{v[1]}" for k, v in summary["notProvenGapBoundsPercent"].items()))
-    if bad:
-        print("MODEL DISAGREES WITH THE PLANNER on: " + ", ".join(summary["modelDisagreements"]))
-        return 1
-    return 0
+    print_summary(summary, args.time_limit)
+    return 1 if summary["modelDisagreements"] else 0
 
 
 if __name__ == "__main__":
