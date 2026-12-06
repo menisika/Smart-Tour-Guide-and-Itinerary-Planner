@@ -1,11 +1,13 @@
 ---
 name: ui-review
-description: Scores screens out of 10 with an independent ui-reviewer against docs/ui-rules.md — signs, glance, interaction, accessibility, how machine-made it looks — and corrects them until they score 8. Use before a step with screens is closed, at a gate, before screens are shown to the owner, or when asked to review the interface («UI-ревью», «проверь фронт», «оцени дизайн»).
+description: PAUSED since 6 December 2026 — run only when the owner asks for it («UI-ревью», «проверь фронт», «оцени дизайн»). Scores screens out of 10 with an independent ui-reviewer against docs/ui-rules.md — signs, glance, interaction, accessibility, how machine-made it looks — and corrects them until they score 8. No step or gate runs it by itself.
 ---
 
 # Review screens to a score
 
-A screen leaves a step at **8 out of 10 or more**, and the aim is **9**. The score is given by the `ui-reviewer` agent, who did not build the screens and is told nothing about them but where they are. You verify what it found, correct the screens, and send a new reviewer until the score holds.
+**Paused since 6 December 2026, by the owner's decision, to save tokens and make the process faster. This skill runs only when the owner asks for it.** Neither `run-step` nor `stage-gate` calls it; screens are built to the rules by the `build-screen` skill and its self-check.
+
+When it runs, a screen passes at **8 out of 10 or more**, and the aim is **9**. The score is given by the `ui-reviewer` agent, who did not build the screens and is told nothing about them but where they are. You verify what it found, correct the screens, and send a new reviewer until the score holds.
 
 ## 1. Serve the screens
 
