@@ -10,6 +10,9 @@ import { RoundControl } from '../../ui/controls/RoundControl';
 import { Bar, barReach, leadReach } from '../../ui/layout/Bar';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { useTheme } from '../../ui/theme/theme';
+import type { RouteCollection } from '../collection/collection-type';
+import { firstVersionOfOption } from '../collection/saved-route';
+import { useRouteCollection } from '../collection/use-route-collection';
 import { cityName, EndChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
 import { roundUpTo } from './city-clock';
 import {
@@ -53,6 +56,7 @@ import {
   withWhere,
   type RequestForm,
 } from './request-form';
+import { SaveAction, type SaveState } from './SaveAction';
 import { setShellBarAside } from './shell-bar';
 import { legTimeText } from './Timeline';
 
@@ -76,6 +80,14 @@ export interface RequestScreenProps {
   readonly member?: RequestMember;
   /** The clock of the device, in seconds since the Unix epoch. */
   readonly now?: () => number;
+  /**
+   * Where a saved option is kept; a test hands in its own. Left out, it is the
+   * collection of this device or browser, and `null` where there is none — then
+   * no option is offered to save.
+   */
+  readonly collection?: RouteCollection | null;
+  /** Makes the identifier of a Route and of its first version (a UUID); a test hands in its own. */
+  readonly newId?: () => string;
 }
 
 type Cities =
@@ -104,6 +116,22 @@ const MAP_SHARE = {
 
 const deviceClock = () => Date.now() / 1000;
 
+/** An identifier no one else makes: a UUID, version 4. */
+function randomUuid(): string {
+  const bytes = new Uint8Array(16);
+  const source = globalThis.crypto as Crypto | undefined;
+  if (source !== undefined && typeof source.getRandomValues === 'function') {
+    source.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index += 1)
+      bytes[index] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 /** The time zone of the device: the clock times are shown by it only while no city is known. */
 function deviceTimeZone(): string {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -116,16 +144,20 @@ function deviceTimeZone(): string {
  * options on the map with "another option", one of them opened, or the state
  * in which there is nothing to offer and what to do about it.
  *
- * It keeps nothing: an option can be looked at and another asked for; saving
- * one comes with the collection (S1.2-02). The Wish and "how we understood
- * the request" come with S1.4-10.
+ * An option can be looked at, another asked for, and an opened option saved to
+ * the collection (`EDT-6`); the collection's own screens come with S1.2-03.
+ * The Wish and "how we understood the request" come with S1.4-10.
  */
 export function RequestScreen({
   api = planningApi,
   position = devicePosition,
   member = neutralMember,
   now = deviceClock,
+  collection,
+  newId = randomUuid,
 }: RequestScreenProps) {
+  const ofThisDevice = useRouteCollection();
+  const kept = collection === undefined ? ofThisDevice : collection;
   const translator = useTranslator();
   const { t } = translator;
   const theme = useTheme();
@@ -153,6 +185,8 @@ export function RequestScreen({
   const [expanded, setExpanded] = useState(false);
   const [sources, setSources] = useState<Readonly<Record<string, MapSource>>>({});
   const [clock, setClock] = useState<number | null>(null);
+  /** What became of saving each option of the request in hand, by its number. */
+  const [saves, setSaves] = useState<Readonly<Record<number, SaveState>>>({});
 
   /** Which asking of the API is the current one: an answer to an earlier one is dropped. */
   const turn = useRef(0);
@@ -264,6 +298,7 @@ export function RequestScreen({
       turn.current += 1;
       const mine = turn.current;
       setSent(request);
+      setSaves({});
       setExpanded(false);
       setStage({ kind: 'building' });
       const answer = await api.routes(request);
@@ -318,6 +353,29 @@ export function RequestScreen({
     const answer = await api.routes({ ...sent, optionNumber: nextOptionNumber(stage.offer) });
     if (!mounted.current || mine !== turn.current) return;
     setStage((held) => (held.kind === 'options' ? withAnotherOption(held, answer) : held));
+  };
+
+  /** Keeps the opened option in the collection; what the person sees is the key's state. */
+  const save = async (optionNumber: number) => {
+    if (kept === null || sent === null || stage.kind !== 'options') return;
+    if (saves[optionNumber] === 'saving' || saves[optionNumber] === 'saved') return;
+    const version = firstVersionOfOption(stage.offer, optionNumber, sent, {
+      newId,
+      now: () => Math.floor(now()),
+    });
+    if (version === null) return;
+    const mine = turn.current;
+    setSaves((held) => ({ ...held, [optionNumber]: 'saving' }));
+    let result: SaveState = 'saved';
+    try {
+      await kept.save(version);
+    } catch {
+      result = 'failed';
+    }
+    // A new request began while it was kept: its options are other ones.
+    if (mounted.current && mine === turn.current) {
+      setSaves((held) => ({ ...held, [optionNumber]: result }));
+    }
   };
 
   const toForm = () => {
@@ -659,6 +717,13 @@ export function RequestScreen({
       />
     );
     body = <OpenedOption option={chosen} budgetSeconds={budgetSeconds} timeZone={cityTime} />;
+    foot =
+      kept === null ? null : (
+        <SaveAction
+          state={saves[chosen.optionNumber]}
+          onSave={() => void save(chosen.optionNumber)}
+        />
+      );
   } else if (stage.kind === 'options') {
     mapShare = expanded ? MAP_SHARE.expanded : MAP_SHARE.options;
     controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;

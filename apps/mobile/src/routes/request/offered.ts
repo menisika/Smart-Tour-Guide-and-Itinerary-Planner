@@ -2,6 +2,7 @@ import type {
   OfferedRoute,
   RouteCharacter,
   RoutePlace,
+  PlanningVersions,
   RouteResponse,
   StopReason,
   StopWarning,
@@ -26,6 +27,19 @@ export interface Offer {
   readonly breakPlaces: ReadonlyMap<string, string>;
   /** When the status and the hours of the Places were last re-checked (`RTE-12`). */
   readonly checkedAt: number;
+  /**
+   * What each option was offered in, by its number: the stored request and
+   * the data versions of the answer that carried it — what saving the option
+   * names (`EDT-6`). "Another option" is answered with a request of its own.
+   */
+  readonly answers: ReadonlyMap<number, OfferingAnswer>;
+}
+
+/** The answer an option was offered in. */
+export interface OfferingAnswer {
+  readonly requestId: string;
+  readonly versions: PlanningVersions;
+  readonly checkedAt: number;
 }
 
 /** The offer of a first answer with options. */
@@ -35,6 +49,16 @@ export function offerOf(response: RouteResponse, routes: readonly OfferedRoute[]
     places: new Map(response.places.map((place) => [place.placeId, place])),
     breakPlaces: new Map(response.breaks.map((item) => [item.breakId, item.placeId])),
     checkedAt: response.checkedAt,
+    answers: new Map(
+      routes.map((offered) => [
+        offered.route.optionNumber,
+        {
+          requestId: response.requestId,
+          versions: response.versions,
+          checkedAt: response.checkedAt,
+        },
+      ]),
+    ),
   };
 }
 
@@ -54,6 +78,8 @@ export function offerWith(
     places: new Map([...offer.places, ...more.places]),
     breakPlaces: new Map([...offer.breakPlaces, ...more.breakPlaces]),
     checkedAt: more.checkedAt,
+    // An option already shown keeps the answer it was shown in.
+    answers: new Map([...more.answers, ...offer.answers]),
   };
 }
 
