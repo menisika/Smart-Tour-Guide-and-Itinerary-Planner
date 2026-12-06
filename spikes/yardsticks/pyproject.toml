@@ -1,0 +1,9 @@
+[project]
+name = "yardsticks"
+version = "0.0.0"
+description = "By-hand yardsticks of Route quality (CP-SAT) for the planner. Outside the workspace and the pipeline."
+requires-python = ">=3.12"
+dependencies = ["ortools>=9.12"]
+
+[tool.uv]
+package = false
