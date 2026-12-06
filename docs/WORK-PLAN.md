@@ -83,7 +83,7 @@ flowchart LR
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
     S1_6["<b>S1.6</b> · The guided Outing<br/>0 of 7 done"]:::todo
     S1_7["<b>S1.7</b> · The cloud, imitated on this machine<br/>0 of 6 done"]:::todo
-    S1_8["<b>S1.8</b> · Accounts and feedback<br/>0 of 7 done"]:::todo
+    S1_8["<b>S1.8</b> · Accounts and feedback<br/>0 of 8 done"]:::todo
     S1_9["<b>S1.9</b> · Operating and closing S1<br/>0 of 5 done"]:::todo
   end
   subgraph S2["Stage S2 — the Party"]
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-146 steps in 20 increments: 115 todo · 0 in progress · 0 blocked · 31 done · 0 dropped.
+147 steps in 20 increments: 116 todo · 0 in progress · 0 blocked · 31 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -153,9 +153,9 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-12 | Answers within three seconds on the first city | build | **done** | core | S1.1-11 |
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | client | S1.1-11 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | **done** | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
-| S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
-| S1.2-02 | Route versions, the collection and editing operations | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09 |
-| S1.2-03 | Editing screens, and the Profile on every device | build | todo | client ‖ api ‖ client | S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
+| S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | todo | client ‖ client ‖ api ‖ tools | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
+| S1.2-02 | Editing operations, on the device and on the server | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05 |
+| S1.2-03 | Editing screens and the collection | build | todo | client ‖ client | S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | client ‖ core ‖ client | S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | todo | tools | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | todo | — | S1.2-04 |
@@ -196,7 +196,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.5-99 | Gate: the critic's review of S1.5 | gate | todo | — | S1.5-01, S1.5-02, S1.5-04, S1.5-05, S1.5-06 |
 | S1.6-01 | The native Outing engine — only if the device check failed | build | todo | client | S1.3-11 |
 | S1.6-02 | The Route Pack: its manifest on the server, its download on the device | build | todo | api ‖ client ‖ api ‖ client | S1.5-99, S1.5-04, S1.5-05, S1.4-01, S1.4-02, S1.4-09, S1.2-01, S1.2-02, S1.1-07, S1.1-01, S1.0-06 |
-| S1.6-03 | The Outing screen and its lifecycle | build | todo | client ‖ client | S1.6-02, S1.3-10, S1.3-11, S1.2-01, S1.1-09, S1.0-07, S0.1-99 |
+| S1.6-03 | The Outing screen and its lifecycle | build | todo | client ‖ client ‖ client ‖ api | S1.6-02, S1.3-10, S1.3-11, S1.2-01, S1.1-09, S1.0-07, S0.1-99 |
 | S1.6-04 | Guided Mode, Quiet Mode and Story playback; the battery | build | todo | client ‖ client | S1.6-03, S1.3-10, S1.3-11, S1.5-04, S1.4-09, S1.0-07, S0.1-99 |
 | S1.6-05 | Bridges, the introduction and the finale; replanning on the device | build | todo | client ‖ client ‖ api | S1.6-03, S1.6-04, S1.5-05, S1.3-11, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99 |
 | S1.6-06 | When the network drops | build | todo | client | S1.6-02, S1.6-04, S1.6-05, S1.3-02, S1.0-07, S0.1-99 |
@@ -208,7 +208,8 @@ Generated from the steps; change a status in its step, never here.
 | S1.7-05 | Field protocol and calibration | build | todo | client ‖ tools | S1.7-02, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06 |
 | S1.7-99 | Gate: the critic's review of S1.7 | gate | todo | — | S1.7-01, S1.7-02, S1.7-03, S1.7-04, S1.7-05 |
 | S1.8-01 | Registration, and sign-in by code | build | todo | api ‖ api ‖ client | S1.7-99, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99 |
-| S1.8-02 | A person's data on every device | build | todo | api ‖ client ‖ api ‖ client | S1.8-01, S1.2-01, S1.2-02, S1.2-03, S1.0-07, S0.1-99 |
+| S1.8-07 | The Profile on every device | build | todo | api ‖ client | S1.8-01, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
+| S1.8-02 | A person's data on every device | build | todo | api ‖ client ‖ api ‖ client | S1.8-01, S1.8-07, S1.6-03, S1.2-01, S1.2-02, S1.0-07, S0.1-99 |
 | S1.8-03 | Product events and ratings | build | todo | api ‖ client | S1.8-01, S1.6-04, S1.2-01, S1.1-07, S1.0-04, S1.0-07, S0.1-99 |
 | S1.8-04 | Corrections, their outcome and their inbox | build | todo | api ‖ client ‖ console | S1.8-03, S1.5-04, S1.4-03, S1.4-09, S1.3-06, S1.0-07, S0.1-99 |
 | S1.8-05 | Notifications, the daily export, and measures in the console | build | todo | api ‖ client ‖ api ‖ console | S1.8-03, S1.8-04, S1.5-05, S1.4-01, S1.4-09, S1.7-04, S1.3-01, S1.2-02, S1.0-06, S1.0-07, S0.1-99 |
@@ -1385,7 +1386,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 - [x] Write the manifest listing blobs by hash, and give the version an identifier that changes whenever any input changes.
 - [x] Register the job `city-build` for one city: resolve hours, build graph and matrix, cut the map, publish.
 - [x] Replace the placeholder in `places.service.ts` with the real lookup of the latest published version of a city.
-- [x] Serve what a client reads of a published city, as public endpoints of the `places` module defined in `contracts`: the cities with their areas, the address of a city's map archive in the public bucket, and the Places near a point with what a map and a list show of them. The request screen and the map of S1.1-09 and adding a Place from the map (S1.2-03) read them.
+- [x] Serve what a client reads of a published city, as public endpoints of the `places` module defined in `contracts`: the cities with their areas, the address of a city's map archive in the public bucket, and the Places near a point with what a map and a list show of them. The request screen and the map of S1.1-09 and adding a Place from the map (S1.2-02) read them.
 
 **Lane done when**
 
@@ -1637,7 +1638,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 - [x] Build the first-launch set-up screen: like, neutral or dislike per theme, Dealbreakers, pace. Make it skippable, with large targets, and make it obvious that dislike is soft and a Dealbreaker is hard.
 - [x] Let the person choose the interface language and the Story language separately (`PRF-7`).
-- [x] Store the Profile in SQLite on the device. Keeping a User's Profile the same on every device is added by S1.2-03, through its versioned endpoint.
+- [x] Store the Profile in SQLite on the device. Keeping a User's Profile the same on every device is added by S1.8-07, through its versioned endpoint.
 - [x] Map the Profile to a Party member of the planning problem: weights, Dealbreaker flags, pace percentage.
 - [x] Add a Profile editing screen reachable at any time, on the app and the web.
 
@@ -1658,7 +1659,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
   - The API client with the client-version header.
   - The list of cities and districts from the published city data.
 
-**Goal.** On the app and the web a person states a request, gets two or three options with reasons and warnings, each on the map with its walking line, and can ask for another. Entering a Wish and correcting its interpretation join in S1.4-10; saving the chosen option joins in S1.2-02.
+**Goal.** On the app and the web a person states a request, gets two or three options with reasons and warnings, each on the map with its walking line, and can ask for another. Entering a Wish and correcting its interpretation join in S1.4-10; saving the chosen option joins in S1.2-01.
 
 **Tasks**
 
@@ -2005,7 +2006,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ## S1.2 — Keep, change and hand over a Route
 
-This increment makes a Route a person's own. It starts with the journal, because everything a device does — and a saved Route first of all — reaches the server through it exactly once. Route versions and the collection come next, beside the shared editing operations that re-time an edited Route and list its violations; the editing screens and the Profile kept the same on every device follow on top of them. Last comes the Route Page, which opens by a link without an account, together with handing a Route to another map application as a link or a file (`EDT-9`, ADR-0032); a check on both phones then sets how many stops each application's link really holds. Beside them stand the two yardsticks of Route quality — the planner against an exact solver, our walking times against a reference engine — measured on the first city as soon as it exists in the local environment.
+This increment makes a Route a person's own. It starts with the journal and a saved Route, because everything a device does reaches the server through the journal exactly once, and a saved Route is the first thing the journal carries: the journal on the device and its intake on the API, Route versions and the personal collection, and the suite that gates them. The editing operations come next, shared code that re-times an edited Route and lists its violations: a saved version carries the travel times among its stops and a few spare Places, so that remove, move, pin and replace are computed on the device and in the browser, also without a network, and the server answers the rest. The editing screens and the collection follow on top of them. Last comes the Route Page, which opens by a link without an account, together with handing a Route to another map application as a link or a file (`EDT-9`, ADR-0032); a check on both phones then sets how many stops each application's link really holds. Beside them stand the two yardsticks of Route quality — the planner against an exact solver, our walking times against a reference engine — measured on the first city as soon as it exists in the local environment. The Outing's state on the device and the Outings module on the server wait for the Outing screen (S1.6-03), where they are first used, and the Profile kept the same on every device waits for the account that makes a User (S1.8-07).
 
 At its end a person saves a Route, edits it and sees every violation, opens its Route Page by a link without an account, and opens the Route in Yandex Maps, Google Maps or Apple Maps or saves it as a GPX or KML file.
 
@@ -2020,9 +2021,9 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_2_01["<b>S1.2-01</b><br/>The journal: what is done on the device reaches the server exactly once<br/>3 lanes"]:::todo
-  S1_2_02["<b>S1.2-02</b><br/>Route versions, the collection and editing operations<br/>3 lanes"]:::todo
-  S1_2_03["<b>S1.2-03</b><br/>Editing screens, and the Profile on every device<br/>3 lanes"]:::todo
+  S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once<br/>4 lanes"]:::todo
+  S1_2_02["<b>S1.2-02</b><br/>Editing operations, on the device and on the server<br/>3 lanes"]:::todo
+  S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection<br/>2 lanes"]:::todo
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications<br/>3 lanes"]:::todo
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::todo
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
@@ -2030,6 +2031,7 @@ flowchart LR
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
+  S1_0_05(["S1.0-05"]):::outside
   S1_0_07(["S1.0-07"]):::outside
   S1_0_09(["S1.0-09"]):::outside
   S1_1_01(["S1.1-01"]):::outside
@@ -2042,7 +2044,10 @@ flowchart LR
   S1_1_11(["S1.1-11"]):::outside
   S1_1_99(["S1.1-99"]):::outside
   S1_1_99 --> S1_2_01
+  S1_1_01 --> S1_2_01
+  S1_1_04 --> S1_2_01
   S1_1_07 --> S1_2_01
+  S1_1_09 --> S1_2_01
   S1_0_03 --> S1_2_01
   S1_0_04 --> S1_2_01
   S1_0_09 --> S1_2_01
@@ -2052,6 +2057,8 @@ flowchart LR
   S1_1_04 --> S1_2_02
   S1_1_07 --> S1_2_02
   S1_1_09 --> S1_2_02
+  S1_0_05 --> S1_2_02
+  S1_2_01 --> S1_2_03
   S1_2_02 --> S1_2_03
   S1_1_07 --> S1_2_03
   S1_1_09 --> S1_2_03
@@ -2076,79 +2083,107 @@ flowchart LR
 <!-- prettier-ignore-end -->
 <!-- /generated -->
 
-### S1.2-01 · The journal: what is done on the device reaches the server exactly once
+### S1.2-01 · The journal, and a saved Route that reaches the server exactly once
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09
-- **Requirements:** `OUT-13`, `OUT-16`, `OUT-19`, `NFR-10`, `PTY-1`, `NFR-37`, `OUT-8`, `NFR-9`
-- **Decisions:** ADR-0017 (points 1–3, 6–8), ADR-0025 (points 3, 4), ADR-0003 (point 5), ADR-0021 (point 6), ADR-0026, ADR-0027 (point 4)
+- **Depends on:** S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09
+- **Requirements:** `OUT-16`, `NFR-9`, `NFR-37`, `EDT-6`, `EDT-8`
+- **Decisions:** ADR-0017 (points 1, 2, 4–8), ADR-0025 (points 3, 4), ADR-0003 (point 5), ADR-0021 (point 6), ADR-0019 (point 1), ADR-0026, ADR-0027 (point 4)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-OUT-08`, `S1-OUT-09`, `S1-OUT-10`
+- **Was:** `S1-OUT-08` (part), `S1-OUT-09` (part), `S1-OUT-10`, `S1-RTE-11`, `S1-RTE-14`
 
-**Outcome.** The device keeps Outing state and every action in its journal and sends it in order; the API accepts journal entries idempotently by a high-water mark per device and stream; and a suite that cuts the network, resends and kills both sides gates every change with zero lost and zero duplicated actions.
+**Outcome.** The device keeps every action in its journal and sends it in order; a Route the person saves is kept on the device (in the browser's storage on the web), opens with no network and reaches the server exactly once; the API accepts journal entries idempotently by a high-water mark per device and stream and keeps Route versions and the personal collection; and a suite that cuts the network, resends and kills both sides gates every change with zero lost and zero duplicated actions. The Outing state, its Visits and the track follow with the Outing screen (S1.6-03), and editing with S1.2-02.
 
-**Contract first.** Before the lanes start the session defines in `packages/contracts` the journal envelope (device identifier, stream, sequence number, entry type and version, Outing, payload) and the entry types the client lane names, with no field that can hold a coordinate; the endpoint `POST /api/journal` with its acknowledgement; and the interface of the device-side sender — a function over an injected SQLite handle and an injected transport — so that the tools lane can drive it from Node before the client lane's code exists.
+**Contract first.** Before the lanes start the session defines in `packages/contracts` the journal envelope (device identifier, stream, sequence number, entry type and version, Outing, payload) and the entry types of Route versions — created, renamed, deleted — with no field that can hold a coordinate; the endpoint `POST /api/journal` with its acknowledgement; the read endpoints of the collection and of a version, and the shape of a Route version (parent, request parameters, data versions, stops with their walking lines, "edited by hand" mark and its violations) that the lanes use; and the interface of the device-side sender — a function over an injected SQLite handle and an injected transport — so that the tools lane can drive it from Node before the device lane's code exists. It adds the device migration of the journal table and of the tables of saved Routes to `apps/mobile/src/storage/migrations.ts`, which no lane owns. Where a test of this increment needs a User — a registered person, or one person on two devices — it makes the account directly in the authentication emulator: the product's own registration and sign-in are S1.8-01. It also does the api lane's contract task:
 
-**Integration.** The session runs the exactly-once suite against the merged sender and intake, adds it to the integration step of `.github/workflows/ci.yml`, and fixes whatever it finds.
+- [ ] Define journal entry types for "Route version created", "Route renamed" and "Route deleted", versioned in `contracts`.
+
+**Integration.** The session wires the first save to `ensurePerson` and to the lazy Guest sign-in of S1.1-07, runs the exactly-once suite against the merged sender and intake, adds it to the integration step of `.github/workflows/ci.yml`, runs the end-to-end test, and fixes whatever it finds.
 
 **Done when**
 
 - The exactly-once suite runs the merged device-side sender against the merged intake in the compose environment of the pipeline and passes.
-- An Outing scripted on the device, killed mid-step and restored, delivers each of its entries to the server exactly once (part of the suite).
+- A Route saved on the phone, killed between send and acknowledgement, reaches the server exactly once (part of the suite).
+- Saving the first Route on the web build creates the Guest and exactly one person record, and the saved Route opens with the network off (end-to-end test against the emulator).
+- Two diverging versions from two devices of one User both survive and the later is current (named test).
+- Deleting a Route removes it from the collection and keeps its versions.
 
-#### client · Outing state, the journal and the track on the device
+#### client · The journal on the device
 
-- **Owns:** `apps/mobile/src/outing/**`, `apps/mobile/src/journal/**`, `apps/mobile/src/storage/migrations.ts`
-- **Was:** `S1-OUT-08`
+- **Owns:** `apps/mobile/src/journal/**`
+- **Was:** `S1-OUT-08` (part)
 - **Needs:**
   - Identity of the Guest or User, carried by journal entries.
   - The product-event schemas that travel through the same journal.
 
-**Goal.** The device keeps every Outing's state and every action in SQLite, restores the Outing exactly after a kill, sends the journal in order and removes entries only after acknowledgement. The detailed track stays on the device for at most 30 days.
+**Goal.** The device keeps every action in its journal in SQLite, sends the journal in order and removes entries only after acknowledgement.
 
 **Tasks**
 
-- [ ] Model an Outing on the device: belongs to a Party with one Organizer; has a Travel Mode, a Route version and a mode (Guided or Quiet); follows the lifecycle of §3.4 (Chosen, Packed, InProgress, Paused, Finished, Abandoned).
-- [ ] Persist the current stop, the Story and the position within it at every change, and restore them at start-up.
-- [ ] Add the journal table: device identifier, stream, sequence number, entry type and version, Outing, payload. Define the entry types in `contracts`: Visit, skip, shorten, extend, Break inserted, Route version created, Outing started, paused, finished. Ratings, Corrections and product events reuse the same envelope.
-- [ ] Make the Guest before the first journal entry is sent: `ensureGuest()` of `apps/mobile/src/identity` (S1.1-07) has no caller until this step. On the API the intake calls `ensurePerson` in the unit of work of the first entry it remembers.
+- [ ] Add the journal table: device identifier, stream, sequence number, entry type and version, Outing, payload. Ratings, Corrections and product events reuse the same envelope.
+- [ ] Make the Guest before the first journal entry is sent: `ensureGuest()` of `apps/mobile/src/identity` (S1.1-07) has no caller until this step.
 - [ ] Add the sender: in order per stream, retries with back-off only while the app is in the foreground, removal on acknowledgement.
-- [ ] Store the detailed track in its own table. Delete fixes older than 30 days at start-up and at the end of an Outing, and give the person a "delete my track" action.
 - [ ] Ensure that no journal entry type has a field that can hold a coordinate.
 
 **Lane done when**
 
-- A test kills the process (by abandoning the database handle mid-transaction) at every step of a scripted Outing and restores the same stop, Story and position.
 - A test with a fake server that drops, duplicates and reorders acknowledgements shows the device sending each entry until it is acknowledged, and never out of order.
-- A test advances the clock 31 days and finds no older fix. "Delete my track" leaves none.
 
-#### api · Outings module and journal intake on the API
+#### client · Saved Routes on the device and the web
 
-- **Owns:** `apps/api/src/modules/outings/**`, `apps/api/migrations/**`
-- **Was:** `S1-OUT-09`
+- **Owns:** `apps/mobile/src/routes/collection/**`, `apps/mobile/src/routes/request/**`
+- **Was:** `S1-RTE-11`, `S1-RTE-14`
 - **Needs:**
-  - Identity and token verification.
-  - The feedback module's interface for ratings and Corrections.
-  - The staging table of product events.
-  - The error envelope and minimum client version.
+  - The journal sender and the entry types of this step.
+  - Identity of Guests and Users, with the Guest upgraded in place.
 
-**Goal.** The API accepts journal entries idempotently by a high-water mark per device and stream, and the outings module records Outings, their Party of one and Visits without coordinates.
+**Goal.** A Route version is created on the device and kept there, so that a saved Route opens with no network, and delivered to the server through the journal; the option a person picks is saved to the collection. Edits join in S1.2-02.
 
 **Tasks**
 
-- [ ] Create the outings module: tables for Outing (Party, Travel Mode, Route version, mode, state), Party with members (one Organizer in S1) and Visit (Place, time rounded to five minutes, method, share heard).
-- [ ] Add `POST /api/journal`. For each device and stream, apply entries in order in one transaction with advancing the high-water mark, ignore anything at or below it, and acknowledge.
-- [ ] Dispatch entries to their owning module through its interface: Route versions to planning, ratings and Corrections to feedback, events to the staging table. A module registers its handler when it is built: Outings and Visits here, Route versions in S1.2-02, events and ratings in S1.8-03, Corrections in S1.8-04; an entry of a kind with no handler yet is refused with a stable code and stays in the device's journal.
+- [ ] Store versions and the collection in the device's SQLite, so that a saved Route opens with no network (`ACC-2`), and deliver them to the server through the journal for every identity. The first save is the remembered action that creates the Guest (ADR-0019, point 1), and the server needs the Route for its Route Page, its Route Pack and its introduction.
+- [ ] On the web, which has neither the device's database nor the journal, keep saved Routes in the browser's storage as the Profile is kept, and send each save straight to the server; a saved Route opens there with no network too (the owner's decision of 4 December 2026).
+- [ ] Save the chosen option to the collection.
+- [ ] Rename and delete a Route in the collection on the device and in the browser's storage, and deliver the change as "Route renamed" and "Route deleted" (through the journal on the phone, straight to the server on the web); a deleted Route leaves its versions. The screens for it come with S1.2-03.
+
+**Lane done when**
+
+- A saved Route is a row in the device's database with one journal entry for it, and opens with no network (unit test over the injected database).
+- Deleting a Route removes it from the device's collection and keeps its versions (named test).
+
+#### api · Journal intake, and Route versions and the collection
+
+- **Owns:** `apps/api/src/modules/journal/**`, `apps/api/src/modules/planning/**`, `apps/api/migrations/**`
+- **Was:** `S1-OUT-09` (part), `S1-RTE-11`
+- **Needs:**
+  - Identity and token verification, with the Guest upgraded in place.
+  - The feedback module's interface for ratings and Corrections.
+  - The staging table of product events.
+  - The error envelope and minimum client version.
+  - Fetching and caching conventions of the API client.
+
+**Goal.** The API accepts journal entries idempotently by a high-water mark per device and stream, in a module of its own, and hands each to the module that owns its kind; the planning module keeps every Route version with a pointer to its parent, for a Guest as for a User, and Routes can be saved, renamed and deleted.
+
+**Tasks**
+
+- [ ] Create the `journal` module with `POST /api/journal`. For each device and stream, apply entries in order in one transaction with advancing the high-water mark, ignore anything at or below it, and acknowledge.
+- [ ] Dispatch entries to their owning module through its interface. A module registers its handler when it is built: Route versions here, edits with S1.2-02, Outings, Visits and skips in S1.6-03, events and ratings in S1.8-03, Corrections in S1.8-04; an entry of a kind with no handler yet is refused with a stable code and stays in the device's journal.
 - [ ] Accept every entry version still on devices. Refuse an unknown version with a stable code.
-- [ ] Add a read endpoint for a person's Outings, used on focus and to resume on another device.
+- [ ] Call `ensurePerson` in the unit of work of the first entry the intake remembers.
+- [ ] Add the planning module's tables: Route, Route version (parent, request parameters, data versions, stops, "edited by hand" mark and its violations), personal collection. Use forward-only migrations.
+- [ ] Apply those entries on the server idempotently. When two devices diverge, keep both versions and make the later current, without overwriting.
+- [ ] Deleting a Route removes it from the collection and keeps its versions; the Outings that used it and the versions they are bound to are kept too (specification §4.6; the Outings arrive in S1.6-03).
+- [ ] Add read endpoints for the collection and a version, used on focus.
 
 **Lane done when**
 
 - Sending the same batch twice changes nothing the second time (integration test).
 - An entry with a coordinate-like field is refused by the schema (named test).
-- A test proves that the outings module reads only its own tables and calls other modules through their `index.ts`, as `pnpm lint:boundaries` checks.
+- A test proves that the journal module reads only its own tables and calls other modules through their `index.ts`, as `pnpm lint:boundaries` checks.
+- Two diverging versions from two devices of one User both survive and the later is current (named test).
+- Deleting a Route leaves its versions readable (named test).
 
 #### tools · Exactly-once suite for the journal
 
@@ -2156,50 +2191,50 @@ flowchart LR
 - **Was:** `S1-OUT-10`
 - **Needs:** The compose environment in the pipeline.
 
-**Goal.** A suite that gates every change cuts the network, resends and kills the process on both sides, and asserts zero lost and zero duplicated Visits, ratings and Corrections.
+**Goal.** A suite that gates every change cuts the network, resends and kills the process on both sides, and asserts zero lost and zero duplicated saved Routes, renames, deletes and Route versions, and, as the steps that build their handlers add them, Visits, ratings and Corrections.
 
 **Tasks**
 
 - [ ] Drive the device-side sender from Node against the API in the compose environment, through a proxy that can drop, delay and cut connections.
 - [ ] Kill and restart the API process mid-batch, and kill the sender between send and acknowledgement.
-- [ ] Generate scripts of actions (Visits, ratings, Corrections, skips, edits) and compare the server's state with the script. The suite takes the kinds of entry from a registry: Visits and skips now, edits with S1.2-02, ratings with S1.8-03 and Corrections with S1.8-04, each added by the step that builds its handler.
+- [ ] Generate scripts of actions (saves, renames, deletes and new versions of Routes; later Visits, ratings, Corrections, skips, edits) and compare the server's state with the script. The suite takes the kinds of entry from a registry: Route versions now, edits with S1.2-02, Outings, Visits and skips with S1.6-03, events and ratings with S1.8-03 and Corrections with S1.8-04, each added by the step that builds its handler.
 - [ ] Run it in the pipeline's integration step.
 
 **Lane done when**
 
 - Over at least 200 generated scripts with faults injected at random points, the server holds each action exactly once (the suite fails on one loss or duplicate).
+- A Route saved on the phone and killed between send and acknowledgement reaches the server exactly once (part of the suite).
 - The suite is part of the required checks.
 
-### S1.2-02 · Route versions, the collection and editing operations
+### S1.2-02 · Editing operations, on the device and on the server
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09
-- **Requirements:** `EDT-1`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`, `EDT-8`
-- **Decisions:** ADR-0017 (points 1, 4, 5, 6), ADR-0026, ADR-0006 (point 7), ADR-0015 (point 5), ADR-0009 (point 4)
+- **Depends on:** S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05
+- **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-8`
+- **Decisions:** ADR-0017 (points 1, 4), ADR-0026, ADR-0006 (point 7), ADR-0015 (point 5), ADR-0009 (points 4, 5)
 - **Review:** —
-- **Asked:** —
-- **Was:** `S1-RTE-11`, `S1-RTE-12`, `S1-RTE-14`
+- **Asked:** where edits are computed: the saved version carries the matrix of its stops and spare Places; remove, move, pin and replace run on the device and the web offline, add from the map, the Custom Place and rebuild ask the server — the owner, 6 December 2026
+- **Was:** `S1-RTE-12`
 
-**Outcome.** A person saves an option to a personal collection kept on the device and on the server, for a Guest as for a User; every edit is a new version with a pointer to its parent; and shared code performs every manual change to a Route, re-times it and lists the verifier's violations.
+**Outcome.** Shared code performs every manual change to a Route, re-times it and lists the verifier's violations; a saved or offered version carries the travel times among its stops and a few spare Places, so that remove, move, pin and replace with similar are computed on the device and in the browser, also without a network, while the server answers adding from the map, the Custom Place and rebuilding around pinned Places; every edit is a new version with a pointer to its parent, delivered as in S1.2-01.
 
-**Contract first.** Before the lanes start the session fixes the read endpoints of the collection and of a version in `packages/contracts`, and the shape of a Route version (parent, request parameters, data versions, stops with their walking lines, "edited by hand" mark and its violations) that all three lanes use. Where a test of this increment needs a User — a registered person, or one person on two devices — it makes the account directly in the authentication emulator: the product's own registration and sign-in are S1.8-01. It also does the api lane's contract task:
+**Contract first.** Before the lanes start the session adds `planner` and `verifier` to the dependencies of `apps/mobile`, and defines in `packages/contracts` the matrix of a version — the travel times among its stops and its spare Places, with the spare Places and their candidate data — and the endpoints that answer the operations the device does not compute (add from the map, the Custom Place, rebuild around pinned Places), each taking the version it is based on and answering with the edited version and its violations. A test that needs a User makes the account as S1.2-01 does.
 
-- [ ] Define journal entry types for "Route version created", "Route renamed" and "Route deleted", versioned in `contracts`.
-
-**Integration.** The session wires the first save to `ensurePerson` and to the lazy Guest sign-in of S1.1-07, and runs the end-to-end test.
+**Integration.** The session runs the integration test and the named tests below against the merged lanes, and fixes whatever it finds.
 
 **Done when**
 
 - Editing a Route three times yields four versions on the device and on the server, for a Guest and for a User, each with its parent (integration test).
-- Saving the first Route on the web build creates the Guest and exactly one person record, and the saved Route opens with the network off (end-to-end test against the emulator).
+- Remove, move and replace computed on the device with the network off give the same version as the server computes (named test).
+- Adding past the budget lists exactly the "over budget" violation with its size.
 
 #### core · Editing operations with re-verification
 
 - **Owns:** `packages/planner/src/editing/**`
 - **Was:** `S1-RTE-12`
 
-**Goal.** Shared code performs every manual change to a Route, re-times it and returns the verifier's list of violations, so the device and the server give the same answer.
+**Goal.** Shared code performs every manual change to a Route over the version's own travel-time matrix, re-times it and returns the verifier's list of violations, so the device and the server give the same answer.
 
 **Tasks**
 
@@ -2208,6 +2243,7 @@ flowchart LR
 - [ ] Write "replace with similar": rank candidates by closeness of theme scores, kind and travel time. Offer only those that keep the Route feasible, and never a closed Place.
 - [ ] Write the Custom Place: a node with a name, a default visit duration the person can change, no Access Rules and no Story. Its travel times come from an on-demand search from the snapped point.
 - [ ] Return, for every edit, the violations with their size ("over the budget by 12 minutes").
+- [ ] Take every travel time from the version's own matrix, the spare Places' included; an operation that needs a time the matrix lacks (add from the map, the Custom Place, rebuild) is given it by the caller and never searches.
 
 **Lane done when**
 
@@ -2215,115 +2251,109 @@ flowchart LR
 - Adding a stop that breaks the budget lists exactly the "over budget" violation with its size (named test).
 - Over generated Routes, "replace with similar" never offers a closed Place or a Place that would make the Route infeasible (property test).
 
-#### api · Route versions and the collection on the server
+#### api · Editing on the server, and the matrix of a saved version
 
 - **Owns:** `apps/api/src/modules/planning/**`, `apps/api/migrations/**`
-- **Was:** `S1-RTE-11`
+- **Was:** —
 - **Needs:**
-  - Identity of Guests and Users, with the Guest upgraded in place.
-  - Fetching and caching conventions of the API client.
+  - The Places near a point, read from the published city data, for adding from the map.
+  - The planning port and the on-demand search from a snapped point.
+  - The version and entry types of S1.2-01.
 
-**Goal.** Every edit of a Route is a new version with a pointer to its parent, kept on the server for a Guest as for a User. Routes can be saved, renamed and deleted.
+**Goal.** A saved or offered version carries the travel times among its stops and a few spare Places close to each stop in kind and theme, so that the device computes most edits itself; the server answers the edits that need the city's data.
 
 **Tasks**
 
-- [ ] Add the planning module's tables: Route, Route version (parent, request parameters, data versions, stops, "edited by hand" mark and its violations), personal collection. Use forward-only migrations.
-- [ ] Apply those entries on the server idempotently. When two devices diverge, keep both versions and make the later current, without overwriting.
-- [ ] Deleting a Route keeps the Outings that used it and the versions they are bound to (specification §4.6).
-- [ ] Add read endpoints for the collection and a version, used on focus.
+- [ ] Give every offered and every saved version the travel times among its stops and a few spare Places close to each stop in kind and theme (how many is configuration), complete over them as the matrix of a Route Pack is (ADR-0009, point 5), and store them with the version.
+- [ ] Answer "add from the map": the Places near a point read from the published city data, and the travel times of the chosen Place to the stops.
+- [ ] Answer the Custom Place: snap the point to the graph and search on demand from the snapped point for its travel times.
+- [ ] Answer "rebuild around pinned Places": a fresh plan with the pins as mandatory.
+- [ ] Return each result as an edited version with its violations; the device stores it as a new version created there and delivers it as in S1.2-01.
 
 **Lane done when**
 
-- Two diverging edits from two devices of one User both survive and the later is current (named test).
-- Deleting a Route that an Outing used leaves that Outing and its version readable (named test).
+- An offered version carries a matrix complete over its stops and spare Places, and a saved one returns it unchanged (integration test).
+- Add from the map, the Custom Place and rebuild around pinned Places answer with the edited version and its violations, and the rebuilt Route keeps every pin (integration test).
 
-#### client · Route versions and the collection on the device
+#### client · Editing on the device and the web
 
-- **Owns:** `apps/mobile/src/routes/collection/**`, `apps/mobile/src/routes/request/**`, `apps/mobile/src/storage/migrations.ts`
-- **Was:** `S1-RTE-11`, `S1-RTE-14`
+- **Owns:** `apps/mobile/src/routes/editing/engine/**`
+- **Was:** —
+- **Needs:** The endpoints of the api lane for the operations the device does not compute.
 
-**Goal.** Every edit of a Route is a new version created on the device and kept there, so that a saved Route opens with no network, and delivered to the server through the journal; the option a person picks is saved to the collection.
+**Goal.** Remove, move, pin and replace with similar are computed by the shared code on the phone and in the browser, also without a network; the operations the server answers work online only; each result is a new version created on the device.
 
 **Tasks**
 
-- [ ] Store versions and the collection in the device's SQLite, so that a saved Route opens with no network (`ACC-2`), and deliver them to the server through the journal for every identity. The first save is the remembered action that creates the Guest (ADR-0019, point 1), and the server needs the Route for its Route Page, its Route Pack and its introduction.
-- [ ] On the web, which has neither the device's database nor the journal, keep saved Routes in the browser's storage as the Profile is kept, and send each save straight to the server; a saved Route opens there with no network too (the owner's decision of 4 December 2026).
-- [ ] Save the chosen option to the collection.
+- [ ] Compute remove, move, pin and unpin, and replace with similar on the device and in the browser with the code of the core lane over the version's own matrix, with no network.
+- [ ] Ask the server for add from the map, the Custom Place and rebuild around pinned Places; with no network answer with a stable "needs a network" outcome for the screens to show.
+- [ ] Store each result as a new version created on the device, with its parent, and deliver it as in S1.2-01: through the journal on the phone, in the browser's storage and straight to the server on the web.
 
-### S1.2-03 · Editing screens, and the Profile on every device
+**Lane done when**
+
+- Remove, move, pin and replace run with the transport replaced by one that fails, and each result is a version with its parent (unit test).
+- Add from the map with no network answers "needs a network" and changes nothing (unit test).
+
+### S1.2-03 · Editing screens and the collection
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99
-- **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`, `ACC-5`, `PRF-5`, `PRF-7`
-- **Decisions:** ADR-0006 (point 7), ADR-0017 (points 4, 5), ADR-0025 (point 3)
+- **Depends on:** S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99
+- **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`
+- **Decisions:** ADR-0006 (point 7), ADR-0017 (point 4)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-RTE-15`, `S1-ACC-02`
+- **Was:** `S1-RTE-15`
 
-**Outcome.** On the app and the web a person edits a saved Route — remove, add (also from the map), reorder, pin, replace, Custom Place — sees times recalculated and every violation listed, manages the collection; and every device of a User reads the same Profile.
+**Outcome.** On the app and the web a person edits a saved Route — remove, add (also from the map), reorder, pin, replace, Custom Place — sees times recalculated and every violation listed, and manages the collection: renames and deletes Routes and reads the history of versions.
 
-**Contract first.** Before the lanes start the session defines in `packages/contracts` the endpoints to read and write the Profile, with the version a write is based on and the conflict code, so that the two Profile lanes work against them. The editing lane needs nothing new: it uses the operations and the versions of S1.2-02.
+**Contract first.** Before the lanes start the session fixes the routes of the screens — the Route screen with its editing and the collection with the version history — so that the two lanes link to each other without sharing files. Nothing else is new: the lanes use the operations, the versions and the endpoints of S1.2-01 and S1.2-02.
 
-**Integration.** The session adds the texts the lanes list to `packages/i18n`, imports the `profile` module in `app.module.ts`, and runs the end-to-end tests of both halves.
+**Integration.** The session adds the texts the lanes list to `packages/i18n` and runs the end-to-end tests of both lanes.
 
 **Done when**
 
-- A Profile edited on the web build is the one the Android build of the same User reads after a focus refresh, and planning from either device uses it (end-to-end test against the compose environment).
+- Removing a Place shortens the Route and shows it verified. Adding one past the budget shows exactly that violation (end-to-end test on the web build).
+- A full request, edit and save by a Guest on the web creates exactly one person record (end-to-end test against the emulator).
 
 #### client · Editing screens
 
-- **Owns:** `apps/mobile/src/routes/editing/**`, `apps/mobile/src/app/route/**`
+- **Owns:** `apps/mobile/src/routes/editing/screens/**`, `apps/mobile/src/app/route/**`
 - **Was:** `S1-RTE-15`
-- **Needs:** Places near a point, read from the published city data, for adding by map.
+- **Needs:** Places near a point, read from the published city data, for adding by map: the server's answer of S1.2-02.
 
-**Goal.** On the app and the web a person removes, adds (also from the map), reorders, pins, replaces and adds Custom Places, sees times recalculated and every violation listed, and manages the collection.
+**Goal.** On the app and the web a person removes, adds (also from the map), reorders, pins, replaces and adds Custom Places, and sees times recalculated and every violation listed.
 
 **Tasks**
 
 - [ ] Build the stop list with remove, drag to reorder, pin, and "replace with similar" showing feasible suggestions.
 - [ ] Add a Place by choosing it on the map, and add a Custom Place by a point and a name with an editable duration.
 - [ ] Show the "edited by hand" mark and the list of violations with their size after every change. Offer "rebuild around pinned Places".
-- [ ] Save each edit as a new version through S1.2-02, and show the version history.
+- [ ] Save each edit as a new version through S1.2-02.
+
+**Lane done when**
+
+- Every edit made in the test creates exactly one new version.
+- The automated WCAG 2.2 AA check passes on the editing screens of the web build.
+
+#### client · The collection and the version history
+
+- **Owns:** `apps/mobile/src/screens/collection/**`, `apps/mobile/src/routes/history/**`, `apps/mobile/src/app/collection/**`
+- **Was:** `S1-RTE-15`
+- **Needs:** The rename and delete of a Route on the device and the web, from S1.2-01; the versions of a Route, from S1.2-02.
+
+**Goal.** A person manages the collection of saved Routes and reads the history of versions of a Route, on the app and the web.
+
+**Tasks**
+
+- [ ] Show the version history.
 - [ ] Let the person rename and delete Routes in the collection.
 
 **Lane done when**
 
-- Removing a Place shortens the Route and shows it verified. Adding one past the budget shows exactly that violation (end-to-end test on the web build).
-- Every edit made in the test creates exactly one new version.
-- A full request, edit and save by a Guest on the web creates exactly one person record (end-to-end test against the emulator).
-- The automated WCAG 2.2 AA check passes on the editing screens of the web build.
-
-#### api · Profile storage and synchronisation
-
-- **Owns:** `apps/api/src/modules/profile/**`, `apps/api/migrations/**`
-- **Was:** `S1-ACC-02`
-- **Needs:** The Profile set-up and editing screens and the closed lists of themes and Dealbreakers (`PRF-1…4`). The Profile travels through the versioned endpoint of this package and not through the journal: a write based on an old version must be refused, and a journal entry cannot be.
-
-**Goal.** A `profile` module stores each person's Profile — Interests, Dealbreakers, pace, interface language and Story language — with a version, and every device of a User reads the same Profile, refreshed when the screen gains focus.
-
-**Tasks**
-
-- [ ] Create the `profile` module and schema: one Profile per person, versioned, with update time and the device that wrote it; themes and Dealbreakers stored by stable code so that the lists can grow.
-- [ ] Add endpoints to read and to write the Profile; a write carries the version it was based on; a write based on an older version than the current one is rejected with a code so the device can show both and let the person choose — nothing is overwritten silently.
-- [ ] Expose `profileOf(person)` and `profilesOf(persons)` on the module interface for planning and, later, the Party.
-- [ ] Add a test with two devices of one User: an edit on one is present on the other after a focus refresh; concurrent edits produce a conflict answer and no silent loss.
-
-**Lane done when**
-
-- The two-device test passes against the compose environment.
-- Switching the Story language in the Profile on one device changes the language used for the next Story requested from another device of the same User (test at the API level).
-
-#### client · The Profile kept on every device
-
-- **Owns:** `apps/mobile/src/profile/sync/**`
-- **Was:** `S1-ACC-02`
-
-**Goal.** The device writes the Profile locally first and keeps it the same as the server's, refreshed when the screen gains focus.
-
-**Tasks**
-
-- [ ] On the device, write the Profile to the local database first and send it when the network is available; fetch on focus and replace the local copy only when the server's version is newer.
+- A rename shows in the collection at once and on the server after delivery; a delete removes the Route from the list and its versions stay on the server (end-to-end test on the web build).
+- The history of a Route edited three times lists its four versions with their parents.
+- The automated WCAG 2.2 AA check passes on the collection and the history in the web build.
 
 ### S1.2-04 · The Route Page, and handing a Route to other map applications
 
@@ -2333,12 +2363,14 @@ flowchart LR
 - **Requirements:** `EDT-7`, `EDT-9`, `CAT-1`, `NFR-27`, `I18N-2`, `NFR-14`, `NFR-19`, `NFR-23`, `RTE-19`
 - **Decisions:** ADR-0007 (points 1–3, 6), ADR-0008 (points 3, 5, 6), ADR-0032 (points 1–7)
 - **Review:** —
-- **Asked:** —
+- **Asked:** the link preview's image: drawn on the server as the walking line with numbered stops on the map's ground colour, with `@resvg/resvg-js` as a new dependency — the owner, 6 December 2026
 - **Was:** `S1-RTE-16`
 
 **Outcome.** Every Route has a public page that renders on the server with a link preview and shows the map with the walking line, Places, photos, timing and Travel Mode without an account; and from the Route screen of the app and the web and from the Route Page a person opens the Route in Yandex Maps, Google Maps or Apple Maps, or saves it as a GPX or KML file, with only the stops leaving the product.
 
 **Contract first.** Before the lanes start the session fixes the input of handing a Route over — a Route version's stops in order with their names in the person's language and their coordinates (of the Entrance for a Territory, of the chosen Venue for a Break), which end of the Route came from the person's position, its walking line, its name, its Route Page address — and the interface of the three link targets and two file formats; and the actions component's props (a Route version, the language), so that the Route Page lane leaves a place for it while the actions lane builds it. The choice of home for the core lane: `packages/geo`, beside the snapping of a point to a node of S1.1-07 — both read coordinates and both must stay outside `planner`, `verifier` and `routing` (ADR-0032, point 6).
+
+It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's image (the owner's decision of 6 December 2026).
 
 **Integration.** The session adds the texts the lanes list to `packages/i18n`, places the actions on the Route screen of the app and the web (S1.2-03) and on the Route Page, and runs the end-to-end test.
 
@@ -2362,6 +2394,7 @@ flowchart LR
 **Tasks**
 
 - [ ] Add the Expo Router page for a Route by an unguessable link. Use `generateMetadata` for the title, description and Open Graph image or map preview, in the language of the request.
+- [ ] Draw the link preview's image on the server: the Route's walking line with its numbered stops on the map's ground colour, rasterised with `@resvg/resvg-js`, and name it as the page's Open Graph image.
 - [ ] Render the map with the map component of S1.1-09 (MapLibre GL JS) from the public PMTiles, with the Route's stops in order and its walking line (`RTE-19`), and with OpenStreetMap attribution visible.
 - [ ] List the Places with their names in the reader's language, falling back to the local name or a transliteration (`I18N-2`), with photos and their attribution, timing and Travel Mode.
 - [ ] Make the page readable on a phone browser and keyboard and screen-reader accessible.
@@ -2371,6 +2404,7 @@ flowchart LR
 **Lane done when**
 
 - Fetching the page without cookies returns HTML containing the Open Graph tags and the names of the stops (integration test against the compose environment).
+- The preview image of a fixture Route is served as a PNG that draws its stops in order, and is the one named in the page's Open Graph tags (integration test).
 - The automated WCAG 2.2 AA check passes on the page.
 - The page renders at a 375-pixel viewport with no horizontal scroll (browser test).
 - A copy taken from a shared Route is unchanged after the original is edited and after it is deleted (integration test).
@@ -2407,7 +2441,8 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Build the actions "Open in…" (Yandex Maps, Google Maps, Apple Maps) and "Save as a file" (GPX, KML) as one component for the Route screen of the app and the web and for the Route Page.
+- [ ] Build the actions "Open in…" (Yandex Maps, Google Maps, Apple Maps) and "Save as a file" (GPX, KML) as one component for the Route screen of the app and the web and for the Route Page. Yandex Maps comes first in "Open in…".
+- [ ] Share the Route Page's link (copy, and the system share sheet on the phone) from the Route screen.
 - [ ] Open a link through the operating system; pass a file to the system's share sheet on the phone and download it in the browser.
 - [ ] When a Route needs more than one link for a target, tell the person how many stops a link holds and in how many parts the Route goes before the first link opens, and offer the file instead.
 - [ ] Say once on the Route screen that the line and the time the other application shows are its own and may differ from ours.
@@ -2418,6 +2453,7 @@ flowchart LR
 - On the web build, "Save as a file" downloads a GPX and a KML file that read back to the Route's stops in order (browser test).
 - On the phone, "Save as a file" hands the file to the share sheet and "Open in…" hands the link to the operating system (component test with the system calls replaced).
 - A Route with more stops than a target holds shows the message about parts before the first link opens (component test).
+- "Share the link" copies the Route Page's address, and on the phone hands it to the share sheet (component test with the system calls replaced); "Open in…" lists Yandex Maps first.
 - The automated WCAG 2.2 AA check passes on the actions in the web build.
 
 ### S1.2-05 · Yardsticks of Route quality and walking times on the real city
@@ -4785,7 +4821,7 @@ flowchart LR
 
 ## S1.6 — The guided Outing
 
-This increment turns the engine that S1.3-10 built for the device check into the Outing a person takes with the phone in a pocket. It opens with a conditional step: if the device check of S1.3-11 failed, the location session, the trigger engine and the audio session move into a native module first; if it passed, that step is dropped. Then the Route Pack — its manifest on the server and its download on the device, with the entitlement snapshot that lets downloaded content play without a network — because every later screen reads from it. The Outing screen and its lifecycle come next, with the estimate of a leg from the person's position that both the pre-Start re-timing and replanning use. Guided and Quiet Mode with Story playback and the battery warnings follow on that screen; then bridges and replanning on the device; then what happens when the network drops, which needs all of them. The field protocol — the owner walking the reference Outing — waits for the cloud (S1.7), because a phone in the street cannot reach the developer's machine.
+This increment turns the engine that S1.3-10 built for the device check into the Outing a person takes with the phone in a pocket. It opens with a conditional step: if the device check of S1.3-11 failed, the location session, the trigger engine and the audio session move into a native module first; if it passed, that step is dropped. Then the Route Pack — its manifest on the server and its download on the device, with the entitlement snapshot that lets downloaded content play without a network — because every later screen reads from it. The Outing screen and its lifecycle come next — with the Outing's state on the device and its record on the server, which wait here because nothing calls them sooner — and with the estimate of a leg from the person's position that both the pre-Start re-timing and replanning use. Guided and Quiet Mode with Story playback and the battery warnings follow on that screen; then bridges and replanning on the device; then what happens when the network drops, which needs all of them. The field protocol — the owner walking the reference Outing — waits for the cloud (S1.7), because a phone in the street cannot reach the developer's machine.
 
 The Route Pack holds no map and no street network until S4 (`OUT-23`): map tiles come from the public bucket as on the web, a leg from the person's position is estimated on the device and stays an estimate — nothing about it is sent to the server (ADR-0009, point 11) — and a leg between two Places that replanning created is drawn straight until the server supplies its walking line. Straying and the way back (`OUT-12`) and the whole Outing in airplane mode are S4's. At the end of this increment an Outing on a Route of the first city, driven by a recorded track in the emulator with the screen off, runs to its end: Stories start by themselves, bridges play between Places, a skip or "40 minutes left" is replanned on the phone, and the guide keeps working when the network drops.
 
@@ -4802,7 +4838,7 @@ flowchart LR
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_6_01["<b>S1.6-01</b><br/>The native Outing engine — only if the device check failed"]:::todo
   S1_6_02["<b>S1.6-02</b><br/>The Route Pack: its manifest on the server, its download on the device<br/>4 lanes"]:::todo
-  S1_6_03["<b>S1.6-03</b><br/>The Outing screen and its lifecycle<br/>2 lanes"]:::todo
+  S1_6_03["<b>S1.6-03</b><br/>The Outing screen and its lifecycle<br/>4 lanes"]:::todo
   S1_6_04["<b>S1.6-04</b><br/>Guided Mode, Quiet Mode and Story playback; the battery<br/>2 lanes"]:::todo
   S1_6_05["<b>S1.6-05</b><br/>Bridges, the introduction and the finale; replanning on the device<br/>3 lanes"]:::todo
   S1_6_06["<b>S1.6-06</b><br/>When the network drops"]:::todo
@@ -4927,9 +4963,9 @@ flowchart LR
 
 **Outcome.** For a saved Route version the server returns a manifest of its Route Pack — Narrations, texts, sources, photos, bridge fragments, spare Places, travel times, the day's opening intervals and a signed entitlement snapshot — and the device downloads only what it lacks, verifies every blob, and honours the snapshot without a network.
 
-**Contract first.** The session commits before the lanes start: the manifest of the Route Pack in `packages/contracts` (the first task of the manifest lane), versioned so that S4 adds kinds of blob — the map extract and the graph cut of `OUT-23` — without restructuring it (§7.3); the snapshot schema in `packages/contracts` (the first task of the server snapshot lane); the method of the `entitlements` interface that issues a signed snapshot for a person, which the manifest lane calls; the public key of the compose environment for the device's tests; and any migration the step needs.
+**Contract first.** The session commits before the lanes start: the manifest of the Route Pack in `packages/contracts` (the first task of the manifest lane), versioned so that S4 adds kinds of blob — the map extract and the graph cut of `OUT-23` — without restructuring it (§7.3); the snapshot schema in `packages/contracts` (the first task of the server snapshot lane); the method of the `entitlements` interface that issues a signed snapshot for a person, which the manifest lane calls; the public key of the compose environment for the device's tests; the empty `outings` module (its class and `index.ts`), which this step's api lane puts the Route Pack into and S1.6-03 fills; and any migration the step needs.
 
-**Integration.** Wire the download into the Outing state of S1.2-01 (Packed), fetch the snapshot with the Profile on focus, and run the end-to-end check below.
+**Integration.** Wire the download so that a usable Pack is recorded on the device for the Outing state of S1.6-03 to read as Packed, fetch the snapshot with the Profile on focus, and run the end-to-end check below.
 
 **Done when**
 
@@ -4981,7 +5017,7 @@ flowchart LR
 - [ ] Add a content-addressed blob store on the device, shared between Routes.
 - [ ] Compute the size of what is missing before download and expose it, with a Wi-Fi-only setting, to the interface (the screen is built in S1.6-03).
 - [ ] Download with resumption: on interruption or expired links, fetch a fresh manifest and continue from what was stored.
-- [ ] Verify each blob's hash, and mark the Pack usable only when all are present and verified. Record Packed in the Outing state.
+- [ ] Verify each blob's hash, and mark the Pack usable only when all are present and verified. Record the Pack as usable on the device; the Outing state of S1.6-03 reads that as Packed.
 - [ ] Delete a Pack, keeping blobs that other Packs still use.
 
 **Lane done when**
@@ -5025,20 +5061,21 @@ flowchart LR
 - **Status:** todo
 - **Kind:** build
 - **Depends on:** S1.6-02, S1.3-10, S1.3-11, S1.2-01, S1.1-09, S1.0-07, S0.1-99
-- **Requirements:** `OUT-1`, `OUT-2`, `OUT-8`, `OUT-13`, `OUT-18`, `RTE-19`, `NFR-24`, `NFR-27`
-- **Decisions:** ADR-0005 (points 4, 5), ADR-0029 (points 4, 5), ADR-0017 (point 3), ADR-0006 (point 11), ADR-0009 (point 11)
+- **Requirements:** `OUT-1`, `OUT-2`, `OUT-8`, `OUT-13`, `OUT-18`, `OUT-19`, `NFR-10`, `PTY-1`, `RTE-19`, `NFR-24`, `NFR-27`
+- **Decisions:** ADR-0005 (points 4, 5), ADR-0029 (points 4, 5), ADR-0017 (points 2, 3), ADR-0003 (point 5), ADR-0026, ADR-0006 (point 11), ADR-0009 (point 11)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-OUT-13`
+- **Was:** `S1-OUT-08` (part), `S1-OUT-09` (part), `S1-OUT-13`
 
-**Outcome.** A person starts an Outing by an explicit tap after a plain-words check, sees the position, the next Place, the remaining distance along the walking line and time, and progress, can pause, resume and finish early, and Visits are journalled; a leg from the person's position is timed by the estimate of ADR-0009 point 11.
+**Outcome.** A person starts an Outing by an explicit tap after a plain-words check, sees the position, the next Place, the remaining distance along the walking line and time, and progress, can pause, resume and finish early, and Visits are journalled; a leg from the person's position is timed by the estimate of ADR-0009 point 11. The Outing's state survives a kill and a restart, the detailed track stays on the device for at most 30 days, and the server records Outings, their Party of one and Visits through the journal intake.
 
-**Contract first.** The session commits before the lanes start: the signature of the estimate (a position, the person's pace, the Route Pack's matrix and the coordinates of its stops and spare Places in; an integer travel time and the stop it was taken from out), and in `packages/contracts` the mark of a leg as estimated and of a Route version as holding an estimated leg.
+**Contract first.** The session commits before the lanes start: the signature of the estimate (a position, the person's pace, the Route Pack's matrix and the coordinates of its stops and spare Places in; an integer travel time and the stop it was taken from out), and in `packages/contracts` the mark of a leg as estimated and of a Route version as holding an estimated leg, and the journal entry types of the Outing — Visit, skip, shorten, extend, Break inserted, Outing started, paused, finished — with no field that can hold a coordinate (the schema test of S1.2-01 covers them). It adds the device migration of the Outing state, the Visits and the track table to `apps/mobile/src/storage/migrations.ts`, which no lane owns.
 
-**Integration.** Call the estimate from the pre-Start re-timing, and run the end-to-end test of the screen.
+**Integration.** Call the estimate from the pre-Start re-timing, add the Outing and Visit handlers to the interface of the `outings` module and register them on the journal intake, and run the end-to-end test of the screen and the exactly-once suite with Visits and skips.
 
 **Done when**
 
+- An Outing scripted on the device, killed mid-step and restored, delivers each of its entries to the server exactly once (part of the exactly-once suite).
 - In the Android emulator, a test Outing whose start was taken from the person's position is re-timed by the estimate before Start, marked as holding an estimated leg, accepted by the verifier, and taken from Start to Finished by a played-back track (end-to-end test).
 
 #### client · Outing screen and lifecycle
@@ -5082,6 +5119,55 @@ flowchart LR
 **Lane done when**
 
 - On fixture positions, the estimate equals the rule of ADR-0009 point 11 computed by hand, uses integers only, and marks the version (unit test).
+
+#### client · Outing state and the track on the device
+
+- **Owns:** `apps/mobile/src/outing/state/**`, `apps/mobile/src/outing/track/**`
+- **Was:** `S1-OUT-08` (part)
+- **Needs:**
+  - Identity of the Guest or User, carried by journal entries.
+  - The journal sender of S1.2-01 and the entry types of the Outing.
+
+**Goal.** The device keeps every Outing's state in SQLite and restores the Outing exactly after a kill. The detailed track stays on the device for at most 30 days.
+
+**Tasks**
+
+- [ ] Model an Outing on the device: belongs to a Party with one Organizer; has a Travel Mode, a Route version and a mode (Guided or Quiet); follows the lifecycle of §3.4 (Chosen, Packed, InProgress, Paused, Finished, Abandoned).
+- [ ] Persist the current stop, the Story and the position within it at every change, and restore them at start-up.
+- [ ] Write the Outing's started, paused and finished entries to the journal through the sender of S1.2-01.
+- [ ] Store the detailed track in its own table. Delete fixes older than 30 days at start-up and at the end of an Outing, and give the person a "delete my track" action.
+
+**Lane done when**
+
+- A test kills the process (by abandoning the database handle mid-transaction) at every step of a scripted Outing and restores the same stop, Story and position.
+- A test advances the clock 31 days and finds no older fix. "Delete my track" leaves none.
+
+#### api · The Outings module
+
+- **Owns:** `apps/api/src/modules/outings/internal/outings/**`, `apps/api/migrations/**`, `tools/journal-suite/**`
+- **Was:** `S1-OUT-09` (part)
+- **Needs:**
+  - The journal intake of S1.2-01, with its registry of handlers.
+  - The Route versions of the planning module, by identifier through its interface.
+  - The error envelope and minimum client version.
+
+**Goal.** The outings module records Outings, their Party of one and Visits without coordinates, from the journal entries the intake hands to it.
+
+**Tasks**
+
+- [ ] Add to the outings module the tables for Outing (Party, Travel Mode, Route version, mode, state), Party with members (one Organizer in S1) and Visit (Place, time rounded to five minutes, method, share heard).
+- [ ] Register handlers on the journal intake for Outing started, paused and finished, Visit and skip, applied idempotently.
+- [ ] Add a read endpoint for a person's Outings, used on focus and to resume on another device.
+- [ ] Deleting a Route keeps the Outings that used it and the versions they are bound to (specification §4.6).
+- [ ] Add Visits and skips to the registry of the exactly-once suite.
+
+**Lane done when**
+
+- An Outing started, a Visit and a skip delivered twice are recorded once (integration test).
+- A Visit holds a time rounded to five minutes and no coordinate (named test).
+- Deleting a Route that an Outing used leaves that Outing and its version readable (named test).
+- A test proves that the outings module reads only its own tables and calls other modules through their `index.ts`, as `pnpm lint:boundaries` checks.
+- The exactly-once suite passes over at least 200 generated scripts that include Visits and skips.
 
 ### S1.6-04 · Guided Mode, Quiet Mode and Story playback; the battery
 
@@ -5721,7 +5807,7 @@ flowchart LR
 
 ## S1.8 — Accounts and feedback
 
-This increment gives a person an account and gives the product people's feedback. It begins with registration — Google and Apple linked to the same Guest identity, and the e-mail one-time code — and with it what a person's data becomes on every device: the merge on sign-in and the list of past Outings. Product events come before ratings, Corrections and measures because all of these emit them: ratings and Corrections arrive through the journal, Corrections reach a Curator's inbox and come back with an outcome, two notifications tell people what changed, and a daily export computes the measures that the console shows. Backups, administration and account deletion close the increment: deletion comes last because it must reach every store the earlier steps create, and must agree with the retention of backups.
+This increment gives a person an account and gives the product people's feedback. It begins with registration — Google and Apple linked to the same Guest identity, and the e-mail one-time code — and with it what a person's data becomes on every device: the Profile kept the same on every device (`S1.8-07`, which stands after registration and before the merge, since a Profile is shared by a User), the merge on sign-in and the list of past Outings. Product events come before ratings, Corrections and measures because all of these emit them: ratings and Corrections arrive through the journal, Corrections reach a Curator's inbox and come back with an outcome, two notifications tell people what changed, and a daily export computes the measures that the console shows. Backups, administration and account deletion close the increment: deletion comes last because it must reach every store the earlier steps create, and must agree with the retention of backups.
 
 At its end a Guest registers without losing anything and sees their Routes and past Outings on every device; people rate Stories and Outings and send Corrections that a Curator answers; the measures of the product are computed and shown; and a person can delete their account.
 
@@ -5737,6 +5823,7 @@ flowchart LR
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_8_01["<b>S1.8-01</b><br/>Registration, and sign-in by code<br/>3 lanes"]:::todo
+  S1_8_07["<b>S1.8-07</b><br/>The Profile on every device<br/>2 lanes"]:::todo
   S1_8_02["<b>S1.8-02</b><br/>A person's data on every device<br/>4 lanes"]:::todo
   S1_8_03["<b>S1.8-03</b><br/>Product events and ratings<br/>2 lanes"]:::todo
   S1_8_04["<b>S1.8-04</b><br/>Corrections, their outcome and their inbox<br/>3 lanes"]:::todo
@@ -5748,9 +5835,9 @@ flowchart LR
   S1_0_06(["S1.0-06"]):::outside
   S1_0_07(["S1.0-07"]):::outside
   S1_1_07(["S1.1-07"]):::outside
+  S1_1_09(["S1.1-09"]):::outside
   S1_2_01(["S1.2-01"]):::outside
   S1_2_02(["S1.2-02"]):::outside
-  S1_2_03(["S1.2-03"]):::outside
   S1_3_01(["S1.3-01"]):::outside
   S1_3_02(["S1.3-02"]):::outside
   S1_3_04(["S1.3-04"]):::outside
@@ -5761,6 +5848,7 @@ flowchart LR
   S1_4_09(["S1.4-09"]):::outside
   S1_5_04(["S1.5-04"]):::outside
   S1_5_05(["S1.5-05"]):::outside
+  S1_6_03(["S1.6-03"]):::outside
   S1_6_04(["S1.6-04"]):::outside
   S1_7_04(["S1.7-04"]):::outside
   S1_7_99(["S1.7-99"]):::outside
@@ -5771,10 +5859,16 @@ flowchart LR
   S1_1_07 --> S1_8_01
   S1_0_07 --> S1_8_01
   S0_1_99 --> S1_8_01
+  S1_8_01 --> S1_8_07
+  S1_1_07 --> S1_8_07
+  S1_1_09 --> S1_8_07
+  S1_0_07 --> S1_8_07
+  S0_1_99 --> S1_8_07
   S1_8_01 --> S1_8_02
+  S1_8_07 --> S1_8_02
+  S1_6_03 --> S1_8_02
   S1_2_01 --> S1_8_02
   S1_2_02 --> S1_8_02
-  S1_2_03 --> S1_8_02
   S1_0_07 --> S1_8_02
   S0_1_99 --> S1_8_02
   S1_8_01 --> S1_8_03
@@ -5903,11 +5997,63 @@ flowchart LR
 
 **Owner only.** Creating the OAuth client for Google and the Apple Services identifier and key (Apple needs a developer account, ADR-0023); confirming Sign in with Apple on a real iPhone, which is a recorded limitation until a paid Apple account exists.
 
+### S1.8-07 · The Profile on every device
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.8-01, S1.1-07, S1.1-09, S1.0-07, S0.1-99
+- **Requirements:** `ACC-5`, `PRF-5`, `PRF-7`
+- **Decisions:** ADR-0017 (point 5), ADR-0025 (point 3)
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-ACC-02`
+
+**Outcome.** Every device of a User reads the same Profile: it is written on the device first, sent when the network is available and refreshed when the screen gains focus, and a write based on an old version is refused so that nothing is overwritten silently. A Guest has no second device, so the Profile stays on the device until the person registers; the merge on sign-in is S1.8-02.
+
+**Contract first.** Before the lanes start the session defines in `packages/contracts` the endpoints to read and write the Profile, with the version a write is based on and the conflict code, so that the two lanes work against them.
+
+**Integration.** The session adds the texts the lanes list to `packages/i18n`, imports the `profile` module in `app.module.ts`, and runs the end-to-end test.
+
+**Done when**
+
+- A Profile edited on the web build is the one the Android build of the same User reads after a focus refresh, and planning from either device uses it (end-to-end test against the compose environment).
+
+#### api · Profile storage and synchronisation
+
+- **Owns:** `apps/api/src/modules/profile/**`, `apps/api/migrations/**`
+- **Was:** `S1-ACC-02`
+- **Needs:** The Profile set-up and editing screens and the closed lists of themes and Dealbreakers (`PRF-1…4`). The Profile travels through the versioned endpoint of this package and not through the journal: a write based on an old version must be refused, and a journal entry cannot be.
+
+**Goal.** A `profile` module stores each person's Profile — Interests, Dealbreakers, pace, interface language and Story language — with a version, and every device of a User reads the same Profile, refreshed when the screen gains focus.
+
+**Tasks**
+
+- [ ] Create the `profile` module and schema: one Profile per person, versioned, with update time and the device that wrote it; themes and Dealbreakers stored by stable code so that the lists can grow.
+- [ ] Add endpoints to read and to write the Profile; a write carries the version it was based on; a write based on an older version than the current one is rejected with a code so the device can show both and let the person choose — nothing is overwritten silently.
+- [ ] Expose `profileOf(person)` and `profilesOf(persons)` on the module interface for planning and, later, the Party.
+- [ ] Add a test with two devices of one User: an edit on one is present on the other after a focus refresh; concurrent edits produce a conflict answer and no silent loss.
+
+**Lane done when**
+
+- The two-device test passes against the compose environment.
+- Switching the Story language in the Profile on one device changes the language used for the next Story requested from another device of the same User (test at the API level).
+
+#### client · The Profile kept on every device
+
+- **Owns:** `apps/mobile/src/profile/sync/**`
+- **Was:** `S1-ACC-02`
+
+**Goal.** The device writes the Profile locally first and keeps it the same as the server's, refreshed when the screen gains focus.
+
+**Tasks**
+
+- [ ] On the device, write the Profile to the local database first and send it when the network is available; fetch on focus and replace the local copy only when the server's version is newer.
+
 ### S1.8-02 · A person's data on every device
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.8-01, S1.2-01, S1.2-02, S1.2-03, S1.0-07, S0.1-99
+- **Depends on:** S1.8-01, S1.8-07, S1.6-03, S1.2-01, S1.2-02, S1.0-07, S0.1-99
 - **Requirements:** `ACC-4`, `ACC-5`, `ACC-10`
 - **Decisions:** ADR-0019 (point 5), ADR-0017 (points 4, 5), ADR-0003 (point 5)
 - **Review:** —
@@ -6011,7 +6157,7 @@ flowchart LR
 
 #### api · Product events and pseudonyms, then ratings
 
-- **Owns:** `apps/api/src/modules/measurement/**`, `apps/api/src/modules/feedback/**`, `apps/api/src/modules/outings/internal/journal/**`, `apps/api/migrations/**`, `tools/architecture-tests/src/event-schemas.test.ts`, `tools/journal-suite/**`
+- **Owns:** `apps/api/src/modules/measurement/**`, `apps/api/src/modules/feedback/**`, `apps/api/migrations/**`, `tools/architecture-tests/src/event-schemas.test.ts`, `tools/journal-suite/**`
 - **Was:** `S1-FBK-02`, `S1-FBK-03`
 - **Needs:** The journal intake on the server and the device journal (ADR-0017, point 7), through which device events travel; the device records its own trigger events (fired, confirmed, asked, false start) for trigger reliability.
 
@@ -8671,7 +8817,7 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-01                                 | Run a corpus of generated graphs through both engines in `tools/engine-parity`, beside the planning corpus                                                                                                                                             | A one-off run by the lane gave the same bytes on Node.js and on Hermes for 200 generated towns; nothing checks it on every change, and the device computes with `routing` from S1.6                                                                                                                                                                                                    |
 | S1.1-01                                 | A lint rule that refuses the names of the loaded cities and countries anywhere in the repository, fed by `apps/api/fixtures/names-kept-out-of-code.json`                                                                                               | Today the test covers the places module and the migrations only (the lane's "Room to improve")                                                                                                                                                                                                                                                                                         |
 | S1.1-08                                 | Say whether the web needs a notice for the cookie that keeps the choice of language                                                                                                                                                                    | It is a first-party preference cookie holding a language code for a year; the server cannot render the page in the person's language without it. Whether a notice is wanted is the owner's call (specification §9.3 defers the legal side to a launch)                                                                                                                                 |
-| S1.1-08                                 | An entry "Same as on this device" in the language settings, and each language named in its own language with its own `lang`                                                                                                                            | `choose(null)` and the text exist and no screen uses them; a name read by a screen reader in the wrong language is WCAG 3.1.2. Both belong to the designed settings screen (`S1.2-03`)                                                                                                                                                                                                 |
+| S1.1-08                                 | An entry "Same as on this device" in the language settings, and each language named in its own language with its own `lang`                                                                                                                            | `choose(null)` and the text exist and no screen uses them; a name read by a screen reader in the wrong language is WCAG 3.1.2. Both belong to the designed settings screen (`S1.8-07`)                                                                                                                                                                                                 |
 | S1.1-08                                 | `expo-localization` for the languages of the device instead of React Native's own settings                                                                                                                                                             | One file changes, but it is a new dependency and needs a rebuild of the development client; the detection is not proven on a device yet                                                                                                                                                                                                                                                |
 | S1.1-04                                 | A `Retry-After` header on `server.busy`, as ADR-0028 gives for rate limits; the size of the pool from the processor count when it is not set; threads started at boot if the first plan after an idle period comes close to the six seconds of `NFR-4` | Each is small, and each wants a measurement first: the load test of `S1.7-03` sets the pool, and a cold start is only seen in the cloud                                                                                                                                                                                                                                                |
 | S1.1-04                                 | For a long Outing, decide that a Break is due from the first Route built and search once, not twice; a smaller budget of iterations for the phone                                                                                                      | Six hours over 709 candidates take about 170 ms on the server because the search runs twice; the time on the phone's engine is not measured yet                                                                                                                                                                                                                                        |
@@ -8737,6 +8883,7 @@ Steps added, split, reordered or dropped, and why.
 | `S1.1-12` plans the options of a request one after another in one run of a thread, not side by side, and its lane owns the preparation of a problem, the travel times among its nodes and the jobs of the API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | The owner's answers of 4 December 2026, before the step: an option differs from every option before it (ADR-0006, point 5); the profile of the first city put the time in the preparation of a problem and in work done again for every option                                                                                                                                                                                            | #49           |
 | Stage S1 is closed on the developer's machine. `S1.7` became "the cloud, imitated on this machine": configuration and secrets mounted as the cloud will mount them, telemetry, release and rollback by digest into the local environment, the reachability page, the compatibility suites and the load harness run on it, a new step `S1.7-04` with the stand-ins compose lacked (a pooler, the limits and the cold start of an instance, a proxy, push, the console's hosting), and the field protocol (`S1.7-05`, was `S1.7-08`). The cloud became the first increment of S2, `S2.0`: Terraform, deployment by the pipeline, the checks from Belarus, of idle cost and of sizes, the move of the data, and the platform's alerts, budgets and sizes, taken from `S1.7` and `S1.9`. `S1.8-01` no longer waits for the check from Belarus, so accounts are built before it is known that Firebase Authentication answers there; if it does not, the provider is replaced behind its port (ADR-0019) and the sign-in of S1.8 is rebuilt on the replacement. `S2.2-01` waits for `S2.0-04`. After the plan's critic: the adapters written for the cloud run against stand-ins of the services' own interfaces (`S1.7-04`, which takes the proof of the job launcher and the tick from `S1.7-02`); the cloud profile of the configuration moved from `S2.0-01` to `S1.7-01`; the field protocol keeps the map's tiles on the phone; `S2.0-02` proves real sign-in, push and range reads | The owner's decision of 5 December 2026: the minimum viable product is the whole of stage S1 without the cloud; it must work locally, the local environment must imitate the cloud as fully as it can, and the move to the cloud must stay easy                                                                                                                                                                                           | #51           |
 | The process changed on 6 December 2026, at the owner's decision. The session only orchestrates: the contract, every lane (a step of one lane or none included), the integration and the corrections after a review go to a `lane-worker`, and the session picks, asks, briefs, dispatches, checks, commits, merges and reports. The UI review (`ui-review`, `ui-reviewer`) is paused to save tokens and runs only when the owner asks; no step or gate calls it, and a step with screens closes when each screen passes the self-check of the new `build-screen` skill, which holds the misses the reviewer found in the three rounds of `S1.1-13`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Before `S1.2`, at the owner's decision of 6 December 2026: `S1.2-01` became "The journal, and a saved Route that reaches the server exactly once" and took the saved Route, its versions and the collection from `S1.2-02`; the Outing's state, the track and the Outings module moved to `S1.6-03`; `S1.2-02` became the editing operations, computed on the device and the web from a saved version's own travel times, with the server answering adding from the map, the Custom Place and rebuilding; `S1.2-03` kept the editing screens and gained the collection's screens; the Profile on every device became `S1.8-07`, which `S1.8-02` waits for; `S1.2-04` gained sharing of the Route Page's link and the preview image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Nothing calls the device-side Outing state, the track or the Outings module until `S1.6-03`, so the journal's first user is a saved Route. A User exists only from `S1.8-01`. The device and the web hold no street graph, so editing needed the version's own matrix                                                                                                                                                                     | —             |
 
 ## Where the work packages of the first plan went
 
@@ -8775,7 +8922,7 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | F-11 | S1.1-07 |
 | F-12 | S1.0-07 |
 | S1-ACC-01 | S1.1-07 |
-| S1-ACC-02 | S1.2-03 |
+| S1-ACC-02 | S1.8-07 |
 | S1-ACC-03 | S1.3-01 |
 | S1-ACC-04 | S1.8-01 |
 | S1-ACC-05 | S1.8-01 |
@@ -8848,8 +8995,8 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-OUT-05 | S1.3-10 |
 | S1-OUT-06 | S1.3-10 |
 | S1-OUT-07 | S1.3-10, S4.1-01 |
-| S1-OUT-08 | S1.2-01 |
-| S1-OUT-09 | S1.2-01 |
+| S1-OUT-08 | S1.2-01, S1.6-03 |
+| S1-OUT-09 | S1.2-01, S1.6-03 |
 | S1-OUT-10 | S1.2-01 |
 | S1-OUT-11 | S1.6-02, S4.1-01 |
 | S1-OUT-12 | S1.6-02 |
@@ -8892,10 +9039,10 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-RTE-08 | S1.1-05 |
 | S1-RTE-09 | S1.1-07 |
 | S1-RTE-10 | S1.4-10 |
-| S1-RTE-11 | S1.2-02 |
+| S1-RTE-11 | S1.2-01 |
 | S1-RTE-12 | S1.2-02 |
 | S1-RTE-13 | S1.1-09 |
-| S1-RTE-14 | S1.1-09, S1.2-02, S1.4-10 |
+| S1-RTE-14 | S1.1-09, S1.2-01, S1.4-10 |
 | S1-RTE-15 | S1.2-03 |
 | S1-RTE-16 | S1.2-04 |
 | S1-RTE-17 | S1.2-05 |
