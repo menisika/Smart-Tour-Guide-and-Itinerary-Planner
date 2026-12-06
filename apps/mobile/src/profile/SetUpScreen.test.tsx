@@ -172,6 +172,39 @@ describe.each(supportedLocales)('the set-up of the first launch, in "%s"', (loca
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(say('setup.welcome.title'));
   });
 
+  it('takes the focus to the heading of each page it leads to, and says which page is in front', async () => {
+    const onStep = vi.fn();
+    renderIn(locale, <SetUpScreen onLeave={vi.fn()} onStep={onStep} />);
+    await screen.findByRole('heading', { level: 1, name: say('setup.welcome.title') });
+    // The page a person arrives at is the browser's to focus.
+    expect(document.activeElement).toBe(document.body);
+    expect(onStep).toHaveBeenLastCalledWith('welcome');
+
+    const focused = (title: Parameters<typeof say>[0]) => {
+      const heading = screen.getByRole('heading', { level: 1, name: say(title) });
+      expect(document.activeElement).toBe(heading);
+      // It takes the focus, and stays out of the keyboard's round of controls.
+      expect(heading.getAttribute('tabindex')).toBe('-1');
+    };
+    const pressAt = (name: string) => {
+      const button = screen.getByRole('button', { name });
+      button.focus();
+      fireEvent.click(button);
+    };
+
+    pressAt(say('setup.welcome.start'));
+    focused('setup.interests.title');
+    expect(onStep).toHaveBeenLastCalledWith('interests');
+    pressAt(say('setup.next'));
+    focused('setup.limits.title');
+    expect(onStep).toHaveBeenLastCalledWith('limits');
+    pressAt(say('setup.back'));
+    focused('setup.interests.title');
+    pressAt(say('setup.back'));
+    focused('setup.welcome.title');
+    expect(onStep).toHaveBeenLastCalledWith('welcome');
+  });
+
   it("goes back a page on Android's own back, and leaves the welcome to the system", async () => {
     type Listener = Parameters<typeof BackHandler.addEventListener>[1];
     // The press itself says nothing the set-up reads.

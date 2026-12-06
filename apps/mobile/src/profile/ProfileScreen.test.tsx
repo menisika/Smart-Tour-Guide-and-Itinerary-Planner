@@ -94,13 +94,19 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
       expect(picture.author).not.toBe('');
       expect(picture.licence).not.toBe('');
     }
+    // Each credit shows the photograph it is for, beside what it shows.
+    expect(credits.map((one) => one.querySelector('img')?.getAttribute('src'))).toEqual(
+      pictures.map((picture) => picture.source),
+    );
 
     // A credit leads to the page the photograph was taken from.
     const first = pictures[0];
     fireEvent.click(within(credits[0] ?? document.body).getByRole('link'));
     expect(opened).toHaveBeenCalledWith(first?.page);
 
-    fireEvent.click(screen.getByRole('button', { name: say('profile.close') }));
+    // The cross at the end of the sheet's head closes it.
+    const cross = screen.getAllByRole('button', { name: say('profile.close') }).at(-1);
+    fireEvent.click(cross ?? document.body);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -223,7 +229,9 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
     renderIn(locale, <ProfileScreen />);
 
     fireEvent.click(await row(say('profile.storyLanguage')));
-    fireEvent.click(screen.getByRole('button', { name: say('profile.close') }));
+    // The grabber, the first of the ways out, closes it.
+    const grabber = screen.getAllByRole('button', { name: say('profile.close') })[0];
+    fireEvent.click(grabber ?? document.body);
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(kept()).toEqual({ profile, setUp: 'done' });

@@ -10,8 +10,8 @@ import { Txt } from '../ui/base/Txt';
 import { Options } from '../ui/controls/Options';
 import { Heading } from '../ui/layout/Heading';
 import { Over } from '../ui/layout/Over';
-import { SheetHead } from '../ui/layout/SheetHead';
 import { SettingList } from '../ui/lists/Settings';
+import { Thumb } from '../ui/route/Thumb';
 import { Banner } from '../ui/states/Banner';
 import { useTheme } from '../ui/theme/theme';
 import { PageColumn, ROOT_TOP } from './PageColumn';
@@ -20,10 +20,13 @@ import { useProfile } from './ProfileProvider';
 import { photoCredits, type PhotoCredit } from './set-up-pictures';
 import type { SetUpStep } from './SetUpScreen';
 
+/** The side of a photograph in the list of credits, as in a row of Places (`PlaceRow`). */
+const THUMB = 44;
+
 /**
- * Whom one photograph is to be credited to: what it shows, its author and
- * its licence. The row leads to the page the photograph was taken from,
- * which holds the licence itself.
+ * Whom one photograph is to be credited to: the photograph itself, what it
+ * shows, its author and its licence. The row leads to the page the
+ * photograph was taken from, which holds the licence itself.
  */
 function CreditRow({ credit, first }: { readonly credit: PhotoCredit; readonly first: boolean }) {
   const theme = useTheme();
@@ -46,6 +49,7 @@ function CreditRow({ credit, first }: { readonly credit: PhotoCredit; readonly f
         first ? null : { boxShadow: `inset 0 0.5px 0 ${theme.color.rule}` },
       ]}
     >
+      <Thumb photo={credit.source} kind={credit.kind} size={THUMB} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt type="body">{credit.name}</Txt>
         <Txt type="caption" tone="ink2">
@@ -214,10 +218,10 @@ export function ProfileView({ onEdit }: ProfileViewProps) {
       {choosing === 'interface' ? (
         <Over
           label={t('profile.interfaceLanguage')}
+          title={t('profile.interfaceLanguage')}
           closeLabel={t('profile.close')}
           onClose={close}
         >
-          <SheetHead title={t('profile.interfaceLanguage')} />
           <Options
             name={t('profile.interfaceLanguage')}
             items={[{ label: t('settings.language.device') }, ...names]}
@@ -231,8 +235,12 @@ export function ProfileView({ onEdit }: ProfileViewProps) {
         </Over>
       ) : null}
       {choosing === 'stories' ? (
-        <Over label={t('profile.storyLanguage')} closeLabel={t('profile.close')} onClose={close}>
-          <SheetHead title={t('profile.storyLanguage')} />
+        <Over
+          label={t('profile.storyLanguage')}
+          title={t('profile.storyLanguage')}
+          closeLabel={t('profile.close')}
+          onClose={close}
+        >
           <Options
             name={t('profile.storyLanguage')}
             items={[{ label: t('profile.storyLanguage.same') }, ...names]}
@@ -246,8 +254,12 @@ export function ProfileView({ onEdit }: ProfileViewProps) {
         </Over>
       ) : null}
       {choosing === 'credits' ? (
-        <Over label={t('profile.photoCredits')} closeLabel={t('profile.close')} onClose={close}>
-          <SheetHead title={t('profile.photoCredits')} />
+        <Over
+          label={t('profile.photoCredits')}
+          title={t('profile.photoCredits')}
+          closeLabel={t('profile.close')}
+          onClose={close}
+        >
           <View role="list" aria-label={t('profile.photoCredits')}>
             {credits.map((credit, index) => (
               <View key={credit.page} role="listitem">

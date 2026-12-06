@@ -25,7 +25,7 @@ export { memberOfProfile } from './member-of-profile';
 export { narrationLanguage } from './narration-language';
 export { ProfileProvider, useProfile, useSetUpPending } from './ProfileProvider';
 export { ProfileView, type ProfileViewProps } from './ProfileView';
-export { SetUpScreen, type SetUpScreenProps, type SetUpStep } from './SetUpScreen';
+export { SetUpScreen, setUpTitle, type SetUpScreenProps, type SetUpStep } from './SetUpScreen';
 export {
   neutralProfile,
   type Profile,
