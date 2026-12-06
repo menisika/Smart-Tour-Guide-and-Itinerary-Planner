@@ -77,7 +77,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::todo
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>0 of 7 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 116 todo · 0 in progress · 0 blocked · 31 done · 0 dropped.
+147 steps in 20 increments: 115 todo · 1 in progress · 0 blocked · 31 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -157,7 +157,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-02 | Editing operations, on the device and on the server | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05 |
 | S1.2-03 | Editing screens and the collection | build | todo | client ‖ client | S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | client ‖ core ‖ client | S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99 |
-| S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | todo | tools | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
+| S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **in progress** | tools | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | todo | — | S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | — | S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | api ‖ api ‖ api | S1.2-99, S1.1-07 |
@@ -2025,7 +2025,7 @@ flowchart LR
   S1_2_02["<b>S1.2-02</b><br/>Editing operations, on the device and on the server<br/>3 lanes"]:::todo
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection<br/>2 lanes"]:::todo
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications<br/>3 lanes"]:::todo
-  S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::todo
+  S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::progress
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
@@ -2458,13 +2458,13 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 ### S1.2-05 · Yardsticks of Route quality and walking times on the real city
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.1-10, S1.1-05, S1.1-07, S1.1-11
 - **Requirements:** `NFR-3`, `NFR-1`
 - **Decisions:** ADR-0006 (point 8), ADR-0009 (point 7), ADR-0027 (point 13)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed asking: the step names both yardsticks and both tools, each runs by hand outside the workspace on free local software, and whether the numbers are good enough is the owner's call after the run (its "Owner only")
 - **Was:** `S1-RTE-17`
 
 **Outcome.** Two scripts, run by hand, report how far the planner is from an exact solver and how far our walking times on the first city's graph are from a reference engine.
