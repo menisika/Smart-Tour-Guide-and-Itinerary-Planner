@@ -153,7 +153,8 @@ function breakCandidate(startAt: number): fc.Arbitrary<BreakCandidate> {
   });
 }
 
-const versionsArbitrary: fc.Arbitrary<PlanningVersions> = fc.record({
+/** The versions a Route was planned on: of the city, of the scores, of the planner configuration. */
+export const planningVersionsArbitrary: fc.Arbitrary<PlanningVersions> = fc.record({
   cityVersion: fc.record({ cityId: identifier('city'), versionId: identifier('version') }),
   scoreVersions: fc.array(identifier('scores'), { maxLength: 2 }),
   plannerConfigId: identifier('config'),
@@ -252,7 +253,7 @@ export function planningProblemArbitrary(
                   ),
             break: fc.record({ required: seldom }),
             optionNumber: fc.integer({ min: 0, max: 5 }),
-            versions: versionsArbitrary,
+            versions: planningVersionsArbitrary,
             candidates: fc.constant(chosen),
             travel: fc.record({
               avoidsStairs: fc.boolean(),
@@ -480,7 +481,8 @@ const offeredOptionsArbitrary: fc.Arbitrary<RouteRequestAnswer> = fc
     })),
   }));
 
-const routePlaceArbitrary: fc.Arbitrary<RoutePlace> = fc.record({
+/** A Place of a Route as a map and a list show it. */
+export const routePlaceArbitrary: fc.Arbitrary<RoutePlace> = fc.record({
   placeId: identifier('place'),
   kindId: fc.constantFrom(...KIND_IDS),
   role: fc.constantFrom(...placeKindRoles),
@@ -496,7 +498,7 @@ const routePlaceArbitrary: fc.Arbitrary<RoutePlace> = fc.record({
 /** Answers to a Route request in their wire form. */
 export const routeResponseArbitrary: fc.Arbitrary<RouteResponse> = fc.record({
   requestId: fc.uuid({ version: 4 }),
-  versions: versionsArbitrary,
+  versions: planningVersionsArbitrary,
   startAt: instant,
   checkedAt: instant,
   answer: fc.oneof(
