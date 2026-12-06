@@ -2098,7 +2098,7 @@ flowchart LR
 
 **Contract first.** Before the lanes start the session defines in `packages/contracts` the journal envelope (device identifier, stream, sequence number, entry type and version, Outing, payload) and the entry types of Route versions — created, renamed, deleted — with no field that can hold a coordinate; the endpoint `POST /api/journal` with its acknowledgement; the read endpoints of the collection and of a version, and the shape of a Route version (parent, request parameters, data versions, stops with their walking lines, "edited by hand" mark and its violations) that the lanes use; and the interface of the device-side sender — a function over an injected SQLite handle and an injected transport — so that the tools lane can drive it from Node before the device lane's code exists. It adds the device migration of the journal table and of the tables of saved Routes to `apps/mobile/src/storage/migrations.ts`, which no lane owns. Where a test of this increment needs a User — a registered person, or one person on two devices — it makes the account directly in the authentication emulator: the product's own registration and sign-in are S1.8-01. It also does the api lane's contract task:
 
-- [ ] Define journal entry types for "Route version created", "Route renamed" and "Route deleted", versioned in `contracts`.
+- [x] Define journal entry types for "Route version created", "Route renamed" and "Route deleted", versioned in `contracts`.
 
 **Integration.** The session wires the first save to `ensurePerson` and to the lazy Guest sign-in of S1.1-07, runs the exactly-once suite against the merged sender and intake, adds it to the integration step of `.github/workflows/ci.yml`, runs the end-to-end test, and fixes whatever it finds.
 
@@ -2122,10 +2122,10 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add the journal table: device identifier, stream, sequence number, entry type and version, Outing, payload. Ratings, Corrections and product events reuse the same envelope.
-- [ ] Make the Guest before the first journal entry is sent: `ensureGuest()` of `apps/mobile/src/identity` (S1.1-07) has no caller until this step.
-- [ ] Add the sender: in order per stream, retries with back-off only while the app is in the foreground, removal on acknowledgement.
-- [ ] Ensure that no journal entry type has a field that can hold a coordinate.
+- [x] Add the journal table: device identifier, stream, sequence number, entry type and version, Outing, payload. Ratings, Corrections and product events reuse the same envelope.
+- [x] Make the Guest before the first journal entry is sent: `ensureGuest()` of `apps/mobile/src/identity` (S1.1-07) has no caller until this step.
+- [x] Add the sender: in order per stream, retries with back-off only while the app is in the foreground, removal on acknowledgement.
+- [x] Ensure that no journal entry type has a field that can hold a coordinate.
 
 **Lane done when**
 
@@ -2143,10 +2143,10 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Store versions and the collection in the device's SQLite, so that a saved Route opens with no network (`ACC-2`), and deliver them to the server through the journal for every identity. The first save is the remembered action that creates the Guest (ADR-0019, point 1), and the server needs the Route for its Route Page, its Route Pack and its introduction.
-- [ ] On the web, which has neither the device's database nor the journal, keep saved Routes in the browser's storage as the Profile is kept, and send each save straight to the server; a saved Route opens there with no network too (the owner's decision of 4 December 2026).
-- [ ] Save the chosen option to the collection.
-- [ ] Rename and delete a Route in the collection on the device and in the browser's storage, and deliver the change as "Route renamed" and "Route deleted" (through the journal on the phone, straight to the server on the web); a deleted Route leaves its versions. The screens for it come with S1.2-03.
+- [x] Store versions and the collection in the device's SQLite, so that a saved Route opens with no network (`ACC-2`), and deliver them to the server through the journal for every identity. The first save is the remembered action that creates the Guest (ADR-0019, point 1), and the server needs the Route for its Route Page, its Route Pack and its introduction.
+- [x] On the web, which has neither the device's database nor the journal, keep saved Routes in the browser's storage as the Profile is kept, and send each save straight to the server; a saved Route opens there with no network too (the owner's decision of 4 December 2026).
+- [x] Save the chosen option to the collection.
+- [x] Rename and delete a Route in the collection on the device and in the browser's storage, and deliver the change as "Route renamed" and "Route deleted" (through the journal on the phone, straight to the server on the web); a deleted Route leaves its versions. The screens for it come with S1.2-03.
 
 **Lane done when**
 
@@ -2168,14 +2168,14 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Create the `journal` module with `POST /api/journal`. For each device and stream, apply entries in order in one transaction with advancing the high-water mark, ignore anything at or below it, and acknowledge.
-- [ ] Dispatch entries to their owning module through its interface. A module registers its handler when it is built: Route versions here, edits with S1.2-02, Outings, Visits and skips in S1.6-03, events and ratings in S1.8-03, Corrections in S1.8-04; an entry of a kind with no handler yet is refused with a stable code and stays in the device's journal.
-- [ ] Accept every entry version still on devices. Refuse an unknown version with a stable code.
-- [ ] Call `ensurePerson` in the unit of work of the first entry the intake remembers.
-- [ ] Add the planning module's tables: Route, Route version (parent, request parameters, data versions, stops, "edited by hand" mark and its violations), personal collection. Use forward-only migrations.
-- [ ] Apply those entries on the server idempotently. When two devices diverge, keep both versions and make the later current, without overwriting.
-- [ ] Deleting a Route removes it from the collection and keeps its versions; the Outings that used it and the versions they are bound to are kept too (specification §4.6; the Outings arrive in S1.6-03).
-- [ ] Add read endpoints for the collection and a version, used on focus.
+- [x] Create the `journal` module with `POST /api/journal`. For each device and stream, apply entries in order in one transaction with advancing the high-water mark, ignore anything at or below it, and acknowledge.
+- [x] Dispatch entries to their owning module through its interface. A module registers its handler when it is built: Route versions here, edits with S1.2-02, Outings, Visits and skips in S1.6-03, events and ratings in S1.8-03, Corrections in S1.8-04; an entry of a kind with no handler yet is refused with a stable code and stays in the device's journal.
+- [x] Accept every entry version still on devices. Refuse an unknown version with a stable code.
+- [x] Call `ensurePerson` in the unit of work of the first entry the intake remembers.
+- [x] Add the planning module's tables: Route, Route version (parent, request parameters, data versions, stops, "edited by hand" mark and its violations), personal collection. Use forward-only migrations.
+- [x] Apply those entries on the server idempotently. When two devices diverge, keep both versions and make the later current, without overwriting.
+- [x] Deleting a Route removes it from the collection and keeps its versions; the Outings that used it and the versions they are bound to are kept too (specification §4.6; the Outings arrive in S1.6-03).
+- [x] Add read endpoints for the collection and a version, used on focus.
 
 **Lane done when**
 
@@ -2195,10 +2195,10 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Drive the device-side sender from Node against the API in the compose environment, through a proxy that can drop, delay and cut connections.
-- [ ] Kill and restart the API process mid-batch, and kill the sender between send and acknowledgement.
-- [ ] Generate scripts of actions (saves, renames, deletes and new versions of Routes; later Visits, ratings, Corrections, skips, edits) and compare the server's state with the script. The suite takes the kinds of entry from a registry: Route versions now, edits with S1.2-02, Outings, Visits and skips with S1.6-03, events and ratings with S1.8-03 and Corrections with S1.8-04, each added by the step that builds its handler.
-- [ ] Run it in the pipeline's integration step.
+- [x] Drive the device-side sender from Node against the API in the compose environment, through a proxy that can drop, delay and cut connections.
+- [x] Kill and restart the API process mid-batch, and kill the sender between send and acknowledgement.
+- [x] Generate scripts of actions (saves, renames, deletes and new versions of Routes; later Visits, ratings, Corrections, skips, edits) and compare the server's state with the script. The suite takes the kinds of entry from a registry: Route versions now, edits with S1.2-02, Outings, Visits and skips with S1.6-03, events and ratings with S1.8-03 and Corrections with S1.8-04, each added by the step that builds its handler.
+- [x] Run it in the pipeline's integration step.
 
 **Lane done when**
 
