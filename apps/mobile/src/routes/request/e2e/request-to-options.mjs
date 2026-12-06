@@ -6,6 +6,9 @@
 // "another option" and one of them opened; from a position of the browser,
 // sent as its cell; and from a request nothing fits to the one tap that
 // relaxes it. The request sent is checked to carry the member the set-up made.
+// One walk saves the option it opened: the first save makes the Guest in the
+// Authentication emulator and exactly one person record on the server, and
+// with the network off the browser still holds the saved Route whole (S1.2-01).
 // Two more walks open the sections as the server rendered them and hold what
 // the browser takes over to it. Each step is also held to WCAG 2.2 level AA by
 // axe-core, and a walk fails on any error of the page and on any sign that
@@ -15,7 +18,12 @@
 //   pnpm test:e2e:web
 //
 // The API is the one of the local environment (`pnpm up`), or the one
-// `PROMENADE_API` names. The API serves a web build of its own image, which
+// `PROMENADE_API` names. The walk that saves also asks the environment's
+// Postgres and Authentication emulator, at `PROMENADE_POSTGRES_PORT` (5433) and
+// `PROMENADE_FIREBASE_AUTH_PORT` (9099), and needs a web build compiled for
+// that emulator (the variables `EXPO_PUBLIC_FIREBASE_*` of
+// `apps/mobile/.env.example` when it is exported): a build with no Firebase
+// project has no Guests. The API serves a web build of its own image, which
 // may be older than this working tree; so the script serves the export of
 // this tree itself — its pages rendered by Expo's server build, its files as
 // they are — on a free port, and hands `/api` and `/health` on to the API.
@@ -51,7 +59,7 @@
 // told, so the result is the same whenever the sweep is run. `--sweep-step
 // <hours>` changes the step: 1 visits every hour of every day.
 //
-// A run sends ten Route requests, and they count towards the limit of the
+// A run sends eleven Route requests, and they count towards the limit of the
 // caller's network address (ADR-0028). Over it the walks fail and say so. The
 // walks named `sections-…` send none.
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
@@ -288,6 +296,11 @@ const WIDE = { width: 1280, height: 800 };
  * - `sections` — the sections opened by their addresses, as the server
  *   rendered them: what the browser takes over is what the server drew, the
  *   bar of the sections included. It asks for no Route.
+ * - `saved` — a point picked on the map, the first option opened and saved:
+ *   the browser had no Guest before the save, the save makes it in the
+ *   Authentication emulator and exactly one person record on the server,
+ *   which holds the Route once; then, with the network off, the browser holds
+ *   the saved Route whole and asks the network for nothing.
  */
 const RUNS = [
   { name: 'sections-phone', language: 'ru', viewport: PHONE, walk: 'sections', setUp: 'skipped' },
@@ -332,6 +345,14 @@ const RUNS = [
     language: 'en',
     viewport: WIDE,
     walk: 'infeasible',
+    setUp: 'skipped',
+    when: 'morning',
+  },
+  {
+    name: 'save-phone',
+    language: 'en',
+    viewport: PHONE,
+    walk: 'saved',
     setUp: 'skipped',
     when: 'morning',
   },
@@ -984,6 +1005,230 @@ async function toOptions(on, run, town, origin) {
   return `set-up ${run.setUp}, member ${JSON.stringify(sent[0].body.members[0])}; ${asked}: ${variants} ${variants === 1 ? 'option' : 'options'} from ${from}; another option: ${more}; ${chosen.route.stops.length} stops opened`;
 }
 
+// ── The saved Route: the Guest, the person record, the network off ──────────
+
+/** Where the browser keeps its saved Routes, and the mark that it holds a Guest (`apps/mobile/src/routes/collection`, `src/identity`). */
+const ROUTES_STORAGE_KEY = 'promenade.routes';
+const ROUTES_PENDING_STORAGE_KEY = 'promenade.routes.pending';
+const GUEST_MARK = 'promenade.guest';
+
+/** The Postgres and the Authentication emulator of the environment, as the integration tests reach them. */
+const DATABASE_URL =
+  process.env['PROMENADE_TEST_DATABASE_URL'] ??
+  `postgres://promenade:promenade@127.0.0.1:${process.env['PROMENADE_POSTGRES_PORT'] ?? '5433'}/promenade`;
+const AUTH_EMULATOR = `http://127.0.0.1:${process.env['PROMENADE_FIREBASE_AUTH_PORT'] ?? '9099'}`;
+/** The API's package, whose Postgres driver the walk borrows to read the person records. */
+const API_PACKAGE = fileURLToPath(new URL('../../../../../api/package.json', import.meta.url));
+
+/** How many person records the server keeps. @returns {Promise<number>} */
+async function personCount() {
+  return (await onDatabase('select count(*)::int as count from identity.person', [])).rows[0].count;
+}
+
+/** One question to the environment's Postgres, with the driver of the API. @param {string} text @param {unknown[]} values */
+async function onDatabase(text, values) {
+  const { Client } = createRequire(API_PACKAGE)('pg');
+  const client = new Client({ connectionString: DATABASE_URL });
+  await client.connect();
+  try {
+    return await client.query(text, values);
+  } finally {
+    await client.end();
+  }
+}
+
+/** The claims of a token of the emulator, read without verifying it: it came from the emulator. @param {string} token */
+function claimsOf(token) {
+  return JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+}
+
+/**
+ * From the first launch to an option opened and saved (`EDT-6`, `ACC-2`;
+ * ADR-0019, point 1; the owner's decision of 4 December 2026), and the saved
+ * Route with the network off.
+ * @param {On} on
+ */
+async function toSaved(on) {
+  const { say, accessible, context, page, sent, answers, shot, button, answered, tapMap } = on;
+
+  /** The saves the page sent straight to the server, with their answers, and its sign-ups at the emulator. */
+  const actions = [];
+  const signUps = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (request.method() === 'POST' && url.pathname === '/api/routes/actions') {
+      actions.push({
+        body: request.postDataJSON(),
+        authorization: request.headers()['authorization'] ?? null,
+      });
+    }
+    if (request.method() === 'POST' && url.pathname.endsWith('/accounts:signUp')) {
+      signUps.push(url.pathname);
+    }
+  });
+  const actionAnswers = [];
+  page.on('response', async (response) => {
+    if (new URL(response.url()).pathname === '/api/routes/actions') {
+      actionAnswers.push({
+        status: response.status(),
+        body: await response.json().catch(() => null),
+      });
+    }
+  });
+
+  // 1. The first launch, the next morning, a point picked: the options.
+  const { build } = await on.firstLaunch();
+  const shownDay = await on.startInTheMorning();
+  await build.click();
+  await on.heading(say('request.pick.start')).waitFor();
+  await tapMap(0.5, 0.5);
+  await answered(1);
+  expect(answers[0].status === 201, `the API answered ${answers[0].status}`);
+  await on.expectMorning(sent[0].body.when, shownDay);
+  const answer = answers[0].body.answer;
+  expect(
+    answer.outcome === 'options',
+    `nothing fits a request for ten in the morning: ${JSON.stringify(answer)}`,
+  );
+  const choice = page.getByRole('radiogroup', { name: say('options.name') });
+  await choice.waitFor();
+
+  // 2. The first option opened, with the key that saves it.
+  const chosen = answer.routes[0];
+  await choice.getByRole('radio').first().click();
+  await button(say('options.open')).click();
+  await page
+    .getByRole('list', { name: say('options.stops') })
+    .getByRole('listitem')
+    .first()
+    .waitFor();
+  const save = button(say('options.save'));
+  await save.waitFor();
+  await shot('opened-to-save');
+  await accessible('an option opened, with the key that saves it');
+
+  // Opening pages and asking for Routes made nobody: the save is the first action the server
+  // must remember.
+  expect(
+    (await page.evaluate((key) => globalThis.localStorage.getItem(key), GUEST_MARK)) === null &&
+      signUps.length === 0,
+    'the browser holds a Guest before anything was saved',
+  );
+  const personsBefore = await personCount();
+
+  // 3. Saved: the key says so, and the save reaches the server.
+  await save.click();
+  await button(say('options.saved')).waitFor();
+  const deadline = Date.now() + STEP_MS;
+  while (actionAnswers.length < 1 && Date.now() < deadline) await page.waitForTimeout(100);
+  expect(actionAnswers.length >= 1, 'the save never reached the server');
+  await page.waitForFunction(
+    (key) => JSON.parse(globalThis.localStorage.getItem(key) ?? '[]').length === 0,
+    ROUTES_PENDING_STORAGE_KEY,
+  );
+  await shot('saved');
+  await accessible('an option saved');
+
+  expect(
+    actions.length === 1 && actionAnswers[0].status === 200,
+    `the save was sent ${actions.length} times, answered ${actionAnswers[0]?.status}`,
+  );
+  const [action] = actions;
+  expect(
+    action.body.type === 'route.version-created',
+    `the save was sent as "${action.body.type}"`,
+  );
+  // The entry names the option by its stored request and number: the server has the rest.
+  const saved = action.body.payload;
+  expect(
+    saved.optionNumber === chosen.route.optionNumber && saved.parentVersionId === null,
+    `the save names option ${saved.optionNumber}, where option ${chosen.route.optionNumber} was opened`,
+  );
+
+  // The Guest: one anonymous sign-up at the emulator, the user the save was sent as.
+  expect(signUps.length === 1, `the browser signed up ${signUps.length} times`);
+  const token = /^Bearer (.+)$/.exec(action.authorization ?? '')?.[1];
+  expect(token !== undefined, 'the save was sent without a token');
+  const claims = claimsOf(token);
+  const personId = claims.user_id ?? claims.sub;
+  expect(
+    claims.firebase?.sign_in_provider === 'anonymous',
+    `the save was sent as a user who signed in by "${claims.firebase?.sign_in_provider}", not as a Guest`,
+  );
+  const lookup = await (
+    await fetch(
+      `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(claims.aud)}/accounts:lookup`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+        body: JSON.stringify({ localId: [personId] }),
+      },
+    )
+  ).json();
+  expect(
+    lookup.users?.length === 1 && (lookup.users[0].providerUserInfo ?? []).length === 0,
+    `the emulator does not hold the Guest ${personId} as an anonymous user`,
+  );
+
+  // Exactly one person record, the Guest's, and the Route on the server once.
+  const personsAfter = await personCount();
+  const record = await onDatabase('select registered from identity.person where person_id = $1', [
+    personId,
+  ]);
+  expect(
+    personsAfter === personsBefore + 1 &&
+      record.rows.length === 1 &&
+      record.rows[0].registered === false,
+    `the save left ${personsAfter - personsBefore} new person records, ${record.rows.length} of the Guest`,
+  );
+  const collection = await (
+    await fetch(`${api}/api/routes`, {
+      headers: { 'x-promenade-client': 'web/0.0.0', authorization: `Bearer ${token}` },
+    })
+  ).json();
+  expect(
+    collection.routes?.length === 1 && collection.routes[0].routeId === saved.routeId,
+    `the server holds ${collection.routes?.length} Routes of the Guest, where the one saved is expected`,
+  );
+
+  // 4. The network off: the browser holds the saved Route whole — the version it opens as,
+  //    with every stop and the walking line of every leg — and asks the network for nothing.
+  const asked = [];
+  const listen = (/** @type {import('playwright').Request} */ request) => asked.push(request.url());
+  page.on('request', listen);
+  await context.setOffline(true);
+  try {
+    const kept = JSON.parse(
+      (await page.evaluate((key) => globalThis.localStorage.getItem(key), ROUTES_STORAGE_KEY)) ??
+        'null',
+    );
+    const { currentRouteVersion, routeVersionSchema } = await import('@promenade/contracts');
+    const versions = (kept?.versions ?? []).filter(
+      (/** @type {any} */ one) => one.routeId === saved.routeId,
+    );
+    const opens = currentRouteVersion(versions.map((one) => routeVersionSchema.parse(one)));
+    expect(
+      kept?.routes?.[saved.routeId]?.deletedAt === null && opens !== null,
+      'with the network off, the browser does not hold the saved Route',
+    );
+    expect(
+      opens.versionId === saved.versionId &&
+        same(opens.route, chosen.route) &&
+        same(opens.legLines, chosen.legLines) &&
+        opens.legLines.length === opens.route.stops.length + 1 &&
+        opens.legLines.every((/** @type {unknown} */ line) => line !== null),
+      'with the network off, the saved Route the browser holds is not the option saved, whole',
+    );
+    await shot('offline');
+    expect(asked.length === 0, `with the network off the page asked for ${asked.join(', ')}`);
+  } finally {
+    page.off('request', listen);
+    await context.setOffline(false);
+  }
+
+  return `the first save made the Guest ${personId.slice(0, 6)}… and one person record; the server holds its Route once; with the network off the browser holds it with ${chosen.route.stops.length} stops and every walking line`;
+}
+
 /**
  * From the first launch to a request nothing fits, and the one tap that relaxes it.
  * @param {On} on @param {(typeof RUNS)[number]} run @param {Town} town
@@ -1180,7 +1425,9 @@ async function walk(browser, origin, run, town, at) {
         ? await throughSections(on, run, origin)
         : run.walk === 'infeasible'
           ? await toRelaxation(on, run, town)
-          : await toOptions(on, run, town, origin);
+          : run.walk === 'saved'
+            ? await toSaved(on)
+            : await toOptions(on, run, town, origin);
     const mismatch = [...on.problems, ...on.warnings].filter((text) => HYDRATION.test(text));
     expect(
       mismatch.length === 0,
