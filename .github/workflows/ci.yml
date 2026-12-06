@@ -110,6 +110,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Run the integration tests
         run: pnpm test:integration
+      # The phone's own sender against the API of this environment, through a
+      # proxy that drops, delays and cuts, with the phones and the API's
+      # container killed at random points: one lost or duplicated action
+      # fails it (ADR-0017, points 1 and 2; S1.2-01). It kills the service
+      # `api` of this compose project and starts it again, and leaves it
+      # running for the steps after it.
+      - name: Run the exactly-once suite of the journal
+        run: pnpm test:journal
       # The Guest of the application, with Firebase's own client against the
       # Authentication emulator.
       - name: Run the client's test against the Authentication emulator
@@ -121,11 +129,18 @@ jobs:
       # options on the map. What a town offers depends on the hour and on the
       # day of the week, so no walk is left to the hour of the run: the walks
       # are told it is noon, and a second step walks the day and the week.
+      # The export is compiled for the Authentication emulator of this
+      # environment, as the image is: the walk that saves a Route makes its
+      # Guest there.
       - name: Walk the Route request end to end on the web
         run: |
           pnpm build
           pnpm --filter @promenade/mobile export:web
           pnpm test:e2e:web --clock 12:00
+        env:
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID: demo-promenade
+          EXPO_PUBLIC_FIREBASE_API_KEY: demo-promenade-local
+          EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: http://127.0.0.1:9099
       - name: Walk the Route request over the hours of the day and the days of the week
         run: pnpm test:e2e:web --sweep
       - name: Run the worker entry point
