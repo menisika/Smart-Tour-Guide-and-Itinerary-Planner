@@ -151,13 +151,13 @@ describe('textOf', () => {
   });
 
   it.each([
-    [1, '1 Place', '1 место'],
-    [2, '2 Places', '2 места'],
-    [5, '5 Places', '5 мест'],
-    [11, '11 Places', '11 мест'],
-    [21, '21 Places', '21 место'],
-    [22, '22 Places', '22 места'],
-    [0, '0 Places', '0 мест'],
+    [1, '1 place', '1 место'],
+    [2, '2 places', '2 места'],
+    [5, '5 places', '5 мест'],
+    [11, '11 places', '11 мест'],
+    [21, '21 places', '21 место'],
+    [22, '22 places', '22 места'],
+    [0, '0 places', '0 мест'],
   ])('writes %i with the form of the word the language asks for', (count, inEnglish, inRussian) => {
     expect(translate('en', 'count.places', { count })).toBe(inEnglish);
     expect(translate('ru', 'count.places', { count })).toBe(inRussian);
@@ -262,8 +262,8 @@ describe('a third language is added by its texts alone (I18N-3)', () => {
 
     expect(translator.locale).toBe(thirdLanguageCode);
     expect(translator.t('settings.title')).toBe(markAsThird('Settings'));
-    expect(translator.t('count.places', { count: 1 })).toBe(markAsThird('1 Place'));
-    expect(translator.t('count.places', { count: 3 })).toBe(markAsThird('3 Places'));
+    expect(translator.t('count.places', { count: 1 })).toBe(markAsThird('1 place'));
+    expect(translator.t('count.places', { count: 3 })).toBe(markAsThird('3 places'));
     expect(translator.error('access.refused')).toBe(
       markAsThird(translate('en', 'error.access.refused')),
     );

@@ -19,9 +19,18 @@ import { CLOSEST_ZOOM, coveredBy, frame, roomAround } from './camera';
 import { PHONE_MAP_FILES } from './map-files';
 import { composeStyle, phoneStyle, ROUTE_SOURCE } from './map-style';
 import type { MapViewProps } from './map-view.types';
-import { MeOnMap, StopFace, stopLabel } from './marks';
-import { routeCollection, stopMarks, type RouteCollection } from './route-data';
-import { arrange } from './spread';
+import { Terminus, TERMINUS_SQUARE } from '../ui/map/PlanMarks';
+import {
+  MeOnMap,
+  nameGap,
+  StopFace,
+  stopLabel,
+  terminusLabel,
+  useNameBox,
+  useRouteCollection,
+} from './marks';
+import { stopMarks, terminusMarks, type RouteCollection, type TerminusMark } from './route-data';
+import { arrange, nameSide, squaresAround, type NameSide, type Square } from './spread';
 
 /**
  * The map on the phone: MapLibre Native over the city's archive in the public
@@ -47,6 +56,7 @@ export function MapView({
   bounds,
   padding,
   routes,
+  area,
   start,
   finish,
   me,
@@ -72,7 +82,6 @@ export function MapView({
       ),
     [theme.scheme, archiveUrl, language],
   );
-  const route = useMemo(() => routeCollection({ routes, start, finish }), [routes, start, finish]);
 
   const [west, south, east, north] = bounds ?? [];
   /** What the camera is fitted to: the bounds a screen asks for, never less than a street's worth of ground. */
@@ -115,16 +124,21 @@ export function MapView({
     setZoom(Math.round(level * ZOOM_STEP) / ZOOM_STEP);
   };
   const marks = useMemo(() => stopMarks(routes), [routes]);
-  // Stops that would stand on one another are moved apart on the screen; the line stays where it runs.
+  const termini = useMemo(() => terminusMarks(start, finish), [start, finish]);
+  // Stops that would stand on one another are moved apart on the screen, and
+  // away from the start and the finish, which keep their points; the line
+  // stays where it runs.
   const arranged = useMemo(
     () =>
       arrange(
-        marks.map((mark) => mark.stop.position),
+        [...marks.map((mark) => mark.stop.position), ...termini.map((end) => end.position)],
         zoom,
         theme.size.target,
+        [...marks.map(() => false), ...termini.map(() => true)],
       ),
-    [marks, zoom, theme.size.target],
+    [marks, termini, zoom, theme.size.target],
   );
+  const route = useRouteCollection({ routes, area, zoom, stops: marks, arranged, termini, me });
 
   return (
     <View
@@ -199,10 +213,16 @@ export function MapView({
             lngLat={[mark.stop.position[0], mark.stop.position[1]]}
             anchor="center"
             offset={[arranged[index]?.offset[0] ?? 0, arranged[index]?.offset[1] ?? 0]}
-            accessible
-            accessibilityRole={onStopPress === undefined ? 'image' : 'button'}
-            accessibilityLabel={stopLabel(t, mark.stop)}
-            {...(onStopPress === undefined
+            // A stop of an option only offered beside the chosen one is a faint picture, named by the list.
+            accessible={!mark.faint}
+            {...(mark.faint
+              ? { importantForAccessibility: 'no-hide-descendants' as const }
+              : {
+                  accessibilityRole:
+                    onStopPress === undefined ? ('image' as const) : ('button' as const),
+                  accessibilityLabel: stopLabel(t, mark.stop),
+                })}
+            {...(onStopPress === undefined || mark.faint
               ? {}
               : {
                   onPress: () => {
@@ -213,8 +233,73 @@ export function MapView({
             <StopFace mark={mark} side={arranged[index]?.side ?? theme.size.target} />
           </Marker>
         ))}
+        {termini.map((end) => (
+          <TerminusMarker
+            key={`terminus-${end.end}`}
+            end={end}
+            label={terminusLabel(t, end.end)}
+            around={squaresAround(
+              end.position,
+              marks.map((mark, index) => ({
+                position: mark.stop.position,
+                arranged: arranged[index],
+              })),
+              zoom,
+            )}
+          />
+        ))}
       </Map>
       {source == null ? null : <Attribution text={source.attribution} covered={covered} />}
     </View>
+  );
+}
+
+/** The edge of a start or a finish the marker is held by: the side of the square away from its name. */
+const ANCHOR_OF_NAME = {
+  right: 'left',
+  none: 'left',
+  left: 'right',
+  above: 'bottom',
+  below: 'top',
+} as const;
+
+/** How far the marker is moved so that its square, not its middle, stands on the point. */
+function squareOnPoint(side: NameSide): [number, number] {
+  const half = TERMINUS_SQUARE / 2;
+  if (side === 'left') return [half, 0];
+  if (side === 'above') return [0, half];
+  if (side === 'below') return [0, -half];
+  return [-half, 0];
+}
+
+/**
+ * A start or a finish on the phone's map: the square stands on the point, and
+ * its name beside it on the side the stops `around` it leave clear.
+ */
+function TerminusMarker({
+  end,
+  label,
+  around,
+}: {
+  readonly end: TerminusMark;
+  readonly label: string;
+  readonly around: readonly Square[];
+}) {
+  const { space } = useTheme();
+  const box = useNameBox();
+  const side =
+    box.size === null ? 'right' : nameSide(around, { gap: nameGap(space[6]), ...box.size });
+  return (
+    <Marker
+      id={`terminus-${end.end}`}
+      lngLat={[end.position[0], end.position[1]]}
+      anchor={ANCHOR_OF_NAME[side]}
+      offset={squareOnPoint(side)}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+    >
+      <Terminus name={label} side={side} onNameLayout={box.onLayout} />
+    </Marker>
   );
 }

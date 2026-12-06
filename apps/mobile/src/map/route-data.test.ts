@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { coveredBy, frame, roomAround, sameBounds, wholeInSight } from './camera';
 import type { MapRoute } from './map-view.types';
-import { routeCollection, stopMarks } from './route-data';
+import {
+  halfway,
+  hiddenWords,
+  routeCollection,
+  stopMarks,
+  terminusMarks,
+  wordKey,
+} from './route-data';
 
 const chosen: MapRoute = {
   id: 'first',
@@ -37,6 +44,38 @@ const other: MapRoute = {
 
 const partsOf = (collection: ReturnType<typeof routeCollection>) =>
   collection.features.map((feature) => feature.properties.part);
+
+describe('the edge of a city as the data of the map', () => {
+  // A square turning counter-clockwise, and one turning clockwise.
+  const counter: [number, number][] = [
+    [2, 1],
+    [2.01, 1],
+    [2.01, 1.01],
+    [2, 1.01],
+    [2, 1],
+  ];
+  const clockwise = [...counter].reverse();
+
+  it('dims the world outside the city and draws its edge, under the Routes', () => {
+    const { features } = routeCollection({ routes: [chosen], area: [[counter]] });
+    expect(features.map((feature) => feature.properties.part).slice(0, 2)).toEqual([
+      'outside',
+      'edge',
+    ]);
+    const outside = features[0]?.geometry;
+    expect(outside?.type).toBe('Polygon');
+    // The city is a hole in the world: it turns against it, whichever way its boundary was written.
+    for (const ring of [counter, clockwise]) {
+      const hole = routeCollection({ area: [[ring]] }).features[0]?.geometry;
+      expect(hole?.type === 'Polygon' ? hole.coordinates[1] : null).toEqual(clockwise);
+    }
+  });
+
+  it('draws nothing of the kind without a city', () => {
+    expect(partsOf(routeCollection({ routes: [chosen], area: null }))).not.toContain('outside');
+    expect(routeCollection({ area: [] }).features).toEqual([]);
+  });
+});
 
 describe('a Route as the data of the map (RTE-19)', () => {
   it('draws the walking line of every leg, in the order of the legs', () => {
@@ -82,19 +121,55 @@ describe('a Route as the data of the map (RTE-19)', () => {
     expect(routeCollection({ routes: [withGap] }).features).toHaveLength(2);
   });
 
-  it('marks the start and the finish, once where they are one point', () => {
-    const start = [2.001, 1.001] as const;
-    const finish = [2.004, 1.003] as const;
+  it('writes the walking time of each leg halfway along it, for the Route being looked at only', () => {
+    const labelled: MapRoute = {
+      ...chosen,
+      legLabels: chosen.legLines.map((_, index) => `${index + 1} min`),
+    };
+    const marks = routeCollection({
+      routes: [labelled, { ...other, legLabels: ['9 min'] }],
+    }).features.filter((feature) => feature.properties.part === 'mark');
 
-    expect(partsOf(routeCollection({ start, finish }))).toEqual(['terminus', 'terminus']);
-    expect(routeCollection({ start, finish: start }).features).toEqual([
-      {
-        type: 'Feature',
-        properties: { part: 'terminus' },
-        geometry: { type: 'Point', coordinates: [2.001, 1.001] },
-      },
-    ]);
-    expect(routeCollection({ start: null, finish }).features).toHaveLength(1);
+    expect(marks.map((feature) => feature.properties.clock)).toEqual(
+      chosen.legLines.filter((line) => line.length >= 2).map((_, index) => `${index + 1} min`),
+    );
+    expect(marks.every((feature) => feature.properties.route === labelled.id)).toBe(true);
+  });
+
+  it('leaves out a walking time that would stand on a mark, and keeps the others', () => {
+    const timed: MapRoute = { ...chosen, legLabels: ['4 min', '6 min'] };
+    const second = halfway(timed.legLines[1] ?? []);
+    if (second === null) throw new Error('The second leg has no middle.');
+    // Close to the street: a mark at the middle of the second leg stands on its time.
+    const disc = { position: second, halfWidth: 12, halfHeight: 12 };
+    const onSecond = [disc];
+    const hidden = hiddenWords([timed, other], 17, onSecond);
+    expect([...hidden]).toEqual([wordKey('first', 1)]);
+    const clocks = routeCollection({ routes: [timed], hidden }).features.flatMap((feature) =>
+      feature.properties.clock === undefined ? [] : [feature.properties.clock],
+    );
+    expect(clocks).toEqual(['4 min']);
+
+    // The same mark, moved far enough on the screen, leaves the time clear.
+    expect(hiddenWords([timed], 17, [{ ...disc, offset: [0, 40] }]).size).toBe(0);
+    // While the zoom is not known, every time is written.
+    expect(hiddenWords([timed], null, onSecond).size).toBe(0);
+  });
+
+  it('finds the point halfway along a line by its length', () => {
+    expect(
+      halfway([
+        [0, 0],
+        [0.002, 0],
+        [0.002, 0.002],
+      ]),
+    ).toEqual([0.002, 0]);
+    expect(halfway([[1, 1]])).toEqual([1, 1]);
+    expect(halfway([])).toBeNull();
+  });
+
+  it('draws no start or finish: they are marks standing on the map', () => {
+    expect(partsOf(routeCollection({ routes: [chosen] }))).not.toContain('terminus');
   });
 
   it('is empty when there is nothing to draw', () => {
@@ -236,5 +311,20 @@ describe('whether the whole of a mark is in sight', () => {
     expect(wholeInSight({ x: 195, y: 120 }, TARGET, PHONE, sheet)).toBe(true);
     expect(wholeInSight({ x: 195, y: 170 }, TARGET, PHONE, sheet)).toBe(false);
     expect(wholeInSight({ x: 195, y: 70 }, TARGET, PHONE, sheet)).toBe(false);
+  });
+});
+
+describe('the start and the finish as marks on the map', () => {
+  it('stands one mark for each end, and one where they are one point', () => {
+    const start = [2.001, 1.001] as const;
+    const finish = [2.004, 1.003] as const;
+
+    expect(terminusMarks(start, finish)).toEqual([
+      { end: 'start', position: start },
+      { end: 'finish', position: finish },
+    ]);
+    expect(terminusMarks(start, [2.001, 1.001])).toEqual([{ end: 'both', position: start }]);
+    expect(terminusMarks(null, finish)).toEqual([{ end: 'finish', position: finish }]);
+    expect(terminusMarks(undefined, null)).toEqual([]);
   });
 });

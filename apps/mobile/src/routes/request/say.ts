@@ -1,5 +1,5 @@
 import type { Translator } from '../../i18n/LocaleProvider';
-import { SECONDS_PER_MINUTE } from './city-clock';
+import { daysBetween, SECONDS_PER_MINUTE } from './city-clock';
 
 /**
  * How the request screen writes a length of time, a distance and a day: the
@@ -20,6 +20,19 @@ export function durationText(t: Translator['t'], seconds: number): string {
   return t('request.duration.hoursMinutes', { hours, minutes });
 }
 
+/** An instant as a clock shows it: to the minute it is in. */
+const toTheMinute = (epochSeconds: number) =>
+  Math.floor(epochSeconds / SECONDS_PER_MINUTE) * SECONDS_PER_MINUTE;
+
+/**
+ * The time left of a budget after a walk, counted from the times the walk is
+ * shown at, so that the two agree: 10:00–11:57 out of three hours leaves
+ * 1 h 3 min, whatever seconds the times have.
+ */
+export function spareSeconds(startAt: number, finishAt: number, budgetSeconds: number): number {
+  return Math.max(0, budgetSeconds - (toTheMinute(finishAt) - toTheMinute(startAt)));
+}
+
 /** A distance on foot: metres up to a kilometre, then kilometres to one decimal. */
 export function distanceText({ t, locale }: Translator, meters: number): string {
   if (meters < METERS_PER_KILOMETER) {
@@ -34,8 +47,19 @@ export function distanceText({ t, locale }: Translator, meters: number): string 
 
 const days = new Map<string, Intl.DateTimeFormat>();
 
-/** A day as a stepper has room for it: "3 Dec", by the calendar of the city's time zone. */
-export function dayText(locale: string, epochSeconds: number, timeZone: string): string {
+/**
+ * A day as a stepper has room for it, by the calendar of the city's time
+ * zone: "Today" and "Tomorrow" while `now` is known, "3 Dec" further on.
+ */
+export function dayText(
+  { t, locale }: Translator,
+  epochSeconds: number,
+  timeZone: string,
+  now: number | null,
+): string {
+  const ahead = now === null ? null : daysBetween(now, epochSeconds, timeZone);
+  if (ahead === 0) return t('request.when.today');
+  if (ahead === 1) return t('request.when.tomorrow');
   const key = `${locale}|${timeZone}`;
   let format = days.get(key);
   if (format === undefined) {

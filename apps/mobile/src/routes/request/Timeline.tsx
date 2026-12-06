@@ -1,3 +1,4 @@
+import { messageKeys, type MessageKey } from '@promenade/i18n';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -9,20 +10,40 @@ import { Txt } from '../../ui/base/Txt';
 import { Thumb } from '../../ui/route/Thumb';
 import { withAlpha } from '../../ui/theme/colour';
 import { useTheme } from '../../ui/theme/theme';
-import { whyText } from '../request/OptionsBody';
-import type { ShownOption, ShownStop } from '../request/offered';
-import { distanceText, durationText } from '../request/say';
-import type { ShownLeg } from './shown-run';
+import { sharedTheme, type ShownLeg, type ShownOption, type ShownStop } from './offered';
+import { distanceText, durationText } from './say';
 
 /**
- * The stops of a Route in order, as the chart of a Route draws them
- * (`ui/route/Chart`; the approved screen `web-route`): the clock time in a
- * column of its own, a capsule with the number on the line, the walk of each
- * leg between them. Where the chart gives every minute the same height, a
- * row here is as tall as what it says, so that every reason and every
- * warning is read in full — the page is for judging the Routes, not for
- * walking them.
+ * The stops of a Route in order, as the approved screen `route--list` draws
+ * them and the chart of a Route lays them out (`ui/route/Chart`): the clock
+ * time in a column of its own, the start, a capsule with the number of each
+ * stop on the line, the walk of each leg between them, and the finish. A row
+ * is as tall as what it says, so that every reason and every warning is read
+ * in full. A stop has its photograph beside it, or the sign of its kind until
+ * the base has one (the owner's decision of 5 December 2026).
  */
+
+const KNOWN_KEYS: ReadonlySet<string> = new Set(messageKeys);
+
+/** The name of a theme of Interests; its identifier when this version has no text for it. */
+function themeName(t: Translator['t'], themeId: string): string {
+  const key = `theme.${themeId}`;
+  return KNOWN_KEYS.has(key) ? t(key as MessageKey) : themeId;
+}
+
+/**
+ * "Why it is here", in one line (`RTE-9`): the leading feature the planner
+ * names, in the words of the catalogue — never a text a model wrote
+ * (ADR-0015, point 4). A Break says what it is in its own row.
+ */
+export function whyText(t: Translator['t'], stop: ShownStop): string | null {
+  if (stop.type === 'break') return null;
+  const lead = stop.why[0];
+  if (lead === undefined) return null;
+  return lead.feature === 'theme'
+    ? t('planning.why.theme', { theme: themeName(t, lead.themeId) })
+    : t(`planning.why.${lead.feature}`);
+}
 
 /**
  * The measures of the chart, so that the two read as one — but for the
@@ -63,25 +84,37 @@ function whySign(shown: ShownStop): IconName {
  */
 const LEAST_WALK_SECONDS = 60;
 
+/** How long a leg's walk is said to take, in seconds: none, or at least a minute. */
+function walkSeconds(leg: ShownLeg): number {
+  return leg.seconds > 0 ? Math.max(leg.seconds, LEAST_WALK_SECONDS) : 0;
+}
+
+/** The walking time of a leg, as the map writes it on the leg's line: "7 min"; nothing for no walk. */
+export function legTimeText(t: Translator['t'], leg: ShownLeg): string | null {
+  return leg.seconds > 0 ? durationText(t, walkSeconds(leg)) : null;
+}
+
 /** The walk of a leg in words: "13 min · 970 m". */
 function legText(translator: Translator, leg: ShownLeg): string {
-  const seconds = leg.seconds > 0 ? Math.max(leg.seconds, LEAST_WALK_SECONDS) : 0;
-  return `${durationText(translator.t, seconds)} · ${distanceText(translator, leg.meters)}`;
+  return `${durationText(translator.t, walkSeconds(leg))} · ${distanceText(translator, leg.meters)}`;
 }
 
 export function Timeline({
   label,
   option,
-  legs,
   timeZone,
+  startWord,
+  finishWord,
 }: {
   /** What the list is, for a screen reader. */
   readonly label: string;
   readonly option: ShownOption;
-  /** The leg to each stop, then the one back. */
-  readonly legs: readonly ShownLeg[];
   readonly timeZone: string;
+  /** What the rows of the start and the finish are called. */
+  readonly startWord: string;
+  readonly finishWord: string;
 }) {
+  const { legs } = option;
   const translator = useTranslator();
   const { t } = translator;
   const theme = useTheme();
@@ -91,6 +124,13 @@ export function Timeline({
   const spine = theme.scheme === 'sun' ? color.ink3 : withAlpha(color.ink, 0.16);
   const clock = (epochSeconds: number) => translator.time(epochSeconds * 1000, timeZone);
 
+  const shared = sharedTheme(option.stops);
+  const isShared = (shown: ShownStop) =>
+    shared !== null &&
+    shown.type !== 'break' &&
+    shown.why[0]?.feature === 'theme' &&
+    shown.why[0].themeId === shared.themeId;
+
   const time = (text: string) => (
     <View style={{ width: timeColumn, paddingRight: space[8] }}>
       <Txt type="bodyStrong" numberOfLines={1} style={{ textAlign: 'right' }}>
@@ -99,10 +139,20 @@ export function Timeline({
     </View>
   );
 
+  // A leg is a row of the list, read as the walk it is; only the line drawn along it is hidden.
   const leg = (key: string, shown: ShownLeg | undefined) => (
-    <View key={key} aria-hidden style={{ flexDirection: 'row', minHeight: LEG_HEIGHT }}>
+    <View
+      key={key}
+      {...(shown === undefined
+        ? { 'aria-hidden': true }
+        : {
+            role: 'listitem' as const,
+            'aria-label': t('options.leg', { leg: legText(translator, shown) }),
+          })}
+      style={{ flexDirection: 'row', minHeight: LEG_HEIGHT }}
+    >
       <View style={{ width: timeColumn }} />
-      <View style={{ width: DWELL_COLUMN, alignItems: 'center' }}>
+      <View aria-hidden style={{ width: DWELL_COLUMN, alignItems: 'center' }}>
         <View style={{ flex: 1, width: SPINE, backgroundColor: spine }} />
       </View>
       {shown === undefined ? null : (
@@ -175,10 +225,26 @@ export function Timeline({
           </View>
         </View>
         <View style={{ flex: 1, minWidth: 0, paddingLeft: space[8], gap: space[2] }}>
-          <Txt type="row" lang={shown.lang}>
-            {shown.name}
-          </Txt>
-          {why === null ? null : (
+          {shown.type === 'break' ? (
+            <>
+              <Txt type="row">
+                {t('options.break.title', { duration: durationText(t, shown.visitSeconds) })}
+              </Txt>
+              <Txt type="caption" tone="ink2" lang={shown.lang}>
+                {shown.name}
+              </Txt>
+            </>
+          ) : (
+            <Txt type="row" lang={shown.lang}>
+              {shown.name}
+            </Txt>
+          )}
+          {why === null ? null : isShared(shown) ? (
+            // Said once above the list: here its sign alone, and its words for a screen reader.
+            <View role="img" aria-label={why} style={{ alignSelf: 'flex-start' }}>
+              <Icon name={whySign(shown)} tone="ink2" size={SIGN} />
+            </View>
+          ) : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
               <View style={{ marginTop: space[2] }}>
                 <Icon name={whySign(shown)} tone="ink2" size={SIGN} />
@@ -188,12 +254,12 @@ export function Timeline({
               </Txt>
             </View>
           )}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
-            <Icon name="clock" tone="ink2" size={SIGN} />
+          {/* The time at a place is said under its name; a sign on every row would repeat itself. */}
+          {shown.type === 'break' ? null : (
             <Txt type="caption" tone="ink2">
-              {t('runs.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
+              {t('options.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
             </Txt>
-          </View>
+          )}
           {shown.warnings.map((warning) => (
             <View
               key={warning}
@@ -217,17 +283,34 @@ export function Timeline({
     );
   };
 
-  const rows: ReactNode[] = [end('start', option.startAt, t('options.leave'), 'pin')];
+  const rows: ReactNode[] = [end('start', option.startAt, startWord, 'pin')];
   option.stops.forEach((shown, index) => {
     rows.push(leg(`leg-${shown.order}`, legs[index]));
     rows.push(stop(shown));
   });
   rows.push(leg('leg-back', legs[option.stops.length]));
-  rows.push(end('finish', option.finishAt, t('options.return'), 'flag'));
+  rows.push(end('finish', option.finishAt, finishWord, 'flag'));
 
-  return (
+  const list = (
     <View role="list" aria-label={label}>
       {rows}
+    </View>
+  );
+  if (shared === null) return list;
+  return (
+    <View style={{ gap: space[12] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
+        <View style={{ marginTop: space[2] }}>
+          <Icon name="like" tone="ink2" size={SIGN} />
+        </View>
+        <Txt type="guideAside" tone="ink2" style={{ flex: 1 }}>
+          {t('options.why.shared', {
+            count: shared.count,
+            theme: themeName(t, shared.themeId),
+          })}
+        </Txt>
+      </View>
+      {list}
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
 
 import { Txt } from '../base/Txt';
 import { withAlpha } from '../theme/colour';
@@ -12,7 +12,12 @@ import { useTheme } from '../theme/theme';
  */
 export type StopState = 'next' | 'current' | 'done' | 'skipped';
 
-const DISC = 24;
+/** The side of the disc of a stop, in points. */
+export const STOP_DISC = 24;
+const DISC = STOP_DISC;
+
+/** How much of its colour the disc of a faint stop keeps. */
+const FAINT_DISC = 0.45;
 
 /**
  * A stop on the map of the plan (design/system/parts/map.js, `overlay`): a
@@ -21,9 +26,15 @@ const DISC = 24;
 export function StopDisc({
   order,
   state = 'next',
+  faint = false,
 }: {
   readonly order: number;
   readonly state?: StopState;
+  /**
+   * A stop of an option offered beside the one looked at: its disc lets the
+   * map through, and its number keeps the ink it is read by.
+   */
+  readonly faint?: boolean;
 }) {
   const theme = useTheme();
   const { color } = theme;
@@ -41,11 +52,14 @@ export function StopDisc({
         width: DISC,
         height: DISC,
         borderRadius: theme.radius.full,
-        backgroundColor: fill,
+        backgroundColor: faint ? withAlpha(fill, FAINT_DISC) : fill,
         borderWidth: 2.5,
-        borderColor: sun && state !== 'skipped' ? color.ink : edge,
+        borderColor: withAlpha(
+          sun && state !== 'skipped' ? color.ink : edge,
+          faint ? FAINT_DISC : 1,
+        ),
         borderStyle: state === 'skipped' ? 'dashed' : 'solid',
-        boxShadow: `0 1.5px 0 0.5px ${withAlpha(color.photoMin, 0.2)}`,
+        ...(faint ? {} : { boxShadow: `0 1.5px 0 0.5px ${withAlpha(color.photoMin, 0.2)}` }),
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -84,34 +98,84 @@ export function ClockMark({ time }: { readonly time: string }) {
   );
 }
 
-const SQUARE = 16;
+/** The side of the square of a start or a finish, in points. */
+export const TERMINUS_SQUARE = 16;
 
-/** Where the Outing starts and ends: a square, with the place's short name beside it. */
-export function Terminus({ name }: { readonly name: string }) {
-  const theme = useTheme();
-  const { color, space } = theme;
+/** The square of a start or a finish, alone: what stands on the point. */
+export function TerminusSquare() {
+  const { color } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
+    <View
+      style={{
+        width: TERMINUS_SQUARE,
+        height: TERMINUS_SQUARE,
+        borderRadius: 4,
+        backgroundColor: color.ink,
+        borderWidth: 2,
+        borderColor: color.mStreet,
+      }}
+    />
+  );
+}
+
+/** The name beside the square, haloed in the map's ground so that it reads over streets and lines. */
+export function TerminusName({ name }: { readonly name: string }) {
+  const { color } = useTheme();
+  return (
+    <Txt
+      type="labelStrong"
+      numberOfLines={1}
+      style={{
+        textShadowColor: color.mGround,
+        textShadowRadius: 3,
+        textShadowOffset: { width: 0, height: 0 },
+      }}
+    >
+      {name}
+    </Txt>
+  );
+}
+
+/** The flow of a square and its name, by the side the name is on. */
+const NAME_FLOW = {
+  right: 'row',
+  none: 'row',
+  left: 'row-reverse',
+  above: 'column-reverse',
+  below: 'column',
+} as const;
+
+/**
+ * Where the Outing starts and ends: a square, with the place's short name
+ * beside it, above it or below it on `side` — or, on `none`, the square
+ * alone, the name laid out unseen so that it is measured still.
+ */
+export function Terminus({
+  name,
+  side = 'right',
+  onNameLayout,
+}: {
+  readonly name: string;
+  readonly side?: 'right' | 'left' | 'above' | 'below' | 'none';
+  /** The size the name is drawn at: which side it goes on depends on it. */
+  readonly onNameLayout?: (event: LayoutChangeEvent) => void;
+}) {
+  const { space } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: NAME_FLOW[side],
+        alignItems: 'center',
+        gap: space[6],
+      }}
+    >
+      <TerminusSquare />
       <View
-        style={{
-          width: SQUARE,
-          height: SQUARE,
-          borderRadius: 4,
-          backgroundColor: color.ink,
-          borderWidth: 2,
-          borderColor: color.mStreet,
-        }}
-      />
-      <Txt
-        type="labelStrong"
-        style={{
-          textShadowColor: color.mGround,
-          textShadowRadius: 3,
-          textShadowOffset: { width: 0, height: 0 },
-        }}
+        {...(onNameLayout === undefined ? {} : { onLayout: onNameLayout })}
+        style={side === 'none' ? { opacity: 0 } : null}
       >
-        {name}
-      </Txt>
+        <TerminusName name={name} />
+      </View>
     </View>
   );
 }

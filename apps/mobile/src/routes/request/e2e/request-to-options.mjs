@@ -272,6 +272,9 @@ const WIDE = { width: 1280, height: 800 };
  * asks for the next morning, whose Places' hours depend on the day of the
  * week. A walk without it is the same at every time and is not swept.
  *
+ * `scheme` is the colour scheme the browser asks for, light unless it says
+ * `dark`.
+ *
  * And `walk` says what follows:
  *
  * - `picked` — the browser gives no position: "near me" asks for a point, and
@@ -314,6 +317,15 @@ const RUNS = [
     setUp: 'skipped-later',
     when: 'morning',
     sweeps: 'days',
+  },
+  {
+    name: 'wide-dark',
+    language: 'ru',
+    viewport: WIDE,
+    walk: 'picked',
+    setUp: 'skipped',
+    when: 'morning',
+    scheme: 'dark',
   },
   {
     name: 'wide-en',
@@ -431,6 +443,7 @@ async function openPage(browser, origin, run, town) {
   const context = await browser.newContext({
     viewport: run.viewport,
     locale: run.language,
+    colorScheme: run.scheme ?? 'light',
     ...(run.walk === 'position' ? { geolocation: here, permissions: ['geolocation'] } : {}),
   });
   await context.addCookies([{ name: 'promenade_language', value: run.language, url: origin }]);
@@ -773,25 +786,22 @@ async function toOptions(on, run, town, origin) {
     await page.reload();
     await on.formReady();
     expect(page.url() === `${origin}/`, `after the set-up, "/" led to ${page.url()}`);
+  }
 
-    // 2. "Near me" with no permission in this browser: the person is asked to pick a point.
-    await build.click();
+  // 2. When: the next morning, stated through the form — or "now", as the form stands.
+  const shownDay = run.when === 'morning' ? await on.startInTheMorning() : null;
+
+  // 3. The request goes off and is answered.
+  await build.click();
+  if (run.walk === 'picked') {
+    // "Near me" with no permission in this browser: the person is asked to pick a point.
     await on.heading(say('request.pick.start')).waitFor();
     await page.getByText(say('request.noPermission')).waitFor();
     await shot('pick');
-
-    // 3. A point picked on the map: a tap in the middle of what the map shows — the city.
+    // A point picked on the map — a tap in the middle of what the map shows, the city —
+    // is what the request waited for: it goes off with it, with no second press of Build.
     await tapMap(0.5, 0.5);
-    await build.waitFor();
-    await page.getByText(say('request.end.picked')).first().waitFor();
-    await shot('picked');
   }
-
-  // When: the next morning, stated through the form — or "now", as the form stands.
-  const shownDay = run.when === 'morning' ? await on.startInTheMorning() : null;
-
-  // 4. The request goes off and is answered.
-  await build.click();
   await answered(1);
   expect(sent.length === 1, `${sent.length} requests were sent for the first options`);
   const request = sent[0].body;
@@ -866,8 +876,9 @@ async function toOptions(on, run, town, origin) {
     `${variants} option at ${hour}, where two or three are expected in the morning`,
   );
 
-  // 5. On the map: the stops of the chosen option in order — one mark for each —, the walking
-  //    line of every leg, and the attribution the map of the city states.
+  // 5. On the map: the stops of the chosen option in order — one mark for each, the others'
+  //    faint and out of reach —, the walking line of every leg, the start and the finish, and
+  //    the attribution the map of the city states.
   await page.waitForSelector(MAP_DRAWN);
   const attribution = await page.getByTestId('map-attribution').textContent();
   expect(
@@ -880,10 +891,19 @@ async function toOptions(on, run, town, origin) {
     'the chosen option has no walking line for every leg',
   );
   const marks = await page.getByTestId('map-stop').count();
+  const faint = await page.getByTestId('map-stop-faint').count();
   const stopsOffered = offered.reduce((sum, option) => sum + option.route.stops.length, 0);
   expect(
-    marks === stopsOffered,
-    `${marks} stops stand on the map, the options offered have ${stopsOffered}`,
+    marks === chosen.route.stops.length,
+    `${marks} stops of the chosen option stand on the map, it has ${chosen.route.stops.length}`,
+  );
+  expect(
+    marks + faint === stopsOffered,
+    `${marks + faint} stops stand on the map, the options offered have ${stopsOffered}`,
+  );
+  expect(
+    (await page.getByTestId('map-terminus').count()) >= 1,
+    'neither the start nor the finish is marked on the map',
   );
   await shot('options');
   await accessible('the Routes offered');
@@ -931,15 +951,25 @@ async function toOptions(on, run, town, origin) {
   );
   await shot('focus-by-keyboard');
 
-  // 7. An option opened: every stop with its name, its time and why it is here.
+  // 7. An option opened: the start, every stop with its name, its time and why it is here, and
+  //    the finish; the map shows that option alone.
   await choice.getByRole('radio').first().click();
   await button(say('options.open')).click();
-  const stops = page.getByRole('list', { name: say('options.stops') }).getByRole('listitem');
-  if (chosen.route.stops.length > 0) await stops.first().waitFor();
-  else await page.getByRole('list', { name: say('options.stops') }).waitFor({ state: 'attached' });
+  const rows = page.getByRole('list', { name: say('options.stops') }).getByRole('listitem');
+  await rows.first().waitFor();
+  // The start, each stop, the finish, and between them the walk of each leg.
+  const listed = chosen.route.stops.length + 2 + chosen.route.legs.length;
   expect(
-    (await stops.count()) === chosen.route.stops.length,
-    `${await stops.count()} stops are listed, the option has ${chosen.route.stops.length}`,
+    (await rows.count()) === listed,
+    `${await rows.count()} rows are listed, the option has ${chosen.route.stops.length} stops and ${chosen.route.legs.length} legs between its start and its finish`,
+  );
+  const shownAlone = {
+    stops: await page.getByTestId('map-stop').count(),
+    faint: await page.getByTestId('map-stop-faint').count(),
+  };
+  expect(
+    shownAlone.stops === chosen.route.stops.length && shownAlone.faint === 0,
+    `the opened option has ${chosen.route.stops.length} stops; the map shows ${shownAlone.stops}, and ${shownAlone.faint} of other options`,
   );
   await shot('opened');
   await accessible('an option opened');
@@ -969,16 +999,20 @@ async function toRelaxation(on, run, town) {
   await accessible('the choice of where');
   await cities.getByRole('radio', { name: cityNameIn(town, run.language), exact: true }).click();
 
-  // 2. The start near one corner of the city, the finish near the opposite one.
-  await build.click();
+  // 2. The start near one corner of the city, the finish near the opposite one, each chosen to
+  // be picked on the map: a change of the form, which sends nothing.
+  await button(new RegExp(`^${say('request.start')}`)).click();
+  const starts = page.getByRole('dialog', { name: say('request.start') });
+  await starts.getByRole('radio', { name: say('request.end.picked') }).click();
   await on.heading(say('request.pick.start')).waitFor();
   await tapMap(0.12, 0.84);
   await build.waitFor();
+  expect(sent.length === 0, `picking the start sent ${sent.length} requests`);
   await button(new RegExp(`^${say('request.finish')}`)).click();
   const finishes = page.getByRole('dialog', { name: say('request.finish') });
   await shot('finish');
   await accessible('the choice of the finish');
-  await finishes.getByRole('radio', { name: say('request.end.pick') }).click();
+  await finishes.getByRole('radio', { name: say('request.end.picked') }).click();
   await on.heading(say('request.pick.finish')).waitFor();
   await tapMap(0.88, 0.16);
   await build.waitFor();
@@ -1019,7 +1053,9 @@ async function toRelaxation(on, run, town) {
     Math.ceil((sent[0].body.durationSeconds + first.addSeconds) / step) * step,
   );
   const minutes = (duration - sent[0].body.durationSeconds) / 60;
-  await button(new RegExp(`^${say('planning.relax.time-budget', { minutes })}`)).click();
+  // A browser reads the no-break space between a number and its unit as a plain one in a name.
+  const more = say('planning.relax.time-budget', { minutes }).replace(/\s+/gu, ' ');
+  await button(new RegExp(`^${more}`)).click();
   await answered(2);
   expect(
     same(sent[1].body, {

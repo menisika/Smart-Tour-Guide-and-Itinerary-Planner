@@ -129,7 +129,8 @@ function controls(): DOMRect[] {
 describe.each(supportedLocales)('the set-up and the Profile in "%s"', (lang) => {
   const say = (key: Parameters<typeof translate>[1]) => translate(lang, key);
   const press = async (name: string | RegExp, role = 'button') => {
-    screen.getByRole(role, { name }).click();
+    // A sheet with a title has a close cross beside the grabber: both are labelled alike.
+    screen.getAllByRole(role, { name })[0]?.click();
     await settled();
   };
 
@@ -196,5 +197,132 @@ describe.each(supportedLocales)('the set-up and the Profile in "%s"', (lang) => 
       }
     });
     expect(report, report.join('\n\n')).toEqual([]);
+  });
+
+  it.each([
+    { name: 'a phone held on its side', size: { width: 844, height: 390 }, system: 'ios' as const },
+    {
+      name: 'a window at twice the size of text',
+      size: { width: 640, height: 400 },
+      system: 'web' as const,
+    },
+  ])('keeps the way on from the welcome in sight on $name', async ({ size, system }) => {
+    await show(lang, system, 'light', <SetUpScreen onLeave={() => undefined} />, size);
+    for (const name of [say('setup.welcome.start'), say('setup.skip')]) {
+      const box = screen.getByRole('button', { name }).getBoundingClientRect();
+      expect(box.bottom, name).toBeLessThanOrEqual(size.height);
+      expect(box.top, name).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('lays the photograph of the welcome out by the page, never by the window: so it is right in a page drawn on the server', async () => {
+    // A page shorter than its window: a photograph sized from the window would take most of it.
+    const short = { width: PHONE.width, height: 500 };
+    await show(lang, 'web', 'light', <SetUpScreen onLeave={() => undefined} />, short);
+    await expect.poll(() => document.querySelector('img')).not.toBeNull();
+    await page.viewport(PHONE.width, PHONE.height);
+    await settled();
+
+    const hostTop = host?.getBoundingClientRect().top ?? 0;
+    const photo = document.querySelector('img')?.getBoundingClientRect();
+    const title = screen.getByText(say('setup.welcome.title')).getBoundingClientRect();
+    const skip = screen.getByRole('button', { name: say('setup.skip') }).getBoundingClientRect();
+    // The words begin under the photograph, and the way on ends on the page.
+    expect(photo).toBeDefined();
+    expect(title.top).toBeGreaterThanOrEqual(photo?.bottom ?? Infinity);
+    expect(skip.bottom - hostTop).toBeLessThanOrEqual(short.height);
+    expect(scrolledBoxes()).toEqual([]);
+  });
+
+  /** Every box on the page that holds more than it shows, by what it holds. */
+  function scrolledBoxes(): string[] {
+    return [...(host?.querySelectorAll<HTMLElement>('*') ?? [])]
+      .filter((box) => /auto|scroll/.test(getComputedStyle(box).overflowY))
+      .filter((box) => box.scrollHeight > box.clientHeight + 1)
+      .map((box) => box.textContent.slice(0, 40));
+  }
+
+  it.each([
+    { name: 'a window at a desk', size: { width: 1280, height: 800 }, system: 'web' as const },
+    {
+      name: 'a window at twice the size of text',
+      size: { width: 640, height: 400 },
+      system: 'web' as const,
+    },
+    { name: 'a phone held upright', size: PHONE, system: 'ios' as const },
+    { name: 'an Android phone held upright', size: PHONE, system: 'android' as const },
+  ])(
+    'gives the words and the way on of the welcome their height first on $name: the photograph gives way, and nothing scrolls',
+    async ({ size, system }) => {
+      await show(lang, system, 'light', <SetUpScreen onLeave={() => undefined} />, size);
+      const inset = size.width >= DESK.width - 160 ? 16 : 0;
+      // The photograph is on the page once the profile has loaded, a frame or two after the first draw.
+      await expect.poll(() => document.querySelector('img')).not.toBeNull();
+      await settled();
+
+      // No box of words that holds more than it shows: the whole page is in sight.
+      expect(scrolledBoxes()).toEqual([]);
+      const photo = document.querySelector('img')?.getBoundingClientRect();
+      const words = [
+        say('setup.welcome.title'),
+        say('setup.welcome.note'),
+        say('setup.welcome.guest'),
+      ].map((text) => screen.getByText(text).getBoundingClientRect());
+      const start = screen
+        .getByRole('button', { name: say('setup.welcome.start') })
+        .getBoundingClientRect();
+      const skip = screen.getByRole('button', { name: say('setup.skip') }).getBoundingClientRect();
+      expect(photo).toBeDefined();
+      for (const box of words) {
+        // Each line of words stands whole between the photograph and the actions.
+        expect(box.top).toBeGreaterThanOrEqual(photo?.bottom ?? Infinity);
+        expect(box.bottom).toBeLessThanOrEqual(start.top);
+        expect(box.height).toBeGreaterThan(0);
+      }
+      expect(skip.bottom).toBeLessThanOrEqual(size.height - inset);
+    },
+  );
+
+  it.each([
+    { name: 'a phone held on its side', size: { width: 844, height: 300 }, system: 'ios' as const },
+    { name: 'a short window', size: { width: 640, height: 280 }, system: 'web' as const },
+  ])(
+    'scrolls the welcome as a whole where even its least photograph leaves too little room: $name',
+    async ({ size, system }) => {
+      await show(lang, system, 'light', <SetUpScreen onLeave={() => undefined} />, size);
+      await expect.poll(() => document.querySelector('img')).not.toBeNull();
+      await settled();
+      const photo = document.querySelector('img');
+      const title = screen.getByText(say('setup.welcome.title'));
+      const scrolling = [...(host?.querySelectorAll<HTMLElement>('*') ?? [])].filter((box) =>
+        /auto|scroll/.test(getComputedStyle(box).overflowY),
+      );
+      // Whatever scrolls the words scrolls the photograph with them: no box of its own.
+      const holders = scrolling.filter((box) => box.contains(title));
+      expect(holders.length).toBeGreaterThan(0);
+      for (const box of holders) expect(photo !== null && box.contains(photo)).toBe(true);
+      // The photograph keeps a band of itself rather than vanish.
+      const band =
+        (photo?.getBoundingClientRect().bottom ?? 0) - (host?.getBoundingClientRect().top ?? 0);
+      expect(band).toBeGreaterThanOrEqual(64);
+    },
+  );
+
+  it('keeps the way back over the photograph of the Interests, clear of the count of the steps and of the heading, on a phone held on its side', async () => {
+    const side = { width: 844, height: 390 };
+    await show(lang, 'ios', 'light', <SetUpScreen onLeave={() => undefined} />, side);
+    await expect.poll(() => document.querySelector('button')).not.toBeNull();
+    await press(say('setup.welcome.start'));
+    const back = screen.getByRole('button', { name: say('setup.back') }).getBoundingClientRect();
+    const photo = document.querySelector('img')?.getBoundingClientRect();
+    const count = screen
+      .getByText(translate(lang, 'setup.step', { step: 1, steps: 2 }))
+      .getBoundingClientRect();
+    const heading = screen
+      .getByRole('heading', { level: 1, name: say('setup.interests.title') })
+      .getBoundingClientRect();
+    expect(back.bottom).toBeLessThanOrEqual(photo?.bottom ?? -Infinity);
+    expect(count.top).toBeGreaterThanOrEqual(back.bottom);
+    expect(heading.top).toBeGreaterThanOrEqual(back.bottom);
   });
 });

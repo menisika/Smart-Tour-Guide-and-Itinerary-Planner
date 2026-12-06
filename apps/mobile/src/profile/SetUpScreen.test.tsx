@@ -118,7 +118,10 @@ describe.each(supportedLocales)('the set-up of the first launch, in "%s"', (loca
 
     press(say('setup.next'));
     expect(screen.getByText(say('setup.step', { step: 2, steps: 2 }))).toBeTruthy();
-    expect(screen.getByRole('heading', { name: say('setup.limits.title') })).toBeTruthy();
+    // The count of the steps says where one is; the page has one main heading, its own.
+    expect(screen.getAllByRole('heading', { level: 1 }).map((one) => one.textContent)).toEqual([
+      say('setup.limits.title'),
+    ]);
     const switches = screen.getAllByRole('switch');
     expect(switches.map((one) => one.textContent)).toEqual(
       dealbreakers.map((dealbreaker) => say(`dealbreaker.${dealbreaker}`)),
@@ -167,6 +170,39 @@ describe.each(supportedLocales)('the set-up of the first launch, in "%s"', (loca
     expect(screen.getByRole('button', { name: theme('views', 'like') })).toBeTruthy();
     press(say('setup.back'));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(say('setup.welcome.title'));
+  });
+
+  it('takes the focus to the heading of each page it leads to, and says which page is in front', async () => {
+    const onStep = vi.fn();
+    renderIn(locale, <SetUpScreen onLeave={vi.fn()} onStep={onStep} />);
+    await screen.findByRole('heading', { level: 1, name: say('setup.welcome.title') });
+    // The page a person arrives at is the browser's to focus.
+    expect(document.activeElement).toBe(document.body);
+    expect(onStep).toHaveBeenLastCalledWith('welcome');
+
+    const focused = (title: Parameters<typeof say>[0]) => {
+      const heading = screen.getByRole('heading', { level: 1, name: say(title) });
+      expect(document.activeElement).toBe(heading);
+      // It takes the focus, and stays out of the keyboard's round of controls.
+      expect(heading.getAttribute('tabindex')).toBe('-1');
+    };
+    const pressAt = (name: string) => {
+      const button = screen.getByRole('button', { name });
+      button.focus();
+      fireEvent.click(button);
+    };
+
+    pressAt(say('setup.welcome.start'));
+    focused('setup.interests.title');
+    expect(onStep).toHaveBeenLastCalledWith('interests');
+    pressAt(say('setup.next'));
+    focused('setup.limits.title');
+    expect(onStep).toHaveBeenLastCalledWith('limits');
+    pressAt(say('setup.back'));
+    focused('setup.interests.title');
+    pressAt(say('setup.back'));
+    focused('setup.welcome.title');
+    expect(onStep).toHaveBeenLastCalledWith('welcome');
   });
 
   it("goes back a page on Android's own back, and leaves the welcome to the system", async () => {
@@ -275,6 +311,9 @@ describe.each(supportedLocales)('the set-up of the first launch, in "%s"', (loca
       for (const control of container.querySelectorAll(
         'a, button, input, select, [tabindex], [role=button], [role=switch], [role=radio]',
       )) {
+        // The dimmed screen behind a sheet, which a press closes, is hidden from a
+        // screen reader and out of the keyboard's way: no control to name.
+        if (control.closest('[aria-hidden="true"]') !== null) continue;
         const name = control.getAttribute('aria-label') ?? control.textContent;
         expect(name.trim(), control.outerHTML).not.toBe('');
       }

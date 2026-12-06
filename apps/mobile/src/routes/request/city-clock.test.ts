@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  daysBetween,
   instantOf,
   roundUpTo,
   sameTimeAfterDays,
@@ -102,5 +103,14 @@ describe('the clock of a city (ADR-0029, point 5)', () => {
   it('rounds a start up to the next quarter of an hour', () => {
     expect(roundUpTo(NOON + 1, 900)).toBe(NOON + 900);
     expect(roundUpTo(NOON, 900)).toBe(NOON);
+  });
+
+  it('counts the days between two instants by the calendar of the city, whatever their hours', () => {
+    // 15:00 in the city, and 01:00 of the next day there.
+    expect(daysBetween(NOON, NOON + 10 * SECONDS_PER_HOUR, EAST_THREE)).toBe(1);
+    // In Greenwich both are still the 2nd.
+    expect(daysBetween(NOON, NOON + 10 * SECONDS_PER_HOUR, 'UTC')).toBe(0);
+    expect(daysBetween(NOON, NOON + 3 * SECONDS_PER_DAY, WEST_FIVE)).toBe(3);
+    expect(daysBetween(NOON, NOON - SECONDS_PER_DAY, WEST_FIVE)).toBe(-1);
   });
 });

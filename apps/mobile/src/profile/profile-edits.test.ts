@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { profileOf, setUpOf } from './kept-profile';
 import {
-  likedCount,
+  tasteCounts,
   nextTaste,
   tasteOf,
   withDealbreaker,
@@ -29,7 +29,7 @@ describe('changing a Profile', () => {
     expect(both.interests).toEqual({ history: 'like', nightlife: 'dislike' });
     expect(tasteOf(both, 'history')).toBe('like');
     expect(tasteOf(both, 'nature')).toBe('neutral');
-    expect(likedCount(both)).toBe(1);
+    expect(tasteCounts(both)).toEqual({ liked: 1, disliked: 1 });
     // A neutral theme is not named at all.
     expect(withTaste(both, 'history', 'neutral').interests).toEqual({ nightlife: 'dislike' });
     expect(neutralProfile.interests).toEqual({});

@@ -11,7 +11,6 @@ import { Options } from '../../ui/controls/Options';
 import { Segments } from '../../ui/controls/Segments';
 import { FILL } from '../../ui/layout/face';
 import { Over } from '../../ui/layout/Over';
-import { SheetHead } from '../../ui/layout/SheetHead';
 import { Sheet } from '../../ui/sheets/Sheet';
 import { StateView } from '../../ui/states/StateView';
 import { useTheme } from '../../ui/theme/theme';
@@ -505,12 +504,12 @@ export function RunsScreen({ api = runsApi, shown, onShow }: RunsScreenProps) {
     over === 'run' ? (
       <Over
         label={t('runs.run')}
+        title={t('runs.run')}
         closeLabel={t('request.close')}
         onClose={() => {
           setOver(null);
         }}
       >
-        <SheetHead title={t('runs.run')} />
         <ScrollView showsVerticalScrollIndicator={false}>
           <Options
             name={t('runs.run')}
@@ -530,12 +529,13 @@ export function RunsScreen({ api = runsApi, shown, onShow }: RunsScreenProps) {
     ) : over === 'compare' ? (
       <Over
         label={t('runs.compare')}
+        title={t('runs.compare')}
+        note={t('runs.compare.note')}
         closeLabel={t('request.close')}
         onClose={() => {
           setOver(null);
         }}
       >
-        <SheetHead title={t('runs.compare')} note={t('runs.compare.note')} />
         <ScrollView showsVerticalScrollIndicator={false}>
           <Options
             name={t('runs.compare')}

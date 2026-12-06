@@ -59,14 +59,21 @@ export function onScreen([longitude, latitude]: MapPosition, zoom: number): Poin
   };
 }
 
-/** Moves points that are closer than `apart` away from each other, as little as needed. */
-function spread(points: readonly Point[], apart: number): Point[] {
+/**
+ * Moves points that are closer than `apart` away from each other, as little
+ * as needed. A point that is `fixed` stays where it is, and the other of a
+ * pair takes the whole move.
+ */
+function spread(points: readonly Point[], apart: number, fixed: readonly boolean[]): Point[] {
   const moved = points.map((point) => ({ ...point }));
   for (let pass = 0; pass < PASSES; pass += 1) {
     let touched = false;
     for (const [i, one] of moved.entries()) {
       for (const [j, other] of moved.entries()) {
         if (j <= i) continue;
+        const holdsOne = fixed[i] === true;
+        const holdsOther = fixed[j] === true;
+        if (holdsOne && holdsOther) continue;
         const dx = other.x - one.x;
         const dy = other.y - one.y;
         const distance = Math.hypot(dx, dy);
@@ -76,11 +83,13 @@ function spread(points: readonly Point[], apart: number): Point[] {
         const together = distance < 0.001;
         const alongX = together ? Math.cos((i + j) * TURN) : dx / distance;
         const alongY = together ? Math.sin((i + j) * TURN) : dy / distance;
-        const push = (apart - distance) / 2;
-        one.x -= alongX * push;
-        one.y -= alongY * push;
-        other.x += alongX * push;
-        other.y += alongY * push;
+        const gap = apart - distance;
+        const pushOne = holdsOne ? 0 : holdsOther ? gap : gap / 2;
+        const pushOther = holdsOther ? 0 : holdsOne ? gap : gap / 2;
+        one.x -= alongX * pushOne;
+        one.y -= alongY * pushOne;
+        other.x += alongX * pushOther;
+        other.y += alongY * pushOther;
         touched = true;
       }
     }
@@ -106,18 +115,21 @@ const fine = (value: number) => Math.round(value * 10) / 10 || 0;
  * The marks of the stops at `positions`, arranged for a map at `zoom`:
  * moved apart where they would overlap, each with the largest target the
  * room around it allows, up to `target` — the target of a control on this
- * system. While the zoom is not known, nothing is moved.
+ * system. A mark that is `fixed` — the start, the finish — keeps its point,
+ * and the stops around it move away from it. While the zoom is not known,
+ * nothing is moved.
  */
 export function arrange(
   positions: readonly MapPosition[],
   zoom: number | null,
   target: number,
+  fixed: readonly boolean[] = [],
 ): Arranged[] {
   if (zoom === null || positions.length < 2) {
     return positions.map(() => ({ offset: AT_ITS_PLACE, side: target }));
   }
   const truly = positions.map((position) => onScreen(position, zoom));
-  const offsets = spread(truly, APART).map((mark, index): [number, number] => {
+  const offsets = spread(truly, APART, fixed).map((mark, index): [number, number] => {
     const from = truly[index] ?? mark;
     return [fine(mark.x - from.x), fine(mark.y - from.y)];
   });
@@ -140,5 +152,120 @@ export function arrange(
       offset: offsets[index] ?? AT_ITS_PLACE,
       side: Math.max(LEAST_TARGET, Math.min(target, room)),
     };
+  });
+}
+
+/** The square a stop is drawn in: its centre, in points from a point of the screen, and half its side. */
+export interface Square {
+  readonly x: number;
+  readonly y: number;
+  readonly half: number;
+}
+
+/**
+ * The squares of the stops as they are drawn — each moved by its offset —,
+ * in points from `center`, for a map at `zoom`. While the zoom is not known,
+ * there are none.
+ */
+export function squaresAround(
+  center: MapPosition,
+  stops: readonly { readonly position: MapPosition; readonly arranged: Arranged | undefined }[],
+  zoom: number | null,
+): Square[] {
+  if (zoom === null) return [];
+  const from = onScreen(center, zoom);
+  return stops.map(({ position, arranged }) => {
+    const at = onScreen(position, zoom);
+    const [x, y] = arranged?.offset ?? AT_ITS_PLACE;
+    return {
+      x: at.x + x - from.x,
+      y: at.y + y - from.y,
+      half: (arranged?.side ?? LEAST_TARGET) / 2,
+    };
+  });
+}
+
+/** The box of a name written beside a sign: how far from the sign's centre it begins, and its size. */
+export interface NameBox {
+  readonly gap: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The side of a sign of the start or the finish its name is written on, or `none`. */
+export type NameSide = 'right' | 'left' | 'above' | 'below' | 'none';
+
+/**
+ * How far the sign of a start or a finish stands from each edge of the part
+ * of the map in sight — the frame, less what covers it —, in points: what a
+ * name written beside it may take before an edge cuts it or a control stands
+ * over it.
+ */
+export interface Room {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+/** How far a name keeps from the edge of the part of the map in sight, in points. */
+export const EDGE_CLEARANCE = 8;
+
+/**
+ * The side of a sign of the start or the finish its name is written on: the
+ * first of the right, the left, above and below where no stop `around` it
+ * stands under the name and, where the `room` in sight is known, no edge of
+ * it cuts the name nor a control covers it; else `none`: the name is not
+ * written, and the sign, which a screen reader names, stands alone. A stop is
+ * never moved or covered for a name.
+ */
+export function nameSide(around: readonly Square[], name: NameBox, room?: Room | null): NameSide {
+  const halfWidth = name.width / 2;
+  const halfHeight = name.height / 2;
+  const boxes: readonly (readonly [Exclude<NameSide, 'none'>, Box])[] = [
+    ['right', { x: name.gap + halfWidth, y: 0, halfWidth, halfHeight }],
+    ['left', { x: -name.gap - halfWidth, y: 0, halfWidth, halfHeight }],
+    ['above', { x: 0, y: -name.gap - halfHeight, halfWidth, halfHeight }],
+    ['below', { x: 0, y: name.gap + halfHeight, halfWidth, halfHeight }],
+  ];
+  // A name keeps a little way from the edge of the part in sight: one that ends on the edge reads as cut.
+  const inSight = (box: Box) =>
+    room == null ||
+    (box.x - box.halfWidth >= -room.left + EDGE_CLEARANCE &&
+      box.x + box.halfWidth <= room.right - EDGE_CLEARANCE &&
+      box.y - box.halfHeight >= -room.top + EDGE_CLEARANCE &&
+      box.y + box.halfHeight <= room.bottom - EDGE_CLEARANCE);
+  const clear = (box: Box) =>
+    inSight(box) &&
+    around.every((square) =>
+      apart(box, { x: square.x, y: square.y, halfWidth: square.half, halfHeight: square.half }),
+    );
+  return boxes.find(([, box]) => clear(box))?.[0] ?? 'none';
+}
+
+/** A box on the screen: its centre, in points, and half its width and its height. */
+export interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly halfWidth: number;
+  readonly halfHeight: number;
+}
+
+/** Two boxes share no ground; boxes that only touch share none. */
+const apart = (a: Box, b: Box) =>
+  Math.abs(a.x - b.x) >= a.halfWidth + b.halfWidth ||
+  Math.abs(a.y - b.y) >= a.halfHeight + b.halfHeight;
+
+/**
+ * Which of the words written on a line can be read: each must stand clear of
+ * every mark and of the words kept before it, and one that would not is left
+ * out. A mark is never moved for a word.
+ */
+export function clearWords(words: readonly Box[], marks: readonly Box[]): boolean[] {
+  const kept: Box[] = [];
+  return words.map((word) => {
+    const clear = [...marks, ...kept].every((other) => apart(word, other));
+    if (clear) kept.push(word);
+    return clear;
   });
 }

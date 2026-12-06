@@ -2,13 +2,15 @@ import type {
   CityListing,
   InfeasibleReason,
   Relaxation,
+  RouteEndpoint,
   RoutePlace,
+  RouteRequest,
   RouteResponse,
 } from '@promenade/contracts';
 
 import type { ApiAnswer } from '../../api/endpoint';
 import type { MapBounds, MapPosition } from '../../map';
-import { boundsOfBoundary, cityAt, isPublished, withMargin } from './geometry';
+import { boundaryHolds, boundsOfBoundary, cityNearest, isPublished, withMargin } from './geometry';
 import { offerOf, offerWith, type Offer } from './offered';
 import type { RequestForm, Where } from './request-form';
 
@@ -49,22 +51,71 @@ export type Stage =
       readonly startAt: number;
       readonly places: ReadonlyMap<string, RoutePlace>;
     }
-  /** The start is outside every city with data. */
-  | { readonly kind: 'nowhere' }
+  /**
+   * An end of the request lies where no Route is planned: with `cityId`, the
+   * `end` that lies outside that city, `null` when the device cannot tell
+   * which (both lie in it, and one is too far from its streets); without, the
+   * start is outside every city with data.
+   */
+  | { readonly kind: 'nowhere'; readonly cityId: string | null; readonly end: OutsideEnd | null }
   /** The API could not be reached. */
   | { readonly kind: 'offline' }
   | { readonly kind: 'refused'; readonly code: string; readonly retryAfterSeconds: number | null };
 
-/** The code the API refuses a start outside every city with (specification §4.5). */
+/** Which end of a request lies outside its city: the one the person is asked to move. */
+export type OutsideEnd = 'start' | 'finish' | 'both';
+
+/** The code the API refuses a start or a finish outside its city with (specification §4.5). */
 const OUTSIDE_ANY_CITY = 'planning.outside-any-city';
 
-/** The step an answer to the first options of a request leads to. */
-export function stageOfAnswer(answer: ApiAnswer<RouteResponse>): Stage {
+function positionOf(endpoint: RouteEndpoint): MapPosition {
+  return endpoint.kind === 'cell'
+    ? [endpoint.centerLongitude, endpoint.centerLatitude]
+    : [endpoint.longitude, endpoint.latitude];
+}
+
+/**
+ * The end of a request that lies outside its city, told by the boundary of
+ * the city: the API refuses either end with the same code. A round trip has
+ * one end to move, its start; `null` when both lie inside the boundary and
+ * the device cannot tell which is too far from a street.
+ */
+export function outsideEnd(request: RouteRequest, city: CityListing): OutsideEnd | null {
+  const start = positionOf(request.start);
+  const finish = positionOf(request.finish);
+  const startOut = !boundaryHolds(city.boundary, start);
+  const finishOut = !boundaryHolds(city.boundary, finish);
+  const loop = start[0] === finish[0] && start[1] === finish[1];
+  if (startOut && (finishOut || loop)) return loop ? 'start' : 'both';
+  if (startOut) return 'start';
+  return finishOut ? 'finish' : null;
+}
+
+/**
+ * The step an answer to the first options of a request leads to; `city` is
+ * the city the request was sent for, when the device holds it, and `nearMe`
+ * whether the person left the city to their start. A start of "near me" the
+ * server refuses is outside every city: the person never chose the one it
+ * was sent to, and is told that the service does not work there yet.
+ */
+export function stageOfAnswer(
+  answer: ApiAnswer<RouteResponse>,
+  request?: RouteRequest,
+  city?: CityListing | null,
+  nearMe = false,
+): Stage {
   if (answer.kind === 'unreachable') return { kind: 'offline' };
   if (answer.kind === 'refused') {
-    return answer.code === OUTSIDE_ANY_CITY
-      ? { kind: 'nowhere' }
-      : { kind: 'refused', code: answer.code, retryAfterSeconds: answer.retryAfterSeconds };
+    if (answer.code !== OUTSIDE_ANY_CITY) {
+      return { kind: 'refused', code: answer.code, retryAfterSeconds: answer.retryAfterSeconds };
+    }
+    if (request === undefined || city === undefined || city === null) {
+      return { kind: 'nowhere', cityId: null, end: 'start' };
+    }
+    const end = outsideEnd(request, city);
+    return nearMe && (end === 'start' || end === 'both')
+      ? { kind: 'nowhere', cityId: null, end: 'start' }
+      : { kind: 'nowhere', cityId: city.cityId, end };
   }
 
   const response = answer.data;
@@ -128,8 +179,9 @@ export function publishedCities(cities: readonly CityListing[]): readonly CityLi
 
 /**
  * The city a request is for: the one the person chose, or — for "near me" —
- * the one its start is in. `null` when the start is in none: the person is
- * outside every city with data.
+ * the one its start is in, else the one nearest to it, so that the server,
+ * which knows the streets, judges a start just past a boundary as it does
+ * for a city the person chose. `null` where no city is published.
  */
 export function cityOfRequest(
   form: RequestForm,
@@ -141,7 +193,7 @@ export function cityOfRequest(
     return publishedCities(cities).find((city) => city.cityId === where.cityId) ?? null;
   }
   const from = form.start.kind === 'picked' ? form.start.position : position;
-  return from === null ? null : cityAt(cities, from);
+  return from === null ? null : cityNearest(cities, from);
 }
 
 /** A few hundred metres around a position: what the map shows for "near me". */

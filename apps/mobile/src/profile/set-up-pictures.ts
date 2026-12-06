@@ -9,6 +9,8 @@ export interface SetUpPicture {
   readonly source: ImageSourcePropType;
   /** What the photograph shows, by the code of a language. */
   readonly names: Readonly<Record<string, string>>;
+  /** The kind of the Place it shows. */
+  readonly kind: string;
   readonly author: string;
   readonly licence: string;
   /** Where the photograph was taken from: the page that holds it and its licence. */
@@ -28,7 +30,7 @@ function pictureOf(order: number, source: ImageSourcePropType): SetUpPicture | n
   const stop = sample.stops.find((one) => one.order === order);
   if (stop === undefined) return null;
   const { author, licence, source: page } = stop.photo;
-  return { source, names: stop.name, author, licence, page };
+  return { source, names: stop.name, kind: stop.kind, author, licence, page };
 }
 
 /** The photographs by page; `null` where the sample has none to credit — the page then has no head. */
@@ -42,6 +44,10 @@ export const setUpPictures: {
 
 /** Whom a photograph is to be credited to, as the Profile lists it. */
 export interface PhotoCredit {
+  /** The photograph itself, so that a person sees which one the credit is for. */
+  readonly source: ImageSourcePropType;
+  /** The kind of the Place it shows. */
+  readonly kind: string;
   /** What the photograph shows, in the language asked for. */
   readonly name: string;
   readonly author: string;
@@ -59,6 +65,7 @@ export function photoCredits(language: string): PhotoCredit[] {
   return pictures.flatMap((picture) => {
     if (picture === null) return [];
     const name = picture.names[language] ?? Object.values(picture.names)[0] ?? '';
-    return [{ name, author: picture.author, licence: picture.licence, page: picture.page }];
+    const { source, kind, author, licence, page } = picture;
+    return [{ source, kind, name, author, licence, page }];
   });
 }

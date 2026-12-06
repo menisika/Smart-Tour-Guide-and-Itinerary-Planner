@@ -1,6 +1,7 @@
 import { dealbreakers, paces, themeIds } from '@promenade/contracts';
-import { useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, Platform, ScrollView, View } from 'react-native';
+import type { MessageKey } from '@promenade/i18n';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { BackHandler, Platform, View } from 'react-native';
 
 import { useInterfaceLanguage } from '../i18n/InterfaceLanguage';
 import { useTranslator } from '../i18n/LocaleProvider';
@@ -14,7 +15,7 @@ import { RoundControl } from '../ui/controls/RoundControl';
 import { Segments } from '../ui/controls/Segments';
 import { Switch } from '../ui/controls/Switch';
 import { Taste } from '../ui/controls/Taste';
-import { Bar } from '../ui/layout/Bar';
+import { Bar, barReach } from '../ui/layout/Bar';
 import { weight } from '../ui/layout/face';
 import { Heading } from '../ui/layout/Heading';
 import { Hero } from '../ui/layout/Hero';
@@ -29,10 +30,27 @@ import { nextTaste, tasteOf, withDealbreaker, withPace, withTaste } from './prof
 import { neutralProfile, type Profile } from './profile.types';
 import { useProfile } from './ProfileProvider';
 import { setUpPictures, type SetUpPicture } from './set-up-pictures';
+import { useStepFocus } from './step-focus';
+import { dealbreakerSigns, themeSigns } from './signs';
 
 /** The heights of the photographs at the head of the pages (design/screens/phone/before.js). */
 const WELCOME_HEAD = { ios: 440, android: 460 } as const;
 const INTERESTS_HEAD = 196;
+/**
+ * The share of the page a photograph takes at most: on a phone held upright
+ * it reaches its height in the design first. Where the words and the buttons
+ * need more of the page — a window held on its side, or text enlarged in a
+ * browser —, the photograph gives way to them (`Page`).
+ */
+const WELCOME_SHARE = '58%';
+const INTERESTS_SHARE = '30%';
+/**
+ * The least of the welcome's photograph, below which the page scrolls: a band
+ * that leaves the name, the heading and both actions in sight on a phone held
+ * on its side. Its bar holds one control, at the end of the line, clear of the
+ * name at its start.
+ */
+const WELCOME_LEAST = 64;
 /** The sign beside the name on the first page (design/system/css/screens.css, `tt-lockup`). */
 const SIGN = 24;
 /** The two pages after the welcome. */
@@ -40,6 +58,18 @@ const STEPS = 2;
 
 /** A page of the set-up. */
 export type SetUpStep = 'welcome' | 'interests' | 'limits';
+
+/** The heading of each page, which is also its title in the browser's tab. */
+const TITLES: Readonly<Record<SetUpStep, MessageKey>> = {
+  welcome: 'setup.welcome.title',
+  interests: 'setup.interests.title',
+  limits: 'setup.limits.title',
+};
+
+/** The title of a page of the set-up: the key of its heading. */
+export function setUpTitle(step: SetUpStep): MessageKey {
+  return TITLES[step];
+}
 
 export interface SetUpScreenProps {
   /**
@@ -50,6 +80,8 @@ export interface SetUpScreenProps {
   readonly edit?: Exclude<SetUpStep, 'welcome'>;
   /** The set-up was finished or skipped, or the page opened from the Profile is left. */
   readonly onLeave: () => void;
+  /** Hears the page in front, when it opens and whenever it changes: the title of the tab follows it. */
+  readonly onStep?: (step: SetUpStep) => void;
 }
 
 /**
@@ -59,20 +91,27 @@ export interface SetUpScreenProps {
  */
 const FOOT = { ios: 38, android: 32, web: 16 } as const;
 
-/** A page with what scrolls above and the actions at its foot, where a thumb is. */
-function Standing({ children, foot }: { readonly children: ReactNode; readonly foot: ReactNode }) {
+/**
+ * A page with its words above and its actions at its foot, where a thumb is.
+ * The words and the actions keep the height they need — the page gives way
+ * around them (`Page`) —, and what the page has to spare stands between them.
+ */
+function Standing({
+  children,
+  foot,
+  ref,
+}: {
+  readonly children: ReactNode;
+  readonly foot: ReactNode;
+  readonly ref?: Ref<ComponentRef<typeof View>>;
+}) {
   const theme = useTheme();
   const { space } = theme;
   return (
-    <View role="main" style={{ flex: 1, minHeight: 0 }}>
-      {/* Reached from a keyboard too: where the words do not fit, the arrows scroll them. */}
-      <ScrollView
-        tabIndex={0}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: space[16] }}
-      >
-        {children}
-      </ScrollView>
+    <View ref={ref} role="main" style={{ flexGrow: 1 }}>
+      {children}
+      {/* The room to spare; on a short page, the least distance between the words and the actions. */}
+      <View style={{ flexGrow: 1, minHeight: space[16] }} />
       {/* The page has margins of its own: the actions reach as far as the words above them. */}
       <View style={{ marginHorizontal: -space[16] }}>{foot}</View>
       {/* The dock keeps a margin of its own under the actions; the rest of the distance is here. */}
@@ -87,15 +126,22 @@ function Standing({ children, foot }: { readonly children: ReactNode; readonly f
  */
 function head(
   picture: SetUpPicture | null,
-  height: number,
+  share: `${number}%`,
+  most: number,
+  least: number,
   kicker?: string,
-): { readonly hero?: ReactNode; readonly heroHeight?: number } {
+): {
+  readonly hero?: ReactNode;
+  readonly heroHeight?: `${number}%`;
+  readonly heroMaxHeight?: number;
+  readonly heroMinHeight?: number;
+} {
   if (picture === null) return {};
   return {
-    heroHeight: height,
-    hero: (
-      <Hero source={picture.source} height={height} {...(kicker === undefined ? {} : { kicker })} />
-    ),
+    heroHeight: share,
+    heroMaxHeight: most,
+    heroMinHeight: least,
+    hero: <Hero source={picture.source} {...(kicker === undefined ? {} : { kicker })} />,
   };
 }
 
@@ -112,7 +158,7 @@ function head(
  * Opened from the Profile with `edit`, one of the two pages changes what is
  * set, and keeps every change as it is made.
  */
-export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
+export function SetUpScreen({ edit, onLeave, onStep }: SetUpScreenProps) {
   const theme = useTheme();
   const { space } = theme;
   const android = theme.system === 'android';
@@ -127,6 +173,13 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   // opened from the Profile works on the Profile itself.
   const [draft, setDraft] = useState<Profile | null>(null);
   const [choosingLanguage, setChoosingLanguage] = useState(false);
+  // The page in front: its heading takes the focus when it changes.
+  const main = useRef<ComponentRef<typeof View>>(null);
+  useStepFocus(main, step);
+
+  useEffect(() => {
+    onStep?.(step);
+  }, [onStep, step]);
 
   const editing = edit !== undefined;
   const profile = editing ? kept.profile : (draft ?? kept.profile);
@@ -178,12 +231,13 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   const stepOf = (number: number) => t('setup.step', { step: number, steps: STEPS });
 
   if (step === 'welcome') {
-    const height = (android ? WELCOME_HEAD.android : WELCOME_HEAD.ios) + spared;
+    const most = (android ? WELCOME_HEAD.android : WELCOME_HEAD.ios) + spared;
     const chosen = language.languages.findIndex(({ code }) => code === language.locale);
     return (
-      <PageColumn lifted>
+      // Each page is a page of its own: it opens at its top, and none of the last one stays.
+      <PageColumn key={step} lifted>
         <Page
-          {...head(setUpPictures.welcome, height)}
+          {...head(setUpPictures.welcome, WELCOME_SHARE, most, WELCOME_LEAST + spared)}
           bar={
             <Bar
               lead="none"
@@ -202,6 +256,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
           }
         >
           <Standing
+            ref={main}
             foot={
               <Dock stacked>
                 <Action
@@ -218,7 +273,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
             <View style={{ marginBottom: space[16] }}>
               <Brand name={t('app.name')} sign={SIGN} />
             </View>
-            <Heading title={t('setup.welcome.title')} note={t('setup.welcome.note')} />
+            <Heading title={t(TITLES.welcome)} note={t('setup.welcome.note')} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[6] }}>
               <Icon name="check" tone="ink2" size={theme.size.iconS} />
               <Txt type="label" tone="ink2" style={weight(500)}>
@@ -260,11 +315,16 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
       dislike: t('setup.taste.dislike'),
     };
     return (
-      <PageColumn lifted>
+      <PageColumn key={step} lifted>
         <Page
           {...head(
             setUpPictures.interests,
+            INTERESTS_SHARE,
             INTERESTS_HEAD + spared,
+            // The way back at the start of the bar stands on the photograph, never on the
+            // heading, and the count of the steps at the photograph's foot stays clear of it.
+            barReach(theme) +
+              (editing ? 0 : (theme.text('labelStrong').lineHeight ?? 0) + space[16]),
             editing ? undefined : stepOf(1),
           )}
           bar={
@@ -282,6 +342,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
           }
         >
           <Standing
+            ref={main}
             foot={
               editing ? (
                 <Dock>
@@ -300,7 +361,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
               )
             }
           >
-            <Heading title={t('setup.interests.title')} note={t('setup.interests.note')} />
+            <Heading title={t(TITLES.interests)} note={t('setup.interests.note')} />
             <Chips>
               {themeIds.map((themeId) => {
                 const taste = tasteOf(profile, themeId);
@@ -308,6 +369,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
                   <Taste
                     key={themeId}
                     label={t(`theme.${themeId}`)}
+                    icon={themeSigns[themeId]}
                     value={taste}
                     say={say}
                     onPress={() => {
@@ -324,11 +386,12 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
   }
 
   return (
-    <PageColumn lifted>
+    <PageColumn key={step} lifted>
       <Page
         bar={
           <Bar
             title={editing ? '' : stepOf(STEPS)}
+            titleIsHeading={false}
             leadLabel={t('setup.back')}
             onLead={
               editing
@@ -341,13 +404,14 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
         }
       >
         <Standing
+          ref={main}
           foot={
             <Dock>
               <Action label={t('setup.done')} icon="check" onPress={editing ? onLeave : finish} />
             </Dock>
           }
         >
-          <Heading title={t('setup.limits.title')} note={t('setup.limits.note')} />
+          <Heading title={t(TITLES.limits)} note={t('setup.limits.note')} />
           {/* Two groups, each under its name, as the groups of the Profile are. */}
           <GroupName>{t('setup.dealbreakers')}</GroupName>
           <View role="group" aria-label={t('setup.dealbreakers')}>
@@ -355,6 +419,7 @@ export function SetUpScreen({ edit, onLeave }: SetUpScreenProps) {
               <Switch
                 key={dealbreaker}
                 label={t(`dealbreaker.${dealbreaker}`)}
+                icon={dealbreakerSigns[dealbreaker]}
                 on={profile.dealbreakers.includes(dealbreaker)}
                 onChange={(on) => {
                   change(withDealbreaker(profile, dealbreaker, on));

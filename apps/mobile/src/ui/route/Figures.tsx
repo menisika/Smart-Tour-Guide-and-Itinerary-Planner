@@ -4,6 +4,7 @@ import { Icon } from '../base/Icon';
 import { Txt } from '../base/Txt';
 import type { IconName } from '../icons.generated';
 import { useTheme } from '../theme/theme';
+import { FigureText } from './FigureText';
 
 /** The sign before the name of a measure. */
 const SIGN = 14;
@@ -24,7 +25,17 @@ export function Figures({
 }) {
   const { space } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[12] }}>
+    // Where the measures do not fit side by side — clocks of twelve hours on a
+    // phone, large text — the last go to a row of their own, each whole.
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        columnGap: space[12],
+        rowGap: space[8],
+      }}
+    >
       {items.map((item) => (
         <View key={item.label}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
@@ -33,9 +44,9 @@ export function Figures({
               {item.label}
             </Txt>
           </View>
-          <Txt type="clockM" numberOfLines={1} style={{ marginTop: space[2] }}>
-            {item.value}
-          </Txt>
+          <View style={{ marginTop: space[2] }}>
+            <FigureText>{item.value}</FigureText>
+          </View>
         </View>
       ))}
     </View>

@@ -4,13 +4,13 @@ import { BackHandler, Platform } from 'react-native';
 
 import { planningApi, type PlanningApi } from '../../api/planning';
 import { useTranslator } from '../../i18n/LocaleProvider';
-import { MapView, type MapPosition, type MapSource } from '../../map';
+import { creditReach, MapView, type MapPosition, type MapSource } from '../../map';
 import { Action } from '../../ui/controls/Action';
 import { RoundControl } from '../../ui/controls/RoundControl';
-import { Bar } from '../../ui/layout/Bar';
+import { Bar, barReach, leadReach } from '../../ui/layout/Bar';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { useTheme } from '../../ui/theme/theme';
-import { EndChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
+import { cityName, EndChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
 import { roundUpTo } from './city-clock';
 import {
   boundsOfForm,
@@ -20,8 +20,9 @@ import {
   withAnotherOption,
   type Stage,
 } from './flow';
+import { FadingScroll } from './FadingScroll';
 import { Frame } from './Frame';
-import { cityAt } from './geometry';
+import { boundsOfBoundary, boundsOfPositions, cityAt, withMargin } from './geometry';
 import { barRoom, useWide } from './layout';
 import {
   boundsOfOption,
@@ -42,7 +43,6 @@ import {
   Refused,
 } from './OptionsBody';
 import { devicePosition, type PositionAnswer, type PositionSource } from './position';
-import { QuietAction } from './QuietAction';
 import { NoticeBand, RequestBody, type FormChoice, type Notice } from './RequestBody';
 import {
   buildRouteRequest,
@@ -54,6 +54,7 @@ import {
   type RequestForm,
 } from './request-form';
 import { setShellBarAside } from './shell-bar';
+import { legTimeText } from './Timeline';
 
 /**
  * The person as a member of a request until their Profile is wired in: the
@@ -92,7 +93,9 @@ const CLOCK_TICK_MS = 20_000;
 /** The share of the height a phone leaves to the map above the sheet, by what the sheet holds. */
 const MAP_SHARE = {
   form: 0.22,
-  picking: 0.68,
+  /** A point is picked: the sheet holds a line of words, and a notice when the position failed. */
+  picking: 0.78,
+  pickingNoticed: 0.68,
   state: 0.42,
   options: 0.35,
   opened: 0.3,
@@ -139,6 +142,14 @@ export function RequestScreen({
   const [stage, setStage] = useState<Stage>({ kind: 'form' });
   const [sent, setSent] = useState<RouteRequest | null>(null);
   const [askedForStart, setAskedForStart] = useState(false);
+  /** The start is picked because the position could not be had: the notice says why. */
+  const [pickForPosition, setPickForPosition] = useState(false);
+  /**
+   * The point being picked is what a request waits for — Build had no start,
+   * or a way out of "Not enough time" asked for another end —: once it is
+   * picked, the request goes off, with no second press of Build.
+   */
+  const [sendAfterPick, setSendAfterPick] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [sources, setSources] = useState<Readonly<Record<string, MapSource>>>({});
   const [clock, setClock] = useState<number | null>(null);
@@ -249,16 +260,19 @@ export function RequestScreen({
   // ── Asking for Routes ─────────────────────────────────────────────────────
 
   const send = useCallback(
-    async (request: RouteRequest) => {
+    async (request: RouteRequest, nearMe: boolean) => {
       turn.current += 1;
       const mine = turn.current;
       setSent(request);
       setExpanded(false);
       setStage({ kind: 'building' });
       const answer = await api.routes(request);
-      if (mounted.current && mine === turn.current) setStage(stageOfAnswer(answer));
+      const city = published.find((one) => one.cityId === request.cityId) ?? null;
+      if (mounted.current && mine === turn.current) {
+        setStage(stageOfAnswer(answer, request, city, nearMe));
+      }
     },
-    [api],
+    [api, published],
   );
 
   /** Sends the form off, or says what it still needs. */
@@ -276,13 +290,15 @@ export function RequestScreen({
     if (current.start.kind === 'unset') {
       // "Near me" without the position, or a city with no start yet: the person picks a point.
       setAskedForStart(true);
+      setSendAfterPick(true);
+      setPickForPosition(needsPosition && at === null);
       setStage({ kind: 'form' });
       setPicking('start');
       return;
     }
     const city = cityOfRequest(current, published, at);
     if (city === null) {
-      setStage({ kind: 'nowhere' });
+      setStage({ kind: 'nowhere', cityId: null, end: 'start' });
       return;
     }
     const built = buildRouteRequest(current, {
@@ -291,7 +307,7 @@ export function RequestScreen({
       position: at,
       optionNumber: 0,
     });
-    if (built.ok) await send(built.request);
+    if (built.ok) await send(built.request, current.where.kind === 'near-me');
   };
 
   const another = async () => {
@@ -319,21 +335,45 @@ export function RequestScreen({
 
   // ── What the person does on the form ──────────────────────────────────────
 
-  const startPicking = (end: 'start' | 'finish') => {
+  const startPicking = (end: 'start' | 'finish', thenSend = false) => {
     setChoice(null);
     setExpanded(false);
+    setSendAfterPick(thenSend);
+    // The person chose to pick: the position is not what is asked about.
+    setPickForPosition(false);
     setPicking(end);
   };
 
+  const stopPicking = () => {
+    setSendAfterPick(false);
+    setPicking(null);
+  };
+
+  // On the web Escape leaves picking, as it closes a sheet; a key that already did its work is let be.
+  useEffect(() => {
+    if (picking === null || typeof document === 'undefined') return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setSendAfterPick(false);
+      setPicking(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [picking]);
+
   const pick = (point: MapPosition) => {
     if (picking === null) return;
-    setForm((held) =>
+    const next: RequestForm =
       picking === 'start'
-        ? { ...held, start: { kind: 'picked', position: point } }
-        : { ...held, finish: { kind: 'picked', position: point } },
-    );
+        ? { ...form, start: { kind: 'picked', position: point } }
+        : { ...form, finish: { kind: 'picked', position: point } };
+    setForm(next);
     setAskedForStart(false);
-    setPicking(null);
+    stopPicking();
+    if (sendAfterPick) void build(next);
   };
 
   const fromPosition = (end: 'start' | 'finish') => {
@@ -372,6 +412,7 @@ export function RequestScreen({
       if (choice !== null) {
         setChoice(null);
       } else if (picking !== null) {
+        setSendAfterPick(false);
         setPicking(null);
       } else if (stage.kind === 'options' && stage.opened) {
         setExpanded(false);
@@ -397,41 +438,106 @@ export function RequestScreen({
     [offer, translator.locale],
   );
   const chosen = options.find((option) => option.optionNumber === chosenNumber) ?? null;
+  const opened = stage.kind === 'options' && stage.opened;
+  // An opened option is shown alone; while they are compared, the others lie faint beside it.
   const routes = useMemo(
-    () => (chosenNumber === null ? [] : mapRoutesOf(options, chosenNumber)),
-    [options, chosenNumber],
+    () =>
+      chosenNumber === null
+        ? []
+        : mapRoutesOf(
+            opened ? options.filter((option) => option.optionNumber === chosenNumber) : options,
+            chosenNumber,
+            (leg) => legTimeText(t, leg),
+          ),
+    [options, chosenNumber, opened, t],
   );
   const ends = useMemo(() => (chosen === null ? null : endsOf(chosen)), [chosen]);
 
+  // The ends of the form: a point picked on the map, and the finish of a round trip at its start.
+  // An end taken from the position is where the dot of the person is.
+  const pickedStart = form.start.kind === 'picked' ? form.start.position : null;
+  const pickedFinish =
+    form.finish.kind === 'picked'
+      ? form.finish.position
+      : form.finish.kind === 'same'
+        ? pickedStart
+        : null;
+  const farFinish = form.finish.kind !== 'same';
+
   const { where } = form;
-  const formBounds = useMemo(
-    () => boundsOfForm(where, published, me, shownCity),
-    [where, published, me, shownCity],
-  );
+  // The form frames what was chosen, and a picked end beyond it as well: an end that is set is in sight.
+  const formBounds = useMemo(() => {
+    const chosen = boundsOfForm(where, published, me, shownCity);
+    const beyond = [pickedStart, pickedFinish].filter(
+      (end): end is MapPosition =>
+        end !== null &&
+        chosen !== null &&
+        (end[0] < chosen[0] || end[1] < chosen[1] || end[0] > chosen[2] || end[1] > chosen[3]),
+    );
+    if (chosen === null || beyond.length === 0) return chosen;
+    const all = boundsOfPositions([[chosen[0], chosen[1]], [chosen[2], chosen[3]], ...beyond]);
+    return all === null ? chosen : withMargin(all, 0.1);
+  }, [where, published, me, shownCity, pickedStart, pickedFinish]);
   const optionBounds = useMemo(() => (chosen === null ? null : boundsOfOption(chosen)), [chosen]);
+  // Where nothing fits a walk that ends somewhere else, the map shows both of its ends; where
+  // an end lies outside the city, the city and both ends: why is there to see.
+  const startAt = pickedStart ?? (form.start.kind === 'position' ? me : null);
+  const finishAt =
+    form.finish.kind === 'position' ? me : form.finish.kind === 'same' ? startAt : pickedFinish;
+  // The city an end lies outside: the one named, or — where the person is in no city — the one
+  // the request went to, nearest to them.
+  const outsideOf =
+    stage.kind === 'nowhere'
+      ? (published.find((city) => city.cityId === (stage.cityId ?? sent?.cityId)) ?? null)
+      : null;
+  // While a point is picked, and where an end lies outside, the city's edge is drawn.
+  const edgeCity = picking !== null ? shownCity : outsideOf;
+  const area = useMemo(() => edgeCity?.boundary.coordinates ?? null, [edgeCity]);
+  const endsBounds = useMemo(() => {
+    const showsEnds = (stage.kind === 'infeasible' && farFinish) || outsideOf !== null;
+    if (!showsEnds || startAt === null || finishAt === null) return null;
+    const cityBounds = outsideOf === null ? null : boundsOfBoundary(outsideOf.boundary);
+    const corners: MapPosition[] =
+      cityBounds === null
+        ? []
+        : [
+            [cityBounds[0], cityBounds[1]],
+            [cityBounds[2], cityBounds[3]],
+          ];
+    const both = boundsOfPositions([startAt, finishAt, ...corners]);
+    return both === null ? null : withMargin(both, 0.25);
+  }, [stage.kind, farFinish, outsideOf, startAt, finishAt]);
 
   // The map is put on the screen once there is something for it to show: it
   // starts at its bounds, and until a city is known there are none.
-  const bounds = optionBounds ?? formBounds;
+  const bounds = optionBounds ?? endsBounds ?? formBounds;
   const map =
     bounds === null ? null : (
       <MapView
         source={shownCityId === null ? null : (sources[shownCityId] ?? null)}
         language={translator.locale}
         bounds={bounds}
+        // Away from the form the bar has a key at its start over the map: nothing shown is under it.
+        {...(picking === null && stage.kind !== 'form'
+          ? { padding: { left: leadReach(theme) } }
+          : {})}
         routes={routes}
-        start={
-          ends === null ? (form.start.kind === 'picked' ? form.start.position : null) : ends.start
-        }
+        area={area}
+        start={picking === 'start' ? null : ends === null ? pickedStart : ends.start}
         finish={
-          ends === null
-            ? form.finish.kind === 'picked'
-              ? form.finish.position
-              : null
-            : ends.finish
+          picking === 'finish' || (picking === 'start' && form.finish.kind === 'same')
+            ? null
+            : ends === null
+              ? pickedFinish
+              : ends.finish
         }
         me={me}
-        {...(picking === null ? {} : { onPick: pick })}
+        {...(picking === null
+          ? {}
+          : {
+              onPick: pick,
+              pickKeys: t(picking === 'start' ? 'map.pick.start' : 'map.pick.finish'),
+            })}
         onStopPress={(routeId) => {
           const optionNumber = optionOfMapRoute(routeId);
           if (optionNumber === null) return;
@@ -465,41 +571,38 @@ export function RequestScreen({
   let mapShare: number = MAP_SHARE.state;
 
   if (picking !== null) {
-    const issue: Notice | null =
-      positionIssue === 'denied'
+    // Why a point is picked is said only where the position was asked for and could not be had.
+    const issue: Notice | null = !pickForPosition
+      ? null
+      : positionIssue === 'denied'
         ? 'no-permission'
         : positionIssue === 'unavailable'
           ? 'no-position'
           : null;
-    mapShare = MAP_SHARE.picking;
+    const noticed = picking === 'start' && issue !== null;
+    // The sheet is as tall as its words; drawn up, it gives them the room of a state.
+    mapShare = expanded ? MAP_SHARE.state : noticed ? MAP_SHARE.pickingNoticed : MAP_SHARE.picking;
     controls = (
       <Bar
         lead="close"
         leadLabel={t('request.pick.cancel')}
-        onLead={() => {
-          setPicking(null);
-        }}
+        onLead={stopPicking}
         overPhoto={overMap}
         trailing={locateControl}
       />
     );
     body = (
-      <>
+      // Large text may need more than the sheet has: it scrolls.
+      <FadingScroll>
         <SheetHead
           title={t(picking === 'start' ? 'request.pick.start' : 'request.pick.finish')}
           note={t(picking === 'start' ? 'request.pick.start.note' : 'request.pick.finish.note')}
         />
-        {picking === 'start' && issue !== null ? <NoticeBand notice={issue} /> : null}
-      </>
+        {noticed ? <NoticeBand notice={issue} /> : null}
+      </FadingScroll>
     );
-    foot = (
-      <QuietAction
-        label={t('request.pick.cancel')}
-        onPress={() => {
-          setPicking(null);
-        }}
-      />
-    );
+    // The bar's close is the one way back: a second Cancel at the foot said the same.
+    foot = null;
   } else if (stage.kind === 'form') {
     const offline = cities.state === 'missing';
     const notice: Notice | null = offline
@@ -522,6 +625,7 @@ export function RequestScreen({
         timeZone={cityTime}
         now={clock}
         notice={notice}
+        member={member}
         onOpen={setChoice}
         onChange={setForm}
       />
@@ -531,7 +635,8 @@ export function RequestScreen({
     ) : (
       <Action
         icon="route"
-        label={t('request.build')}
+        // While the position is read, the key says what it waits for.
+        label={t(locating ? 'request.locating' : 'request.build')}
         busy={locating}
         disabled={cities.state !== 'ready' || published.length === 0}
         onPress={() => void build(form)}
@@ -592,7 +697,12 @@ export function RequestScreen({
         onRelax={relax}
         onStartElsewhere={() => {
           toForm();
-          startPicking('start');
+          startPicking('start', true);
+        }}
+        farFinish={farFinish}
+        onFinishCloser={() => {
+          toForm();
+          startPicking('finish', true);
         }}
         onOtherTime={() => {
           toForm();
@@ -612,9 +722,17 @@ export function RequestScreen({
     controls = <Bar lead="back" leadLabel={backLabel} onLead={toForm} overPhoto={overMap} />;
     body = (
       <Nowhere
+        end={stage.end}
+        cityName={
+          stage.cityId === null ? null : cityName(published, stage.cityId, translator.locale).name
+        }
         onChooseCity={() => {
           toForm();
           setChoice('where');
+        }}
+        onPickAgain={(end) => {
+          toForm();
+          startPicking(end, true);
         }}
         onChangeRequest={toForm}
       />
@@ -624,7 +742,7 @@ export function RequestScreen({
     body = (
       <Offline
         onRetry={() => {
-          if (sent !== null) void send(sent);
+          if (sent !== null) void send(sent, form.where.kind === 'near-me');
         }}
         onChangeRequest={toForm}
       />
@@ -636,7 +754,7 @@ export function RequestScreen({
         code={stage.code}
         retryAfterSeconds={stage.retryAfterSeconds}
         onRetry={() => {
-          if (sent !== null) void send(sent);
+          if (sent !== null) void send(sent, form.where.kind === 'near-me');
         }}
         onChangeRequest={toForm}
       />
@@ -698,6 +816,9 @@ export function RequestScreen({
       map={map}
       controls={controls}
       mapShare={mapShare}
+      // Drawn up, the sheet covers the map and the bar's keys stand over the map's last strip;
+      // otherwise the strip holds the keys and, under them, the credit of the map.
+      mapLeast={expanded ? 0 : barReach(theme) + creditReach(theme)}
       below={wide && !aside ? barRoom(theme.system) : 0}
       wide={wide}
       grabberLabel={t(expanded ? 'request.sheet.collapse' : 'request.sheet.expand')}
@@ -706,6 +827,8 @@ export function RequestScreen({
       }}
       foot={foot}
       over={over}
+      // A state of a few lines is a panel as tall as they are; the form and the options fill theirs.
+      hug={picking !== null || (stage.kind !== 'form' && stage.kind !== 'options')}
     >
       {body}
     </Frame>

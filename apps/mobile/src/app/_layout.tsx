@@ -10,6 +10,7 @@ import { ProfileProvider } from '../profile';
 import { DeviceDatabaseProvider } from '../storage/DeviceDatabaseProvider';
 import { fontFiles } from '../ui/theme/font-files';
 import { ThemeProvider } from '../ui/theme/theme';
+import { PageScheme } from '../web/PageScheme';
 
 /**
  * The root of every screen, on the phone and on the web: the tokens of the
@@ -28,6 +29,7 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
+      <PageScheme />
       <DeviceDatabaseProvider>
         <GuestInDeviceDatabase />
         <ProfileProvider>

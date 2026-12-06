@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { Platform, useColorScheme, type TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 import {
   blur,
@@ -21,7 +21,7 @@ import {
   type TypeRole,
 } from '../tokens.generated';
 import { fontOf } from './fonts';
-import { useReduceMotion, useReduceTransparency } from './system-settings';
+import { useDarkScheme, useReduceMotion, useReduceTransparency } from './system-settings';
 
 /** How far a role of the type scale follows the text size of the system. */
 const LARGEST = { full: 2, capped: 1.3, none: 1 } as const;
@@ -124,7 +124,7 @@ export function ThemeProvider({
   textScale = 1,
   children,
 }: ThemeOptions & { readonly children: ReactNode }) {
-  const deviceScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const deviceScheme = useDarkScheme() ? 'dark' : 'light';
   const reduceTransparency = useReduceTransparency();
   const reduceMotion = useReduceMotion();
 

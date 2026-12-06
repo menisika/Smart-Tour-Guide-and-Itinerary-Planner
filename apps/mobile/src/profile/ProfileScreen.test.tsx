@@ -94,13 +94,19 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
       expect(picture.author).not.toBe('');
       expect(picture.licence).not.toBe('');
     }
+    // Each credit shows the photograph it is for, beside what it shows.
+    expect(credits.map((one) => one.querySelector('img')?.getAttribute('src'))).toEqual(
+      pictures.map((picture) => picture.source),
+    );
 
     // A credit leads to the page the photograph was taken from.
     const first = pictures[0];
     fireEvent.click(within(credits[0] ?? document.body).getByRole('link'));
     expect(opened).toHaveBeenCalledWith(first?.page);
 
-    fireEvent.click(screen.getByRole('button', { name: say('profile.close') }));
+    // The cross at the end of the sheet's head closes it.
+    const cross = screen.getAllByRole('button', { name: say('profile.close') }).at(-1);
+    fireEvent.click(cross ?? document.body);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -108,11 +114,12 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
     keep(profile, 'done');
     renderIn(locale, <ProfileScreen />);
 
+    // Both what is liked and what is not: a dislike is set as deliberately as a like.
     expect((await row(say('profile.interests'))).textContent).toContain(
-      say('profile.interests.liked', { count: 2 }),
+      say('profile.interests.liked', { liked: 2, disliked: 1 }),
     );
     expect((await row(say('profile.dealbreakers'))).textContent).toBe(
-      `${say('profile.dealbreakers')}2`,
+      `${say('profile.dealbreakers')}${say('profile.dealbreakers.count', { count: 2 })}`,
     );
     expect((await row(say('profile.pace'))).textContent).toBe(
       `${say('profile.pace')}${say('pace.relaxed')}`,
@@ -131,7 +138,7 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
     renderIn(locale, <ProfileScreen />);
 
     expect((await row(say('profile.interests'))).textContent).toContain(
-      say('profile.interests.liked', { count: 0 }),
+      say('profile.interests.liked', { liked: 0, disliked: 0 }),
     );
     expect((await row(say('profile.dealbreakers'))).textContent).toContain(
       say('profile.dealbreakers.none'),
@@ -222,7 +229,9 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
     renderIn(locale, <ProfileScreen />);
 
     fireEvent.click(await row(say('profile.storyLanguage')));
-    fireEvent.click(screen.getByRole('button', { name: say('profile.close') }));
+    // The grabber, the first of the ways out, closes it.
+    const grabber = screen.getAllByRole('button', { name: say('profile.close') })[0];
+    fireEvent.click(grabber ?? document.body);
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(kept()).toEqual({ profile, setUp: 'done' });
@@ -267,6 +276,9 @@ describe.each(supportedLocales)('the Profile screen, in "%s"', (locale) => {
     for (const control of container.querySelectorAll(
       'a, button, input, select, [tabindex], [role=button], [role=radio]',
     )) {
+      // The dimmed screen behind a sheet, which a press closes, is hidden from a
+      // screen reader and out of the keyboard's way: no control to name.
+      if (control.closest('[aria-hidden="true"]') !== null) continue;
       const name = control.getAttribute('aria-label') ?? control.textContent;
       expect(name.trim(), control.outerHTML).not.toBe('');
     }

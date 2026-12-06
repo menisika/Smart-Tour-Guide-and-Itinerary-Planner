@@ -16,6 +16,8 @@ type WebStyle = ViewStyle & {
   WebkitBackdropFilter?: string;
   maskImage?: string;
   WebkitMaskImage?: string;
+  maskClip?: string;
+  WebkitMaskClip?: string;
   maskComposite?: string;
   WebkitMaskComposite?: string;
 };
@@ -46,7 +48,11 @@ export function Pane({ kind = 'regular', corner = 'card', style, children, ...re
   };
   const { lgEdge, lgEdgeLow, photoMin } = theme.color;
   // The edge is the border of the pane and nothing inside it: what is opaque in a mask is kept.
-  const border = `linear-gradient(${photoMin} 0 0) padding-box, linear-gradient(${photoMin} 0 0)`;
+  // Two layers — the inside of the border and the whole — and what one holds and the other not.
+  // The box of each layer is its clip: `mask-image` takes images only, and a box written into it
+  // voided the whole mask, so the gradient washed over all of the pane.
+  const border = `linear-gradient(${photoMin} 0 0), linear-gradient(${photoMin} 0 0)`;
+  const boxes = 'padding-box, border-box';
   // The bright edge of a pane of glass: strongest where the light comes from.
   const edge: WebStyle = {
     position: 'absolute',
@@ -61,6 +67,8 @@ export function Pane({ kind = 'regular', corner = 'card', style, children, ...re
     backgroundImage: `linear-gradient(150deg, ${lgEdge} 0%, ${lgEdgeLow} 26%, transparent 52%, ${lgEdgeLow} 78%, ${lgEdge} 100%)`,
     maskImage: border,
     WebkitMaskImage: border,
+    maskClip: boxes,
+    WebkitMaskClip: boxes,
     maskComposite: 'exclude',
     WebkitMaskComposite: 'xor',
   };

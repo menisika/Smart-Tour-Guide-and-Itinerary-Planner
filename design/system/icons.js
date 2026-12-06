@@ -254,6 +254,19 @@ export const icons = {
     '<circle cx="8" cy="15.5" r="4"/><path d="M11 12.5 19.5 4M16.5 7l2.5 2.5M13.8 9.7l2 2"/>',
   ),
   gauge: stroke(`<path d="M4.6 17a8.5 8.5 0 1 1 14.8 0M12 13.5l4-5.5"/>${dot('M12 13.5h.01')}`),
+  camera: stroke(
+    '<path d="M3.5 9A1.5 1.5 0 0 1 5 7.5h2.6l1.6-2.5h5.6l1.6 2.5H19A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V9Z"/><circle cx="12" cy="13" r="3.5"/>',
+  ),
+  // ── What the Interests and the Dealbreakers added ───────────────────────
+  glass: stroke('<path d="M7.5 3.5h9V7a4.5 4.5 0 0 1-9 0V3.5ZM7.5 7h9M12 11.5v8.5M8.5 20h7"/>'),
+  flask: stroke(
+    '<path d="M9.5 3.5h5M10.5 3.5v5.2L5.2 18.3a1.5 1.5 0 0 0 1.3 2.2h11a1.5 1.5 0 0 0 1.3-2.2L13.5 8.7V3.5M7.6 14h8.8"/>',
+  ),
+  bag: stroke('<path d="M5 8.5h14l-1 12H6l-1-12ZM9 11V7a3 3 0 0 1 6 0v4"/>'),
+  palette: stroke(
+    `<path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.3s-.5-.8-.5-1.3c0-1 .8-1.6 1.8-1.6H17a3.5 3.5 0 0 0 3.5-3.5c0-4.2-3.8-7.5-8.5-7.5Z"/>${dot('M7.6 12.2h.01')}${dot('M8.8 8.3h.01')}${dot('M12.6 6.7h.01')}${dot('M16.3 8.6h.01')}`,
+  ),
+  stairs: stroke('<path d="M3.5 20h4.2v-4.2h4.2v-4.2h4.2V7.4h4.4"/>'),
 };
 
 /** @typedef {keyof typeof icons} IconName */
@@ -393,4 +406,10 @@ export const ICON_NAMES = {
   radius: { ru: 'Радиус срабатывания', en: 'Trigger radius' },
   key: { ru: 'Ключевое место', en: 'Key place' },
   gauge: { ru: 'Эксплуатация', en: 'Operations' },
+  camera: { ru: 'Фотографии', en: 'Photographs' },
+  glass: { ru: 'Бар', en: 'Bar' },
+  flask: { ru: 'Наука', en: 'Science' },
+  bag: { ru: 'Покупки', en: 'Shopping' },
+  palette: { ru: 'Искусство', en: 'Art' },
+  stairs: { ru: 'Лестница', en: 'Stairs' },
 };

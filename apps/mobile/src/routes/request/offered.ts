@@ -101,6 +101,33 @@ export interface ShownStop {
   readonly warnings: readonly StopWarning[];
 }
 
+/**
+ * The theme that leads more than one stop to the Route, the one that leads
+ * most: it is said once above the list, and each of its stops keeps only its
+ * sign, so that the lines under the names say what differs.
+ */
+export function sharedTheme(
+  stops: readonly ShownStop[],
+): { readonly themeId: string; readonly count: number } | null {
+  const counts = new Map<string, number>();
+  for (const stop of stops) {
+    if (stop.type === 'break') continue;
+    const lead = stop.why[0];
+    if (lead?.feature === 'theme') counts.set(lead.themeId, (counts.get(lead.themeId) ?? 0) + 1);
+  }
+  let shared: { themeId: string; count: number } | null = null;
+  for (const [themeId, count] of counts) {
+    if (count > 1 && (shared === null || count > shared.count)) shared = { themeId, count };
+  }
+  return shared;
+}
+
+/** A leg of a Route: how long the walk takes and how long its line is. */
+export interface ShownLeg {
+  readonly seconds: number;
+  readonly meters: number;
+}
+
 /** An option, with its measures. */
 export interface ShownOption {
   readonly optionNumber: number;
@@ -110,6 +137,8 @@ export interface ShownOption {
   /** The length of the walking lines of all its legs, in metres. */
   readonly walkMeters: number;
   readonly stops: readonly ShownStop[];
+  /** The leg to each stop, then the one to the finish: one more than the stops. */
+  readonly legs: readonly ShownLeg[];
   readonly legLines: OfferedRoute['legLines'];
 }
 
@@ -120,6 +149,10 @@ export function shownOptions(offer: Offer, locale: string): readonly ShownOption
     startAt: route.startAt,
     finishAt: route.finishAt,
     walkMeters: legLines.reduce((sum, line) => sum + lineLengthMeters(line), 0),
+    legs: route.legs.map((leg, index) => ({
+      seconds: leg.travelSeconds,
+      meters: lineLengthMeters(legLines[index] ?? []),
+    })),
     legLines,
     stops: route.stops.map((stop, index): ShownStop => {
       const id = stop.type === 'place' ? stop.placeId : stop.breakId;
@@ -154,13 +187,19 @@ export function optionOfMapRoute(routeId: string): number | null {
 
 /**
  * The options as Routes of the map (`RTE-19`): each as its stops in order
- * with the walking line of every leg. The chosen one is drawn in full and
- * comes last, so that it lies over the others.
+ * with the walking line of every leg, and on the chosen one what
+ * `legLabel` writes on each leg — its walking time. The chosen one is drawn
+ * in full and comes last, so that it lies over the others.
  */
-export function mapRoutesOf(options: readonly ShownOption[], chosen: number): readonly MapRoute[] {
+export function mapRoutesOf(
+  options: readonly ShownOption[],
+  chosen: number,
+  legLabel: (leg: ShownLeg) => string | null = () => null,
+): readonly MapRoute[] {
   const routes = options.map((option): MapRoute => ({
     id: mapRouteId(option.optionNumber),
     legLines: option.legLines,
+    ...(option.optionNumber === chosen ? { legLabels: option.legs.map(legLabel) } : {}),
     emphasis: option.optionNumber === chosen ? 'chosen' : 'other',
     stops: option.stops.flatMap((stop): MapStop[] =>
       stop.place === null
@@ -179,6 +218,17 @@ export function mapRoutesOf(options: readonly ShownOption[], chosen: number): re
   }));
   return [...routes].sort(
     (a, b) => Number(a.emphasis === 'chosen') - Number(b.emphasis === 'chosen'),
+  );
+}
+
+/** Whether an option ends where it starts: a round trip. */
+export function endsWhereItStarts(option: ShownOption): boolean {
+  const { start, finish } = endsOf(option);
+  return (
+    start !== null &&
+    finish !== null &&
+    Math.abs(start[0] - finish[0]) < 1e-7 &&
+    Math.abs(start[1] - finish[1]) < 1e-7
   );
 }
 

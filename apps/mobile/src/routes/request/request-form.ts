@@ -124,6 +124,20 @@ export function withoutPosition(form: RequestForm): RequestForm {
   };
 }
 
+/**
+ * Whether going inside is ruled out for the request by the person's Profile:
+ * a member holds the Dealbreaker "No going inside", and the form has not
+ * lifted it. The planner then leaves out every Place that needs going inside
+ * (`dealbreakerFlags` of `contracts`), so the form's own setting has nothing
+ * left to allow: the switch stands off and says why, and the request asks for
+ * no going inside.
+ */
+export function insideHeld(form: RequestForm, member: RequestMember): boolean {
+  return (
+    member.dealbreakers.includes('no-inside') && !form.liftedDealbreakers.includes('no-inside')
+  );
+}
+
 /** Why a form cannot be sent yet. */
 export type Missing =
   /** No start is said: the person picks a point on the map. */
@@ -196,7 +210,7 @@ export function buildRouteRequest(
       finish,
       when: form.when,
       durationSeconds: form.durationSeconds,
-      goInside: form.goInside,
+      goInside: form.goInside && !insideHeld(form, member),
       unusualPercent: form.unusualPercent,
       excludeUnknownHours: form.excludeUnknownHours,
       pinnedPlaceIds: [...form.pinnedPlaceIds],

@@ -55,16 +55,20 @@ const messages = {
   'shell.tab.outing': 'Outing',
   'shell.tab.profile': 'Profile',
   'routes.title': 'Routes',
-  'routes.empty': 'There are no Routes yet. Saved Routes will be listed here.',
+  'routes.empty': 'There are no routes yet. Saved routes will be listed here.',
   'outing.title': 'Outing',
-  'outing.none': 'No Outing is under way. An Outing starts from a Route.',
+  'outing.none': 'No outing is under way',
+  'outing.none.note': 'Plan a route on the map, and see where you could walk.',
+  'outing.plan': 'Build a route',
   'profile.title': 'Profile',
   // The Profile screen (`PRF-5`, `PRF-7`): what is set now, row by row, and the two languages.
   'profile.preferences': 'Preferences',
   'profile.interests': 'Interests',
-  'profile.interests.liked': 'liked: {count}',
+  'profile.interests.liked':
+    '{liked} liked{disliked, plural, =0 {} one {, # disliked} other {, # disliked}}',
   'profile.dealbreakers': 'Dealbreakers',
   'profile.dealbreakers.none': 'none',
+  'profile.dealbreakers.count': '{count, plural, one {# chosen} other {# chosen}}',
   'profile.pace': 'Pace',
   'profile.languages': 'Language',
   'profile.interfaceLanguage': 'Language of the interface',
@@ -113,7 +117,7 @@ const messages = {
   'setup.language.close': 'Close',
   'setup.interests.title': 'What interests you',
   'setup.interests.note':
-    'Tap once for “like”, again for “not interested”. That is soft: we go round such places, we do not forbid them.',
+    'Press once for “like”, again for “not interested”. Soft: we steer round such places but don’t rule them out.',
   'setup.taste.like': 'liked',
   'setup.taste.neutral': 'neutral',
   'setup.taste.dislike': 'not interested',
@@ -132,13 +136,11 @@ const messages = {
   'request.finish': 'Finish',
   'request.end.position': 'My position',
   'request.end.picked': 'Point on the map',
-  'request.end.pick': 'Choose on the map',
   'request.end.same': 'Same as the start',
-  'request.end.same.short': 'Same place',
   'request.pick.start': 'Start of the route',
-  'request.pick.start.note': 'Tap the map where the route starts.',
+  'request.pick.start.note': 'Choose the point on the map where the route starts.',
   'request.pick.finish': 'Finish of the route',
-  'request.pick.finish.note': 'Tap the map where the route ends.',
+  'request.pick.finish.note': 'Choose the point on the map where the route ends.',
   'request.pick.cancel': 'Cancel',
   'request.travelMode': 'How to get around',
   'request.travelMode.foot': 'On foot',
@@ -149,27 +151,33 @@ const messages = {
   'request.when.nowAt': 'Now · {time}',
   'request.when.later': 'Date and time',
   'request.when.day': 'Day',
+  'request.when.today': 'Today',
+  'request.when.tomorrow': 'Tomorrow',
   'request.when.dayBefore': 'A day earlier',
   'request.when.dayAfter': 'A day later',
   'request.when.time': 'Start time',
-  'request.when.time.note': 'by the clock of the city, in steps of 15 minutes',
-  'request.when.earlier': 'Earlier',
-  'request.when.later15': 'Later',
+  'request.when.time.note': 'city time · 15-min steps',
+  'request.when.earlier': 'Earlier start',
+  'request.when.later15': 'Later start',
   'request.duration': 'How long do you have',
-  'request.duration.note': 'in steps of 15 minutes',
-  'request.duration.less': 'Less',
-  'request.duration.more': 'More',
-  'request.duration.hours': '{hours} h',
-  'request.duration.minutes': '{minutes} min',
-  'request.duration.hoursMinutes': '{hours} h {minutes} min',
+  'request.duration.note': 'in 15-minute steps',
+  'request.duration.less': 'Less time',
+  'request.duration.more': 'More time',
+  'request.duration.hours': '{hours}\u00A0h',
+  'request.duration.minutes': '{minutes}\u00A0min',
+  'request.duration.hoursMinutes': '{hours}\u00A0h {minutes}\u00A0min',
   'request.inside': 'Go inside',
-  'request.inside.note': 'Places with unknown hours come with a warning',
+  'request.inside.note': 'Museums and other places you visit indoors',
+  'request.inside.held': 'Your profile says “No going inside”',
   'request.excludeUnknownHours': 'No places with unknown hours',
+  'request.excludeUnknownHours.note': 'Otherwise such places are marked “Opening hours unknown”',
   'request.unusual': 'Which places',
   'request.unusual.familiar': 'Main sights',
   'request.unusual.balanced': 'A mix',
   'request.unusual.unusual': 'Off the beaten path',
+  'request.cafes.note': 'Cafés come as breaks, not as places',
   'request.build': 'Build the routes',
+  'request.locating': 'Finding your position…',
   'request.needsNetwork': 'Needs a network',
   'request.offline': 'No network',
   'request.offline.note': 'A new route needs a network',
@@ -193,21 +201,23 @@ const messages = {
   'options.kicker': '{count, plural, one {# option} other {# options}} · checked at {time}',
   'options.open': 'Open',
   // What each character of an option leans to (`RTE-7`): the weighting, not a promise about any one Place.
-  'options.character.classic': 'Leaning to the main sights',
-  'options.character.unusual': 'Leaning off the beaten path',
+  'options.character.classic': 'Mostly the main sights',
+  'options.character.unusual': 'Mostly off the beaten path',
   'options.character.relaxed': 'Unhurried, with time to spare',
   'options.facts': '{places} · {distance}',
   'options.places': '{count, plural, one {# place} other {# places}}',
   'options.reserve': '{duration} to spare',
-  'options.distance.km': '{km} km',
-  'options.distance.m': '{m} m',
-  'options.leave': 'Leave',
-  'options.return': 'Back',
+  'options.distance.km': '{km}\u00A0km',
+  'options.distance.m': '{m}\u00A0m',
+  'options.leave': 'Start',
+  'options.leg': 'On foot: {leg}',
+  'options.return': 'Return',
   'options.walk': 'On foot',
   'options.fits': 'Fits your {duration}',
   'options.stops': 'Places in order',
-  'options.stop.time': '{arrive} · {visit} at the place',
-  'options.stop.break': 'A break: time to rest and eat',
+  'options.stop.visit': '{visit} there',
+  'options.break.title': 'A break at a café, ~{duration}',
+  'options.finish': 'Finish',
   'options.warning.unknown-hours': 'Opening hours unknown: we may not get inside',
   'options.warning.temporarily-closed': 'Temporarily closed: seen from outside only',
   'options.building': 'Building your route',
@@ -221,7 +231,12 @@ const messages = {
   'options.infeasible.nothing-fits': 'Nothing fits',
   'options.relax.time-budget.note': 'makes {duration}',
   'options.relax.startElsewhere': 'Start somewhere else',
-  'options.relax.startElsewhere.note': 'choose a point on the map',
+  'options.relax.startElsewhere.note': 'pick a point on the map',
+  'options.relax.finishCloser': 'Finish closer',
+  'options.relax.finishCloser.note': 'pick a point on the map',
+  'options.infeasible.least': '{budget} is not enough: it takes at least {least}.',
+  'options.infeasible.oneChange':
+    'With these conditions the places within reach make no route. Any one change below makes one.',
   'options.relax.otherTime': 'Choose another time',
   'options.relax.otherTime.note': 'date and time',
   'options.changeRequest': 'Change the request',
@@ -231,8 +246,20 @@ const messages = {
   'options.offline.note': 'A new route is built on the server. Try again when the network is back.',
   'options.nowhere': 'We do not work here yet',
   'options.nowhere.note':
-    'You are outside the cities that have data. Choose a start in a city from the list.',
+    'The start is outside the cities that have data. Choose a city from the list.',
   'options.chooseCity': 'Choose a city',
+  'options.outside.start': 'The start is outside {city}',
+  'options.outside.finish': 'The finish is outside {city}',
+  'options.outside.end.note':
+    'Routes are planned inside the city. Pick the point again on the map.',
+  'options.outside.both': 'The start and the finish are outside {city}',
+  'options.outside.both.note':
+    'Both ends lie beyond the city chosen. Choose another city, or change the request.',
+  'options.outside.unknown': 'The start or the finish is too far from the streets of {city}',
+  'options.outside.unknown.note':
+    'Each end of a route has to be near a street. Change the request and pick the ends again.',
+  'options.pickStartAgain': 'Pick the start again',
+  'options.pickFinishAgain': 'Pick the finish again',
   'options.retryIn.seconds':
     'You can try again in {seconds, plural, one {# second} other {# seconds}}.',
   'options.retryIn.minutes':
@@ -240,10 +267,15 @@ const messages = {
   'map.label': 'Map',
   'map.stop': 'Stop {order}: {name}',
   'map.me': 'You are here',
+  'map.terminus.start': 'Start',
+  'map.terminus.finish': 'Finish',
+  'map.terminus.both': 'Start and finish',
   'map.unavailable': 'The map cannot be drawn in this browser.',
+  'map.pick.start': 'Move the map with the arrow keys. Enter puts the start on the square.',
+  'map.pick.finish': 'Move the map with the arrow keys. Enter puts the finish on the square.',
   // The service page of the stored runs of Route requests (S1.1-10): the local environment only.
-  'runs.title': 'Runs of Route requests',
-  'runs.kicker': 'Run of Route requests',
+  'runs.title': 'Runs of route requests',
+  'runs.kicker': 'Run of route requests',
   'runs.summary': '{name} · {count, plural, one {# request} other {# requests}} in {seconds} s',
   'runs.startedAt': '{day}, {time}',
   'runs.loading': 'Reading the runs…',
@@ -307,7 +339,6 @@ const messages = {
   'runs.relaxations': 'Ways out the planner named',
   'runs.relaxations.none': 'The planner named none.',
   'runs.stops': '{character}: the stops in order',
-  'runs.stop.visit': '{visit} at the place',
   // The measures of the options of a request and of a whole run (S1.1-11).
   'runs.measures': 'Measures of the options',
   'runs.measures.note':
@@ -321,12 +352,12 @@ const messages = {
   'settings.title': 'Settings',
   'settings.language': 'Language of the interface',
   'settings.language.device': 'Same as on this device',
-  'settings.back': 'Back to the Profile',
+  'settings.back': 'Back to the profile',
   'settings.deviceData': 'Data on this device',
   'settings.deviceData.opening': 'Opening the data on this device…',
   'settings.deviceData.ready': 'Ready, version {version} of the structure.',
   'settings.deviceData.failed': 'The data on this device did not open.',
-  'settings.deviceData.absent': 'A browser keeps no Outing data: Outings run in the application.',
+  'settings.deviceData.absent': 'A browser keeps no outing data: outings run in the application.',
 
   // The one "update required" answer of the API (ADR-0025, point 4). A plain
   // text until each client's designed screen replaces it.
@@ -335,7 +366,7 @@ const messages = {
   'update.required.page': 'This page is out of date. Reload it to get the new version.',
 
   // A number with its word, in the form the number asks for.
-  'count.places': '{count, plural, one {# Place} other {# Places}}',
+  'count.places': '{count, plural, one {# place} other {# places}}',
   'count.minutes': '{count, plural, one {# minute} other {# minutes}}',
 
   // What a person reads for each error code of the API (ADR-0025, point 5):
@@ -360,20 +391,20 @@ const messages = {
   'error.server.unexpected': 'The server failed, and it is not your doing. Try again in a minute.',
   'error.server.busy': 'The planner is busy right now. Try again in a moment.',
   'error.planning.invalid-request':
-    'This request for a Route cannot be planned as it is. Check the time, the start and the finish, and try again.',
+    'This request for a route cannot be planned as it is. Check the time, the start and the finish, and try again.',
   'error.planning.travel-mode-not-offered':
     'Routes are planned on foot for now. Choose walking and try again.',
   'error.planning.city-not-published':
-    'This city is not ready yet. Choose a city that already has Routes.',
+    'This city is not ready yet. Choose a city that already has routes.',
   'error.planning.outside-any-city':
     'This point is outside every city Promenade knows. Pick a start inside one of them.',
   'error.planning.unknown-place':
-    'A Place in this request is no longer in the data of the city. Remove it and try again.',
+    'A place in this request is no longer in the data of the city. Remove it and try again.',
   'error.planning.timed-out':
-    'The Route took too long to put together. Try again, or make the walk shorter.',
+    'The route took too long to put together. Try again, or make the walk shorter.',
   'error.places.city-unknown': 'There is no such city here.',
-  'error.places.city-not-published': 'This city is not ready for Routes yet.',
-  'error.planning.run-unknown': 'There is no such run of Route requests.',
+  'error.places.city-not-published': 'This city is not ready for routes yet.',
+  'error.planning.run-unknown': 'There is no such run of route requests.',
 
   // Planning (`RTE-7`, `RTE-9`, `RTE-10`): what a person reads for each part of
   // an answer of the planner. The key ends with the code the answer carries —
@@ -385,10 +416,12 @@ const messages = {
 
   // "Why it is here": one line per feature of a stop.
   'planning.why.theme': 'Matches your interest: {theme}',
-  'planning.why.popular': 'One of the best-known Places around',
-  'planning.why.off-the-beaten-path': 'Off the beaten path: few people know this Place',
-  'planning.why.on-the-way': 'On the way, with time to look in',
-  'planning.why.pinned': 'You put this Place on the Route yourself',
+  'planning.why.popular': 'One of the best-known places around',
+  'planning.why.off-the-beaten-path': 'Off the beaten path: few people know this place',
+  'planning.why.on-the-way': 'On the way, with time to drop in',
+  'options.why.shared':
+    '{count, plural, one {# place matches} other {# places match}} your interest: {theme}',
+  'planning.why.pinned': 'You put this place on the route yourself',
 
   // Why nothing fits: what happened and what to do next.
   'planning.infeasible.no-path':
@@ -396,37 +429,37 @@ const messages = {
   'planning.infeasible.budget-below-travel':
     'The way from the start to the finish alone takes longer than the time you have. Add time, or pick a finish closer to the start.',
   'planning.infeasible.all-closed':
-    'Every Place within reach is closed at this time. Start at another time.',
+    'Every place within reach is closed at this time. Start at another time.',
   'planning.infeasible.pinned-do-not-fit':
-    'The Places you pinned do not fit into this Route. Give it more time, start at another time, or unpin one of them.',
+    'The places you pinned do not fit into this route. Give it more time, start at another time, or unpin one of them.',
   'planning.infeasible.nothing-fits':
-    'No Route fits this request. Give it more time, or loosen one of its conditions.',
+    'With the time and the conditions you set, the places within reach make no route. Give it more time, or loosen one of its conditions.',
 
   // What to relax: each is one change that gives a Route.
-  'planning.relax.time-budget': 'Add {minutes, plural, one {# minute} other {# minutes}}',
+  'planning.relax.time-budget': 'Add {minutes}\u00A0min',
   'planning.relax.start-later': 'Start later, at {time}',
   'planning.relax.start-earlier': 'Start earlier, at {time}',
   'planning.relax.allow-inside': 'Allow going inside',
-  'planning.relax.include-unknown-hours': 'Include Places whose opening hours are unknown',
+  'planning.relax.include-unknown-hours': 'Include places whose opening hours are unknown',
   'planning.relax.pinned-place': 'Unpin {place}',
-  'planning.relax.break': 'Plan without a Break',
-  'planning.relax.dealbreaker.no-alcohol': 'Lift your Dealbreaker “no alcohol” for this request',
+  'planning.relax.break': 'Plan without a break',
+  'planning.relax.dealbreaker.no-alcohol': 'Lift your dealbreaker “no alcohol” for this request',
   'planning.relax.dealbreaker.no-inside':
-    'Lift your Dealbreaker “no going inside” for this request',
-  'planning.relax.dealbreaker.no-stairs': 'Lift your Dealbreaker “no stairs” for this request',
+    'Lift your dealbreaker “no going inside” for this request',
+  'planning.relax.dealbreaker.no-stairs': 'Lift your dealbreaker “no stairs” for this request',
   'planning.relax.dealbreaker.no-paid-entry':
-    'Lift your Dealbreaker “no paid entry” for this request',
+    'Lift your dealbreaker “no paid entry” for this request',
   'planning.relax.dealbreaker.no-religious':
-    'Lift your Dealbreaker “no religious sites” for this request',
+    'Lift your dealbreaker “no religious sites” for this request',
   'planning.relax.dealbreaker.no-cemeteries-or-memorials':
-    'Lift your Dealbreaker “no cemeteries or memorials” for this request',
+    'Lift your dealbreaker “no cemeteries or memorials” for this request',
 
   'planning.no-further-option':
-    'There are no more Routes that differ enough from the ones you have seen.',
+    'There are no more routes that differ enough from the ones you have seen.',
 
   // The edge cases of a request that never reach the planner (specification §4.5).
   'planning.notice.wish-not-understood':
-    'We could not understand this Wish, so the Route is built from your Profile alone. Rephrase the Wish, or go on without it.',
+    'We could not understand this wish, so the route is built from your profile alone. Rephrase the wish, or go on without it.',
   'planning.notice.location-permission-missing':
     'Promenade may not use your location, so it cannot plan “near me”. Pick the start on the map.',
 

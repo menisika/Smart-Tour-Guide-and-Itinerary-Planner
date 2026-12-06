@@ -2,7 +2,7 @@
 
 What every screen of Promenade does, beyond being made of the design system's components: in the mockups of `design/`, in the application and the public web (`apps/mobile`), and in the console. Read it before drawing or building a screen.
 
-A screen is scored out of 10 by the `ui-reviewer` against these rules (the `ui-review` skill). **A step with screens closes at 8 or more; the aim is 9.** The rubric is in [`.claude/agents/ui-reviewer.md`](../.claude/agents/ui-reviewer.md).
+A screen is built to these rules by the `build-screen` skill and closes when it passes that skill's self-check. The independent UI review (the `ui-review` skill and its rubric in [`.claude/agents/ui-reviewer.md`](../.claude/agents/ui-reviewer.md)) is paused since 6 December 2026 and runs only when the owner asks.
 
 These rules sit beside three other sources, and do not repeat them:
 
@@ -56,7 +56,7 @@ A brand mark is its owner's artwork, not a sign of the set: it is never redrawn,
 
 ## 4. What reads as made by a machine
 
-The owner reads a template look as a machine's work, and a flat screen of text as one too. Every line of the brief's "never" list holds. Beyond it, each of these is a **tell**; the reviewer counts them. A pattern the design system chose and gave its reason for is not a tell; the same pattern put in by default is.
+The owner reads a template look as a machine's work, and a flat screen of text as one too. Every line of the brief's "never" list holds. Beyond it, each of these is a **tell**; count them. A pattern the design system chose and gave its reason for is not a tell; the same pattern put in by default is.
 
 | Tell                                                                                                                        | What is done here instead                                                                                          |
 | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -98,7 +98,7 @@ Sources: the brief, section 3; [Anthropic, frontend design](https://raw.githubus
 
 ## 6. Accessibility beyond what the checks measure
 
-`pnpm lint:design` measures the colour pairs and declared sizes; axe-core runs on the components pages (`pnpm test`) and on every step of the end-to-end walks (`pnpm test:e2e:web`). What they cannot see, the reviewer looks at:
+`pnpm lint:design` measures the colour pairs and declared sizes; axe-core runs on the components pages (`pnpm test`) and on every step of the end-to-end walks (`pnpm test:e2e:web`). What they cannot see, you look at:
 
 - text over a photograph, the map or glass, at its worst point;
 - the name a screen reader says for each control that is only a sign: the action, and containing the visible label where there is one (2.5.3);

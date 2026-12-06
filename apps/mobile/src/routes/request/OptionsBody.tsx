@@ -1,15 +1,12 @@
 import type { InfeasibleReason, Relaxation, RoutePlace } from '@promenade/contracts';
-import { messageKeys, type MessageKey } from '@promenade/i18n';
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
-import { Icon } from '../../ui/base/Icon';
 import { Txt } from '../../ui/base/Txt';
 import { Action } from '../../ui/controls/Action';
 import type { IconName } from '../../ui/icons.generated';
 import { SheetHead } from '../../ui/layout/SheetHead';
-import { ruleAbove } from '../../ui/lists/ListTitle';
 import { Figures } from '../../ui/route/Figures';
 import { Variant, Variants } from '../../ui/route/Variants';
 import { Verdict } from '../../ui/sheets/Verdict';
@@ -19,12 +16,13 @@ import { StateView } from '../../ui/states/StateView';
 import { Steps } from '../../ui/states/Steps';
 import { useTheme } from '../../ui/theme/theme';
 import { SECONDS_PER_MINUTE } from './city-clock';
-import type { More } from './flow';
-import { nameOf, type ShownOption, type ShownStop } from './offered';
+import type { More, OutsideEnd } from './flow';
+import { endsWhereItStarts, nameOf, type ShownOption, type ShownStop } from './offered';
 import { relaxedDuration } from './request-form';
 import { QuietAction } from './QuietAction';
 import { ReadingScroll } from './ReadingScroll';
-import { distanceText, durationText, timeSpanText } from './say';
+import { distanceText, durationText, spareSeconds, timeSpanText } from './say';
+import { Timeline } from './Timeline';
 
 /**
  * What the sheet holds once a request is sent: the Routes offered with
@@ -33,8 +31,6 @@ import { distanceText, durationText, timeSpanText } from './say';
  * is nothing to offer — with its own message and what can be done about it
  * (`RTE-10`; the edge cases of specification §4.5).
  */
-
-const KNOWN_KEYS: ReadonlySet<string> = new Set(messageKeys);
 
 /** The clock time of an instant in the city, "14:00". */
 function clock(translator: Translator, epochSeconds: number, timeZone: string): string {
@@ -67,7 +63,7 @@ function timesText(translator: Translator, option: ShownOption, timeZone: string
 
 function reserveText(t: Translator['t'], option: ShownOption, budgetSeconds: number): string {
   return t('options.reserve', {
-    duration: durationText(t, Math.max(0, budgetSeconds - (option.finishAt - option.startAt))),
+    duration: durationText(t, spareSeconds(option.startAt, option.finishAt, budgetSeconds)),
   });
 }
 
@@ -168,15 +164,17 @@ export function OptionsFoot({
 }) {
   const { t } = useTranslator();
   const asking = more.kind === 'asking';
+  // Once no other option is left, the key promises no calculation: the line above says why.
+  const none = more.kind === 'none';
   return (
     <>
       <Action
         kind="second"
         icon="reload"
         label={t(asking ? 'options.another.busy' : 'options.another')}
-        value={t('options.another.note')}
+        {...(none ? {} : { value: t('options.another.note') })}
         busy={asking}
-        disabled={more.kind === 'none'}
+        disabled={none}
         onPress={onAnother}
       />
       <Action label={t('options.open')} onPress={onOpen} />
@@ -191,114 +189,12 @@ function kindOf(stop: ShownStop): string {
   return stop.type === 'break' ? 'cup' : (stop.place?.kindId ?? 'building');
 }
 
-/** The name of a theme of Interests; its identifier when this version has no text for it. */
-function themeName(t: Translator['t'], themeId: string): string {
-  const key = `theme.${themeId}`;
-  return KNOWN_KEYS.has(key) ? t(key as MessageKey) : themeId;
-}
-
 /**
- * "Why it is here", in one line (`RTE-9`): the leading feature the planner
- * names, in the words of the catalogue — never a text a model wrote
- * (ADR-0015, point 4).
- */
-export function whyText(t: Translator['t'], stop: ShownStop): string | null {
-  if (stop.type === 'break') return t('options.stop.break');
-  const lead = stop.why[0];
-  if (lead === undefined) return null;
-  return lead.feature === 'theme'
-    ? t('planning.why.theme', { theme: themeName(t, lead.themeId) })
-    : t(`planning.why.${lead.feature}`);
-}
-
-/** The disc of a stop's number, as the chart of a Route draws it (`ui/route/Chart`). */
-const NUMBER = 24;
-const WARNING_SIGN = 14;
-
-function StopRow({
-  stop,
-  first,
-  timeZone,
-}: {
-  readonly stop: ShownStop;
-  readonly first: boolean;
-  readonly timeZone: string;
-}) {
-  const translator = useTranslator();
-  const { t } = translator;
-  const theme = useTheme();
-  const { color, space } = theme;
-  const why = whyText(t, stop);
-
-  return (
-    <View
-      role="listitem"
-      style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          gap: space[12],
-          paddingVertical: space[12],
-        },
-        ruleAbove(theme, first),
-      ]}
-    >
-      <View
-        aria-hidden
-        style={{
-          width: NUMBER,
-          height: NUMBER,
-          borderRadius: theme.radius.full,
-          backgroundColor: color.ink,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {stop.type === 'break' ? (
-          <Icon name="cup" tone="surface" size={WARNING_SIGN} />
-        ) : (
-          <Txt type="numeral" tone="surface">
-            {stop.order}
-          </Txt>
-        )}
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: space[2] }}>
-        <Txt type="row" lang={stop.lang}>
-          {stop.name}
-        </Txt>
-        <Txt type="caption" tone="ink2">
-          {t('options.stop.time', {
-            arrive: clock(translator, stop.arriveAt, timeZone),
-            visit: durationText(t, stop.visitSeconds),
-          })}
-        </Txt>
-        {why === null ? null : (
-          <Txt type="guideAside" tone="ink2">
-            {why}
-          </Txt>
-        )}
-        {stop.warnings.map((warning) => (
-          <View
-            key={warning}
-            style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}
-          >
-            <View style={{ marginTop: space[2] }}>
-              <Icon name="warning" tone="warn" size={WARNING_SIGN} />
-            </View>
-            <Txt type="caption" tone="warn" style={{ flex: 1 }}>
-              {t(`options.warning.${warning}`)}
-            </Txt>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-/**
- * One of the Routes offered, opened: its character, its two times and its
- * walk, that it fits the time the person has, and its stops in order — each
- * with why it is here and what it warns about.
+ * One of the Routes offered, opened, as the approved screen `route--list`
+ * draws it: its character, when it leaves and when it ends, its walk, that it
+ * fits the time the person has, and the Route itself from the start to the
+ * finish — each stop at its time with why it is here and what it warns
+ * about, and the walk of every leg between them.
  */
 export function OpenedOption({
   option,
@@ -312,6 +208,8 @@ export function OpenedOption({
   const translator = useTranslator();
   const { t } = translator;
   const { space } = useTheme();
+  // A round trip comes back; a walk to somewhere else ends there.
+  const finishWord = t(endsWhereItStarts(option) ? 'options.return' : 'options.finish');
 
   return (
     <>
@@ -326,7 +224,7 @@ export function OpenedOption({
         <Figures
           items={[
             { label: t('options.leave'), value: clock(translator, option.startAt, timeZone) },
-            { label: t('options.return'), value: clock(translator, option.finishAt, timeZone) },
+            { label: finishWord, value: clock(translator, option.finishAt, timeZone) },
             { label: t('options.walk'), value: distanceText(translator, option.walkMeters) },
           ]}
         />
@@ -335,11 +233,13 @@ export function OpenedOption({
           lead={t('options.fits', { duration: durationText(t, budgetSeconds) })}
           rest={reserveText(t, option, budgetSeconds)}
         />
-        <View role="list" aria-label={t('options.stops')}>
-          {option.stops.map((stop, index) => (
-            <StopRow key={stop.order} stop={stop} first={index === 0} timeZone={timeZone} />
-          ))}
-        </View>
+        <Timeline
+          label={t('options.stops')}
+          option={option}
+          timeZone={timeZone}
+          startWord={t('map.terminus.start')}
+          finishWord={finishWord}
+        />
       </ReadingScroll>
     </>
   );
@@ -450,16 +350,22 @@ export interface InfeasibleProps {
   readonly onRelax: (relaxation: Relaxation) => void;
   /** Back to the form, with the map ready for another start. */
   readonly onStartElsewhere: () => void;
+  /** Whether the request ends somewhere else than it starts: then a nearer finish is a way out. */
+  readonly farFinish: boolean;
+  /** Back to the form, with the map ready for another finish. */
+  readonly onFinishCloser: () => void;
   /** Back to the form, with the date and the time open. */
   readonly onOtherTime: () => void;
   readonly onChangeRequest: () => void;
 }
 
 /**
- * Nothing fits (`RTE-10`): the message of the reason, and under it every way
- * out the planner named, each one tap. Two more are the person's own to
- * take: another start, where the way itself is the trouble, and another time,
- * where everything is closed.
+ * Nothing fits (`RTE-10`): the message of the reason — with the least time
+ * that would fit, where the planner named one —, and under it every way out
+ * the planner named, each one tap. More are the person's own to take: a
+ * nearer finish, where the walk ends somewhere else, or another start, where
+ * the way itself is the trouble; and another time, where everything is
+ * closed. The words and the buttons say the same.
  */
 export function Infeasible({
   reason,
@@ -470,6 +376,8 @@ export function Infeasible({
   places,
   onRelax,
   onStartElsewhere,
+  farFinish,
+  onFinishCloser,
   onOtherTime,
   onChangeRequest,
 }: InfeasibleProps) {
@@ -477,13 +385,51 @@ export function Infeasible({
   const { t } = translator;
   const { space } = useTheme();
   const shiftsStart = relaxations.some((relaxation) => relaxation.relax === 'start-time');
+  const moreTime = relaxations.find((relaxation) => relaxation.relax === 'time-budget');
+  const least =
+    moreTime === undefined
+      ? null
+      : t('options.infeasible.least', {
+          budget: durationText(t, budgetSeconds),
+          least: durationText(t, relaxedDuration(budgetSeconds, moreTime.addSeconds)),
+        });
+  // One cause, said once, with its ways out under it. Where nothing fits and the planner names
+  // the changes that would, the changes say it: more time is "not enough time", any other is one
+  // of the changes below. The advice of the reason is said where no change of its own is offered.
+  const named = reason === 'nothing-fits' && relaxations.length > 0;
+  const title = t(
+    named && moreTime !== undefined
+      ? 'options.infeasible.budget-below-travel'
+      : `options.infeasible.${reason}`,
+  );
+  const said = named
+    ? (least ?? t('options.infeasible.oneChange'))
+    : [least, t(`planning.infeasible.${reason}`)].filter((line) => line !== null).join(' ');
+  const theWay =
+    reason === 'no-path' || reason === 'budget-below-travel' || reason === 'nothing-fits';
+  const otherTime = reason === 'all-closed' && !shiftsStart;
+  const finishCloser = theWay && farFinish;
+  // A walk that ends elsewhere is mended by its finish, but for no way at all, which either end can mend.
+  const startElsewhere = theWay && (!farFinish || reason === 'no-path');
+  // The first way out is the one recommended: the planner's first, or the first of the screen's own.
+  const first =
+    relaxations.length > 0
+      ? null
+      : otherTime
+        ? 'otherTime'
+        : finishCloser
+          ? 'finishCloser'
+          : startElsewhere
+            ? 'startElsewhere'
+            : null;
+  const kindOf = (way: typeof first) => (way === first ? 'main' : 'second');
 
   return (
     <InSheet>
       <StateView
         icon={REASON_ICONS[reason]}
-        title={t(`options.infeasible.${reason}`)}
-        text={t(`planning.infeasible.${reason}`)}
+        title={title}
+        text={said}
         actions={<QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />}
       >
         <View style={{ alignSelf: 'stretch', gap: space[8], marginTop: space[16] }}>
@@ -497,7 +443,8 @@ export function Infeasible({
             return (
               <Action
                 key={index}
-                kind="second"
+                // The planner names its ways out most useful first: the first is the one recommended.
+                kind={index === 0 ? 'main' : 'second'}
                 icon={RELAXATION_ICONS[relaxation.relax]}
                 label={label}
                 {...(note === undefined ? {} : { value: note })}
@@ -507,18 +454,27 @@ export function Infeasible({
               />
             );
           })}
-          {reason === 'all-closed' && !shiftsStart ? (
+          {otherTime ? (
             <Action
-              kind="second"
+              kind={kindOf('otherTime')}
               icon="calendar"
               label={t('options.relax.otherTime')}
               value={t('options.relax.otherTime.note')}
               onPress={onOtherTime}
             />
           ) : null}
-          {reason === 'no-path' || reason === 'budget-below-travel' || reason === 'nothing-fits' ? (
+          {finishCloser ? (
             <Action
-              kind="second"
+              kind={kindOf('finishCloser')}
+              icon="flag"
+              label={t('options.relax.finishCloser')}
+              value={t('options.relax.finishCloser.note')}
+              onPress={onFinishCloser}
+            />
+          ) : null}
+          {startElsewhere ? (
+            <Action
+              kind={kindOf('startElsewhere')}
               icon="pin"
               label={t('options.relax.startElsewhere')}
               value={t('options.relax.startElsewhere.note')}
@@ -531,27 +487,69 @@ export function Infeasible({
   );
 }
 
-/** The start is outside every city with data (specification §4.5). */
+/**
+ * An end of the request lies where no Route is planned (specification §4.5):
+ * the end at fault is named, and moving it is the main action. Without a city
+ * the start is outside every city with data, and a city is chosen instead.
+ */
 export function Nowhere({
+  end,
+  cityName,
   onChooseCity,
+  onPickAgain,
   onChangeRequest,
 }: {
+  readonly end: OutsideEnd | null;
+  /** The city the request was for; `null` when the start is in none. */
+  readonly cityName: string | null;
   readonly onChooseCity: () => void;
+  readonly onPickAgain: (end: 'start' | 'finish') => void;
   readonly onChangeRequest: () => void;
 }) {
   const { t } = useTranslator();
+  const change = <QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />;
+  const chooseCity = <Action icon="pin" label={t('options.chooseCity')} onPress={onChooseCity} />;
+  let title = t('options.nowhere');
+  let text = t('options.nowhere.note');
+  let main: ReactNode = chooseCity;
+  if (cityName !== null && (end === 'start' || end === 'finish')) {
+    title = t(end === 'start' ? 'options.outside.start' : 'options.outside.finish', {
+      city: cityName,
+    });
+    text = t('options.outside.end.note');
+    main = (
+      <Action
+        icon="pin"
+        label={t(end === 'start' ? 'options.pickStartAgain' : 'options.pickFinishAgain')}
+        onPress={() => {
+          onPickAgain(end);
+        }}
+      />
+    );
+  } else if (cityName !== null && end === 'both') {
+    title = t('options.outside.both', { city: cityName });
+    text = t('options.outside.both.note');
+  } else if (cityName !== null) {
+    title = t('options.outside.unknown', { city: cityName });
+    text = t('options.outside.unknown.note');
+    main = null;
+  }
   return (
     <InSheet>
       <StateView
         icon="map"
-        title={t('options.nowhere')}
-        text={t('options.nowhere.note')}
+        title={title}
+        text={text}
         tone="off"
         actions={
-          <>
-            <Action icon="pin" label={t('options.chooseCity')} onPress={onChooseCity} />
-            <QuietAction label={t('options.changeRequest')} onPress={onChangeRequest} />
-          </>
+          main === null ? (
+            <Action label={t('options.changeRequest')} onPress={onChangeRequest} />
+          ) : (
+            <>
+              {main}
+              {change}
+            </>
+          )
         }
       />
     </InSheet>

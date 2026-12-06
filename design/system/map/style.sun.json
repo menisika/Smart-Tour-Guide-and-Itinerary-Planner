@@ -781,6 +781,47 @@
       }
     },
     {
+      "id": "outside",
+      "type": "fill",
+      "source": "route",
+      "filter": [
+        "==",
+        [
+          "get",
+          "part"
+        ],
+        "outside"
+      ],
+      "paint": {
+        "fill-color": "rgba(0, 0, 0, 0.522)",
+        "fill-opacity": 0.6
+      }
+    },
+    {
+      "id": "edge",
+      "type": "line",
+      "source": "route",
+      "filter": [
+        "==",
+        [
+          "get",
+          "part"
+        ],
+        "edge"
+      ],
+      "layout": {
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#000000",
+        "line-width": 1.5,
+        "line-dasharray": [
+          3,
+          2
+        ]
+      }
+    },
+    {
       "id": "places",
       "type": "fill",
       "source": "route",
@@ -1006,6 +1047,34 @@
         "text-color": "#000000",
         "text-halo-color": "#ffffff",
         "text-halo-width": 1.5
+      }
+    },
+    {
+      "id": "line-room",
+      "type": "symbol",
+      "source": "route",
+      "filter": [
+        "==",
+        [
+          "get",
+          "part"
+        ],
+        "ahead"
+      ],
+      "layout": {
+        "symbol-placement": "line",
+        "symbol-spacing": 14,
+        "text-field": "x",
+        "text-font": [
+          "Noto Sans Medium"
+        ],
+        "text-size": 12,
+        "text-allow-overlap": true,
+        "text-rotation-alignment": "map",
+        "text-keep-upright": false
+      },
+      "paint": {
+        "text-opacity": 0
       }
     },
     {

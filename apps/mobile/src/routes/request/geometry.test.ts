@@ -7,6 +7,7 @@ import {
   boundsOfBoundary,
   boundsOfPositions,
   cityAt,
+  cityNearest,
   distanceMeters,
   lineLengthMeters,
   withMargin,
@@ -100,5 +101,12 @@ describe('the city a point is in', () => {
   it('is none outside every city, and none where the only city has no data yet', () => {
     expect(cityAt(cities, [9, 9])).toBeNull();
     expect(cityAt([city('not-ready', boundary, null)], [2.002, 1.002])).toBeNull();
+  });
+
+  it('is, for a point outside every city, the published one nearest to it', () => {
+    expect(cityNearest(cities, [2.002, 1.002])?.cityId).toBe('ready');
+    expect(cityNearest(cities, [9, 9])?.cityId).toBe('elsewhere');
+    expect(cityNearest(cities, [2.5, 1.5])?.cityId).toBe('ready');
+    expect(cityNearest([city('not-ready', boundary, null)], [2.5, 1.5])).toBeNull();
   });
 });

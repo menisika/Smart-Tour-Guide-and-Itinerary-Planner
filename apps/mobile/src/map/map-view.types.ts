@@ -33,6 +33,12 @@ export interface MapSource {
  */
 export type MapStopState = 'next' | 'current' | 'done' | 'skipped';
 
+/**
+ * A city or an area of it, as the polygons of its boundary: each an outer
+ * ring and its holes, as GeoJSON writes a MultiPolygon.
+ */
+export type MapArea = readonly (readonly (readonly MapPosition[])[])[];
+
 /** A stop of a Route on the map: a numbered mark on the line. */
 export interface MapStop {
   /** The Place of the stop, or the Break option: what `onStopPress` names. */
@@ -51,6 +57,11 @@ export interface MapRoute {
   readonly id: string;
   /** One line per leg, in the order of the legs. */
   readonly legLines: readonly (readonly MapPosition[])[];
+  /**
+   * What is written on the line of each leg of the Route being looked at — its
+   * walking time, "7 min" —, in the order of the legs; `null` where nothing is.
+   */
+  readonly legLabels?: readonly (string | null)[];
   readonly stops: readonly MapStop[];
   /** The Route being looked at is drawn in full; another offered beside it is drawn faint. */
   readonly emphasis: 'chosen' | 'other';
@@ -81,6 +92,12 @@ export interface MapViewProps {
    * bottom, where it stays in sight (`NFR-19`).
    */
   readonly padding?: MapPadding;
+  /**
+   * The city a point is being picked in, or an end lies outside of: its edge
+   * is drawn and what lies outside it is dimmed, so that where a point can be
+   * picked is there to see.
+   */
+  readonly area?: MapArea | null;
   /** The start and the finish of a request or of a Route, when they are set. */
   readonly start?: MapPosition | null;
   readonly finish?: MapPosition | null;
@@ -91,6 +108,12 @@ export interface MapViewProps {
   readonly me?: MapPosition | null;
   /** A point the person picked on the map, by a tap where no stop is. */
   readonly onPick?: (position: MapPosition) => void;
+  /**
+   * While a point is picked, how a keyboard puts it: on the web the map then
+   * shows a mark at its middle with these words, and Enter puts the point
+   * there. A phone picks by touch alone.
+   */
+  readonly pickKeys?: string;
   readonly onStopPress?: (routeId: string, stopId: string) => void;
   /** What a screen reader calls the map on this screen. */
   readonly accessibilityLabel: string;

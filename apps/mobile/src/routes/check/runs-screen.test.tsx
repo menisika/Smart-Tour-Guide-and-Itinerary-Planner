@@ -101,18 +101,43 @@ function open(
   return { api, say, clock, shownAs };
 }
 
+/**
+ * Text as a query finds it: a query reads every space of the page as a plain
+ * one, the no-break space that keeps a number with its unit too.
+ */
+const spaced = (text: string) => text.replace(/\s+/g, ' ');
+/**
+ * A figure of the page by its whole text: its unit is drawn smaller than its
+ * number, so the text is the line's, not one piece of it.
+ */
+const figure = (text: string) => {
+  const whole = (element: Element) => spaced(element.textContent) === spaced(text);
+  return screen.getByText(
+    (_, element) =>
+      element !== null && whole(element) && [...element.children].every((child) => !whole(child)),
+  );
+};
 const settle = () => act(() => Promise.resolve());
 async function click(element: HTMLElement) {
   await settle();
   fireEvent.click(element);
 }
 
-/** The rows of the stops of the Route looked at, in order, as text; the first list of the page by default. */
-function stopRows(say: (key: MessageKey) => string, index = 0): string[] {
+/**
+ * The rows of the stops of the Route looked at, in order, as text; the first
+ * list of the page by default. The walks of the legs between them are rows of
+ * the list too, each said as a walk, and are left out here.
+ */
+function stopRows(
+  say: (key: MessageKey, values?: Record<string, string | number>) => string,
+  index = 0,
+): string[] {
   const list = screen.getAllByRole('list', { name: say('options.stops') })[index];
   if (list === undefined) throw new Error('no list of stops on the page');
+  const onFoot = say('options.leg', { leg: '·' }).split('·')[0] ?? '';
   return within(list)
     .getAllByRole('listitem')
+    .filter((item) => item.getAttribute('aria-label')?.startsWith(onFoot) !== true)
     .map((item) => item.textContent);
 }
 
@@ -178,7 +203,7 @@ describe.each(supportedLocales.flatMap((locale) => WINDOWS.map((shape) => ({ loc
       expect(rows[2]).toContain(say('planning.why.off-the-beaten-path'));
       expect(rows[2]).toContain(say('options.warning.unknown-hours'));
       expect(rows[3]).toContain(clock(90));
-      expect(rows[3]).toContain(say('options.stop.break'));
+      expect(rows[3]).toContain(say('options.break.title', { duration: '·' }).split('·')[0] ?? '');
       expect(rows[4]).toContain(clock(120));
       expect(rows[4]).toContain(say('planning.why.pinned'));
       expect(rows[4]).toContain(say('options.warning.temporarily-closed'));
@@ -186,9 +211,9 @@ describe.each(supportedLocales.flatMap((locale) => WINDOWS.map((shape) => ({ loc
       expect(rows[5]).toContain(clock(150));
 
       // How long it took, by part.
-      expect(screen.getByText(translate(locale, 'runs.millis', { ms: 140 }))).toBeTruthy();
+      expect(figure(translate(locale, 'runs.millis', { ms: 140 }))).toBeTruthy();
       expect(
-        screen.getByText(
+        figure(
           translate(locale, 'runs.seconds', {
             s: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(1.84),
           }),
@@ -235,7 +260,7 @@ describe.each(supportedLocales.flatMap((locale) => WINDOWS.map((shape) => ({ loc
       expect(shownAs.at(-1)).toEqual({ run: latestRun.runId, request: 1 });
       expect(screen.getByText(say('options.infeasible.budget-below-travel'))).toBeTruthy();
       expect(
-        screen.getByText(translate(locale, 'planning.relax.time-budget', { minutes: 25 })),
+        screen.getByText(spaced(translate(locale, 'planning.relax.time-budget', { minutes: 25 }))),
       ).toBeTruthy();
       expect(drawn()).toEqual([]);
       expect(screen.queryByRole('list', { name: say('options.stops') })).toBeNull();

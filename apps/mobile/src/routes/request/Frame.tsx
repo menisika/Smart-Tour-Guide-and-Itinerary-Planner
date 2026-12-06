@@ -14,6 +14,12 @@ export interface FrameProps {
   readonly controls: ReactNode;
   /** The share of the height the map keeps above the sheet on a phone, from 0 to 1. */
   readonly mapShare: number;
+  /**
+   * The least the map keeps above the sheet on a phone, in points: the
+   * controls over it stand clear of the sheet on a short screen and at large
+   * text. None when the sheet is drawn up over the map.
+   */
+  readonly mapLeast?: number;
   /** The room left under the panel of a wide window for the bar of the sections, which floats there. */
   readonly below: number;
   /** A wide window: a panel at the left with the map beside it. */
@@ -27,6 +33,8 @@ export interface FrameProps {
   readonly foot?: ReactNode;
   /** A sheet that rises over everything and waits for an answer. */
   readonly over?: ReactNode;
+  /** On a wide window, the panel is as tall as what it holds: a state of a few lines. */
+  readonly hug?: boolean;
 }
 
 /**
@@ -42,6 +50,7 @@ export function Frame({
   map,
   controls,
   mapShare,
+  mapLeast = 0,
   below,
   wide,
   grabberLabel,
@@ -49,6 +58,7 @@ export function Frame({
   children,
   foot,
   over,
+  hug = false,
 }: FrameProps) {
   const theme = useTheme();
   const { space } = theme;
@@ -63,8 +73,10 @@ export function Frame({
         </View>
         <View style={{ position: 'absolute', top: 0, left: 0, bottom: below, width: PANEL_COLUMN }}>
           {/* The foot stands inside the margins of the panel, on the edges of what is above it. */}
-          <WebPanel>
-            <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+          <WebPanel hug={hug}>
+            <View style={hug ? { flexShrink: 1, minHeight: 0 } : { flex: 1, minHeight: 0 }}>
+              {children}
+            </View>
             {foot === undefined ? null : (
               <View
                 style={{
@@ -92,9 +104,10 @@ export function Frame({
   const share = `${Math.round(mapShare * 100)}%` as const;
   return (
     <View style={ground}>
-      <View style={{ position: 'absolute', top: 0, right: 0, left: 0, height: share }}>{map}</View>
+      {/* The map and the sheet stand in a column: the sheet begins where the map ends. */}
+      <View style={{ height: share, minHeight: mapLeast, flexShrink: 0 }}>{map}</View>
       {controls}
-      <View style={{ position: 'absolute', top: share, right: 0, bottom: below, left: 0 }}>
+      <View style={{ flex: 1, minHeight: 0, marginBottom: below }}>
         <Sheet top={0} expandLabel={grabberLabel} onExpand={onGrabber}>
           <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
           {foot === undefined ? null : (

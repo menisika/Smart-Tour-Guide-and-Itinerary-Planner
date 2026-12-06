@@ -28,3 +28,12 @@ export const useReduceTransparency = () => useMediaQuery('(prefers-reduced-trans
 
 /** The person asked the system for less motion: nothing glides and nothing loops. */
 export const useReduceMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)');
+
+/**
+ * The system is dark. The server cannot know it and draws every page light;
+ * a browser takes the page over light, as the server drew it, and turns it
+ * dark right after. Read in the first render, the scheme made the browser's
+ * page differ from the server's, and React keeps the server's styles where
+ * they differ: a dark page kept the light ground the server drew.
+ */
+export const useDarkScheme = () => useMediaQuery('(prefers-color-scheme: dark)');

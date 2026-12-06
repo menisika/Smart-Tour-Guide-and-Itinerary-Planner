@@ -3,7 +3,7 @@ import { translate } from '@promenade/i18n';
 import axe from 'axe-core';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import area from '../../scripts/map-test-area/fixture/test-area.json';
 import { LocaleProvider } from '../i18n/LocaleProvider';
@@ -104,6 +104,7 @@ interface Shown {
   readonly scheme?: Scheme;
   readonly onStopPress?: (routeId: string, stopId: string) => void;
   readonly onPick?: (position: MapPosition) => void;
+  readonly pickKeys?: string;
   readonly padding?: MapPadding;
   readonly routes?: readonly MapRoute[];
   /** What the map is asked to show, and from which archive; the test area unless given. */
@@ -121,6 +122,7 @@ function view({
   scheme = 'light',
   onStopPress,
   onPick,
+  pickKeys,
   padding,
   routes = [chosen, other],
   bounds = BOUNDS,
@@ -139,6 +141,7 @@ function view({
           {...(bare ? {} : { start: START, me: at(0.26, 0.42) })}
           {...(onStopPress === undefined ? {} : { onStopPress })}
           {...(onPick === undefined ? {} : { onPick })}
+          {...(pickKeys === undefined ? {} : { pickKeys })}
           accessibilityLabel={translate(language, 'map.label')}
         />
       </LocaleProvider>
@@ -263,18 +266,37 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     // The Route: the line of every leg, and the line of the other option beneath it.
     expect(map.drawn(['line']).map((feature) => feature.properties.route)).toContain('chosen');
     expect(map.drawn(['line-other']).map((feature) => feature.properties.route)).toContain('other');
-    expect(map.drawn(['terminus'])).toHaveLength(1);
+    // The start, a sign with its name, which a screen reader reads as one.
+    const ends = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-terminus"]')];
+    expect(ends.map((end) => end.getAttribute('aria-label'))).toEqual([
+      translate('ru', 'map.terminus.start'),
+    ]);
 
-    // Its stops in order, standing on the map where the Route has them.
+    // Its stops in order, standing on the map where the Route has them; the stop of the other
+    // option is a faint picture, which neither a pointer nor a screen reader reaches.
     const stops = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-stop"]')];
     expect(stops.map((stop) => stop.getAttribute('aria-label'))).toEqual([
-      translate('ru', 'map.stop', { order: 1, name: 'Another stop' }),
       translate('ru', 'map.stop', { order: 1, name: 'First stop' }),
       translate('ru', 'map.stop', { order: 2, name: 'Second stop' }),
       translate('ru', 'map.stop', { order: 3, name: 'Third stop' }),
     ]);
+    const faint = [...frame.querySelectorAll<HTMLElement>('[data-testid="map-stop-faint"]')];
+    expect(faint).toHaveLength(1);
+    expect(faint.every((mark) => mark.closest('[aria-hidden="true"]') !== null)).toBe(true);
+    // It is faint by its disc: the number on it is drawn at its full strength, to be read.
+    const numeral = [...(faint[0]?.querySelectorAll<HTMLElement>('*') ?? [])].find(
+      (node) => node.childElementCount === 0 && /^\d+$/u.test(node.textContent),
+    );
+    expect(numeral).toBeDefined();
+    for (
+      let node: Element | null = numeral ?? null;
+      node !== null && node !== frame;
+      node = node.parentElement
+    ) {
+      expect(getComputedStyle(node).opacity).toBe('1');
+    }
     const within = frame.getBoundingClientRect();
-    const centres = stops.slice(1).map((stop) => {
+    const centres = stops.map((stop) => {
       const box = stop.getBoundingClientRect();
       return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
     });
@@ -302,7 +324,9 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
   });
 
   it('writes the names in Latin letters for a person who reads English, where the map data has them', async () => {
-    const { map } = await show({ language: 'en' });
+    // Without a Route: a Route holds the room of its line against the names of the streets
+    // (`line-room`), and the streets of the area with a Latin name are the ones it crosses.
+    const { map } = await show({ language: 'en', bare: true });
 
     // In Latin letters where the map data has the name in English, and by the
     // local name — in Cyrillic — where it has not (`I18N-2`): the area holds
@@ -340,6 +364,60 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     expect(picked[0]).toBeCloseTo((WEST + EAST) / 2, 3);
     expect(picked[1]).toBeGreaterThan((SOUTH + NORTH) / 2);
     expect(picked[1]).toBeLessThan(NORTH + (NORTH - SOUTH));
+  });
+
+  it('lets a keyboard pick a point: the arrow keys move the map, and Enter puts the point on the square at the middle of what is not covered', async () => {
+    const onPick = vi.fn();
+    const keys = translate('en', 'map.pick.start');
+    const covered = { bottom: 300 };
+    const shown = { language: 'en', onPick, pickKeys: keys, padding: covered } as const;
+    const { map, frame } = await show(shown);
+    const canvas = frame.querySelector('canvas');
+    const ring = () => host?.querySelector<HTMLElement>('[data-testid="map-key-focus"]') ?? null;
+    expect(canvas?.getAttribute('aria-description')).toBe(keys);
+    expect(ring()).toBeNull();
+
+    // The map is reached by Tab, from what comes before it on the page.
+    const before = document.createElement('button');
+    host?.before(before);
+    before.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(canvas);
+    await expect.poll(ring).not.toBeNull();
+    // The ring goes round what is not covered, with the square and the keys at its middle.
+    const within = frame.getBoundingClientRect();
+    const box = ring()?.getBoundingClientRect();
+    expect(box?.top).toBeCloseTo(within.top, 0);
+    expect(box?.bottom).toBeCloseTo(within.bottom - covered.bottom, 0);
+    expect(ring()?.textContent).toBe(keys);
+
+    await userEvent.keyboard('{Enter}');
+    expect(onPick).toHaveBeenCalledTimes(1);
+    const [[first]] = onPick.mock.calls as [[MapPosition]];
+    const place = map.placeOf(first);
+    expect(place.x).toBeCloseTo(within.width / 2, 0);
+    expect(place.y).toBeCloseTo((within.height - covered.bottom) / 2, 0);
+
+    // The arrow keys move the map; the next point is to the east of the first.
+    await userEvent.keyboard('{ArrowRight}');
+    await map.settled();
+    await userEvent.keyboard(' ');
+    expect(onPick).toHaveBeenCalledTimes(2);
+    const [, [second]] = onPick.mock.calls as [[MapPosition], [MapPosition]];
+    expect(second[0]).toBeGreaterThan(first[0]);
+    expect(second[1]).toBeCloseTo(first[1], 6);
+
+    // Once no point is picked, Enter is not the map's, and the ring has no square.
+    root?.render(view({ language: 'en', padding: covered }));
+    await expect.poll(() => canvas?.hasAttribute('aria-description')).toBe(false);
+    await userEvent.keyboard('{Enter}');
+    expect(onPick).toHaveBeenCalledTimes(2);
+    expect(ring()?.textContent).toBe('');
+
+    // The focus leaves the map, and the ring with it.
+    await userEvent.tab({ shift: true });
+    await expect.poll(ring).toBeNull();
+    before.remove();
   });
 
   it.each(['dark', 'sun'] as const)('draws the same map in the "%s" theme', async (scheme) => {
@@ -402,6 +480,35 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     await map.settled();
     expect(areaInFrame(map, frame)).toBe(true);
     expect(errors).toEqual([]);
+  });
+
+  it('writes the name of the start inside the part of the frame in sight: no edge cuts it and no control covers it', async () => {
+    // The start at the east edge of what is shown, and a control over the west of the frame.
+    const covered = { left: 58 };
+    // A strip wider than the frame is, so that its east edge is the frame's.
+    const [west, south] = at(-0.3, 0.29);
+    const [, north] = at(0.22, 0.31);
+    const { map, frame } = await show({
+      language: 'en',
+      bounds: [west, south, START[0], north],
+      padding: covered,
+      size: { width: 300, height: 260 },
+    });
+    const name = frame.querySelector<HTMLElement>('[data-testid="map-terminus-name"]');
+    const written = name?.firstElementChild;
+    if (name == null || written == null) throw new Error('The start has no name.');
+    // No room at the right of the start for its name: it is written elsewhere, and whole.
+    expect(frame.clientWidth - map.placeOf(START).x).toBeLessThan(
+      written.getBoundingClientRect().width + 12,
+    );
+    await expect.poll(() => getComputedStyle(name).opacity).toBe('1');
+    const within = frame.getBoundingClientRect();
+    const box = written.getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(within.left + covered.left);
+    expect(box.right).toBeLessThanOrEqual(within.right);
+    expect(box.top).toBeGreaterThanOrEqual(within.top);
+    expect(box.bottom).toBeLessThanOrEqual(within.bottom);
+    await picture('start-name-at-edge');
   });
 
   it('keeps stops a few metres apart from standing on one another: each is seen, reached and large enough to press', async () => {
@@ -482,9 +589,11 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     // Where a stop stands with its middle a few points above the bottom edge of the frame.
     const [bottom, top] = [map.placeOf(at(0.5, 0)).y, map.placeOf(at(0.5, 1)).y];
     const up = (frame.clientHeight - 6 - bottom) / (top - bottom);
+    // A second Route looked at, as a person can press its stops: an option only offered beside
+    // it has faint stops, which nothing reaches anyway.
     const cut: MapRoute = {
       id: 'beside',
-      emphasis: 'other',
+      emphasis: 'chosen',
       legLines: [[START, at(0.5, up), at(0.5, -0.6)]],
       stops: [
         { id: 'edge', order: 1, position: at(0.5, up), kind: 'place', label: 'At the edge' },

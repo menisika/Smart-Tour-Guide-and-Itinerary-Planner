@@ -1,6 +1,14 @@
+import type { RouteEndpoint, RouteRequest } from '@promenade/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { boundsOfForm, cityOfRequest, stageOfAnswer, withAnotherOption, type Stage } from './flow';
+import {
+  boundsOfForm,
+  cityOfRequest,
+  outsideEnd,
+  stageOfAnswer,
+  withAnotherOption,
+  type Stage,
+} from './flow';
 import {
   boundsOfOption,
   endsOf,
@@ -61,14 +69,77 @@ describe('the step an answer of the API leads to', () => {
     });
   });
 
-  it('tells a start outside every city from every other refusal, and keeps when to try again', () => {
-    expect(stageOfAnswer(refused('planning.outside-any-city'))).toEqual({ kind: 'nowhere' });
+  it('tells an end outside the city from every other refusal, and keeps when to try again', () => {
+    expect(stageOfAnswer(refused('planning.outside-any-city'))).toEqual({
+      kind: 'nowhere',
+      cityId: null,
+      end: 'start',
+    });
     expect(stageOfAnswer(refused('request.too-many', 90))).toEqual({
       kind: 'refused',
       code: 'request.too-many',
       retryAfterSeconds: 90,
     });
     expect(stageOfAnswer(unreachable)).toEqual({ kind: 'offline' });
+  });
+
+  it('names the end the city does not hold: the API refuses either with the same code', () => {
+    const point = ([longitude, latitude]: readonly [number, number]): RouteEndpoint => ({
+      kind: 'point',
+      longitude,
+      latitude,
+    });
+    const beyond: readonly [number, number] = [2.02, 1.005];
+    const request = (
+      start: readonly [number, number],
+      finish: readonly [number, number],
+    ): RouteRequest => ({
+      cityId: town.cityId,
+      travelMode: 'foot',
+      members: [{ memberId: 'me', interests: [], dealbreakers: [], pace: 'normal' }],
+      start: point(start),
+      finish: point(finish),
+      when: { kind: 'now' },
+      durationSeconds: 10_800,
+      goInside: false,
+      unusualPercent: 50,
+      excludeUnknownHours: false,
+      pinnedPlaceIds: [],
+      requestedKindIds: [],
+      break: 'auto',
+      optionNumber: 0,
+    });
+    const outside = (start: readonly [number, number], finish: readonly [number, number]) =>
+      stageOfAnswer(refused('planning.outside-any-city'), request(start, finish), town);
+
+    expect(outside(inTown, beyond)).toEqual({
+      kind: 'nowhere',
+      cityId: town.cityId,
+      end: 'finish',
+    });
+    expect(outside(beyond, inTown)).toEqual({ kind: 'nowhere', cityId: town.cityId, end: 'start' });
+    expect(outside(beyond, outOfTown)).toMatchObject({ end: 'both' });
+    // A round trip has one end to move.
+    expect(outside(beyond, beyond)).toMatchObject({ end: 'start' });
+    // Both inside, one too far from a street: the device cannot tell which.
+    expect(outside(inTown, inTown)).toMatchObject({ end: null });
+    // "Near me" sent to the nearest city: a start the server refuses is in no city at all.
+    const nearMe = (start: readonly [number, number], finish: readonly [number, number]) =>
+      stageOfAnswer(refused('planning.outside-any-city'), request(start, finish), town, true);
+    expect(nearMe(beyond, beyond)).toEqual({ kind: 'nowhere', cityId: null, end: 'start' });
+    expect(nearMe(beyond, outOfTown)).toEqual({ kind: 'nowhere', cityId: null, end: 'start' });
+    // Its finish, picked past the boundary, is still the finish of that city.
+    expect(nearMe(inTown, beyond)).toEqual({ kind: 'nowhere', cityId: town.cityId, end: 'finish' });
+    // An end taken from the position is the centre of its cell.
+    expect(
+      outsideEnd(
+        {
+          ...request(inTown, inTown),
+          start: { kind: 'cell', centerLongitude: 2.02, centerLatitude: 1.005, sizeMeters: 150 },
+        },
+        town,
+      ),
+    ).toBe('start');
   });
 
   it('does not take "no further option" for an answer to the first options', () => {
@@ -225,9 +296,11 @@ describe('the city of a request, and what the map shows while it is stated', () 
     ).toBeNull();
   });
 
-  it('for "near me" is the city the start is in: the picked point before the position', () => {
+  it('for "near me" is the city the start is in, else the nearest: the picked point before the position', () => {
     expect(cityOfRequest(firstForm, cities, inTown)?.cityId).toBe(town.cityId);
-    expect(cityOfRequest(firstForm, cities, outOfTown)).toBeNull();
+    // Past the boundary the start may still be near the streets: the server, which knows them, judges.
+    expect(cityOfRequest(firstForm, cities, outOfTown)?.cityId).toBe(town.cityId);
+    expect(cityOfRequest(firstForm, [], outOfTown)).toBeNull();
     expect(cityOfRequest(firstForm, cities, null)).toBeNull();
     expect(
       cityOfRequest(
