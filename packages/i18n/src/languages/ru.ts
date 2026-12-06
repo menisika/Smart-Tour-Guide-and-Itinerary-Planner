@@ -29,7 +29,7 @@ export const russian: Language = {
     'profile.preferences': 'Предпочтения',
     'profile.interests': 'Интересы',
     'profile.interests.liked':
-      '{liked, plural, one {# нравится} few {# нравятся} many {# нравятся} other {# нравятся}}{disliked, plural, =0 {} one {, # нет} few {, # нет} many {, # нет} other {, # нет}}',
+      '{liked, plural, one {# нравится} few {# нравятся} many {# нравятся} other {# нравятся}}{disliked, plural, =0 {} one {, # не интересно} few {, # не интересно} many {, # не интересно} other {, # не интересно}}',
     'profile.dealbreakers': 'Запреты',
     'profile.dealbreakers.none': 'нет',
     'profile.dealbreakers.count':
@@ -122,18 +122,19 @@ export const russian: Language = {
     'request.when.dayBefore': 'На день раньше',
     'request.when.dayAfter': 'На день позже',
     'request.when.time': 'Время начала',
-    'request.when.time.note': 'по часам города, шаг 15 мин; удерживайте кнопку — быстрее',
-    'request.when.earlier': 'Раньше',
-    'request.when.later15': 'Позже',
+    'request.when.time.note': 'по часам города · шаг 15 мин',
+    'request.when.earlier': 'Начать раньше',
+    'request.when.later15': 'Начать позже',
     'request.duration': 'Сколько есть времени',
     'request.duration.note': 'шаг 15 минут',
-    'request.duration.less': 'Меньше',
-    'request.duration.more': 'Больше',
+    'request.duration.less': 'Меньше времени',
+    'request.duration.more': 'Больше времени',
     'request.duration.hours': '{hours}\u00A0ч',
     'request.duration.minutes': '{minutes}\u00A0мин',
     'request.duration.hoursMinutes': '{hours}\u00A0ч {minutes}\u00A0мин',
     'request.inside': 'Заходить внутрь',
     'request.inside.note': 'Музеи и другие места, куда заходят внутрь',
+    'request.inside.held': 'В профиле выбрано «Не заходить внутрь»',
     'request.excludeUnknownHours': 'Без мест, где часы работы неизвестны',
     'request.excludeUnknownHours.note':
       'Иначе такие места будут с пометкой «Часы работы неизвестны»',
@@ -213,11 +214,11 @@ export const russian: Language = {
     'options.nowhere.note':
       'Старт за пределами городов, для которых есть данные. Выберите город из списка.',
     'options.chooseCity': 'Выбрать город',
-    'options.outside.start': 'Старт за границей города {city}',
-    'options.outside.finish': 'Финиш за границей города {city}',
+    'options.outside.start': 'Старт за пределами города {city}',
+    'options.outside.finish': 'Финиш за пределами города {city}',
     'options.outside.end.note':
       'Маршруты строятся в пределах города. Выберите точку на карте заново.',
-    'options.outside.both': 'Старт и финиш за границей города {city}',
+    'options.outside.both': 'Старт и финиш за пределами города {city}',
     'options.outside.both.note':
       'Оба конца маршрута за пределами выбранного города. Выберите другой город или измените запрос.',
     'options.outside.unknown': 'Старт или финиш далеко от улиц города {city}',
@@ -391,8 +392,7 @@ export const russian: Language = {
     'planning.infeasible.nothing-fits':
       'С вашим временем и условиями места поблизости не складываются в маршрут. Добавьте время или смягчите одно из условий.',
 
-    'planning.relax.time-budget':
-      'Добавить {minutes, plural, one {#\u00A0минуту} few {#\u00A0минуты} many {#\u00A0минут} other {#\u00A0минуты}}',
+    'planning.relax.time-budget': 'Добавить {minutes}\u00A0мин',
     'planning.relax.start-later': 'Начать позже, в {time}',
     'planning.relax.start-earlier': 'Начать раньше, в {time}',
     'planning.relax.allow-inside': 'Разрешить заходить внутрь',
