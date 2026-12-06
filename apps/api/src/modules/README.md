@@ -1,6 +1,6 @@
 # Modules of the API
 
-Each folder here is one module of the modular monolith (ADR-0003). Modules follow the areas of the specification: identity and access, profile, places, knowledge, planning, outings, party, catalog, feedback, entitlements, notifications, console, measurement. Three exist so far: `identity` keeps the record of a person, from the first action the server must remember; `places` holds the base of Places — regions, cities, areas and the Place model; `planning` answers a Route request.
+Each folder here is one module of the modular monolith (ADR-0003). Modules follow the areas of the specification: identity and access, profile, places, knowledge, planning, outings, party, catalog, feedback, entitlements, notifications, console, measurement. Four exist so far: `identity` keeps the record of a person, from the first action the server must remember; `journal` takes the entries of a device's journal exactly once, by a high-water mark per device and stream, and hands each to the module that owns its type; `places` holds the base of Places — regions, cities, areas and the Place model; `planning` answers a Route request and keeps the saved Routes of a person, their versions and the collection.
 
 ## The rule
 

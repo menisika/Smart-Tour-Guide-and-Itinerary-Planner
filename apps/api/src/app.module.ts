@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { IdentityModule } from './modules/identity/index.ts';
+import { JournalModule } from './modules/journal/index.ts';
 import { PlacesModule } from './modules/places/index.ts';
 import { PlanningModule } from './modules/planning/index.ts';
 import { AuthenticationModule } from './platform/auth/index.ts';
@@ -33,6 +34,7 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     HealthModule,
     CompatibilityModule,
     IdentityModule,
+    JournalModule,
     PlacesModule,
     PlanningModule,
   ],
