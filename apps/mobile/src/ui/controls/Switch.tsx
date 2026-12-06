@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Icon } from '../base/Icon';
 import { Touch } from '../base/Touch';
 import { Txt } from '../base/Txt';
+import type { IconName } from '../icons.generated';
 import { withAlpha } from '../theme/colour';
 import { useTheme } from '../theme/theme';
 
@@ -16,17 +18,35 @@ const THUMB = {
 } as const;
 const OFF_TRACK_STRENGTH = 0.46;
 const THUMB_SHADOW_STRENGTH = 0.28;
+/** A switch that cannot be moved is drawn faint, as a control that cannot be used is. */
+const HELD_STRENGTH = 0.4;
+/** The sign at the start of a row, as `SettingRow` draws it. */
+const ROW_SIGN = 22;
 
 export interface SwitchProps {
   readonly label: string;
-  /** A line under the name: what the setting does. */
+  /** The sign of what the switch is about, at the start of its row, as a row of settings has it. */
+  readonly icon?: IconName;
+  /** A line under the name: what the setting does — or, while it is held, why. */
   readonly note?: string;
   readonly on: boolean;
   readonly onChange?: (on: boolean) => void;
+  /**
+   * The setting is decided elsewhere and cannot be moved here. The row stays
+   * in its place and is read out as an unavailable switch; the keyboard
+   * passes it, as it passes any control that cannot be used. Only the track
+   * is faint: the note that says why stays in ink that can be read.
+   */
+  readonly disabled?: boolean;
+  /**
+   * The row's own measures where it stands as a row of a card: the room
+   * between its edge and its words, and the rule above it.
+   */
+  readonly style?: StyleProp<ViewStyle>;
 }
 
 /** A switch: the whole row is the control (design/system/parts/controls.js, `toggle`). */
-export function Switch({ label, note, on, onChange }: SwitchProps) {
+export function Switch({ label, icon, note, on, onChange, disabled = false, style }: SwitchProps) {
   const theme = useTheme();
   const { color } = theme;
   const android = theme.system === 'android';
@@ -56,27 +76,23 @@ export function Switch({ label, note, on, onChange }: SwitchProps) {
         ? `inset 0 0 0 2px ${color.ink3}`
         : undefined;
 
-  return (
-    <Touch
-      role="switch"
-      aria-checked={on}
-      onPress={
-        onChange === undefined
-          ? undefined
-          : () => {
-              onChange(!on);
-            }
-      }
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.space[12],
-        alignSelf: 'stretch',
-        minHeight: theme.size.control,
-      }}
-    >
+  const row: StyleProp<ViewStyle> = [
+    {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.space[12],
+      alignSelf: 'stretch',
+      minHeight: theme.size.control,
+    },
+    style,
+  ];
+  const inside = (
+    <>
+      {icon === undefined ? null : <Icon name={icon} tone="ink2" size={ROW_SIGN} />}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt type="body">{label}</Txt>
+        <Txt type="body" tone={disabled ? 'ink2' : 'ink'}>
+          {label}
+        </Txt>
         {note === undefined ? null : (
           <Txt type="caption" tone="ink2">
             {note}
@@ -92,6 +108,7 @@ export function Switch({ label, note, on, onChange }: SwitchProps) {
           overflow: 'hidden',
           backgroundColor: on ? color.line : android ? color.surface2 : color.surface,
           ...(edge === undefined ? {} : { boxShadow: edge }),
+          ...(disabled ? { opacity: HELD_STRENGTH } : {}),
         }}
       >
         {on || android ? null : (
@@ -124,6 +141,32 @@ export function Switch({ label, note, on, onChange }: SwitchProps) {
           }}
         />
       </View>
+    </>
+  );
+
+  // A control that cannot be used is a row that says what it is: a press, a
+  // pressed look and a ring of focus are a control's that can.
+  if (disabled) {
+    return (
+      <View role="switch" aria-checked={on} aria-disabled style={row}>
+        {inside}
+      </View>
+    );
+  }
+  return (
+    <Touch
+      role="switch"
+      aria-checked={on}
+      onPress={
+        onChange === undefined
+          ? undefined
+          : () => {
+              onChange(!on);
+            }
+      }
+      style={row}
+    >
+      {inside}
     </Touch>
   );
 }

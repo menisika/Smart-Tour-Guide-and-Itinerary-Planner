@@ -9,6 +9,12 @@ import { useTheme } from '../theme/theme';
 
 /** The value keeps its width as it changes (`min-width: 3.4em` of design/system/css/controls.css). */
 const VALUE_EMS = 3.4;
+/**
+ * The least width the name keeps beside the keys, in ems of its text. Where
+ * the row is too narrow for that, the keys and the value go under the name,
+ * at its end, and the name has the width of the row.
+ */
+const NAME_LEAST_EMS = 6.5;
 
 /**
  * A key held down steps on by itself: after a moment, then faster the longer
@@ -72,6 +78,14 @@ export interface StepperProps {
   /** A key without its step is there and cannot be pressed: the value is at its bound. */
   readonly onLess?: (() => void) | undefined;
   readonly onMore?: (() => void) | undefined;
+  /**
+   * The widest values the stepper can show. The value keeps the width of the
+   * widest of them, so that a step never moves the keys, and steppers given
+   * one list stand their keys in one column. It is the width the values take
+   * in the face, the language and the size of text of the moment, not a
+   * guess at it.
+   */
+  readonly widest?: readonly string[];
 }
 
 /**
@@ -80,11 +94,12 @@ export interface StepperProps {
  * itself, faster the longer it is held. The value is told to a screen reader
  * as it changes, and a key at a bound cannot be pressed.
  */
-export function Stepper({ name, note, value, less, more, onLess, onMore }: StepperProps) {
+export function Stepper({ name, note, value, less, more, onLess, onMore, widest }: StepperProps) {
   const theme = useTheme();
   const { color, space } = theme;
   const side = theme.size.control;
   const clock = theme.text('clockM');
+  const body = theme.text('body');
   const lessHeld = useHeldStep(onLess);
   const moreHeld = useHeldStep(onMore);
 
@@ -116,9 +131,24 @@ export function Stepper({ name, note, value, less, more, onLess, onMore }: Stepp
     <View
       role="group"
       aria-label={name}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space[12] }}
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        // Gone under the name, the keys keep to the end of the row, where they stand beside it.
+        justifyContent: 'flex-end',
+        columnGap: space[12],
+        rowGap: space[4],
+      }}
     >
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View
+        style={{
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: (body.fontSize ?? 0) * NAME_LEAST_EMS,
+          minWidth: 0,
+        }}
+      >
         <Txt type="body">{name}</Txt>
         {note === undefined ? null : (
           <Txt type="caption" tone="ink2">
@@ -126,17 +156,26 @@ export function Stepper({ name, note, value, less, more, onLess, onMore }: Stepp
           </Txt>
         )}
       </View>
-      {key('minus', less, onLess, lessHeld)}
-      <Txt
-        type="clockM"
-        centred
-        numberOfLines={1}
-        aria-live="polite"
-        style={{ minWidth: (clock.fontSize ?? 0) * VALUE_EMS }}
-      >
-        {value}
-      </Txt>
-      {key('plus', more, onMore, moreHeld)}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[12] }}>
+        {key('minus', less, onLess, lessHeld)}
+        <View style={{ minWidth: (clock.fontSize ?? 0) * VALUE_EMS }}>
+          <Txt type="clockM" centred numberOfLines={1} aria-live="polite">
+            {value}
+          </Txt>
+          {widest === undefined ? null : (
+            // The widest values, set as the value is and given no height: they
+            // lend it their width, and are neither seen nor read out.
+            <View aria-hidden style={{ height: 0, overflow: 'hidden' }}>
+              {[...new Set(widest)].map((sample) => (
+                <Txt key={sample} type="clockM" numberOfLines={1}>
+                  {sample}
+                </Txt>
+              ))}
+            </View>
+          )}
+        </View>
+        {key('plus', more, onMore, moreHeld)}
+      </View>
     </View>
   );
 }

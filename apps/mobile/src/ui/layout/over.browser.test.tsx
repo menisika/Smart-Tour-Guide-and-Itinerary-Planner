@@ -6,6 +6,7 @@ import { userEvent } from 'vitest/browser';
 
 import { Options } from '../controls/Options';
 import { ThemeProvider } from '../theme/theme';
+import type { System } from '../tokens.generated';
 import { Over } from './Over';
 
 let root: Root | undefined;
@@ -36,6 +37,7 @@ function Page() {
       {open ? (
         <Over
           label="Where"
+          title="Where"
           closeLabel="Close"
           onClose={() => {
             setOpen(false);
@@ -53,12 +55,12 @@ function Page() {
   );
 }
 
-async function show() {
+async function show(system: System = 'web') {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
   root.render(
-    <ThemeProvider scheme="light" system="web">
+    <ThemeProvider scheme="light" system={system}>
       <Page />
     </ThemeProvider>,
   );
@@ -68,6 +70,10 @@ async function show() {
 }
 
 const sheet = () => document.querySelector<HTMLElement>('[role="dialog"]');
+/** The keys of the sheet named "Close": the grabber, and the cross of its head where it has one. */
+const closers = () => [
+  ...(sheet()?.querySelectorAll<HTMLElement>('[role="button"][aria-label="Close"]') ?? []),
+];
 const opener = () => document.querySelector<HTMLElement>('[role="button"][aria-label="Where"]');
 
 describe('a sheet that waits for an answer, on the web', () => {
@@ -94,6 +100,46 @@ describe('a sheet that waits for an answer, on the web', () => {
     await userEvent.keyboard('{Escape}');
     await expect.poll(sheet).toBeNull();
     expect(document.activeElement).toBe(opener());
+  });
+
+  it('has a cross in its head that a mouse sees and presses, and gives the focus back', async () => {
+    await show();
+    opener()?.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(sheet).not.toBeNull();
+
+    // The grabber, and the cross: the one with a sign, on the line of the title, at its end.
+    const keys = closers();
+    expect(keys).toHaveLength(2);
+    const cross = keys.find((key) => key.querySelector('svg') !== null);
+    const title = sheet()?.querySelector('[role="heading"]');
+    if (cross === undefined || title == null) throw new Error('The head has no cross.');
+    const at = cross.getBoundingClientRect();
+    const line = title.getBoundingClientRect();
+    const frame = sheet()?.getBoundingClientRect();
+    if (frame === undefined) throw new Error('The sheet has no box.');
+    expect(at.width).toBeGreaterThanOrEqual(44);
+    expect(at.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(at.top + at.height / 2 - (line.top + line.height / 2))).toBeLessThanOrEqual(1);
+    expect(at.left).toBeGreaterThanOrEqual(line.right);
+    expect(at.right).toBeLessThanOrEqual(frame.right);
+
+    // What a pointer finds at its middle is the cross, not the reach of the grabber above it.
+    const hit = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2);
+    expect(hit !== null && cross.contains(hit)).toBe(true);
+
+    await userEvent.click(cross);
+    await expect.poll(sheet).toBeNull();
+    expect(document.activeElement).toBe(opener());
+  });
+
+  it('on Android, closes by the grabber and the system: no cross', async () => {
+    await show('android');
+    opener()?.click();
+    await expect.poll(sheet).not.toBeNull();
+    expect(closers()).toHaveLength(1);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(sheet).toBeNull();
   });
 
   it('closes on a press on the dimmed page around it', async () => {

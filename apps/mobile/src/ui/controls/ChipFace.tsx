@@ -17,17 +17,21 @@ const INK: Record<ChipLook, ColorRole> = { plain: 'ink', filled: 'surface', stru
 
 /**
  * What a chip draws inside its full target: its shape, the sign before its
- * words that says its state without colour, and the words. Shared by a chip
- * and a theme of the Profile.
+ * words that says its state without colour, the sign of what the chip is
+ * where one saves reading the words, and the words. Shared by a chip and a
+ * theme of the Profile.
  */
 export function ChipFace({
   label,
   look,
   mark,
+  icon,
 }: {
   readonly label: string;
   readonly look: ChipLook;
   readonly mark?: IconName | undefined;
+  /** The sign of what the chip is: it stays as the state changes, in the ink of the words. */
+  readonly icon?: IconName | undefined;
 }) {
   const theme = useTheme();
   const { color } = theme;
@@ -65,6 +69,9 @@ export function ChipFace({
     >
       {mark === undefined ? null : (
         <Icon name={mark} tone={tone} size={theme.scaled(MARK_SIDE, 'label')} />
+      )}
+      {icon === undefined ? null : (
+        <Icon name={icon} tone={tone} size={theme.scaled(MARK_SIDE, 'label')} />
       )}
       <Txt
         type="label"
