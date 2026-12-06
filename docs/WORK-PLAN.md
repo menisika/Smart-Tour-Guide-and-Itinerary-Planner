@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-146 steps in 20 increments: 116 todo · 0 in progress · 0 blocked · 30 done · 0 dropped.
+146 steps in 20 increments: 115 todo · 1 in progress · 0 blocked · 30 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -152,7 +152,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-11 | Routes a local would walk | build | **done** | core ‖ api ‖ client | S1.1-10 |
 | S1.1-12 | Answers within three seconds on the first city | build | **done** | core | S1.1-11 |
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | client | S1.1-11 |
-| S1.1-99 | Gate: the critic's review of S1.1 | gate | todo | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
+| S1.1-99 | Gate: the critic's review of S1.1 | gate | **in progress** | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
 | S1.2-01 | The journal: what is done on the device reaches the server exactly once | build | todo | client ‖ api ‖ tools | S1.1-99, S1.1-07, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Route versions, the collection and editing operations | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09 |
 | S1.2-03 | Editing screens, and the Profile on every device | build | todo | client ‖ api ‖ client | S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
@@ -875,7 +875,7 @@ flowchart LR
   S1_1_11["<b>S1.1-11</b><br/>Routes a local would walk<br/>3 lanes"]:::done
   S1_1_12["<b>S1.1-12</b><br/>Answers within three seconds on the first city"]:::done
   S1_1_13["<b>S1.1-13</b><br/>The request and the Routes, to the bar of the screen rules"]:::done
-  S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::todo
+  S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::progress
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -1978,7 +1978,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ### S1.1-99 · Gate: the critic's review of S1.1
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** gate
 - **Depends on:** S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13
 - **Requirements:** —
