@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 112 todo · 0 in progress · 0 blocked · 34 done · 1 dropped.
+147 steps in 20 increments: 111 todo · 1 in progress · 0 blocked · 34 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -157,7 +157,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | **done** | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Edit a saved Route, and open it from the collection | build | **done** | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99 |
 | S1.2-03 | Editing screens and the collection | build | **dropped** | S1.2-01, S1.2-02 |
-| S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
+| S1.2-04 | The Route Page, and handing a Route to other map applications | build | **in progress** | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | todo | S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05 |
@@ -2025,7 +2025,7 @@ flowchart LR
   S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once"]:::done
   S1_2_02["<b>S1.2-02</b><br/>Edit a saved Route, and open it from the collection"]:::done
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::outside
-  S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::todo
+  S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::progress
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
@@ -2369,13 +2369,13 @@ flowchart LR
 
 ### S1.2-04 · The Route Page, and handing a Route to other map applications
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.2-02, S1.1-09, S1.0-07, S0.1-99
 - **Requirements:** `EDT-7`, `EDT-9`, `CAT-1`, `NFR-27`, `I18N-2`, `NFR-14`, `NFR-19`, `NFR-23`, `RTE-19`
 - **Decisions:** ADR-0007 (points 1–3, 6), ADR-0008 (points 3, 5, 6), ADR-0032 (points 1–7)
 - **Review:** —
-- **Asked:** the link preview's image: drawn on the server as the walking line with numbered stops on the map's ground colour, with `@resvg/resvg-js` as a new dependency — the owner, 6 December 2026; this departs from the approved `design/approved/D-04/preview-route--usual`, which draws a street map, by the owner's choice. Awaiting the owner's word, before the step is built: the new dependencies `expo-clipboard`, `expo-sharing` and `expo-file-system` for the actions (`expo-linking` is already there)
+- **Asked:** the link preview's image: drawn on the server as the walking line with numbered stops on the map's ground colour, with `@resvg/resvg-js` as a new dependency — the owner, 6 December 2026; this departs from the approved `design/approved/D-04/preview-route--usual`, which draws a street map, by the owner's choice. the new dependencies `expo-clipboard`, `expo-sharing` and `expo-file-system` for the actions (`expo-linking` is already there): yes — the owner, 7 December 2026; `resvg` silently skips a woff2 font, and a woff2 decompressed to TTF draws Cyrillic and Latin, so `wawoff2` is added to the API to decompress the repository's fonts at start: yes — the owner, 7 December 2026
 - **Was:** `S1-RTE-16`
 
 **Outcome.** Every Route the server holds has a public page that renders on the server with a link preview and shows the current version of the Route, with its edit date, the map with the walking line, Places, photos, timing and Travel Mode without an account, and from which a person takes a copy into their own collection; and from the Route screen of the app and the web and from the Route Page a person opens the Route in Yandex Maps, Google Maps or Apple Maps, or saves it as a GPX or KML file, with only the stops leaving the product. The local environment can be opened to a phone on the same network.
