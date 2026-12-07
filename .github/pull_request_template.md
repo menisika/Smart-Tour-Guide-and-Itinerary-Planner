@@ -20,7 +20,7 @@
 
 ## Review
 
-<!-- What the step's reviewer found: each finding, and whether it was corrected or why it was not. For a step with screens, the UI review's score and its findings. For a gate, the critic's verdict and the path of the report. -->
+<!-- On the fifth build step since the last review: what the reviewer found over its range, each finding, and whether it was corrected or why it was not. On another step: that the next review covers it. For a step with screens, what the self-check of build-screen left. For a gate, the critic's verdict and the path of the report. -->
 
 ## Left for the owner
 

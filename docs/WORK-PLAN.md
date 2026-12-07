@@ -7,42 +7,43 @@ Four properties, by the owner's decision:
 - **No dates.** The plan holds no deadline, duration or estimate. Order comes from dependencies alone.
 - **A floor.** A step states the least that must exist. Where something can and should be better, make it better, and write it down in the [improvement log](#improvement-log).
 - **Local first.** What can be built, filled with real data and judged in the local environment is, before the cloud. The first city is gathered, prepared and narrated on the developer's machine. Stage S1 — the minimum viable product — is closed there, in a local environment that imitates the cloud as fully as one machine can (`S1.7`); the cloud is the first increment of S2 (`S2.0`), and the data is moved there, not made again.
-- **Reviewed as it goes.** Every step is reviewed before it is closed, and every increment ends with a critic who uses what was built. `pnpm lint` holds a closed step to the traces of that — every task ticked, the pull request of its review, what the owner was asked — and a closed gate to the critic's report with its findings; it lets no increment start before the gate of the one before it is done. Whether a review was a good one no tool can tell: that is what the critic at the gate is for.
+- **Reviewed as it goes.** The agent that builds a step checks it against the step before it returns; every fifth closed build step brings an independent review of everything merged since the last one; and every increment ends with a critic who uses what was built. `pnpm lint` holds a closed step to the traces of that — every task ticked, its pull request and the review that holds or covers it, what the owner was asked — and a closed gate to the critic's report with its findings; it lets no increment start before the gate of the one before it is done. Whether a review was a good one no tool can tell: that is what the critic at the gate is for.
 
 ## The shape of the plan
 
-| Unit          | Looks like     | What it is                                                                                                                                                                                                                                                                                  |
-| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Stage**     | `S1`           | A stage of the specification (§7). Each ends with a product that works end to end.                                                                                                                                                                                                          |
-| **Increment** | `S1.2`         | A part of a stage that ends with something a person can use, and with a **gate**: the critic's review. Increments follow each other; the next one starts when the gate of the one before is closed.                                                                                         |
-| **Step**      | `S1.2-03`      | One outcome, one branch, one pull request, one session. A step may cut across the server, the clients, the console and the data. Steps are `build` (the default), `check` — a measurement or a verdict that takes the owner, such as a walk with a phone — or `gate`, always numbered `99`. |
-| **Lane**      | `#### api · …` | A part of a step with files of its own, which a separate agent builds while the other lanes are being built. A step has at most four.                                                                                                                                                       |
+| Unit          | Looks like | What it is                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stage**     | `S1`       | A stage of the specification (§7). Each ends with a product that works end to end.                                                                                                                                                                                                                                                                                                                                                 |
+| **Increment** | `S1.2`     | A part of a stage that ends with something a person can use, and with a **gate**: the critic's review. Increments follow each other; the next one starts when the gate of the one before is closed.                                                                                                                                                                                                                                |
+| **Step**      | `S1.2-03`  | One task: one outcome, one branch, one pull request, one session. It is described well and in full — what is to be done, its outcome, its "Done when", the requirements and decisions it serves — and may cut across the server, the clients, the console and the data. Steps are `build` (the default), `check` — a measurement or a verdict that takes the owner, such as a walk with a phone — or `gate`, always numbered `99`. |
 
 A check does not hold the gate of its increment: it holds only the steps that depend on it. It stands early in the chain on purpose, so that the owner's walk or comparison is finished by the time its verdict is needed.
 
-**Detail thins with distance.** Stage S1 is cut down to lanes and tasks, S2 and S3 down to steps with tasks, S4 and S5 are large blocks. Whoever reaches a stage cuts its steps into lanes first.
+**What binds and what does not.** What a step says is to be done binds: its outcome, its tasks, its "Done when". How it divides the work does not: a `####` part inside a step (`#### api · …`), its "Owns" and every file path, and the order that "Contract first" and "Integration" imply, were written before the code existed. The tasks of a part are the step's tasks; how to build them is the call of the agent that builds the step, within the project's conventions.
+
+**Detail thins with distance.** Stage S1 is written down to tasks, S2 and S3 down to steps with tasks, S4 and S5 are large blocks. Each increment is reshaped by its critic when it is reached ([how an increment is opened](#how-an-increment-is-opened)).
 
 ## How to work a step
 
 The whole procedure, with the briefs for the agents, is the skill [`run-step`](../.claude/skills/run-step/SKILL.md). In short:
 
-1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and the gates of all earlier increments are closed. The [status board](#status-board) shows it. Before the first step of an increment, prune the increment: drop the steps that no longer fit, merge those that are one outcome, reorder where a dependency was wrong — in a pull request of the plan alone, recorded in the [change log](#plan-change-log). A change that loses a requirement goes to the owner first (the owner's rule of 5 December 2026).
+1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and the gates of all earlier increments are closed. The [status board](#status-board) shows it. At the first step of an increment, its critic comes first ([how an increment is opened](#how-an-increment-is-opened)).
 2. **Read what it names** — each requirement in the specification, with the rules, edge cases and acceptance criteria of its area; each decision record; the terms in the [glossary](../GLOSSARY.md).
 3. **Ask and propose before building.** Whatever the step leaves unclear, and whatever would make the product better, is put to the owner now, not discovered at the end. What needs no decision is simply done (see [improving on the plan](#improving-on-the-plan)). What was asked and what was answered — or that nothing needed asking, and why — goes into the step's "Asked" field.
 4. **Claim it** — in the first commit of the branch set its status to `in progress` and run `pnpm plan:update`.
-5. **Contract first.** Commit what the lanes share — the types and schemas in `packages/contracts`, the shape of an endpoint, a fixture — so that no lane waits for another. The paths under a lane's "Owns" were named when the plan was written, some of them before the code they name existed: correct them here, in the plan, when the code says otherwise.
-6. **Run the lanes at the same time**, one agent each (the `lane-worker` agent). A lane changes only the files under its "Owns" and does not commit; the session commits its work when it returns.
-7. **Integrate** — wire the lanes together and make every line of the step's "Done when" hold.
-8. **Review** — the `step-reviewer` agent reads the difference against the step, the requirements and the decisions, with no knowledge of how it was built. Check each finding yourself, correct the confirmed ones, and write the outcome into the pull request and one line of it, with the pull request's number, into the step's "Review" field.
-9. **Close it** — set the status to `done`, run `pnpm plan:update`, open the pull request, merge it when the checks pass. A line of "Done when" that cannot be made to hold is a reason to stop: set the status to `blocked`, say why in the pull request, and tell the owner.
-
-A step with one lane, or with none, is built by the session itself; the review is the same.
+5. **Build it** — one agent (the `step-worker`) builds the whole step: what its parts share, the parts, their wiring and every line of "Done when", each with its proof. It decides how within the project's conventions; where it departs from the step's division or paths, the session corrects the step. Before it returns it checks its work against the step, the requirements and decisions it names, and runs `pnpm lint`, `pnpm test`, and `pnpm test:integration` and the smoke test where the step touches the API, the database or the image. A second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A worker does not commit; the session checks its work and commits it.
+6. **Review, every fifth build step** — when the step is the fifth build step closed since the last review, the `step-reviewer` agent reads everything merged since then against the steps, the requirements and the decisions, with no knowledge of how it was built. Check each finding yourself, have the confirmed ones corrected on this step's branch or in a fix pull request, and write the outcome into the pull request and one line of it, with the pull request's number, into the step's "Review" field; the steps it covers say `covered by the review after <this step> — #<their pull request>`. A step that is not the fifth says `covered by the next review (<n> of 5) — #<its pull request>`.
+7. **Close it** — set the status to `done`, run `pnpm plan:update`, open the pull request, merge it when the checks pass. A line of "Done when" that cannot be made to hold is a reason to stop: set the status to `blocked`, say why in the pull request, and tell the owner.
 
 **"Owner only"** marks what a session cannot do: anything on a real phone or in the street, listening and reading comparisons, accounts, spending, a change to the specification or to a decision record. Prepare everything around it, then hand it over. The owner's list is [below](#what-only-the-owner-can-do).
 
+## How an increment is opened
+
+Before the first step of an increment is claimed, the `increment-critic` agent reads its steps against the specification, the decision records, the code as it is, the report of the last gate and the owner's decisions recorded here, and proposes a smaller, better increment: steps merged, dropped, added, reordered or described better, each with its reason and whether it loses a requirement. The session verifies every proposal, takes to the owner one that loses a requirement or changes the specification, a decision record or the glossary (the owner's rule of 5 December 2026), and applies the rest in a pull request of the plan alone, recorded in the [change log](#plan-change-log). The procedure is part 1 of [`run-step`](../.claude/skills/run-step/SKILL.md).
+
 ## How an increment is closed
 
-The last step of every increment is its gate, and the skill [`stage-gate`](../.claude/skills/stage-gate/SKILL.md) is its procedure. The `stage-critic` agent starts the system, uses what the increment built as a person would, holds it to the requirements its steps claimed, and reports findings with their evidence. The session then verifies every finding itself, corrects the confirmed ones, takes to the owner what only the owner can decide, re-reads the next increment against what was really built, and writes the report to `docs/reviews/<increment>.md`. Only then is the gate `done` — and only then can a step of the next increment start.
+The last step of every increment is its gate, and the skill [`stage-gate`](../.claude/skills/stage-gate/SKILL.md) is its procedure. The `stage-critic` agent starts the system, uses what the increment built as a person would, holds it to the requirements its steps claimed, and reports findings with their evidence. The session then verifies every finding itself, corrects the confirmed ones, takes to the owner what only the owner can decide, and writes the report to `docs/reviews/<increment>.md`, which the critic of the next increment reads. Only then is the gate `done` — and only then can a step of the next increment start.
 
 The gate that closes a stage (`Closing stage S1`) also applies the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done), and waits for every step of the stage, checks included.
 
@@ -50,11 +51,11 @@ The gate that closes a stage (`Closing stage S1`) also applies the rule of [spec
 
 A session is expected to think about the product, not only to execute the step.
 
-- **Do without asking** what stays inside the step and its files, changes no requirement, decision record or glossary term, costs nothing, adds no dependency and does not move a line of "Done when". Record it in the [improvement log](#improvement-log).
+- **Do without asking** what stays inside the step, changes no requirement, decision record or glossary term, costs nothing, adds no dependency and does not move a line of "Done when". Record it in the [improvement log](#improvement-log).
 - **Ask first** for everything else: a requirement that looks wrong, a better way that changes a decision, a new dependency, anything that costs money or creates an account. Ask before the step is built, or the moment it comes up.
 - **Write down what can wait** in [proposals for the owner](#proposals-for-the-owner): an idea that is not urgent and not the step's business.
 
-**Changing the plan is part of the work.** Split a step that proved too large, add one that was missing, reorder when a dependency was wrong, cut a step into lanes, set to `dropped` one that a check or the owner made unnecessary — with a "Dropped" field saying why; a gate is never dropped — and record it in the [change log](#plan-change-log). `pnpm lint` then checks that every requirement of the specification still has a step in its stage, that dependencies exist, point backwards and do not loop, that every increment ends with its gate, that the lanes of a step share no files, and that the maps and the board match the steps (`scripts/check-work-plan.mjs`, proven rule by rule in `tools/architecture-tests/src/work-plan.test.ts`).
+**Changing the plan is part of the work.** Split a step that proved too large, merge steps that are one outcome, add one that was missing, reorder when a dependency was wrong, describe a vague step in full, set to `dropped` one that a check or the owner made unnecessary — with a "Dropped" field saying why; a gate is never dropped — and record it in the [change log](#plan-change-log). `pnpm lint` then checks that every requirement of the specification still has a step in its stage, that dependencies exist, point backwards and do not loop, that every increment ends with its gate, and that the maps and the board match the steps (`scripts/check-work-plan.mjs`, proven rule by rule in `tools/architecture-tests/src/work-plan.test.ts`).
 
 ## The map
 
@@ -120,155 +121,155 @@ Generated from the steps; change a status in its step, never here.
 <!-- prettier-ignore-start -->
 147 steps in 20 increments: 114 todo · 0 in progress · 0 blocked · 33 done · 0 dropped.
 
-| Step | Title | Kind | Status | Lanes | Depends on |
-|---|---|---|---|---|---|
-| S0.1-01 | Design brief and three directions | build | **done** | — | — |
-| S0.1-02 | Design system | build | **done** | — | S0.1-01 |
-| S0.1-03 | Screens of the solo Outing on iOS and Android | build | **done** | — | S0.1-02 |
-| S0.1-04 | Screens of the web and of the console | build | **done** | — | S0.1-02 |
-| S0.1-05 | Key screens of the Party and of the Catalog | build | **done** | — | S0.1-02 |
-| S0.1-99 | Walk-through and the owner's approval | gate | **done** | — | S0.1-03, S0.1-04, S0.1-05 |
-| S1.0-01 | Repository skeleton | build | **done** | — | — |
-| S1.0-02 | Repository on GitHub with hooks and a green pipeline | build | **done** | — | S1.0-01 |
-| S1.0-03 | Error envelope, validation and client version | build | **done** | — | — |
-| S1.0-04 | Module schemas, transactions and domain events | build | **done** | — | — |
-| S1.0-05 | Planner on the phone's engine in the pipeline | build | **done** | — | — |
-| S1.0-06 | Object-store port, S3 adapter and signed links | build | **done** | — | — |
-| S1.0-07 | Design system in code | build | **done** | — | S0.1-99 |
-| S1.0-08 | Shared description of a planning problem | build | **done** | — | — |
-| S1.0-09 | Application shell and languages | build | **done** | — | — |
-| S1.0-10 | Arrival trigger rules | build | **done** | — | — |
-| S1.0-99 | Gate: the critic's review of S1.0 | gate | **done** | — | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
-| S1.1-01 | The Place model ‖ walking times | build | **done** | api ‖ core | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
-| S1.1-02 | Territories, opening hours and the seed of the fixed town | build | **done** | api ‖ api ‖ data | S1.1-01 |
-| S1.1-03 | The verifier ‖ candidate scoring | build | **done** | core ‖ core | S1.0-99, S1.0-08 |
-| S1.1-04 | One feasible Route, planned off the request thread | build | **done** | core ‖ api | S1.1-03, S1.0-03 |
-| S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | **done** | core ‖ tools | S1.1-04, S1.0-05 |
-| S1.1-06 | The city version of the fixed town | build | **done** | data ‖ api ‖ infra | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
-| S1.1-07 | Identity, limits and the planning API | build | **done** | api ‖ client ‖ api ‖ api | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
-| S1.1-08 | Interface languages | build | **done** | core | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
-| S1.1-09 | The map, the Profile and the request screens | build | **done** | client ‖ client ‖ client | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
-| S1.1-10 | The first city on the developer's machine | build | **done** | data ‖ api ‖ api ‖ client | S1.1-06, S1.1-07, S1.1-09 |
-| S1.1-11 | Routes a local would walk | build | **done** | core ‖ api ‖ client | S1.1-10 |
-| S1.1-12 | Answers within three seconds on the first city | build | **done** | core | S1.1-11 |
-| S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | client | S1.1-11 |
-| S1.1-99 | Gate: the critic's review of S1.1 | gate | **done** | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
-| S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | **done** | client ‖ client ‖ api ‖ tools | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
-| S1.2-02 | Editing operations, on the device and on the server | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05 |
-| S1.2-03 | Editing screens and the collection | build | todo | client ‖ client | S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
-| S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | client ‖ core ‖ client | S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99 |
-| S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | tools | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
-| S1.2-06 | check: handed-over Routes on both phones | check | todo | — | S1.2-04 |
-| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | — | S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05 |
-| S1.3-01 | Jobs on a schedule, and internal roles | build | todo | api ‖ api ‖ api | S1.2-99, S1.1-07 |
-| S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | api ‖ tools | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
-| S1.3-03 | Sources: the map, Wikidata, popularity, the heritage bank | build | todo | data ‖ data | S1.3-02, S1.1-06, S1.0-06 |
-| S1.3-04 | Matching, the gathering job and names per language; the console's foundation | build | todo | data ‖ console | S1.3-03, S1.3-02, S1.3-01, S1.1-02, S1.1-06, S0.1-99, S1.0-03, S1.0-07 |
-| S1.3-05 | Curator operations and the Place editor | build | todo | api ‖ console | S1.3-04, S1.3-02, S1.3-01, S1.1-02, S0.1-99, S1.0-07 |
-| S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | todo | api ‖ client ‖ api ‖ console | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
-| S1.3-07 | Durable workflows and Freshness Checks | build | todo | api ‖ data | S1.3-06, S1.3-04, S1.3-01, S1.0-04 |
-| S1.3-08 | The website Freshness Check and the Sources tab | build | todo | data ‖ console | S1.3-07, S1.3-04, S0.1-99, S1.0-07 |
-| S1.3-09 | City versions from the base, refreshed daily | build | todo | data ‖ data ‖ data | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
-| S1.3-10 | The engine of an Outing, built for the device check | build | todo | core ‖ client ‖ client | S1.1-09, S1.1-04, S1.0-09, S1.0-10 |
-| S1.3-11 | check: the device check on an iPhone and an Android phone | check | todo | — | S1.3-10 |
-| S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | data | S1.3-08, S1.3-09, S1.2-05 |
-| S1.3-99 | Gate: the critic's review of S1.3 | gate | todo | — | S1.3-01, S1.3-02, S1.3-03, S1.3-04, S1.3-05, S1.3-06, S1.3-07, S1.3-08, S1.3-09, S1.3-10, S1.3-12 |
-| S1.4-01 | The cost ledger, and Plans with open access | build | todo | api ‖ api | S1.3-99, S1.3-01, S1.3-06, S1.3-07 |
-| S1.4-02 | Model adapters, sources of facts and photos | build | todo | api ‖ api | S1.4-01, S1.3-03, S1.3-07, S1.0-06, S1.2-04 |
-| S1.4-03 | The Dossier of atomic facts, and the verification queue | build | todo | api ‖ console | S1.4-02, S1.3-04, S1.3-09, S0.1-99, S1.0-07 |
-| S1.4-04 | Stories in their forms, and the statement check | build | todo | api ‖ api | S1.4-03, S1.4-02 |
-| S1.4-05 | Theme scores, names, and Preparation of a Place end to end | build | todo | api ‖ api | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.3-04, S1.3-09 |
-| S1.4-06 | The harness for comparing models, and the labelled sample | build | todo | tools ‖ tools | S1.4-02, S1.4-03, S1.4-04 |
-| S1.4-07 | check: comparison of language models on ten Places | check | todo | — | S1.4-06 |
-| S1.4-08 | check: the labelled sample of sentence–fact pairs | check | todo | — | S1.4-06, S1.4-07 |
-| S1.4-09 | What clients read of a Story; the Dossier editor; Preparation control; dashboards | build | todo | api ‖ console ‖ console ‖ console | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.3-04, S1.3-09, S1.0-03, S0.1-99, S1.0-07 |
-| S1.4-10 | The Wish | build | todo | api ‖ client | S1.4-01, S1.4-02, S1.1-07, S1.1-09, S1.0-08 |
-| S1.4-11 | Venues, and stale Dossiers | build | todo | api ‖ console ‖ api | S1.4-05, S1.3-04, S1.3-05, S1.3-07, S0.1-99, S1.0-07 |
-| S1.4-12 | The chosen model and thresholds applied | build | todo | api | S1.4-05, S1.4-06, S1.4-07, S1.4-08 |
-| S1.4-13 | The first city prepared as text | build | todo | — | S1.4-02, S1.4-05, S1.4-09, S1.4-11, S1.4-12, S1.3-12 |
-| S1.4-99 | Gate: the critic's review of S1.4 | gate | todo | — | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.4-06, S1.4-09, S1.4-10, S1.4-11, S1.4-12, S1.4-13 |
-| S1.5-01 | Speech adapters and the pronunciation dictionary | build | todo | api ‖ api | S1.4-99, S1.4-01, S1.4-03, S1.4-05 |
-| S1.5-02 | Narration with back-transcription; the pronunciation editor; the listening harness | build | todo | api ‖ console ‖ tools | S1.5-01, S1.4-01, S1.4-05, S1.3-04, S1.0-06, S0.1-99, S1.0-07 |
-| S1.5-03 | check: the listening comparison of voices | check | todo | — | S1.5-02 |
-| S1.5-04 | The chosen voice applied; listening in the console and on the web | build | todo | api ‖ console ‖ client | S1.5-02, S1.5-03, S1.4-09, S1.2-04, S1.3-10, S1.0-03, S0.1-99, S1.0-07 |
-| S1.5-05 | Introductions, finales and bridge connectives | build | todo | api | S1.5-02, S1.5-04, S1.4-05, S1.2-02 |
-| S1.5-06 | Narration of the first city | build | todo | — | S1.5-04, S1.5-05, S1.4-13 |
-| S1.5-99 | Gate: the critic's review of S1.5 | gate | todo | — | S1.5-01, S1.5-02, S1.5-04, S1.5-05, S1.5-06 |
-| S1.6-01 | The native Outing engine — only if the device check failed | build | todo | client | S1.3-11 |
-| S1.6-02 | The Route Pack: its manifest on the server, its download on the device | build | todo | api ‖ client ‖ api ‖ client | S1.5-99, S1.5-04, S1.5-05, S1.4-01, S1.4-02, S1.4-09, S1.2-01, S1.2-02, S1.1-07, S1.1-01, S1.0-06 |
-| S1.6-03 | The Outing screen and its lifecycle | build | todo | client ‖ client ‖ client ‖ api | S1.6-02, S1.3-10, S1.3-11, S1.2-01, S1.1-09, S1.0-07, S0.1-99 |
-| S1.6-04 | Guided Mode, Quiet Mode and Story playback; the battery | build | todo | client ‖ client | S1.6-03, S1.3-10, S1.3-11, S1.5-04, S1.4-09, S1.0-07, S0.1-99 |
-| S1.6-05 | Bridges, the introduction and the finale; replanning on the device | build | todo | client ‖ client ‖ api | S1.6-03, S1.6-04, S1.5-05, S1.3-11, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99 |
-| S1.6-06 | When the network drops | build | todo | client | S1.6-02, S1.6-04, S1.6-05, S1.3-02, S1.0-07, S0.1-99 |
-| S1.6-99 | Gate: the critic's review of S1.6 | gate | todo | — | S1.6-01, S1.6-02, S1.6-03, S1.6-04, S1.6-05, S1.6-06 |
-| S1.7-01 | Configuration, secrets and telemetry, as the cloud will mount them | build | todo | infra ‖ api ‖ client | S1.6-99, S1.3-01, S1.0-03 |
-| S1.7-02 | Release and rollback by digest on this machine, and the reachability page | build | todo | infra ‖ tools | S1.7-01, S1.2-04, S1.0-03 |
-| S1.7-03 | Compatibility suites and the load harness | build | todo | tools ‖ tools | S1.7-02, S1.1-04, S1.1-07, S1.2-01, S1.2-04, S1.0-03, S1.0-04 |
-| S1.7-04 | What else the cloud does, imitated | build | todo | infra ‖ api | S1.7-01, S1.7-03, S1.3-01, S1.3-06 |
-| S1.7-05 | Field protocol and calibration | build | todo | client ‖ tools | S1.7-02, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06 |
-| S1.7-99 | Gate: the critic's review of S1.7 | gate | todo | — | S1.7-01, S1.7-02, S1.7-03, S1.7-04, S1.7-05 |
-| S1.8-01 | Registration, and sign-in by code | build | todo | api ‖ api ‖ client | S1.7-99, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99 |
-| S1.8-07 | The Profile on every device | build | todo | api ‖ client | S1.8-01, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
-| S1.8-02 | A person's data on every device | build | todo | api ‖ client ‖ api ‖ client | S1.8-01, S1.8-07, S1.6-03, S1.2-01, S1.2-02, S1.0-07, S0.1-99 |
-| S1.8-03 | Product events and ratings | build | todo | api ‖ client | S1.8-01, S1.6-04, S1.2-01, S1.1-07, S1.0-04, S1.0-07, S0.1-99 |
-| S1.8-04 | Corrections, their outcome and their inbox | build | todo | api ‖ client ‖ console | S1.8-03, S1.5-04, S1.4-03, S1.4-09, S1.3-06, S1.0-07, S0.1-99 |
-| S1.8-05 | Notifications, the daily export, and measures in the console | build | todo | api ‖ client ‖ api ‖ console | S1.8-03, S1.8-04, S1.5-05, S1.4-01, S1.4-09, S1.7-04, S1.3-01, S1.2-02, S1.0-06, S1.0-07, S0.1-99 |
-| S1.8-06 | Backups, administration and account deletion | build | todo | api ‖ console ‖ api ‖ client | S1.8-02, S1.8-03, S1.8-04, S1.4-01, S1.3-01, S1.3-02, S1.3-04, S1.3-07, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99 |
-| S1.8-99 | Gate: the critic's review of S1.8 | gate | todo | — | S1.8-01, S1.8-02, S1.8-03, S1.8-04, S1.8-05, S1.8-06 |
-| S1.9-01 | Budgets and alerts; privacy tests | build | todo | api ‖ console ‖ tools | S1.8-99, S1.8-03, S1.8-06, S1.4-01, S1.4-09, S1.4-10, S1.7-01, S1.3-01, S1.3-06, S1.2-04, S1.0-07, S0.1-99 |
-| S1.9-02 | SC-5 and SC-6 through the console; accessibility of the web | build | todo | console ‖ tools | S1.8-99, S1.8-04, S1.8-06, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.7-02, S1.3-05, S1.3-06, S1.3-07, S1.3-09, S1.2-04, S1.1-06, S1.1-09 |
-| S1.9-03 | Sizing from the measurements | build | todo | infra | S1.9-01, S1.7-03, S1.7-04 |
-| S1.9-04 | The scenarios of S1 automated, and the record of the stage | build | todo | — | S1.9-01, S1.9-02, S1.9-03 |
-| S1.9-99 | Closing stage S1 | gate | todo | — | S1.9-01, S1.9-02, S1.9-03, S1.9-04 |
-| S2.0-01 | The cloud environment in Terraform | build | todo | — | S1.9-99, S1.7-01, S1.7-04 |
-| S2.0-02 | Deployment by the pipeline, and the reachability page in the cloud | build | todo | — | S2.0-01, S1.7-02 |
-| S2.0-03 | check: reachability from Belarus | check | todo | — | S2.0-02 |
-| S2.0-04 | check: idle cost and latency | check | todo | — | S2.0-02, S1.7-03 |
-| S2.0-05 | What was gathered and prepared locally, moved to the cloud | build | todo | data | S2.0-02, S2.0-04, S1.3-12, S1.4-13, S1.5-06 |
-| S2.0-06 | check: sizes once a city is published and prepared, in the cloud | check | todo | — | S2.0-05, S1.5-06 |
-| S2.0-07 | Platform alerts, billing budgets and sizes in the cloud | build | todo | — | S2.0-04, S2.0-06, S1.9-03 |
-| S2.0-99 | Gate: the critic's review of S2.0 | gate | todo | — | S2.0-01, S2.0-02, S2.0-05, S2.0-07 |
-| S2.1-01 | Screens of the Party in full | build | todo | — | S1.9-99, S0.1-99 |
-| S2.1-02 | Outings with an Invitation | build | todo | — | S1.9-99, S1.1-07, S2.1-01 |
-| S2.1-03 | Answers of Participants | build | todo | — | S2.1-02, S2.1-01 |
-| S2.1-04 | Planning for the whole Party | build | todo | — | S2.1-03, S2.1-01 |
-| S2.1-05 | Voting and the choice | build | todo | — | S2.1-04, S2.1-01 |
-| S2.1-99 | Gate: the critic's review of S2.1 | gate | todo | — | S2.1-01, S2.1-02, S2.1-03, S2.1-04, S2.1-05 |
-| S2.2-01 | Real-time gateway | build | todo | — | S2.1-99, S2.1-02, S2.0-04 |
-| S2.2-02 | Chat | build | todo | — | S2.2-01, S2.1-01 |
-| S2.2-03 | Complaints and the Moderator | build | todo | — | S2.2-02, S1.3-01, S2.1-01 |
-| S2.2-04 | Meeting Point and position sharing | build | todo | — | S2.2-01, S2.1-01 |
-| S2.2-05 | The shared Outing | build | todo | — | S2.2-01, S2.1-01 |
-| S2.2-99 | Gate: the critic's review of S2.2 | gate | todo | — | S2.2-01, S2.2-02, S2.2-03, S2.2-04, S2.2-05 |
-| S2.3-01 | Party notifications | build | todo | — | S2.2-99, S2.1-05, S1.3-06, S2.1-01 |
-| S2.3-02 | Organizer's cover, ratings and inviting again | build | todo | — | S2.2-05, S1.4-01, S2.1-01 |
-| S2.3-03 | Party measures | build | todo | — | S2.1-05, S1.8-05, S2.1-01 |
-| S2.3-99 | Closing stage S2 | gate | todo | — | S2.2-03, S2.2-04, S2.3-01, S2.3-02, S2.3-03 |
-| S3.1-01 | Screens of the Catalog in full | build | todo | — | S2.3-99, S0.1-99 |
-| S3.1-02 | Curator Routes and Catalog filters | build | todo | — | S2.3-99, S3.1-01 |
-| S3.1-03 | Publishing by Users | build | todo | — | S3.1-02, S2.2-03, S3.1-01 |
-| S3.1-04 | Ratings, Reviews and Catalog order | build | todo | — | S3.1-03, S3.1-01 |
-| S3.1-05 | Complaints about publications | build | todo | — | S3.1-04, S3.1-01 |
-| S3.1-99 | Gate: the critic's review of S3.1 | gate | todo | — | S3.1-01, S3.1-02, S3.1-03, S3.1-04, S3.1-05 |
-| S3.2-01 | Learning from ratings | build | todo | — | S3.1-99, S3.1-04, S1.8-05, S3.1-01 |
-| S3.2-02 | Recap and the personal map | build | todo | — | S2.3-99, S3.1-01 |
-| S3.2-03 | Ask the guide | build | todo | — | S2.3-99, S1.4-01, S3.1-01 |
-| S3.2-04 | Story text in Belarusian | build | todo | — | S2.3-99, S3.1-01 |
-| S3.2-05 | Pass, subscription and sandbox payments | build | todo | — | S1.6-02, S3.1-01 |
-| S3.2-99 | Closing stage S3 | gate | todo | — | S3.2-01, S3.1-05, S3.2-02, S3.2-03, S3.2-04, S3.2-05 |
-| S4.1-01 | The map and the street network in the Route Pack | build | todo | — | S3.2-99, S1.6-02, S1.6-05, S1.1-01, S1.1-09 |
-| S4.1-02 | Straying, the way back, and triggers on the approach | build | todo | — | S4.1-01, S1.3-10, S1.6-03 |
-| S4.1-03 | The whole Outing in airplane mode | build | todo | — | S4.1-01, S4.1-02, S1.6-06, S1.7-05 |
-| S4.1-99 | Gate: the critic's review of S4.1 | gate | todo | — | S4.1-01, S4.1-02, S4.1-03 |
-| S4.2-01 | Screens of bicycle and car, and of other cities | build | todo | — | S4.1-99, S0.1-99 |
-| S4.2-02 | Travel times for bicycle and car | build | todo | — | S3.2-99 |
-| S4.2-03 | Planning by bicycle and car across Territories | build | todo | — | S4.2-02 |
-| S4.2-04 | The Outing while moving | build | todo | — | S4.2-03, S4.2-01 |
-| S4.2-99 | Closing stage S4 | gate | todo | — | S4.2-01, S4.2-02, S4.2-03, S4.2-04 |
-| S5.1-01 | A second city and public Coverage | build | todo | — | S4.2-99, S3.2-99, S4.2-01 |
-| S5.1-02 | Immediate Routes on light data | build | todo | — | S5.1-01, S4.2-01 |
-| S5.1-03 | Preparation started by Users within quotas | build | todo | — | S5.1-02, S1.4-01, S1.1-07 |
-| S5.1-99 | Closing stage S5 | gate | todo | — | S5.1-01, S5.1-02, S5.1-03 |
+| Step | Title | Kind | Status | Depends on |
+|---|---|---|---|---|
+| S0.1-01 | Design brief and three directions | build | **done** | — |
+| S0.1-02 | Design system | build | **done** | S0.1-01 |
+| S0.1-03 | Screens of the solo Outing on iOS and Android | build | **done** | S0.1-02 |
+| S0.1-04 | Screens of the web and of the console | build | **done** | S0.1-02 |
+| S0.1-05 | Key screens of the Party and of the Catalog | build | **done** | S0.1-02 |
+| S0.1-99 | Walk-through and the owner's approval | gate | **done** | S0.1-03, S0.1-04, S0.1-05 |
+| S1.0-01 | Repository skeleton | build | **done** | — |
+| S1.0-02 | Repository on GitHub with hooks and a green pipeline | build | **done** | S1.0-01 |
+| S1.0-03 | Error envelope, validation and client version | build | **done** | — |
+| S1.0-04 | Module schemas, transactions and domain events | build | **done** | — |
+| S1.0-05 | Planner on the phone's engine in the pipeline | build | **done** | — |
+| S1.0-06 | Object-store port, S3 adapter and signed links | build | **done** | — |
+| S1.0-07 | Design system in code | build | **done** | S0.1-99 |
+| S1.0-08 | Shared description of a planning problem | build | **done** | — |
+| S1.0-09 | Application shell and languages | build | **done** | — |
+| S1.0-10 | Arrival trigger rules | build | **done** | — |
+| S1.0-99 | Gate: the critic's review of S1.0 | gate | **done** | S1.0-01, S1.0-02, S1.0-03, S1.0-04, S1.0-05, S1.0-06, S1.0-07, S1.0-08, S1.0-09, S1.0-10 |
+| S1.1-01 | The Place model ‖ walking times | build | **done** | S1.0-99, S1.0-03, S1.0-04, S1.0-08 |
+| S1.1-02 | Territories, opening hours and the seed of the fixed town | build | **done** | S1.1-01 |
+| S1.1-03 | The verifier ‖ candidate scoring | build | **done** | S1.0-99, S1.0-08 |
+| S1.1-04 | One feasible Route, planned off the request thread | build | **done** | S1.1-03, S1.0-03 |
+| S1.1-05 | Options, reasons and what to relax, under suites that gate every change | build | **done** | S1.1-04, S1.0-05 |
+| S1.1-06 | The city version of the fixed town | build | **done** | S1.1-01, S1.1-02, S1.0-06, S1.0-08 |
+| S1.1-07 | Identity, limits and the planning API | build | **done** | S1.1-01, S1.1-04, S1.1-05, S1.1-06, S1.0-03, S1.0-04 |
+| S1.1-08 | Interface languages | build | **done** | S1.0-99, S1.0-03, S1.0-07, S1.0-09 |
+| S1.1-09 | The map, the Profile and the request screens | build | **done** | S1.1-07, S1.1-08, S1.0-07, S1.0-09, S0.1-99 |
+| S1.1-10 | The first city on the developer's machine | build | **done** | S1.1-06, S1.1-07, S1.1-09 |
+| S1.1-11 | Routes a local would walk | build | **done** | S1.1-10 |
+| S1.1-12 | Answers within three seconds on the first city | build | **done** | S1.1-11 |
+| S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | S1.1-11 |
+| S1.1-99 | Gate: the critic's review of S1.1 | gate | **done** | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
+| S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | **done** | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
+| S1.2-02 | Editing operations, on the device and on the server | build | todo | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05 |
+| S1.2-03 | Editing screens and the collection | build | todo | S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
+| S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99 |
+| S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
+| S1.2-06 | check: handed-over Routes on both phones | check | todo | S1.2-04 |
+| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05 |
+| S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
+| S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
+| S1.3-03 | Sources: the map, Wikidata, popularity, the heritage bank | build | todo | S1.3-02, S1.1-06, S1.0-06 |
+| S1.3-04 | Matching, the gathering job and names per language; the console's foundation | build | todo | S1.3-03, S1.3-02, S1.3-01, S1.1-02, S1.1-06, S0.1-99, S1.0-03, S1.0-07 |
+| S1.3-05 | Curator operations and the Place editor | build | todo | S1.3-04, S1.3-02, S1.3-01, S1.1-02, S0.1-99, S1.0-07 |
+| S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | todo | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
+| S1.3-07 | Durable workflows and Freshness Checks | build | todo | S1.3-06, S1.3-04, S1.3-01, S1.0-04 |
+| S1.3-08 | The website Freshness Check and the Sources tab | build | todo | S1.3-07, S1.3-04, S0.1-99, S1.0-07 |
+| S1.3-09 | City versions from the base, refreshed daily | build | todo | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
+| S1.3-10 | The engine of an Outing, built for the device check | build | todo | S1.1-09, S1.1-04, S1.0-09, S1.0-10 |
+| S1.3-11 | check: the device check on an iPhone and an Android phone | check | todo | S1.3-10 |
+| S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-09, S1.2-05 |
+| S1.3-99 | Gate: the critic's review of S1.3 | gate | todo | S1.3-01, S1.3-02, S1.3-03, S1.3-04, S1.3-05, S1.3-06, S1.3-07, S1.3-08, S1.3-09, S1.3-10, S1.3-12 |
+| S1.4-01 | The cost ledger, and Plans with open access | build | todo | S1.3-99, S1.3-01, S1.3-06, S1.3-07 |
+| S1.4-02 | Model adapters, sources of facts and photos | build | todo | S1.4-01, S1.3-03, S1.3-07, S1.0-06, S1.2-04 |
+| S1.4-03 | The Dossier of atomic facts, and the verification queue | build | todo | S1.4-02, S1.3-04, S1.3-09, S0.1-99, S1.0-07 |
+| S1.4-04 | Stories in their forms, and the statement check | build | todo | S1.4-03, S1.4-02 |
+| S1.4-05 | Theme scores, names, and Preparation of a Place end to end | build | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.3-04, S1.3-09 |
+| S1.4-06 | The harness for comparing models, and the labelled sample | build | todo | S1.4-02, S1.4-03, S1.4-04 |
+| S1.4-07 | check: comparison of language models on ten Places | check | todo | S1.4-06 |
+| S1.4-08 | check: the labelled sample of sentence–fact pairs | check | todo | S1.4-06, S1.4-07 |
+| S1.4-09 | What clients read of a Story; the Dossier editor; Preparation control; dashboards | build | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.3-04, S1.3-09, S1.0-03, S0.1-99, S1.0-07 |
+| S1.4-10 | The Wish | build | todo | S1.4-01, S1.4-02, S1.1-07, S1.1-09, S1.0-08 |
+| S1.4-11 | Venues, and stale Dossiers | build | todo | S1.4-05, S1.3-04, S1.3-05, S1.3-07, S0.1-99, S1.0-07 |
+| S1.4-12 | The chosen model and thresholds applied | build | todo | S1.4-05, S1.4-06, S1.4-07, S1.4-08 |
+| S1.4-13 | The first city prepared as text | build | todo | S1.4-02, S1.4-05, S1.4-09, S1.4-11, S1.4-12, S1.3-12 |
+| S1.4-99 | Gate: the critic's review of S1.4 | gate | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.4-06, S1.4-09, S1.4-10, S1.4-11, S1.4-12, S1.4-13 |
+| S1.5-01 | Speech adapters and the pronunciation dictionary | build | todo | S1.4-99, S1.4-01, S1.4-03, S1.4-05 |
+| S1.5-02 | Narration with back-transcription; the pronunciation editor; the listening harness | build | todo | S1.5-01, S1.4-01, S1.4-05, S1.3-04, S1.0-06, S0.1-99, S1.0-07 |
+| S1.5-03 | check: the listening comparison of voices | check | todo | S1.5-02 |
+| S1.5-04 | The chosen voice applied; listening in the console and on the web | build | todo | S1.5-02, S1.5-03, S1.4-09, S1.2-04, S1.3-10, S1.0-03, S0.1-99, S1.0-07 |
+| S1.5-05 | Introductions, finales and bridge connectives | build | todo | S1.5-02, S1.5-04, S1.4-05, S1.2-02 |
+| S1.5-06 | Narration of the first city | build | todo | S1.5-04, S1.5-05, S1.4-13 |
+| S1.5-99 | Gate: the critic's review of S1.5 | gate | todo | S1.5-01, S1.5-02, S1.5-04, S1.5-05, S1.5-06 |
+| S1.6-01 | The native Outing engine — only if the device check failed | build | todo | S1.3-11 |
+| S1.6-02 | The Route Pack: its manifest on the server, its download on the device | build | todo | S1.5-99, S1.5-04, S1.5-05, S1.4-01, S1.4-02, S1.4-09, S1.2-01, S1.2-02, S1.1-07, S1.1-01, S1.0-06 |
+| S1.6-03 | The Outing screen and its lifecycle | build | todo | S1.6-02, S1.3-10, S1.3-11, S1.2-01, S1.1-09, S1.0-07, S0.1-99 |
+| S1.6-04 | Guided Mode, Quiet Mode and Story playback; the battery | build | todo | S1.6-03, S1.3-10, S1.3-11, S1.5-04, S1.4-09, S1.0-07, S0.1-99 |
+| S1.6-05 | Bridges, the introduction and the finale; replanning on the device | build | todo | S1.6-03, S1.6-04, S1.5-05, S1.3-11, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99 |
+| S1.6-06 | When the network drops | build | todo | S1.6-02, S1.6-04, S1.6-05, S1.3-02, S1.0-07, S0.1-99 |
+| S1.6-99 | Gate: the critic's review of S1.6 | gate | todo | S1.6-01, S1.6-02, S1.6-03, S1.6-04, S1.6-05, S1.6-06 |
+| S1.7-01 | Configuration, secrets and telemetry, as the cloud will mount them | build | todo | S1.6-99, S1.3-01, S1.0-03 |
+| S1.7-02 | Release and rollback by digest on this machine, and the reachability page | build | todo | S1.7-01, S1.2-04, S1.0-03 |
+| S1.7-03 | Compatibility suites and the load harness | build | todo | S1.7-02, S1.1-04, S1.1-07, S1.2-01, S1.2-04, S1.0-03, S1.0-04 |
+| S1.7-04 | What else the cloud does, imitated | build | todo | S1.7-01, S1.7-03, S1.3-01, S1.3-06 |
+| S1.7-05 | Field protocol and calibration | build | todo | S1.7-02, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06 |
+| S1.7-99 | Gate: the critic's review of S1.7 | gate | todo | S1.7-01, S1.7-02, S1.7-03, S1.7-04, S1.7-05 |
+| S1.8-01 | Registration, and sign-in by code | build | todo | S1.7-99, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99 |
+| S1.8-07 | The Profile on every device | build | todo | S1.8-01, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
+| S1.8-02 | A person's data on every device | build | todo | S1.8-01, S1.8-07, S1.6-03, S1.2-01, S1.2-02, S1.0-07, S0.1-99 |
+| S1.8-03 | Product events and ratings | build | todo | S1.8-01, S1.6-04, S1.2-01, S1.1-07, S1.0-04, S1.0-07, S0.1-99 |
+| S1.8-04 | Corrections, their outcome and their inbox | build | todo | S1.8-03, S1.5-04, S1.4-03, S1.4-09, S1.3-06, S1.0-07, S0.1-99 |
+| S1.8-05 | Notifications, the daily export, and measures in the console | build | todo | S1.8-03, S1.8-04, S1.5-05, S1.4-01, S1.4-09, S1.7-04, S1.3-01, S1.2-02, S1.0-06, S1.0-07, S0.1-99 |
+| S1.8-06 | Backups, administration and account deletion | build | todo | S1.8-02, S1.8-03, S1.8-04, S1.4-01, S1.3-01, S1.3-02, S1.3-04, S1.3-07, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99 |
+| S1.8-99 | Gate: the critic's review of S1.8 | gate | todo | S1.8-01, S1.8-02, S1.8-03, S1.8-04, S1.8-05, S1.8-06 |
+| S1.9-01 | Budgets and alerts; privacy tests | build | todo | S1.8-99, S1.8-03, S1.8-06, S1.4-01, S1.4-09, S1.4-10, S1.7-01, S1.3-01, S1.3-06, S1.2-04, S1.0-07, S0.1-99 |
+| S1.9-02 | SC-5 and SC-6 through the console; accessibility of the web | build | todo | S1.8-99, S1.8-04, S1.8-06, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.7-02, S1.3-05, S1.3-06, S1.3-07, S1.3-09, S1.2-04, S1.1-06, S1.1-09 |
+| S1.9-03 | Sizing from the measurements | build | todo | S1.9-01, S1.7-03, S1.7-04 |
+| S1.9-04 | The scenarios of S1 automated, and the record of the stage | build | todo | S1.9-01, S1.9-02, S1.9-03 |
+| S1.9-99 | Closing stage S1 | gate | todo | S1.9-01, S1.9-02, S1.9-03, S1.9-04 |
+| S2.0-01 | The cloud environment in Terraform | build | todo | S1.9-99, S1.7-01, S1.7-04 |
+| S2.0-02 | Deployment by the pipeline, and the reachability page in the cloud | build | todo | S2.0-01, S1.7-02 |
+| S2.0-03 | check: reachability from Belarus | check | todo | S2.0-02 |
+| S2.0-04 | check: idle cost and latency | check | todo | S2.0-02, S1.7-03 |
+| S2.0-05 | What was gathered and prepared locally, moved to the cloud | build | todo | S2.0-02, S2.0-04, S1.3-12, S1.4-13, S1.5-06 |
+| S2.0-06 | check: sizes once a city is published and prepared, in the cloud | check | todo | S2.0-05, S1.5-06 |
+| S2.0-07 | Platform alerts, billing budgets and sizes in the cloud | build | todo | S2.0-04, S2.0-06, S1.9-03 |
+| S2.0-99 | Gate: the critic's review of S2.0 | gate | todo | S2.0-01, S2.0-02, S2.0-05, S2.0-07 |
+| S2.1-01 | Screens of the Party in full | build | todo | S1.9-99, S0.1-99 |
+| S2.1-02 | Outings with an Invitation | build | todo | S1.9-99, S1.1-07, S2.1-01 |
+| S2.1-03 | Answers of Participants | build | todo | S2.1-02, S2.1-01 |
+| S2.1-04 | Planning for the whole Party | build | todo | S2.1-03, S2.1-01 |
+| S2.1-05 | Voting and the choice | build | todo | S2.1-04, S2.1-01 |
+| S2.1-99 | Gate: the critic's review of S2.1 | gate | todo | S2.1-01, S2.1-02, S2.1-03, S2.1-04, S2.1-05 |
+| S2.2-01 | Real-time gateway | build | todo | S2.1-99, S2.1-02, S2.0-04 |
+| S2.2-02 | Chat | build | todo | S2.2-01, S2.1-01 |
+| S2.2-03 | Complaints and the Moderator | build | todo | S2.2-02, S1.3-01, S2.1-01 |
+| S2.2-04 | Meeting Point and position sharing | build | todo | S2.2-01, S2.1-01 |
+| S2.2-05 | The shared Outing | build | todo | S2.2-01, S2.1-01 |
+| S2.2-99 | Gate: the critic's review of S2.2 | gate | todo | S2.2-01, S2.2-02, S2.2-03, S2.2-04, S2.2-05 |
+| S2.3-01 | Party notifications | build | todo | S2.2-99, S2.1-05, S1.3-06, S2.1-01 |
+| S2.3-02 | Organizer's cover, ratings and inviting again | build | todo | S2.2-05, S1.4-01, S2.1-01 |
+| S2.3-03 | Party measures | build | todo | S2.1-05, S1.8-05, S2.1-01 |
+| S2.3-99 | Closing stage S2 | gate | todo | S2.2-03, S2.2-04, S2.3-01, S2.3-02, S2.3-03 |
+| S3.1-01 | Screens of the Catalog in full | build | todo | S2.3-99, S0.1-99 |
+| S3.1-02 | Curator Routes and Catalog filters | build | todo | S2.3-99, S3.1-01 |
+| S3.1-03 | Publishing by Users | build | todo | S3.1-02, S2.2-03, S3.1-01 |
+| S3.1-04 | Ratings, Reviews and Catalog order | build | todo | S3.1-03, S3.1-01 |
+| S3.1-05 | Complaints about publications | build | todo | S3.1-04, S3.1-01 |
+| S3.1-99 | Gate: the critic's review of S3.1 | gate | todo | S3.1-01, S3.1-02, S3.1-03, S3.1-04, S3.1-05 |
+| S3.2-01 | Learning from ratings | build | todo | S3.1-99, S3.1-04, S1.8-05, S3.1-01 |
+| S3.2-02 | Recap and the personal map | build | todo | S2.3-99, S3.1-01 |
+| S3.2-03 | Ask the guide | build | todo | S2.3-99, S1.4-01, S3.1-01 |
+| S3.2-04 | Story text in Belarusian | build | todo | S2.3-99, S3.1-01 |
+| S3.2-05 | Pass, subscription and sandbox payments | build | todo | S1.6-02, S3.1-01 |
+| S3.2-99 | Closing stage S3 | gate | todo | S3.2-01, S3.1-05, S3.2-02, S3.2-03, S3.2-04, S3.2-05 |
+| S4.1-01 | The map and the street network in the Route Pack | build | todo | S3.2-99, S1.6-02, S1.6-05, S1.1-01, S1.1-09 |
+| S4.1-02 | Straying, the way back, and triggers on the approach | build | todo | S4.1-01, S1.3-10, S1.6-03 |
+| S4.1-03 | The whole Outing in airplane mode | build | todo | S4.1-01, S4.1-02, S1.6-06, S1.7-05 |
+| S4.1-99 | Gate: the critic's review of S4.1 | gate | todo | S4.1-01, S4.1-02, S4.1-03 |
+| S4.2-01 | Screens of bicycle and car, and of other cities | build | todo | S4.1-99, S0.1-99 |
+| S4.2-02 | Travel times for bicycle and car | build | todo | S3.2-99 |
+| S4.2-03 | Planning by bicycle and car across Territories | build | todo | S4.2-02 |
+| S4.2-04 | The Outing while moving | build | todo | S4.2-03, S4.2-01 |
+| S4.2-99 | Closing stage S4 | gate | todo | S4.2-01, S4.2-02, S4.2-03, S4.2-04 |
+| S5.1-01 | A second city and public Coverage | build | todo | S4.2-99, S3.2-99, S4.2-01 |
+| S5.1-02 | Immediate Routes on light data | build | todo | S5.1-01, S4.2-01 |
+| S5.1-03 | Preparation started by Users within quotas | build | todo | S5.1-02, S1.4-01, S1.1-07 |
+| S5.1-99 | Closing stage S5 | gate | todo | S5.1-01, S5.1-02, S5.1-03 |
 <!-- prettier-ignore-end -->
 <!-- /generated -->
 
@@ -863,17 +864,17 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times<br/>2 lanes"]:::done
-  S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town<br/>3 lanes"]:::done
-  S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring<br/>2 lanes"]:::done
-  S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread<br/>2 lanes"]:::done
-  S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change<br/>2 lanes"]:::done
-  S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town<br/>3 lanes"]:::done
-  S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API<br/>4 lanes"]:::done
+  S1_1_01["<b>S1.1-01</b><br/>The Place model ‖ walking times"]:::done
+  S1_1_02["<b>S1.1-02</b><br/>Territories, opening hours and the seed of the fixed town"]:::done
+  S1_1_03["<b>S1.1-03</b><br/>The verifier ‖ candidate scoring"]:::done
+  S1_1_04["<b>S1.1-04</b><br/>One feasible Route, planned off the request thread"]:::done
+  S1_1_05["<b>S1.1-05</b><br/>Options, reasons and what to relax, under suites that gate every change"]:::done
+  S1_1_06["<b>S1.1-06</b><br/>The city version of the fixed town"]:::done
+  S1_1_07["<b>S1.1-07</b><br/>Identity, limits and the planning API"]:::done
   S1_1_08["<b>S1.1-08</b><br/>Interface languages"]:::done
-  S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens<br/>3 lanes"]:::done
-  S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine<br/>4 lanes"]:::done
-  S1_1_11["<b>S1.1-11</b><br/>Routes a local would walk<br/>3 lanes"]:::done
+  S1_1_09["<b>S1.1-09</b><br/>The map, the Profile and the request screens"]:::done
+  S1_1_10["<b>S1.1-10</b><br/>The first city on the developer's machine"]:::done
+  S1_1_11["<b>S1.1-11</b><br/>Routes a local would walk"]:::done
   S1_1_12["<b>S1.1-12</b><br/>Answers within three seconds on the first city"]:::done
   S1_1_13["<b>S1.1-13</b><br/>The request and the Routes, to the bar of the screen rules"]:::done
   S1_1_99{{"<b>S1.1-99</b><br/>Gate: the critic's review of S1.1"}}:::done
@@ -2021,10 +2022,10 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once<br/>4 lanes"]:::done
-  S1_2_02["<b>S1.2-02</b><br/>Editing operations, on the device and on the server<br/>3 lanes"]:::todo
-  S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection<br/>2 lanes"]:::todo
-  S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications<br/>3 lanes"]:::todo
+  S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once"]:::done
+  S1_2_02["<b>S1.2-02</b><br/>Editing operations, on the device and on the server"]:::todo
+  S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::todo
+  S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::todo
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
@@ -2571,16 +2572,16 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles<br/>3 lanes"]:::todo
-  S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose<br/>2 lanes"]:::todo
-  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata, popularity, the heritage bank<br/>2 lanes"]:::todo
-  S1_3_04["<b>S1.3-04</b><br/>Matching, the gathering job and names per language; the console's foundation<br/>2 lanes"]:::todo
-  S1_3_05["<b>S1.3-05</b><br/>Curator operations and the Place editor<br/>2 lanes"]:::todo
-  S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes<br/>4 lanes"]:::todo
-  S1_3_07["<b>S1.3-07</b><br/>Durable workflows and Freshness Checks<br/>2 lanes"]:::todo
-  S1_3_08["<b>S1.3-08</b><br/>The website Freshness Check and the Sources tab<br/>2 lanes"]:::todo
-  S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily<br/>3 lanes"]:::todo
-  S1_3_10["<b>S1.3-10</b><br/>The engine of an Outing, built for the device check<br/>3 lanes"]:::todo
+  S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::todo
+  S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::todo
+  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata, popularity, the heritage bank"]:::todo
+  S1_3_04["<b>S1.3-04</b><br/>Matching, the gathering job and names per language; the console's foundation"]:::todo
+  S1_3_05["<b>S1.3-05</b><br/>Curator operations and the Place editor"]:::todo
+  S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::todo
+  S1_3_07["<b>S1.3-07</b><br/>Durable workflows and Freshness Checks"]:::todo
+  S1_3_08["<b>S1.3-08</b><br/>The website Freshness Check and the Sources tab"]:::todo
+  S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::todo
+  S1_3_10["<b>S1.3-10</b><br/>The engine of an Outing, built for the device check"]:::todo
   S1_3_11(["<b>S1.3-11</b><br/>check: the device check on an iPhone and an Android phone"]):::todo
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
   S1_3_99{{"<b>S1.3-99</b><br/>Gate: the critic's review of S1.3"}}:::todo
@@ -3546,17 +3547,17 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_4_01["<b>S1.4-01</b><br/>The cost ledger, and Plans with open access<br/>2 lanes"]:::todo
-  S1_4_02["<b>S1.4-02</b><br/>Model adapters, sources of facts and photos<br/>2 lanes"]:::todo
-  S1_4_03["<b>S1.4-03</b><br/>The Dossier of atomic facts, and the verification queue<br/>2 lanes"]:::todo
-  S1_4_04["<b>S1.4-04</b><br/>Stories in their forms, and the statement check<br/>2 lanes"]:::todo
-  S1_4_05["<b>S1.4-05</b><br/>Theme scores, names, and Preparation of a Place end to end<br/>2 lanes"]:::todo
-  S1_4_06["<b>S1.4-06</b><br/>The harness for comparing models, and the labelled sample<br/>2 lanes"]:::todo
+  S1_4_01["<b>S1.4-01</b><br/>The cost ledger, and Plans with open access"]:::todo
+  S1_4_02["<b>S1.4-02</b><br/>Model adapters, sources of facts and photos"]:::todo
+  S1_4_03["<b>S1.4-03</b><br/>The Dossier of atomic facts, and the verification queue"]:::todo
+  S1_4_04["<b>S1.4-04</b><br/>Stories in their forms, and the statement check"]:::todo
+  S1_4_05["<b>S1.4-05</b><br/>Theme scores, names, and Preparation of a Place end to end"]:::todo
+  S1_4_06["<b>S1.4-06</b><br/>The harness for comparing models, and the labelled sample"]:::todo
   S1_4_07(["<b>S1.4-07</b><br/>check: comparison of language models on ten Places"]):::todo
   S1_4_08(["<b>S1.4-08</b><br/>check: the labelled sample of sentence–fact pairs"]):::todo
-  S1_4_09["<b>S1.4-09</b><br/>What clients read of a Story; the Dossier editor; Preparation control; dashboards<br/>4 lanes"]:::todo
-  S1_4_10["<b>S1.4-10</b><br/>The Wish<br/>2 lanes"]:::todo
-  S1_4_11["<b>S1.4-11</b><br/>Venues, and stale Dossiers<br/>3 lanes"]:::todo
+  S1_4_09["<b>S1.4-09</b><br/>What clients read of a Story; the Dossier editor; Preparation control; dashboards"]:::todo
+  S1_4_10["<b>S1.4-10</b><br/>The Wish"]:::todo
+  S1_4_11["<b>S1.4-11</b><br/>Venues, and stale Dossiers"]:::todo
   S1_4_12["<b>S1.4-12</b><br/>The chosen model and thresholds applied"]:::todo
   S1_4_13["<b>S1.4-13</b><br/>The first city prepared as text"]:::todo
   S1_4_99{{"<b>S1.4-99</b><br/>Gate: the critic's review of S1.4"}}:::todo
@@ -4425,10 +4426,10 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_5_01["<b>S1.5-01</b><br/>Speech adapters and the pronunciation dictionary<br/>2 lanes"]:::todo
-  S1_5_02["<b>S1.5-02</b><br/>Narration with back-transcription; the pronunciation editor; the listening harness<br/>3 lanes"]:::todo
+  S1_5_01["<b>S1.5-01</b><br/>Speech adapters and the pronunciation dictionary"]:::todo
+  S1_5_02["<b>S1.5-02</b><br/>Narration with back-transcription; the pronunciation editor; the listening harness"]:::todo
   S1_5_03(["<b>S1.5-03</b><br/>check: the listening comparison of voices"]):::todo
-  S1_5_04["<b>S1.5-04</b><br/>The chosen voice applied; listening in the console and on the web<br/>3 lanes"]:::todo
+  S1_5_04["<b>S1.5-04</b><br/>The chosen voice applied; listening in the console and on the web"]:::todo
   S1_5_05["<b>S1.5-05</b><br/>Introductions, finales and bridge connectives"]:::todo
   S1_5_06["<b>S1.5-06</b><br/>Narration of the first city"]:::todo
   S1_5_99{{"<b>S1.5-99</b><br/>Gate: the critic's review of S1.5"}}:::todo
@@ -4840,10 +4841,10 @@ flowchart LR
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_6_01["<b>S1.6-01</b><br/>The native Outing engine — only if the device check failed"]:::todo
-  S1_6_02["<b>S1.6-02</b><br/>The Route Pack: its manifest on the server, its download on the device<br/>4 lanes"]:::todo
-  S1_6_03["<b>S1.6-03</b><br/>The Outing screen and its lifecycle<br/>4 lanes"]:::todo
-  S1_6_04["<b>S1.6-04</b><br/>Guided Mode, Quiet Mode and Story playback; the battery<br/>2 lanes"]:::todo
-  S1_6_05["<b>S1.6-05</b><br/>Bridges, the introduction and the finale; replanning on the device<br/>3 lanes"]:::todo
+  S1_6_02["<b>S1.6-02</b><br/>The Route Pack: its manifest on the server, its download on the device"]:::todo
+  S1_6_03["<b>S1.6-03</b><br/>The Outing screen and its lifecycle"]:::todo
+  S1_6_04["<b>S1.6-04</b><br/>Guided Mode, Quiet Mode and Story playback; the battery"]:::todo
+  S1_6_05["<b>S1.6-05</b><br/>Bridges, the introduction and the finale; replanning on the device"]:::todo
   S1_6_06["<b>S1.6-06</b><br/>When the network drops"]:::todo
   S1_6_99{{"<b>S1.6-99</b><br/>Gate: the critic's review of S1.6"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
@@ -5410,11 +5411,11 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_7_01["<b>S1.7-01</b><br/>Configuration, secrets and telemetry, as the cloud will mount them<br/>3 lanes"]:::todo
-  S1_7_02["<b>S1.7-02</b><br/>Release and rollback by digest on this machine, and the reachability page<br/>2 lanes"]:::todo
-  S1_7_03["<b>S1.7-03</b><br/>Compatibility suites and the load harness<br/>2 lanes"]:::todo
-  S1_7_04["<b>S1.7-04</b><br/>What else the cloud does, imitated<br/>2 lanes"]:::todo
-  S1_7_05["<b>S1.7-05</b><br/>Field protocol and calibration<br/>2 lanes"]:::todo
+  S1_7_01["<b>S1.7-01</b><br/>Configuration, secrets and telemetry, as the cloud will mount them"]:::todo
+  S1_7_02["<b>S1.7-02</b><br/>Release and rollback by digest on this machine, and the reachability page"]:::todo
+  S1_7_03["<b>S1.7-03</b><br/>Compatibility suites and the load harness"]:::todo
+  S1_7_04["<b>S1.7-04</b><br/>What else the cloud does, imitated"]:::todo
+  S1_7_05["<b>S1.7-05</b><br/>Field protocol and calibration"]:::todo
   S1_7_99{{"<b>S1.7-99</b><br/>Gate: the critic's review of S1.7"}}:::todo
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -5825,13 +5826,13 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_8_01["<b>S1.8-01</b><br/>Registration, and sign-in by code<br/>3 lanes"]:::todo
-  S1_8_07["<b>S1.8-07</b><br/>The Profile on every device<br/>2 lanes"]:::todo
-  S1_8_02["<b>S1.8-02</b><br/>A person's data on every device<br/>4 lanes"]:::todo
-  S1_8_03["<b>S1.8-03</b><br/>Product events and ratings<br/>2 lanes"]:::todo
-  S1_8_04["<b>S1.8-04</b><br/>Corrections, their outcome and their inbox<br/>3 lanes"]:::todo
-  S1_8_05["<b>S1.8-05</b><br/>Notifications, the daily export, and measures in the console<br/>4 lanes"]:::todo
-  S1_8_06["<b>S1.8-06</b><br/>Backups, administration and account deletion<br/>4 lanes"]:::todo
+  S1_8_01["<b>S1.8-01</b><br/>Registration, and sign-in by code"]:::todo
+  S1_8_07["<b>S1.8-07</b><br/>The Profile on every device"]:::todo
+  S1_8_02["<b>S1.8-02</b><br/>A person's data on every device"]:::todo
+  S1_8_03["<b>S1.8-03</b><br/>Product events and ratings"]:::todo
+  S1_8_04["<b>S1.8-04</b><br/>Corrections, their outcome and their inbox"]:::todo
+  S1_8_05["<b>S1.8-05</b><br/>Notifications, the daily export, and measures in the console"]:::todo
+  S1_8_06["<b>S1.8-06</b><br/>Backups, administration and account deletion"]:::todo
   S1_8_99{{"<b>S1.8-99</b><br/>Gate: the critic's review of S1.8"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -6507,8 +6508,8 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_9_01["<b>S1.9-01</b><br/>Budgets and alerts; privacy tests<br/>3 lanes"]:::todo
-  S1_9_02["<b>S1.9-02</b><br/>SC-5 and SC-6 through the console; accessibility of the web<br/>2 lanes"]:::todo
+  S1_9_01["<b>S1.9-01</b><br/>Budgets and alerts; privacy tests"]:::todo
+  S1_9_02["<b>S1.9-02</b><br/>SC-5 and SC-6 through the console; accessibility of the web"]:::todo
   S1_9_03["<b>S1.9-03</b><br/>Sizing from the measurements"]:::todo
   S1_9_04["<b>S1.9-04</b><br/>The scenarios of S1 automated, and the record of the stage"]:::todo
   S1_9_99{{"<b>S1.9-99</b><br/>Closing stage S1"}}:::todo
@@ -8544,7 +8545,7 @@ flowchart LR
 
 ## What only the owner can do
 
-Collected from the steps; each line is an "Owner only" of its step or of one of its lanes.
+Collected from the steps; each line is an "Owner only" of its step or of one of its parts.
 
 <!-- generated:owner -->
 <!-- prettier-ignore-start -->
@@ -8897,12 +8898,13 @@ Steps added, split, reordered or dropped, and why.
 | `S1.1-11` counts monotony over a category of a Place and marks the Places no Source of popularity knows: its lane `api` owns the build of a city version and the popularity composite for it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | The owner's answers of 4 December 2026, before the step: the kind `sight` holds nine stops in ten in the first city                                                                                                                                                                                                                                                                                                                       | #48           |
 | `S1.1-12` plans the options of a request one after another in one run of a thread, not side by side, and its lane owns the preparation of a problem, the travel times among its nodes and the jobs of the API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | The owner's answers of 4 December 2026, before the step: an option differs from every option before it (ADR-0006, point 5); the profile of the first city put the time in the preparation of a problem and in work done again for every option                                                                                                                                                                                            | #49           |
 | Stage S1 is closed on the developer's machine. `S1.7` became "the cloud, imitated on this machine": configuration and secrets mounted as the cloud will mount them, telemetry, release and rollback by digest into the local environment, the reachability page, the compatibility suites and the load harness run on it, a new step `S1.7-04` with the stand-ins compose lacked (a pooler, the limits and the cold start of an instance, a proxy, push, the console's hosting), and the field protocol (`S1.7-05`, was `S1.7-08`). The cloud became the first increment of S2, `S2.0`: Terraform, deployment by the pipeline, the checks from Belarus, of idle cost and of sizes, the move of the data, and the platform's alerts, budgets and sizes, taken from `S1.7` and `S1.9`. `S1.8-01` no longer waits for the check from Belarus, so accounts are built before it is known that Firebase Authentication answers there; if it does not, the provider is replaced behind its port (ADR-0019) and the sign-in of S1.8 is rebuilt on the replacement. `S2.2-01` waits for `S2.0-04`. After the plan's critic: the adapters written for the cloud run against stand-ins of the services' own interfaces (`S1.7-04`, which takes the proof of the job launcher and the tick from `S1.7-02`); the cloud profile of the configuration moved from `S2.0-01` to `S1.7-01`; the field protocol keeps the map's tiles on the phone; `S2.0-02` proves real sign-in, push and range reads | The owner's decision of 5 December 2026: the minimum viable product is the whole of stage S1 without the cloud; it must work locally, the local environment must imitate the cloud as fully as it can, and the move to the cloud must stay easy                                                                                                                                                                                           | #51           |
-| The process changed on 6 December 2026, at the owner's decision. The session only orchestrates: the contract, every lane (a step of one lane or none included), the integration and the corrections after a review go to a `lane-worker`, and the session picks, asks, briefs, dispatches, checks, commits, merges and reports. The UI review (`ui-review`, `ui-reviewer`) is paused to save tokens and runs only when the owner asks; no step or gate calls it, and a step with screens closes when each screen passes the self-check of the new `build-screen` skill, which holds the misses the reviewer found in the three rounds of `S1.1-13`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| The process changed on 6 December 2026, at the owner's decision. The session only orchestrates: the contract, every lane (a step of one lane or none included), the integration and the corrections after a review go to a `lane-worker`, and the session picks, asks, briefs, dispatches, checks, commits, merges and reports. The UI review (`ui-review`, `ui-reviewer`) is paused to save tokens and runs only when the owner asks; no step or gate calls it, and a step with screens closes when each screen passes the self-check of the new `build-screen` skill, which holds the misses the reviewer found in the three rounds of `S1.1-13`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The owner's decision of 6 December 2026                                                                                                                                                                                                                                                                                                                                                                                                   | #53           |
 | Before `S1.2`, at the owner's decision of 6 December 2026: `S1.2-01` became "The journal, and a saved Route that reaches the server exactly once" and took the saved Route, its versions and the collection from `S1.2-02`; the Outing's state, the track and the Outings module moved to `S1.6-03`; `S1.2-02` became the editing operations, computed on the device and the web from a saved version's own travel times, with the server answering adding from the map, the Custom Place and rebuilding; `S1.2-03` kept the editing screens and gained the collection's screens; the Profile on every device became `S1.8-07`, which `S1.8-02` waits for; `S1.2-04` gained sharing of the Route Page's link and the preview image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Nothing calls the device-side Outing state, the track or the Outings module until `S1.6-03`, so the journal's first user is a saved Route. A User exists only from `S1.8-01`. The device and the web hold no street graph, so editing needed the version's own matrix                                                                                                                                                                     | —             |
+| The process changed on 7 December 2026, at the owner's decision. One `step-worker` builds a whole step — what were its contract, its lanes and its integration — right the first time, checking its work against the step and running the checks before it returns, and decides how within the project's conventions; a second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A step still says well and in full what is to be done, its outcome and its "Done when"; its division into `####` parts and its file paths no longer bind. Before the first step of an increment the new `increment-critic` proposes a smaller, better increment, and the session applies what it accepts in a pull request of the plan alone; the gate leaves the reshaping of the next increment to that critic. The `step-reviewer` runs after every fifth closed build step, over everything merged since the last review; the steps between say which review covers them. `pnpm lint` no longer checks lanes — at most four to a step, no files shared, an "Owns" and a task in each, a "Contract first" for two or more — and the board and the maps no longer count them; it checks instead that a covering review is held by a step and that no more than four closed build steps wait for the next one. The steps themselves are unchanged: each increment's critic reshapes its own                                         | The owner's decision of 7 December 2026: four to eight agents a step are far too many; one agent a step, two at most where that clearly saves time; the lanes cut when the plan was written are not a foundation, and the orchestrator or the implementing agent decides how, keeping the project's conventions; before each increment a critic should make its steps fewer and better; a review after every fifth step saves tokens      | —             |
 
 ## Where the work packages of the first plan went
 
-The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, …). Commits, pull requests #1–#17 and some notes still name them. The table is generated from the "Was" field of the steps and their lanes.
+The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, …). Commits, pull requests #1–#17 and some notes still name them. The table is generated from the "Was" field of the steps and their parts.
 
 <!-- generated:packages -->
 <!-- prettier-ignore-start -->

@@ -6,4 +6,4 @@ The procedure is the skill [`stage-gate`](../../.claude/skills/stage-gate/SKILL.
 
 At the gate the screens the increment built are also scored out of 10 against [the rules of a screen](../ui-rules.md), by the skill [`ui-review`](../../.claude/skills/ui-review/SKILL.md) and its agent [`ui-reviewer`](../../.claude/agents/ui-reviewer.md); the score heads the report.
 
-The review of a single step is shorter and lives in its pull request, with one line in the step's "Review" field.
+The review between gates is shorter: after every fifth closed build step, over everything merged since the last one, it lives in the pull request of that fifth step, with one line in the "Review" field of each step it covers.

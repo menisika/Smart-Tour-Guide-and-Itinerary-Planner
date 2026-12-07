@@ -32,16 +32,16 @@ Done when every row has one of the three marks and its evidence.
 
 ## 4. Deal with what is confirmed
 
-- **Small and inside what the increment built** — dispatch a `lane-worker` with a correction brief (the confirmed finding, how you reproduced it, the files to touch; for a screen, the `build-screen` skill), then check what came back and correct nothing yourself. Commit it in a pull request of its own (`fix/<increment>-gate-<slug>`, `Refs:` the gate), with a test that would have caught it, and merge it before the report. The gate's own branch holds the plan and the report only.
-- **A step's worth of work** — add the step to this increment in a pull request that changes the plan alone (record it in the change log), merge it, run the step with `run-step`, and come back to the gate. The gate stays `in progress` meanwhile; rebase its branch when you return.
+- **Small and inside what the increment built** — dispatch a `step-worker` with a correction brief (the confirmed findings, how you reproduced each; for a screen, the `build-screen` skill), then check what came back and correct nothing yourself. Commit it in a pull request of its own (`fix/<increment>-gate-<slug>`, `Refs:` the gate), with a test that would have caught it, and merge it before the report. The gate's own branch holds the plan and the report only.
+- **A step's worth of work** — add the step to this increment, described in full by a `step-worker` with a plan brief, in a pull request that changes the plan alone (recorded in the change log); merge it, run the step with `run-step`, and come back to the gate. The gate stays `in progress` meanwhile; rebase its branch when you return.
 - **A requirement, a decision record, a glossary term, money or an account** — put it to the owner with your recommendation, and wait for the answer where the finding is `blocking`.
 - **Minor, and not worth doing now** — write it into "Proposals for the owner" with the reason.
 
 Done when no confirmed `blocking` finding is open and every other confirmed finding is corrected, planned or proposed.
 
-## 5. Re-read the next increment
+## 5. Hand over the next increment
 
-Read the next increment of the plan against what this one really left behind and against the critic's "The next increment". Correct its steps, lanes, dependencies and order where they no longer fit, and record each change in the plan change log. Dropping or merging a step that holds a requirement goes to the owner first. This re-reading does not replace the pruning that `run-step` makes before the first step of the increment is claimed.
+The next increment is reshaped by its own `increment-critic`, which `run-step` dispatches before its first step and which reads this report. Here, verify what the critic wrote under "The next increment" as you verified the findings, and carry it into the report. Change the plan of the next increment now only where a correction of this gate made one of its steps wrong, and record that in the change log.
 
 ## 6. Write the report
 
@@ -67,8 +67,8 @@ Read the next increment of the plan against what this one really left behind and
 ## The product
 <the critic's text>
 
-## Changes to the next increment
-<what step 5 changed, or "none">
+## The next increment
+<the critic's text, with what you verified of it, and what step 5 changed, or "nothing — left to the increment critic">
 
 ## Not checked
 <the critic's list, and what of it remains open>
@@ -80,4 +80,4 @@ For the gate that closes a stage, add the record §7.4 of the specification asks
 
 Set the gate to `done` with `- **Review:** docs/reviews/<increment>.md — <n> findings, <how they ended>` and `- **Asked:** <what was put to the owner at this gate and what was answered, or that nothing needed a decision>`, tick its tasks, run `pnpm plan:update`, open the pull request and merge it when the checks pass.
 
-Tell the owner, in Russian: the critic's verdict, what was found and corrected, what is proposed and what waits for their decision, what changed in the plan of the next increment, and which step is ready now.
+Tell the owner, in Russian: the critic's verdict, what was found and corrected, what is proposed and what waits for their decision, what the critic said of the next increment, and that its first step begins with the `increment-critic`.
