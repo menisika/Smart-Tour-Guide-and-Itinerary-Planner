@@ -15,6 +15,7 @@ export * from './journal-sender.ts';
 export * from './journal.ts';
 export * from './locale.ts';
 export * from './places.ts';
+export * from './planning-editing.ts';
 export * from './planning-rules.ts';
 export * from './planning-wire.ts';
 export * from './planning.ts';

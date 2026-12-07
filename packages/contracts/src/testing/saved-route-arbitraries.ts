@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 
 import type { JournalEnvelope } from '../journal.ts';
+import type { EntryEdit, RouteChange, StopRef } from '../planning-editing.ts';
 import {
   MAX_ROUTE_NAME_LENGTH,
   ROUTES_JOURNAL_STREAM,
@@ -18,6 +19,47 @@ import {
 
 const instant = fc.integer({ min: 1_000_000, max: 2_000_000_000 });
 const uuid = fc.uuid({ version: 4 });
+const placeId = fc.stringMatching(/^place-[a-z0-9]{1,8}$/);
+const index = fc.integer({ min: 0, max: 20 });
+
+const stopRefArbitrary: fc.Arbitrary<StopRef> = fc.oneof(
+  placeId.map((id): StopRef => ({ type: 'place', placeId: id })),
+  fc.stringMatching(/^break-[a-z0-9]{1,8}$/).map((id): StopRef => ({ type: 'break', breakId: id })),
+);
+
+/** The edits an entry states: one computed on the device, or the adoption of one the server computed. */
+const entryEditArbitrary: fc.Arbitrary<EntryEdit> = fc.oneof(
+  stopRefArbitrary.map((stop): EntryEdit => ({ op: 'remove', stop })),
+  fc
+    .tuple(stopRefArbitrary, index)
+    .map(([stop, toIndex]): EntryEdit => ({ op: 'move', stop, toIndex })),
+  placeId.map((id): EntryEdit => ({ op: 'pin', placeId: id })),
+  placeId.map((id): EntryEdit => ({ op: 'unpin', placeId: id })),
+  fc
+    .tuple(placeId, placeId)
+    .map(([id, withPlaceId]): EntryEdit => ({ op: 'replace', placeId: id, withPlaceId })),
+  uuid.map((editId): EntryEdit => ({ op: 'adopt', editId })),
+);
+
+/** The summaries of a change that a version of the history shows. */
+const routeChangeArbitrary: fc.Arbitrary<RouteChange> = fc.oneof(
+  stopRefArbitrary.map((stop): RouteChange => ({ change: 'removed', stop })),
+  fc
+    .tuple(stopRefArbitrary, index)
+    .map(([stop, toIndex]): RouteChange => ({ change: 'moved', stop, toIndex })),
+  placeId.map((id): RouteChange => ({ change: 'pinned', placeId: id })),
+  placeId.map((id): RouteChange => ({ change: 'unpinned', placeId: id })),
+  fc
+    .tuple(placeId, placeId)
+    .map(([id, withPlaceId]): RouteChange => ({ change: 'replaced', placeId: id, withPlaceId })),
+  fc
+    .tuple(placeId, index)
+    .map(([id, atIndex]): RouteChange => ({ change: 'added', placeId: id, atIndex })),
+  fc
+    .tuple(placeId, index)
+    .map(([id, atIndex]): RouteChange => ({ change: 'custom-added', placeId: id, atIndex })),
+  fc.constant<RouteChange>({ change: 'rebuilt' }),
+);
 
 /**
  * A coordinate with at most five decimal places, so that it survives JSON
@@ -42,31 +84,40 @@ export const routeNameArbitrary: fc.Arbitrary<string> = fc
  * an edited one may miss a line and list violations.
  */
 export const routeVersionArbitrary: fc.Arbitrary<RouteVersion> = plannedRouteArbitrary.chain(
-  (route) =>
-    fc.record({
-      routeId: uuid,
-      versionId: uuid,
-      parentVersionId: fc.option(uuid, { nil: null }),
-      createdAt: instant,
-      requestId: uuid,
-      request: routeRequestArbitrary,
-      versions: planningVersionsArbitrary,
-      checkedAt: instant,
-      route: fc.constant(route),
-      legLines: fc.array(
-        route.origin === 'edited' ? fc.option(walkingLine, { nil: null }) : walkingLine,
-        { minLength: route.legs.length, maxLength: route.legs.length },
+  (route): fc.Arbitrary<RouteVersion> =>
+    fc
+      .record({
+        routeId: uuid,
+        versionId: uuid,
+        parentVersionId: fc.option(uuid, { nil: null }),
+        createdAt: instant,
+        requestId: uuid,
+        request: routeRequestArbitrary,
+        versions: planningVersionsArbitrary,
+        checkedAt: instant,
+        route: fc.constant(route),
+        legLines: fc.array(
+          route.origin === 'edited' ? fc.option(walkingLine, { nil: null }) : walkingLine,
+          { minLength: route.legs.length, maxLength: route.legs.length },
+        ),
+        violations:
+          route.origin === 'edited'
+            ? fc.array(routeViolationArbitrary, { maxLength: 3 })
+            : fc.constant<RouteVersion['violations']>([]),
+        places: fc.uniqueArray(routePlaceArbitrary, {
+          maxLength: 4,
+          selector: (place) => place.placeId,
+        }),
+        breaks: fc.constant<RouteVersion['breaks']>([]),
+        // An edited version says what it changed; one saved before S1.2-02 does not.
+        change:
+          route.origin === 'edited'
+            ? fc.option(routeChangeArbitrary, { nil: undefined })
+            : fc.constant(undefined),
+      })
+      .map(({ change, ...version }): RouteVersion =>
+        change === undefined || version.parentVersionId === null ? version : { ...version, change },
       ),
-      violations:
-        route.origin === 'edited'
-          ? fc.array(routeViolationArbitrary, { maxLength: 3 })
-          : fc.constant([]),
-      places: fc.uniqueArray(routePlaceArbitrary, {
-        maxLength: 4,
-        selector: (place) => place.placeId,
-      }),
-      breaks: fc.constant([]),
-    }),
 );
 
 /** Entries about saved Routes, at the version a client writes today. */
@@ -81,6 +132,21 @@ export const routeEntryArbitrary: fc.Arbitrary<RouteEntry> = fc.oneof(
       createdAt: instant,
       requestId: uuid,
       optionNumber: fc.integer({ min: 0, max: 5 }),
+    }),
+  }),
+  fc.record({
+    type: fc.constant('route.version-edited' as const),
+    version: fc.constant(1 as const),
+    payload: fc.record({
+      routeId: uuid,
+      versionId: uuid,
+      parentVersionId: uuid,
+      createdAt: instant,
+      edit: entryEditArbitrary,
+      result: fc.record({
+        stops: fc.array(stopRefArbitrary, { maxLength: 6 }),
+        finishAt: instant,
+      }),
     }),
   }),
   fc.record({

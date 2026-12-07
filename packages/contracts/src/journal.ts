@@ -30,6 +30,7 @@ import {
   routeDeletedV1Schema,
   routeRenamedV1Schema,
   routeVersionCreatedV1Schema,
+  routeVersionEditedV1Schema,
 } from './saved-routes.ts';
 
 /** The most entries one batch may carry. A starting value. */
@@ -149,15 +150,16 @@ export type JournalAcknowledgement = z.infer<typeof journalAcknowledgementSchema
 /**
  * Every type of entry the server accepts, with each version of its payload
  * still present on devices (ADR-0025, point 3). The step that builds the
- * handler of a type adds it here: Route versions now, edits with S1.2-02,
- * Outings, Visits and skips with S1.6-03, product events and ratings with
- * S1.8-03, Corrections with S1.8-04.
+ * handler of a type adds it here: Route versions with S1.2-01, their edits
+ * with S1.2-02, Outings, Visits and skips with S1.6-03, product events and
+ * ratings with S1.8-03, Corrections with S1.8-04.
  *
  * Every payload schema is strict and holds no field that can hold a
  * coordinate; a test of `contracts` walks each of them.
  */
 export const journalEntryPayloadSchemas = {
   'route.version-created': { 1: routeVersionCreatedV1Schema },
+  'route.version-edited': { 1: routeVersionEditedV1Schema },
   'route.renamed': { 1: routeRenamedV1Schema },
   'route.deleted': { 1: routeDeletedV1Schema },
 } as const;

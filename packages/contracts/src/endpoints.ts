@@ -13,6 +13,11 @@ import { healthReportSchema, livenessReportSchema } from './health.ts';
 import { journalAcknowledgementSchema, journalBatchSchema } from './journal.ts';
 import { geoPointSchema } from './places.ts';
 import { planningErrorCodes } from './planning.ts';
+import {
+  routeEditAnswerSchema,
+  routeEditErrorCodes,
+  routeEditRequestSchema,
+} from './planning-editing.ts';
 import { routeRequestSchema, routeResponseSchema } from './planning-wire.ts';
 import { routeRunListSchema, routeRunSchema } from './route-runs.ts';
 import {
@@ -313,11 +318,36 @@ export const routeActionEndpoint = defineEndpoint({
   method: 'POST',
   path: '/api/routes/actions',
   summary:
-    'Saves a Route or a new version of it, renames it or deletes it, as the entry of the journal for the same action does, and answers with the Route as the collection now holds it.',
+    'Saves a Route or a new version of it, edits it, renames it or deletes it, as the entry of the journal for the same action does, and answers with the Route as the collection now holds it.',
   body: routeEntrySchema,
   response: routeActionAnswerSchema,
-  errors: [...savedRouteErrorCodes],
+  errors: [...savedRouteErrorCodes, ...routeEditErrorCodes],
   access: 'person',
+});
+
+/**
+ * An edit of a Route that needs the data of the city (`EDT-2`, `EDT-3`,
+ * `EDT-5`; the owner's decision of 6 December 2026): a Place chosen on the
+ * map, a Custom Place, rebuilding around the pinned Places — and any edit of
+ * a version saved before versions carried what edits are computed with.
+ *
+ * It takes the version the edit is based on as the device holds it, and
+ * answers with the Route as the edit leaves it and its violations, kept under
+ * an identifier that the entry "Route version edited" adopts; nothing is kept
+ * for the person until then. It needs no token, as a Route request does not,
+ * and is counted as one (ADR-0028, point 3). The point of a Custom Place
+ * travels in the body, never in the address.
+ */
+export const routeEditEndpoint = defineEndpoint({
+  operationId: 'editRoute',
+  method: 'POST',
+  path: '/api/routes/edits',
+  summary:
+    'Computes an edit of a Route that needs the data of the city — a Place from the map, a Custom Place, a rebuild around the pinned Places — on the version it is based on, and answers with the edited Route and its violations under an identifier an entry of the journal adopts.',
+  body: routeEditRequestSchema,
+  response: routeEditAnswerSchema,
+  status: 201,
+  errors: [...planningErrorCodes, ...routeEditErrorCodes, 'request.too-many', 'server.busy'],
 });
 
 // Service endpoints: what a service page of the web application reads in the
@@ -357,6 +387,7 @@ export const endpoints: readonly Endpoint[] = [
   savedRoutesEndpoint,
   routeVersionEndpoint,
   routeActionEndpoint,
+  routeEditEndpoint,
   routeRunsEndpoint,
   routeRunEndpoint,
 ];
