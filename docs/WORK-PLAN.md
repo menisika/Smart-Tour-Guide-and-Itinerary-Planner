@@ -78,7 +78,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>2 of 7 done"]:::progress
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>3 of 7 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 114 todo · 0 in progress · 0 blocked · 33 done · 0 dropped.
+147 steps in 20 increments: 113 todo · 0 in progress · 0 blocked · 33 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -155,12 +155,12 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | S1.1-11 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | **done** | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
 | S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | **done** | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
-| S1.2-02 | Editing operations, on the device and on the server | build | todo | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05 |
-| S1.2-03 | Editing screens and the collection | build | todo | S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
-| S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99 |
+| S1.2-02 | Edit a saved Route, and open it from the collection | build | todo | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99 |
+| S1.2-03 | Editing screens and the collection | build | **dropped** | S1.2-01, S1.2-02 |
+| S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | todo | S1.2-04 |
-| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05 |
+| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
 | S1.3-03 | Sources: the map, Wikidata, popularity, the heritage bank | build | todo | S1.3-02, S1.1-06, S1.0-06 |
@@ -2007,7 +2007,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 ## S1.2 — Keep, change and hand over a Route
 
-This increment makes a Route a person's own. It starts with the journal and a saved Route, because everything a device does reaches the server through the journal exactly once, and a saved Route is the first thing the journal carries: the journal on the device and its intake on the API, Route versions and the personal collection, and the suite that gates them. The editing operations come next, shared code that re-times an edited Route and lists its violations: a saved version carries the travel times among its stops and a few spare Places, so that remove, move, pin and replace are computed on the device and in the browser, also without a network, and the server answers the rest. The editing screens and the collection follow on top of them. Last comes the Route Page, which opens by a link without an account, together with handing a Route to another map application as a link or a file (`EDT-9`, ADR-0032); a check on both phones then sets how many stops each application's link really holds. Beside them stand the two yardsticks of Route quality — the planner against an exact solver, our walking times against a reference engine — measured on the first city as soon as it exists in the local environment. The Outing's state on the device and the Outings module on the server wait for the Outing screen (S1.6-03), where they are first used, and the Profile kept the same on every device waits for the account that makes a User (S1.8-07).
+This increment makes a Route a person's own. It starts with the journal and a saved Route, because everything a device does reaches the server through the journal exactly once, and a saved Route is the first thing the journal carries: the journal on the device and its intake on the API, Route versions and the personal collection, and the suite that gates them. Editing comes next, in one step with the screens: shared code re-times an edited Route and lists its violations, a saved version carries the problem data its edits need and the travel times among its stops, a few spare Places and its start and finish nodes, so that remove, move, pin and replace are computed on the device and in the browser, also without a network, an edit reaches the server as a journal entry that the server replays with the same code, and the server answers the rest; on top of it stand the Route screen, the collection with its history, and the edit sheets. Last comes the Route Page, which opens by a link without an account and from which a person takes a copy, together with handing a Route to another map application as a link or a file (`EDT-9`, ADR-0032), and the opening of the local environment to a phone on the same network; a check on both phones then sets how many stops each application's link really holds. Beside them stand the two yardsticks of Route quality — the planner against an exact solver, our walking times against a reference engine — measured on the first city as soon as it exists in the local environment. The Outing's state on the device and the Outings module on the server wait for the Outing screen (S1.6-03), where they are first used, and the Profile kept the same on every device waits for the account that makes a User (S1.8-07).
 
 At its end a person saves a Route, edits it and sees every violation, opens its Route Page by a link without an account, and opens the Route in Yandex Maps, Google Maps or Apple Maps or saves it as a GPX or KML file.
 
@@ -2023,8 +2023,8 @@ flowchart LR
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once"]:::done
-  S1_2_02["<b>S1.2-02</b><br/>Editing operations, on the device and on the server"]:::todo
-  S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::todo
+  S1_2_02["<b>S1.2-02</b><br/>Edit a saved Route, and open it from the collection"]:::todo
+  S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::outside
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::todo
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
@@ -2059,14 +2059,11 @@ flowchart LR
   S1_1_07 --> S1_2_02
   S1_1_09 --> S1_2_02
   S1_0_05 --> S1_2_02
+  S1_0_07 --> S1_2_02
+  S0_1_99 --> S1_2_02
   S1_2_01 --> S1_2_03
   S1_2_02 --> S1_2_03
-  S1_1_07 --> S1_2_03
-  S1_1_09 --> S1_2_03
-  S1_0_07 --> S1_2_03
-  S0_1_99 --> S1_2_03
   S1_2_02 --> S1_2_04
-  S1_2_03 --> S1_2_04
   S1_1_09 --> S1_2_04
   S1_0_07 --> S1_2_04
   S0_1_99 --> S1_2_04
@@ -2077,7 +2074,6 @@ flowchart LR
   S1_2_04 --> S1_2_06
   S1_2_01 --> S1_2_99
   S1_2_02 --> S1_2_99
-  S1_2_03 --> S1_2_99
   S1_2_04 --> S1_2_99
   S1_2_05 --> S1_2_99
 ```
@@ -2091,7 +2087,7 @@ flowchart LR
 - **Depends on:** S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09
 - **Requirements:** `OUT-16`, `NFR-9`, `NFR-37`, `EDT-6`, `EDT-8`
 - **Decisions:** ADR-0017 (points 1, 2, 4–8), ADR-0025 (points 3, 4), ADR-0003 (point 5), ADR-0021 (point 6), ADR-0019 (point 1), ADR-0026, ADR-0027 (point 4)
-- **Review:** 3 findings — 1 met in the plan (the web check reads the stored version with the network off, because no screen opens a saved Route before S1.2-03; the browser collection's named test opens it, and the walk of S1.2-03 now opens it from the collection offline), 2 answered (the files outside the lanes are the integration's wiring; the intake takes sequence numbers that are not consecutive, as the contract says, and the sender removes only what was acknowledged) — #57
+- **Review:** 3 findings — 1 met in the plan (the web check reads the stored version with the network off, because no screen opens a saved Route before S1.2-02; the browser collection's named test opens it, and the walk of S1.2-02 now opens it from the collection offline), 2 answered (the files outside the lanes are the integration's wiring; the intake takes sequence numbers that are not consecutive, as the contract says, and the sender removes only what was acknowledged) — #57
 - **Asked:** before the increment, whether to re-cut it so that the journal is proven on saving a Route, the Outing state goes to S1.6-03 and the Profile to S1.8-07: yes (the owner, 6 December 2026, #55); the web keeps its saves outside the journal by the owner's decision of 4 December 2026, so nothing else needed asking
 - **Was:** `S1-OUT-08` (part), `S1-OUT-09` (part), `S1-OUT-10`, `S1-RTE-11`, `S1-RTE-14`
 
@@ -2207,28 +2203,55 @@ flowchart LR
 - A Route saved on the phone and killed between send and acknowledgement reaches the server exactly once (part of the suite).
 - The suite is part of the required checks.
 
-### S1.2-02 · Editing operations, on the device and on the server
+### S1.2-02 · Edit a saved Route, and open it from the collection
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05
-- **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-8`
-- **Decisions:** ADR-0017 (points 1, 4), ADR-0026, ADR-0006 (point 7), ADR-0015 (point 5), ADR-0009 (points 4, 5)
+- **Depends on:** S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99
+- **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`, `EDT-8`
+- **Decisions:** ADR-0017 (points 1, 4), ADR-0025 (points 3, 4), ADR-0026, ADR-0006 (point 7), ADR-0015 (point 5), ADR-0009 (points 4, 5)
 - **Review:** —
-- **Asked:** where edits are computed: the saved version carries the matrix of its stops and spare Places; remove, move, pin and replace run on the device and the web offline, add from the map, the Custom Place and rebuild ask the server — the owner, 6 December 2026
-- **Was:** `S1-RTE-12`
+- **Asked:** where edits are computed: the saved version carries the matrix of its stops and spare Places; remove, move, pin and replace run on the device and the web offline, add from the map, the Custom Place and rebuild ask the server — the owner, 6 December 2026; the merge with the former `S1.2-03` loses no requirement, so it was not put to the owner (the increment critic's proposal, verified by the session, 7 December 2026)
+- **Was:** `S1-RTE-12`, `S1-RTE-15`
 
-**Outcome.** Shared code performs every manual change to a Route, re-times it and lists the verifier's violations; a saved or offered version carries the travel times among its stops and a few spare Places, so that remove, move, pin and replace with similar are computed on the device and in the browser, also without a network, while the server answers adding from the map, the Custom Place and rebuilding around pinned Places; every edit is a new version with a pointer to its parent, delivered as in S1.2-01.
+**Outcome.** A person opens a saved Route from the collection and edits it — remove, add (also from the map), reorder, pin, replace, Custom Place, rebuild around pinned Places — and sees times recalculated and every violation listed, on the app and the web, also with no network for the edits the device computes. Shared code performs every manual change, re-times the Route and lists the verifier's violations; a saved or offered version carries the problem data its edits need and the travel times among its stops, a few spare Places and its start and finish nodes. Every edit is a new version with a pointer to its parent and a one-line summary of the change, reaches the server as a journal entry that the server replays with the same code, and shows in the history of the Route. The collection is the "Saved" half of the Routes tab, with rename and delete.
 
-**Contract first.** Before the lanes start the session adds `planner` and `verifier` to the dependencies of `apps/mobile`, and defines in `packages/contracts` the matrix of a version — the travel times among its stops and its spare Places, with the spare Places and their candidate data — and the endpoints that answer the operations the device does not compute (add from the map, the Custom Place, rebuild around pinned Places), each taking the version it is based on and answering with the edited version and its violations. A test that needs a User makes the account as S1.2-01 does.
-
-**Integration.** The session runs the integration test and the named tests below against the merged lanes, and fixes whatever it finds.
+**Starts from.** What S1.2-01 left: the journal, its entries `route.version-created`, `route.renamed` and `route.deleted`, the versions and the collection on the server, and the saved Route that opens with no network. No screen yet opens a saved Route: a Route is only the sheet in `apps/mobile/src/routes/request/OptionsBody.tsx`.
 
 **Done when**
 
 - Editing a Route three times yields four versions on the device and on the server, for a Guest and for a User, each with its parent (integration test).
-- Remove, move and replace computed on the device with the network off give the same version as the server computes (named test).
+- Remove, move and replace computed on the device with the network off give the same version as the server computes (named test); for every operation the server replays its journal entry with the shared code and reaches the same version as the device (integration test).
+- No journal entry of an edit holds a coordinate, a Custom Place's point included; an edit the server computes is adopted by its identifier (test over the entries).
 - Adding past the budget lists exactly the "over budget" violation with its size.
+- Removing a Place shortens the Route and shows it verified; adding one past the budget shows exactly that violation (end-to-end test on the web build).
+- Every edit made in the test creates exactly one new version, and the history of a Route edited three times lists its four versions with their parents and their change summaries.
+- A version saved by S1.2-01, which carries no matrix, is edited: the server fills the matrix in on its first edit and the edit succeeds (integration test).
+- A Route saved on the web build opens from the collection with the network off (end-to-end test).
+- A rename shows in the collection at once and on the server after delivery; a delete removes the Route from the list and its versions stay on the server (end-to-end test on the web build).
+- The exactly-once suite of S1.2-01 includes the edit entries and passes.
+- A full request, edit and save by a Guest on the web creates exactly one person record (end-to-end test against the emulator).
+- The automated WCAG 2.2 AA check passes on the Route screen, the edit sheets, the collection and the history in the web build.
+
+#### core · The saved version, and the edit entry
+
+- **Owns:** `packages/contracts/**`
+- **Was:** —
+
+**Goal.** What a version carries and how an edit travels are fixed in `contracts` before anything is built on them, so that the device, the server and the verifier read one shape.
+
+**Tasks**
+
+- [ ] Fix what a saved version carries for its edits and for the verifier: the opening intervals, visit durations, Access Rules, pace and theme scores of its stops and of its spare Places, and the travel-time matrix complete over its stops, its spare Places and its start and finish nodes (ADR-0009, point 5, as amended).
+- [ ] Define the journal entry `route.version-edited`, version 2 of the Route entries: the parent version, the operation — remove, move, pin, unpin, replace — and its arguments as Place identifiers and positions, with no field that can hold a coordinate.
+- [ ] Define how an edit the server computes (add from the map, the Custom Place, rebuild around pinned Places) travels: the server stores the result as an offered option is stored, and the entry adopts it by its identifier, so that a Custom Place's point never travels in the journal.
+- [ ] Give a version a one-line change summary ("removed: X") for the history.
+- [ ] Define the endpoints that answer the operations the device does not compute, each taking the version it is based on and answering with the edited version and its violations.
+
+**Lane done when**
+
+- The schemas reject an edit entry with a coordinate in any field (unit test).
+- The version's schema accepts one saved by S1.2-01 without a matrix (unit test).
 
 #### core · Editing operations with re-verification
 
@@ -2259,131 +2282,144 @@ flowchart LR
 - **Needs:**
   - The Places near a point, read from the published city data, for adding from the map.
   - The planning port and the on-demand search from a snapped point.
-  - The version and entry types of S1.2-01.
+  - The version and entry types of S1.2-01 and of the contract part above.
 
-**Goal.** A saved or offered version carries the travel times among its stops and a few spare Places close to each stop in kind and theme, so that the device computes most edits itself; the server answers the edits that need the city's data.
+**Goal.** A saved or offered version carries the problem data and the travel times its edits need, so that the device computes most edits itself; the server replays every edit entry with the shared code and answers the edits that need the city's data.
 
 **Tasks**
 
-- [ ] Give every offered and every saved version the travel times among its stops and a few spare Places close to each stop in kind and theme (how many is configuration), complete over them as the matrix of a Route Pack is (ADR-0009, point 5), and store them with the version.
+- [ ] Give every offered and every saved version the problem data of the contract part and the travel times among its stops, a few spare Places close to each stop in kind and theme (how many is configuration) and its start and finish nodes, complete over them as the matrix of a Route Pack is (ADR-0009, point 5), and store them with the version.
+- [ ] Fill the matrix in for a version saved by S1.2-01, which carries none, on its first edit.
+- [ ] Accept the entry `route.version-edited`: replay the operation with the shared editing code on the parent version and reach the same version; refuse an entry whose result differs, with a specific answer.
 - [ ] Answer "add from the map": the Places near a point read from the published city data, and the travel times of the chosen Place to the stops.
 - [ ] Answer the Custom Place: snap the point to the graph and search on demand from the snapped point for its travel times.
 - [ ] Answer "rebuild around pinned Places": a fresh plan with the pins as mandatory.
-- [ ] Return each result as an edited version with its violations; the device stores it as a new version created there and delivers it as in S1.2-01.
+- [ ] Store each result of the three answers above on the server as an offered option is stored, return it as an edited version with its violations, and let the entry that adopts it name it by its identifier.
+- [ ] Store the one-line change summary with each version.
 
 **Lane done when**
 
-- An offered version carries a matrix complete over its stops and spare Places, and a saved one returns it unchanged (integration test).
+- An offered version carries a matrix complete over its stops, spare Places and start and finish nodes, and a saved one returns it unchanged (integration test).
 - Add from the map, the Custom Place and rebuild around pinned Places answer with the edited version and its violations, and the rebuilt Route keeps every pin (integration test).
+- A replayed edit entry reaches the version the device made, for each of the five operations (integration test); the entry that adopts a Custom Place carries no coordinate.
 
 #### client · Editing on the device and the web
 
 - **Owns:** `apps/mobile/src/routes/editing/engine/**`
 - **Was:** —
-- **Needs:** The endpoints of the api lane for the operations the device does not compute.
+- **Needs:** The endpoints of the api part for the operations the device does not compute.
 
 **Goal.** Remove, move, pin and replace with similar are computed by the shared code on the phone and in the browser, also without a network; the operations the server answers work online only; each result is a new version created on the device.
 
 **Tasks**
 
-- [ ] Compute remove, move, pin and unpin, and replace with similar on the device and in the browser with the code of the core lane over the version's own matrix, with no network.
+- [ ] Add `planner` and `verifier` to the dependencies of `apps/mobile`.
+- [ ] Compute remove, move, pin and unpin, and replace with similar on the device and in the browser with the code of the core part over the version's own matrix, with no network.
 - [ ] Ask the server for add from the map, the Custom Place and rebuild around pinned Places; with no network answer with a stable "needs a network" outcome for the screens to show.
-- [ ] Store each result as a new version created on the device, with its parent, and deliver it as in S1.2-01: through the journal on the phone, in the browser's storage and straight to the server on the web.
+- [ ] Store each result as a new version created on the device, with its parent and its change summary, and deliver it as in S1.2-01: through the entry `route.version-edited` of the journal on the phone, in the browser's storage and straight to the server on the web.
 
 **Lane done when**
 
 - Remove, move, pin and replace run with the transport replaced by one that fails, and each result is a version with its parent (unit test).
 - Add from the map with no network answers "needs a network" and changes nothing (unit test).
 
+#### client · The Route screen, the collection and the history
+
+- **Owns:** `apps/mobile/src/routes/editing/screens/**`, `apps/mobile/src/screens/collection/**`, `apps/mobile/src/routes/history/**`, `apps/mobile/src/app/route/**`, `apps/mobile/src/app/collection/**`
+- **Was:** `S1-RTE-15`
+- **Needs:** The engine of the part above; Places near a point, read from the published city data, for adding by map; the rename and delete of a Route on the device and the web, from S1.2-01. Screens are built by the `build-screen` skill, from the approved `design/approved/D-03` (`route--*`, `routes--*`, `versions--usual`, `edit--*`).
+
+**Goal.** On the app and the web a person opens a saved Route from the collection and edits it, sees times recalculated and every violation listed, reads the history of versions, and renames and deletes Routes.
+
+**Tasks**
+
+- [ ] Build the standalone Route screen, which no step has built (a Route is today only the sheet in `apps/mobile/src/routes/request/OptionsBody.tsx`), reusing its timeline, figures and map marks; it opens a saved Route and shows the "edited by hand" mark and the list of violations with their size after every change.
+- [ ] Build the collection as the "Saved" half of the Routes tab, with rename and delete; "Walks" waits for S1.6.
+- [ ] Build the history sheet: the versions of a Route with their parents and change summaries.
+- [ ] Build the edit sheet as `design/approved/D-03/edit--*` draws it: the stop list with remove and pin, reorder by up and down keys, a Done key, the history icon, "Place from map", "Own place" (a point and a name with an editable duration) and "Rebuild around pinned".
+- [ ] Build "replace with similar" as a light sheet showing the feasible suggestions: no step builds the Place screen that `place--replace` belongs to.
+- [ ] Save each edit as a new version through the engine; show the "needs a network" outcome where an edit needs the server.
+- [ ] Add the texts the screens list to `packages/i18n`.
+
+**Lane done when**
+
+- A rename shows in the collection at once; a delete removes the Route from the list (component test).
+- Reordering works by the up and down keys alone (component test).
+- The automated WCAG 2.2 AA check passes on the new screens of the web build.
+
 ### S1.2-03 · Editing screens and the collection
 
-- **Status:** todo
+- **Status:** dropped
 - **Kind:** build
-- **Depends on:** S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99
+- **Depends on:** S1.2-01, S1.2-02
 - **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`
 - **Decisions:** ADR-0006 (point 7), ADR-0017 (point 4)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-RTE-15`
+- **Dropped:** merged into S1.2-02 on 7 December 2026, one agent per step: the screens and the collection are built over the operations they use, by the same agent and in the same step; its requirements, tasks and "Done when" lines moved there and no requirement was lost.
+- **Was:** —
 
-**Outcome.** On the app and the web a person edits a saved Route — remove, add (also from the map), reorder, pin, replace, Custom Place — sees times recalculated and every violation listed, and manages the collection: renames and deletes Routes and reads the history of versions.
-
-**Contract first.** Before the lanes start the session fixes the routes of the screens — the Route screen with its editing and the collection with the version history — so that the two lanes link to each other without sharing files. Nothing else is new: the lanes use the operations, the versions and the endpoints of S1.2-01 and S1.2-02.
-
-**Integration.** The session adds the texts the lanes list to `packages/i18n` and runs the end-to-end tests of both lanes.
+**Outcome.** Merged into S1.2-02 "Edit a saved Route, and open it from the collection".
 
 **Done when**
 
-- Removing a Place shortens the Route and shows it verified. Adding one past the budget shows exactly that violation (end-to-end test on the web build).
-- A full request, edit and save by a Guest on the web creates exactly one person record (end-to-end test against the emulator).
+- Nothing: the lines of this step are in S1.2-02.
 
-#### client · Editing screens
-
-- **Owns:** `apps/mobile/src/routes/editing/screens/**`, `apps/mobile/src/app/route/**`
-- **Was:** `S1-RTE-15`
-- **Needs:** Places near a point, read from the published city data, for adding by map: the server's answer of S1.2-02.
-
-**Goal.** On the app and the web a person removes, adds (also from the map), reorders, pins, replaces and adds Custom Places, and sees times recalculated and every violation listed.
-
-**Tasks**
-
-- [ ] Build the stop list with remove, drag to reorder, pin, and "replace with similar" showing feasible suggestions.
-- [ ] Add a Place by choosing it on the map, and add a Custom Place by a point and a name with an editable duration.
-- [ ] Show the "edited by hand" mark and the list of violations with their size after every change. Offer "rebuild around pinned Places".
-- [ ] Save each edit as a new version through S1.2-02.
-
-**Lane done when**
-
-- Every edit made in the test creates exactly one new version.
-- A Route saved on the web build opens from the collection with the network off (end-to-end test).
-- The automated WCAG 2.2 AA check passes on the editing screens of the web build.
-
-#### client · The collection and the version history
-
-- **Owns:** `apps/mobile/src/screens/collection/**`, `apps/mobile/src/routes/history/**`, `apps/mobile/src/app/collection/**`
-- **Was:** `S1-RTE-15`
-- **Needs:** The rename and delete of a Route on the device and the web, from S1.2-01; the versions of a Route, from S1.2-02.
-
-**Goal.** A person manages the collection of saved Routes and reads the history of versions of a Route, on the app and the web.
-
-**Tasks**
-
-- [ ] Show the version history.
-- [ ] Let the person rename and delete Routes in the collection.
-
-**Lane done when**
-
-- A rename shows in the collection at once and on the server after delivery; a delete removes the Route from the list and its versions stay on the server (end-to-end test on the web build).
-- The history of a Route edited three times lists its four versions with their parents.
-- The automated WCAG 2.2 AA check passes on the collection and the history in the web build.
+- [ ] Nothing to do: see S1.2-02.
 
 ### S1.2-04 · The Route Page, and handing a Route to other map applications
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99
+- **Depends on:** S1.2-02, S1.1-09, S1.0-07, S0.1-99
 - **Requirements:** `EDT-7`, `EDT-9`, `CAT-1`, `NFR-27`, `I18N-2`, `NFR-14`, `NFR-19`, `NFR-23`, `RTE-19`
 - **Decisions:** ADR-0007 (points 1–3, 6), ADR-0008 (points 3, 5, 6), ADR-0032 (points 1–7)
 - **Review:** —
-- **Asked:** the link preview's image: drawn on the server as the walking line with numbered stops on the map's ground colour, with `@resvg/resvg-js` as a new dependency — the owner, 6 December 2026
+- **Asked:** the link preview's image: drawn on the server as the walking line with numbered stops on the map's ground colour, with `@resvg/resvg-js` as a new dependency — the owner, 6 December 2026; this departs from the approved `design/approved/D-04/preview-route--usual`, which draws a street map, by the owner's choice. Awaiting the owner's word, before the step is built: the new dependencies `expo-clipboard`, `expo-sharing` and `expo-file-system` for the actions (`expo-linking` is already there)
 - **Was:** `S1-RTE-16`
 
-**Outcome.** Every Route has a public page that renders on the server with a link preview and shows the map with the walking line, Places, photos, timing and Travel Mode without an account; and from the Route screen of the app and the web and from the Route Page a person opens the Route in Yandex Maps, Google Maps or Apple Maps, or saves it as a GPX or KML file, with only the stops leaving the product.
+**Outcome.** Every Route the server holds has a public page that renders on the server with a link preview and shows the current version of the Route, with its edit date, the map with the walking line, Places, photos, timing and Travel Mode without an account, and from which a person takes a copy into their own collection; and from the Route screen of the app and the web and from the Route Page a person opens the Route in Yandex Maps, Google Maps or Apple Maps, or saves it as a GPX or KML file, with only the stops leaving the product. The local environment can be opened to a phone on the same network.
 
 **Contract first.** Before the lanes start the session fixes the input of handing a Route over — a Route version's stops in order with their names in the person's language and their coordinates (of the Entrance for a Territory, of the chosen Venue for a Break), which end of the Route came from the person's position, its walking line, its name, its Route Page address — and the interface of the three link targets and two file formats; and the actions component's props (a Route version, the language), so that the Route Page lane leaves a place for it while the actions lane builds it. The choice of home for the core lane: `packages/geo`, beside the snapping of a point to a node of S1.1-07 — both read coordinates and both must stay outside `planner`, `verifier` and `routing` (ADR-0032, point 6).
 
-It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's image (the owner's decision of 6 December 2026).
+It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's image (the owner's decision of 6 December 2026), and, once the owner has said yes, `expo-clipboard`, `expo-sharing` and `expo-file-system` to `apps/mobile`. The repository's fonts are woff2 only: before building on it the step checks what `resvg` can load, and says what it found.
 
-**Integration.** The session adds the texts the lanes list to `packages/i18n`, places the actions on the Route screen of the app and the web (S1.2-03) and on the Route Page, and runs the end-to-end test.
+**Integration.** The session adds the texts the lanes list to `packages/i18n`, places the actions on the Route screen of the app and the web (S1.2-02) and on the Route Page, and runs the end-to-end test.
 
 **Done when**
 
 - On the web build, a saved Route's Route Page opened without cookies shows its stops in order with the walking line, and its "Open in…" links and "Save as a file" give the same stops in the same order as the Route screen of the app (end-to-end test against the compose environment).
 - A Route whose start came from the person's position is handed over from the app and from the Route Page with no point other than its stops and the legs of its line that join two stops (end-to-end test).
+- The anonymous read of a Route returns its current version and no request data, and no leg that touches a start or finish taken from the person's position (`RTE-19`); the page shows the current version with its edit date (integration test).
+- A Route saved on a device and not yet delivered has no link to share: the link is offered once the server holds the Route (component test).
+- "Take a copy" makes the server copy the version into the recipient's collection, a Guest's included; the copy is unchanged after the original is edited and after it is deleted (integration test).
+- The Open Graph tags of a Route Page and its preview PNG are read back locally and hold the Route's name, its stops in order and the image's address, in place of the messenger check, which waits for the cloud (S2.0-02).
+- With the compose override on, the API, the web and the object store answer on the machine's address; with it off they answer on 127.0.0.1 only (command output kept).
+
+#### api · The public read of a Route, the copy, and the local environment on the network
+
+- **Owns:** `apps/api/src/modules/planning/**`, `apps/api/src/platform/public-web/**`, `infra/compose/**`
+- **Was:** —
+- **Needs:** The versions of S1.2-01 and S1.2-02; the entry types of the journal.
+
+**Goal.** A Route's current version can be read without an account and without any request data, copied into another person's collection by the server, and the local environment can be opened to a phone.
+
+**Tasks**
+
+- [ ] Add an anonymous read endpoint of a Route's current version for the Route Page, exposing no request data and no leg that touches a start or finish taken from the person's position (`RTE-19`), and carrying the date of the version's edit.
+- [ ] Offer the Route Page's link only once the server holds the Route: a Route saved on a device and not yet delivered has none.
+- [ ] Make the server copy a version into the recipient's collection as a new Route, since a version's request belongs to another person: a new journal entry `route.copied` or an endpoint, whichever the step finds fits ADR-0017, with the copy independent of the original (`CAT-1`).
+- [ ] Add a documented way to open the local environment to a phone on the same network — a compose override that binds the API, the web and the object store to the machine's address instead of 127.0.0.1, off by default — and say in `docs/development.md` what it exposes. The device check (S1.3-11) and S1.2-06 use it too. (Moved from S1.2-06.)
+
+**Lane done when**
+
+- The read returns the current version without request data and without a leg touching a position-taken start or finish (integration test).
+- A copy is unchanged after the original is edited and after it is deleted (integration test).
+- The override is off by default and `docs/development.md` names what it exposes.
 
 #### client · The Route Page on the web
 
-- **Owns:** `apps/mobile/src/app/r/**`, `apps/mobile/src/route-page/**`, `apps/api/src/modules/planning/**`, `apps/api/src/platform/public-web/**`
+- **Owns:** `apps/mobile/src/app/r/**`, `apps/mobile/src/route-page/**`
 - **Was:** `S1-RTE-16`
 - **Needs:**
   - The public web mounted in the API.
@@ -2396,23 +2432,23 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 **Tasks**
 
 - [ ] Add the Expo Router page for a Route by an unguessable link. Use `generateMetadata` for the title, description and Open Graph image or map preview, in the language of the request.
-- [ ] Draw the link preview's image on the server: the Route's walking line with its numbered stops on the map's ground colour, rasterised with `@resvg/resvg-js`, and name it as the page's Open Graph image.
+- [ ] Draw the link preview's image on the server: the Route's walking line with its numbered stops on the map's ground colour, rasterised with `@resvg/resvg-js`, and name it as the page's Open Graph image. Record in the step that this departs from the approved `D-04/preview-route--usual` (a street map) by the owner's choice, and first check what `resvg` can load, since the repository's fonts are woff2 only.
+- [ ] Show the current version of the Route, read anonymously, with its edit date.
 - [ ] Render the map with the map component of S1.1-09 (MapLibre GL JS) from the public PMTiles, with the Route's stops in order and its walking line (`RTE-19`), and with OpenStreetMap attribution visible.
 - [ ] List the Places with their names in the reader's language, falling back to the local name or a transliteration (`I18N-2`), with photos and their attribution, timing and Travel Mode.
 - [ ] Make the page readable on a phone browser and keyboard and screen-reader accessible.
 - [ ] Show a Route that has been deleted or is unavailable with a specific message, not an error page.
-- [ ] Offer "take a copy": the copy becomes a Route in the recipient's own collection, a Guest's included, and no later change to either Route touches the other (`CAT-1`).
+- [ ] Offer "take a copy": the server copies the version into the recipient's own collection, a Guest's included, and no later change to either Route touches the other (`CAT-1`).
+- [ ] Leave a place for the Listen button, which waits for S1.5-04.
 
 **Lane done when**
 
 - Fetching the page without cookies returns HTML containing the Open Graph tags and the names of the stops (integration test against the compose environment).
-- The preview image of a fixture Route is served as a PNG that draws its stops in order, and is the one named in the page's Open Graph tags (integration test).
+- The preview image of a fixture Route is served as a PNG that draws its stops in order, and is the one named in the page's Open Graph tags (integration test); the same is read back locally by a command whose output is kept.
 - The automated WCAG 2.2 AA check passes on the page.
 - The page renders at a 375-pixel viewport with no horizontal scroll (browser test).
-- A copy taken from a shared Route is unchanged after the original is edited and after it is deleted (integration test).
+- A copy taken from the page lands in the recipient's collection (end-to-end test against the compose environment).
 - A Place with a fixture photo is shown with the photo, its author and its licence (component test); the real photos are checked in S1.4-02.
-
-**Owner only.** Paste a link into a messenger and confirm the preview.
 
 #### core · Links and files for other map applications
 
@@ -2444,6 +2480,7 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 **Tasks**
 
 - [ ] Build the actions "Open in…" (Yandex Maps, Google Maps, Apple Maps) and "Save as a file" (GPX, KML) as one component for the Route screen of the app and the web and for the Route Page. Yandex Maps comes first in "Open in…".
+- [ ] Add the Expo modules the actions need and the application lacks — `expo-clipboard`, `expo-sharing`, `expo-file-system` (`expo-linking` is there) — once the owner has said yes under "Asked".
 - [ ] Share the Route Page's link (copy, and the system share sheet on the phone) from the Route screen.
 - [ ] Open a link through the operating system; pass a file to the system's share sheet on the phone and download it in the browser.
 - [ ] When a Route needs more than one link for a target, tell the person how many stops a link holds and in how many parts the Route goes before the first link opens, and offer the file instead.
@@ -2520,8 +2557,7 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Tasks**
 
-- [ ] Add a documented way to open the local environment to a phone on the same network — a compose override that binds the API, the web and the object store to the machine's address instead of 127.0.0.1, off by default — and say in `docs/development.md` what it exposes. The device check (S1.3-11) uses it too.
-- [ ] Prepare a test Route of twenty stops on the fixed town or on any area loaded as data, and publish it in the local environment opened that way.
+- [ ] Prepare a test Route of twenty stops on the fixed town or on any area loaded as data, and publish it in the local environment opened to the phone by the compose override of S1.2-04.
 - [ ] Prepare a page listing, for that Route, each target's link with all twenty stops, the same links cut at several lengths, and the GPX and the KML file to download.
 - [ ] Prepare the table to fill: per phone and per application, the most stops a link opened with, whether the application or the browser opened, whether the stops came in order, and whether the file was taken from the share sheet.
 - [ ] Write the owner's numbers into the targets' data, and hand the owner the text for "Not verified" of ADR-0032.
@@ -2532,7 +2568,7 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.2-01, S1.2-02, S1.2-03, S1.2-04, S1.2-05
+- **Depends on:** S1.2-01, S1.2-02, S1.2-04, S1.2-05
 - **Requirements:** —
 - **Review:** —
 - **Asked:** —
@@ -2546,7 +2582,7 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 - No finding that the critic marked blocking is open.
 - The plan of the next increment was re-read against what S1.2 really built, and corrected where it no longer fits.
 
-**The critic walks this.** In the local environment with the fixed town published, as a Guest on the web build, request a Route and save an option, then edit it: remove a stop, add one past the budget, pin one and rebuild, replace one with a similar one, add a Custom Place — and check that times are recalculated, every violation is listed with its size and each edit is a new version. Switch the network off and open the saved Route on the Android build. Open the Route Page by its link in a private window with no account and take a copy; then use "Open in…" for each of the three applications and "Save as a file", read the files back, and make sure nothing but the Route's stops and line is in them, also for a Route started from the position. Hold it to `EDT-1…9`, `CAT-1`, `OUT-16` and `NFR-14`.
+**The critic walks this.** In the local environment with the fixed town published, as a Guest on the web build, request a Route and save an option, then open it from the collection and edit it: remove a stop, add one past the budget, pin one and rebuild, replace one with a similar one, add a Custom Place — and check that times are recalculated, every violation is listed with its size and each edit is a new version, with the history listing the versions and what changed in each. Switch the network off and open the saved Route on the Android build, and edit it there. Save a Route offline, then share it: the link is offered only once the server holds the Route. Open the Route Page by its link in a private window with no account and take a copy; delete the original and check that the copy is unchanged. Open the Route Page of a Route started from the person's position and check that no leg touching that start is drawn or handed over; then use "Open in…" for each of the three applications and "Save as a file", read the files back, and make sure nothing but the Route's stops and line is in them, also for a Route started from the position. Hold it to `EDT-1…9`, `CAT-1`, `OUT-16` and `NFR-14`.
 
 **Tasks**
 
@@ -6927,8 +6963,9 @@ flowchart LR
 - After a merge to `main` the deployed environment answers `GET /health/live`, the console's hosting and the reachability page, and the page reports every service reachable from the pipeline's runner.
 - Running the rollback workflow returns the service to the previous digest, and the previous release's smoke test passes against it.
 - What no stand-in could show is proven against the real services: a Guest registers with the real Google provider on the deployed web and on the Android build, a push sent from the deployed API arrives on an Android phone, and the map is read from the public bucket by range requests on the web and on both phones (ADR-0008, "Not verified").
+- A Route Page link pasted into a messenger shows the Route's name and its preview image (the owner's check).
 
-**Owner only.** Approving the GitHub environment that holds the deployment permission; installing the APK on test phones; signing in with a real Google account and confirming the push and the map on the phones.
+**Owner only.** Approving the GitHub environment that holds the deployment permission; installing the APK on test phones; signing in with a real Google account and confirming the push and the map on the phones; pasting a Route Page link into a messenger and confirming the preview (moved from S1.2-04, where only the Open Graph tags and the image can be checked, since a messenger cannot reach the local environment).
 
 **Tasks**
 
@@ -8562,7 +8599,6 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.1-09** — Walk the screen on a real phone in sunlight with one hand (`NFR-24`). (client · Requesting a Route and choosing an option)
 - **S1.1-10** — Look at the ten Routes on the map and say what is wrong with them as outings. That judgement, not a number, is what this step is for. Mark about forty Places of the city "must see", "worth it" or "for locals", the set on which the weights of popularity are calibrated.
 - **S1.1-11** — Read the ten new Routes on the map as outings and say what is still wrong with them.
-- **S1.2-04** — Paste a link into a messenger and confirm the preview. (client · The Route Page on the web)
 - **S1.2-05** — Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-05). (tools · Yardsticks of route quality and walking times)
 - **S1.2-06** — Open the Route by each link in Yandex Maps, Google Maps and Apple Maps on the iPhone and on the Android phone, pass the GPX and the KML file to each, and fill the table; then approve the change to ADR-0032.
 - **S1.3-01** — Running the job that grants the first Administrator role, locally and in the cloud. (api · Internal roles, console guard and audit log)
@@ -8605,7 +8641,7 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.9-99** — Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, recording trigger reliability and battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start; opening a handed-over Route in each supported map application on both phones (SC-10); running `SC-5` and `SC-6` in the console personally; the screen-reader pass; declaring the stage done.
 - **S2.0-01** — Creating the Google Cloud billing account (Poland) and project, the Cloudflare and Neon accounts, the state bucket, and approving the first apply; every later change that creates a paid resource.
 - **S2.0-01** — Entering every real secret value into Secret Manager.
-- **S2.0-02** — Approving the GitHub environment that holds the deployment permission; installing the APK on test phones; signing in with a real Google account and confirming the push and the map on the phones.
+- **S2.0-02** — Approving the GitHub environment that holds the deployment permission; installing the APK on test phones; signing in with a real Google account and confirming the push and the map on the phones; pasting a Route Page link into a messenger and confirming the preview (moved from S1.2-04, where only the Open Graph tags and the image can be checked, since a messenger cannot reach the local environment).
 - **S2.0-03** — Finding a person in Belarus to open the page, on a phone and in a browser, on mobile and fixed networks.
 - **S2.0-04** — The cloud accounts the environment runs in; starting the full run of the load harness, which uses free instance and database hours.
 - **S2.0-05** — Approve the move and running the jobs in the cloud account. (data · The local environment's data moved to the cloud)
@@ -8901,6 +8937,7 @@ Steps added, split, reordered or dropped, and why.
 | The process changed on 6 December 2026, at the owner's decision. The session only orchestrates: the contract, every lane (a step of one lane or none included), the integration and the corrections after a review go to a `lane-worker`, and the session picks, asks, briefs, dispatches, checks, commits, merges and reports. The UI review (`ui-review`, `ui-reviewer`) is paused to save tokens and runs only when the owner asks; no step or gate calls it, and a step with screens closes when each screen passes the self-check of the new `build-screen` skill, which holds the misses the reviewer found in the three rounds of `S1.1-13`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The owner's decision of 6 December 2026                                                                                                                                                                                                                                                                                                                                                                                                   | #53           |
 | Before `S1.2`, at the owner's decision of 6 December 2026: `S1.2-01` became "The journal, and a saved Route that reaches the server exactly once" and took the saved Route, its versions and the collection from `S1.2-02`; the Outing's state, the track and the Outings module moved to `S1.6-03`; `S1.2-02` became the editing operations, computed on the device and the web from a saved version's own travel times, with the server answering adding from the map, the Custom Place and rebuilding; `S1.2-03` kept the editing screens and gained the collection's screens; the Profile on every device became `S1.8-07`, which `S1.8-02` waits for; `S1.2-04` gained sharing of the Route Page's link and the preview image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Nothing calls the device-side Outing state, the track or the Outings module until `S1.6-03`, so the journal's first user is a saved Route. A User exists only from `S1.8-01`. The device and the web hold no street graph, so editing needed the version's own matrix                                                                                                                                                                     | —             |
 | The process changed on 7 December 2026, at the owner's decision. One `step-worker` builds a whole step — what were its contract, its lanes and its integration — right the first time, checking its work against the step and running the checks before it returns, and decides how within the project's conventions; a second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A step still says well and in full what is to be done, its outcome and its "Done when"; its division into `####` parts and its file paths no longer bind. Before the first step of an increment the new `increment-critic` proposes a smaller, better increment, and the session applies what it accepts in a pull request of the plan alone; the gate leaves the reshaping of the next increment to that critic. The `step-reviewer` runs after every fifth closed build step, over everything merged since the last review; the steps between say which review covers them. `pnpm lint` no longer checks lanes — at most four to a step, no files shared, an "Owns" and a task in each, a "Contract first" for two or more — and the board and the maps no longer count them; it checks instead that a covering review is held by a step and that no more than four closed build steps wait for the next one. The steps themselves are unchanged: each increment's critic reshapes its own                                         | The owner's decision of 7 December 2026: four to eight agents a step are far too many; one agent a step, two at most where that clearly saves time; the lanes cut when the plan was written are not a foundation, and the orchestrator or the implementing agent decides how, keeping the project's conventions; before each increment a critic should make its steps fewer and better; a review after every fifth step saves tokens      | —             |
+| The increment critic reshaped the rest of `S1.2` before its second step, its proposals verified against the code at `bb2cac5`. `S1.2-02` and `S1.2-03` became one step, `S1.2-02` "Edit a saved Route, and open it from the collection" (`S1.2-03` is `dropped`; no requirement is lost), and gained what the code showed missing: the problem data and the complete matrix a saved version carries, the edit as the journal entry `route.version-edited` that the server replays and whose server-computed results it adopts by identifier, a change summary, the matrix filled in for versions of `S1.2-01`, and the standalone Route screen, the collection, the history and the edit sheets. `S1.2-04` gained the anonymous read of a Route, the server-made copy, the preview image departing from the approved street map, the new Expo modules awaiting the owner's word, and the compose override moved from `S1.2-06`; its messenger check moved to `S2.0-02`. The gate depends on `S1.2-01`, `-02`, `-04` and `-05` and walks the history, a Route saved offline then shared, the Route Page of a Route started from the position and the copy after the original is deleted                                                                                                                                                                                                                                                                                               | The increment critic's proposals of 7 December 2026, verified by the session: the merged screens and operations are one outcome for one agent; a saved version could not be edited without data the plan did not give it; a phone cannot reach the local environment without the override, which the Route Page's preview and `S1.2-06` both need, and a messenger cannot reach it at all                                                 | —             |
 
 ## Where the work packages of the first plan went
 
@@ -9060,7 +9097,7 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-RTE-12 | S1.2-02 |
 | S1-RTE-13 | S1.1-09 |
 | S1-RTE-14 | S1.1-09, S1.2-01, S1.4-10 |
-| S1-RTE-15 | S1.2-03 |
+| S1-RTE-15 | S1.2-02 |
 | S1-RTE-16 | S1.2-04 |
 | S1-RTE-17 | S1.2-05 |
 | S2-01 | S2.1-02 |
