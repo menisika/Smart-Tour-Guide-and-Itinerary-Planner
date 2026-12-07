@@ -4,8 +4,8 @@ A planner of city outings; this is its monorepo. One developer owns it, and Clau
 
 ## Where to look
 
-- **Starting any task** → [docs/WORK-PLAN.md](docs/WORK-PLAN.md): the plan is a chain of increments and steps. Take the next ready step and run it with the `run-step` skill — its lanes are built by `lane-worker` agents side by side, and a `step-reviewer` reviews it before it is closed. A gate (step `99`) is run with the `stage-gate` skill and its `stage-critic`. The session only orchestrates: every task of a step, a one-lane step included, goes to a subagent.
-- **Drawing or building a screen** → the `build-screen` skill, which a `lane-worker` follows: it holds [docs/ui-rules.md](docs/ui-rules.md) (signs where they save reading, a glance, the tells of a machine-made look), the misses reviewers found, and the self-check a screen passes before it is returned.
+- **Starting any task** → [docs/WORK-PLAN.md](docs/WORK-PLAN.md): the plan is a chain of increments and steps. Take the next ready step and run it with the `run-step` skill — before the first step of an increment an `increment-critic` proposes a smaller, better increment; one `step-worker` builds the whole step right the first time and decides how (two only for two truly independent halves), and a `step-reviewer` reviews every fifth closed build step together with everything merged since the last review. A gate (step `99`) is run with the `stage-gate` skill and its `stage-critic`. The session only orchestrates: every task of a step goes to a subagent.
+- **Drawing or building a screen** → the `build-screen` skill, which a `step-worker` follows: it holds [docs/ui-rules.md](docs/ui-rules.md) (signs where they save reading, a glance, the tells of a machine-made look), the misses reviewers found, and the self-check a screen passes before it is returned.
 - **A capitalised term** (Place, Route, Outing, Party, Dossier, Story…) → [GLOSSARY.md](GLOSSARY.md); use each term in exactly that sense.
 - **What the product must do** → [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md), by requirement ID.
 - **Why something is built the way it is** → [docs/adr/](docs/adr/README.md).

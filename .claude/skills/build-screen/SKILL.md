@@ -1,6 +1,6 @@
 ---
 name: build-screen
-description: Building or changing a screen, component or state of the Promenade app (apps/mobile, the public web, the console) so that it meets docs/ui-rules.md and its approved drawing the first time. Use whenever a lane draws or edits anything a person sees — a screen, a sheet, a control, a map layer, a text on a screen, a state of loading, empty, error or offline.
+description: Building or changing a screen, component or state of the Promenade app (apps/mobile, the public web, the console) so that it meets docs/ui-rules.md and its approved drawing the first time. Use whenever a step draws or edits anything a person sees — a screen, a sheet, a control, a map layer, a text on a screen, a state of loading, empty, error or offline.
 ---
 
 # Build a screen right the first time
@@ -12,7 +12,7 @@ You follow this when a task draws or changes anything a person sees. An independ
 - `docs/ui-rules.md` in full.
 - The approved image of each screen under `design/approved/` (index: `design/approved/README.md`), at the system you build for. Where a rule asks for more than the image shows — a sign, a state — build the rule and say so in your report.
 - Sections 2 and 3 of `design/brief.md`: the feel, and the "never" list.
-- The design system's part for what you build (`design/system/parts/`, `design/system/README.md`) and its counterpart in `apps/mobile/src/ui/**`. Use the component that exists; extend it where it lacks something, in the files your lane owns, or report the change you need from the session.
+- The design system's part for what you build (`design/system/parts/`, `design/system/README.md`) and its counterpart in `apps/mobile/src/ui/**`. Use the component that exists, and extend it where it lacks something; in a half of a step, a component outside your half's files is a change you report to the session.
 - Tokens only (`design/system/tokens.json`, `apps/mobile/src/ui/tokens.generated.ts`): colour, type role, space, radius, size, motion. No literal value.
 - Signs only from `design/system/icons.js` (`pnpm design:build` generates `icons.generated.ts`; never edit it by hand).
 - The words of the screen in `packages/i18n` (both languages), beside the existing ones: search the catalogue for the thing before you name it.

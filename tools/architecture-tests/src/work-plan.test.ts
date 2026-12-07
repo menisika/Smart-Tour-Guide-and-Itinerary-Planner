@@ -177,7 +177,7 @@ let run = 0;
 function check(
   planText: string,
   reports: Readonly<Record<string, string>> = {},
-): { ok: boolean; output: string } {
+): { ok: boolean; output: string; regenerated: string } {
   run += 1;
   const directory = join(scratch, String(run));
   const reviews = join(directory, 'reviews');
@@ -193,7 +193,11 @@ function check(
   const options = ['--plan', planPath, '--spec', specPath, '--reviews', reviews];
   spawnSync(process.execPath, [script, ...options, '--write'], { encoding: 'utf8' });
   const result = spawnSync(process.execPath, [script, ...options], { encoding: 'utf8' });
-  return { ok: result.status === 0, output: `${result.stdout}${result.stderr}` };
+  return {
+    ok: result.status === 0,
+    output: `${result.stdout}${result.stderr}`,
+    regenerated: readFileSync(planPath, 'utf8'),
+  };
 }
 
 describe('the work plan is checked', () => {
@@ -223,7 +227,7 @@ describe('the work plan is checked', () => {
     it('refuses a review that names no pull request', () => {
       const result = check(soundPlan({ first: closed({ review: 'ok' }) }));
       expect(result.ok).toBe(false);
-      expect(result.output).toContain('names the pull request that holds the review');
+      expect(result.output).toContain("names the step's own pull request");
     });
 
     it('refuses one with no record of what the owner was asked', () => {
@@ -236,6 +240,59 @@ describe('the work plan is checked', () => {
       const result = check(soundPlan({ first: closed({ body: '- [x] One.\n- [ ] Another.' }) }));
       expect(result.ok).toBe(false);
       expect(result.output).toContain('S1.1-01 is done, but one of its tasks is not ticked');
+    });
+
+    describe('a review every fifth closed build step covers the steps before it', () => {
+      const covered = (by: string): StepOptions => closed({ review: `covered by ${by} — #22` });
+      const extra = (number: number, options: StepOptions): string =>
+        step(`S1.1-0${String(number)}`, options);
+
+      it('accepts a step waiting for the next review, and one covered by a later review', () => {
+        expect(check(soundPlan({ first: covered('the next review (1 of 5)') })).ok).toBe(true);
+        const result = check(
+          soundPlan({
+            first: covered('the review after S1.1-02'),
+            firstExtra: [extra(2, closed())],
+          }),
+        );
+        expect(result.ok).toBe(true);
+      });
+
+      it('refuses a step waiting for the review without its own pull request', () => {
+        const result = check(
+          soundPlan({ first: closed({ review: 'covered by the next review' }) }),
+        );
+        expect(result.ok).toBe(false);
+        expect(result.output).toContain("names the step's own pull request");
+      });
+
+      it('refuses a covering review that does not exist, is not done or is itself covered', () => {
+        const by = (holder: StepOptions): string =>
+          check(
+            soundPlan({
+              first: covered('the review after S1.1-02'),
+              firstExtra: [extra(2, holder)],
+            }),
+          ).output;
+
+        expect(check(soundPlan({ first: covered('the review after S1.1-07') })).output).toContain(
+          'covered by the review after S1.1-07, which does not exist',
+        );
+        expect(by({})).toContain('but S1.1-02 holds no review');
+        expect(by(covered('the next review (2 of 5)'))).toContain('but S1.1-02 holds no review');
+      });
+
+      it('refuses a fifth closed build step that waits instead of carrying the review', () => {
+        const waiting = (number: number): string =>
+          extra(number, covered(`the next review (${String(number)} of 5)`));
+        const four = [2, 3, 4].map(waiting);
+        const first = covered('the next review (1 of 5)');
+
+        expect(check(soundPlan({ first, firstExtra: four })).ok).toBe(true);
+        const five = check(soundPlan({ first, firstExtra: [...four, waiting(5)] }));
+        expect(five.ok).toBe(false);
+        expect(five.output).toContain('5 closed build steps wait for the next review');
+      });
     });
 
     it('refuses one that rests on a step that is not done', () => {
@@ -423,8 +480,8 @@ describe('the work plan is checked', () => {
     });
   });
 
-  describe('lanes', () => {
-    const lane = (kind: string, title: string, owns: string | null, task = true): string =>
+  describe('parts of a step group its tasks and bind no files', () => {
+    const part = (kind: string, title: string, owns: string | null, task = true): string =>
       [
         `#### ${kind} · ${title}`,
         '',
@@ -432,57 +489,41 @@ describe('the work plan is checked', () => {
         task ? '- [ ] Build it.' : 'Nothing to do.',
         '',
       ].join('\n');
-    const contract = '**Contract first.** The shape of the answer.\n\n';
-    const withLanes = (body: string): string =>
+    const withParts = (body: string): string =>
       soundPlan({ first: { requirements: REQUIREMENTS, body } });
 
-    it('accepts lanes with files of their own', () => {
+    it('accepts any number of parts, sharing files or naming none, with no contract', () => {
       const body =
-        contract +
-        lane('api', 'The endpoint', '`apps/api/src/modules/planning/**`') +
-        lane('client', 'The screen', '`apps/mobile/src/routes/request/**`');
-      expect(check(withLanes(body)).ok).toBe(true);
+        part('api', 'The endpoint', '`apps/api/src/modules/planning/**`') +
+        part('api', 'The same module', '`apps/api/src/modules/planning/plan.ts`') +
+        part('client', 'The screen', null) +
+        part('console', 'The page', '`apps/console/**`', false) +
+        part('core', 'The rule', '`packages/planner/**`');
+      const result = check(withParts(body));
+      expect(result.output).toContain('Work plan: 6 steps in 3 increments');
+      expect(result.ok).toBe(true);
     });
 
-    it('refuses two lanes that own the same files, however the path is written', () => {
-      const inside =
-        contract +
-        lane('api', 'The endpoint', '`apps/api/src/modules/planning/**`') +
-        lane('api', 'The same module', '`apps/api/src/modules/planning/internal/plan.service.ts`');
-      expect(check(withLanes(inside)).output).toContain('both own');
-
-      const dotted =
-        contract +
-        lane('api', 'The endpoint', '`./apps/api/src/modules/planning/**`') +
-        lane('api', 'The same module', '`apps/api/src/modules/planning/plan.ts`');
-      expect(check(withLanes(dotted)).output).toContain('both own');
+    it('counts no parts on the board or the maps', () => {
+      const body =
+        part('api', 'The endpoint', '`apps/api/**`') +
+        part('client', 'The screen', '`apps/mobile/**`');
+      const { regenerated } = check(withParts(body));
+      expect(regenerated).toContain('| Step | Title | Kind | Status | Depends on |');
+      expect(regenerated).toContain('| S1.1-01 | A step | build | todo | — |');
+      expect(regenerated).not.toMatch(/\blanes?\b/i);
     });
 
-    it('refuses lanes without a contract, a lane without files and a lane without a task', () => {
-      const two =
-        lane('api', 'The endpoint', '`apps/api/**`') +
-        lane('client', 'The screen', '`apps/mobile/**`');
-      expect(check(withLanes(two)).output).toContain('no "**Contract first.**"');
-
-      expect(check(withLanes(lane('api', 'The endpoint', null))).output).toContain(
-        'lane "api · The endpoint": no "Owns" field',
+    it('refuses a part of an unknown kind', () => {
+      expect(check(withParts(part('backend', 'The endpoint', '`apps/api/**`'))).output).toContain(
+        'is not a part heading',
       );
-      expect(
-        check(withLanes(lane('api', 'The endpoint', '`apps/api/**`', false))).output,
-      ).toContain('lane "api · The endpoint": no task');
     });
 
-    it('refuses a fifth lane and a lane of an unknown kind', () => {
-      const five =
-        contract +
-        ['api', 'client', 'console', 'core', 'data']
-          .map((kind) => lane(kind, 'A part', `\`${kind}/**\``))
-          .join('');
-      expect(check(withLanes(five)).output).toContain('5 lanes; a step has at most four');
-
-      expect(check(withLanes(lane('backend', 'The endpoint', '`apps/api/**`'))).output).toContain(
-        'is not a lane heading',
-      );
+    it('reads the fields of a step before its parts only', () => {
+      const result = check(withParts(`${part('api', 'The endpoint', null)}- **Status:** done\n`));
+      expect(result.output).not.toContain('S1.1-01 is done');
+      expect(result.ok).toBe(true);
     });
   });
 

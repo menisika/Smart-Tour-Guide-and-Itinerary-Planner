@@ -31,7 +31,7 @@ How the repository is put together and how to work in it. The decisions behind i
 
 ```
 .claude/
-  agents/     who builds a lane, reviews a step and criticises an increment of the work plan
+  agents/     who reshapes an increment of the work plan before it starts, builds and reviews a step, and criticises an increment at its gate
   skills/     the procedures of the work plan: run a step, close an increment at its gate
 apps/
   api/        NestJS modular monolith; also the worker, the batch jobs and the migrations
