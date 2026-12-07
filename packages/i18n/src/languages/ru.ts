@@ -121,6 +121,16 @@ export const russian: Language = {
     'routes.add.near': 'рядом с маршрутом',
     'routes.add.chosen': 'выбрано',
     'routes.add.add': 'Добавить в маршрут',
+    'routes.add.pickKeys': 'Двигайте карту стрелками. Enter ищет места в квадрате.',
+    'routes.add.found': 'Найдено на карте',
+    'routes.add.fromRoute': '{distance} от маршрута',
+    'routes.add.looking': 'Ищем места там…',
+    'routes.add.nothing': 'Там нет мест для остановки',
+    'routes.add.nothing.note':
+      'Нажмите ближе к месту на карте или выберите одно из мест рядом с маршрутом.',
+    'routes.add.otherVersion': 'У города новые данные',
+    'routes.add.otherVersion.note':
+      'Маршрут построен по прежним данным. Перестройте его вокруг закреплённых мест, чтобы добавить новые.',
     'routes.custom.title': 'Своё место',
     'routes.custom.note':
       'Точка с названием. Без рассказа и без правил доступа; время на месте учитывается.',

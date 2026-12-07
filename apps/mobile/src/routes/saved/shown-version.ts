@@ -1,5 +1,6 @@
 import {
   isCustomPlace,
+  type NearbyPlaces,
   type RouteChange,
   type RouteEndpoint,
   type RoutePlace,
@@ -8,7 +9,7 @@ import {
 } from '@promenade/contracts';
 
 import type { MapPosition, MapRoute, MapStop } from '../../map';
-import { lineLengthMeters } from '../request/geometry';
+import { distanceMeters, lineLengthMeters } from '../request/geometry';
 import { nameOf, type ShownOption, type ShownStop } from '../request/offered';
 
 /**
@@ -134,17 +135,22 @@ export function mapRouteOfVersion(
 
 /**
  * The Places that can be added from the map, as marks drawn faint beside the
- * Route: the spare Places the version carries that are not on it.
+ * Route: the spare Places the version carries that are not on it, and the
+ * Place chosen — a spare, or one a tap on the map found — drawn as current.
  */
 export function sparesOnMap(
   version: RouteVersion,
   locale: string,
-  chosen: string | null,
+  chosen: RoutePlace | null,
 ): MapRoute | null {
   const on = new Set(
     version.route.stops.flatMap((stop) => (stop.type === 'place' ? [stop.placeId] : [])),
   );
-  const spares = addablePlaces(version).filter((place) => !on.has(place.placeId));
+  const carried = addablePlaces(version).filter((place) => !on.has(place.placeId));
+  const spares =
+    chosen === null || carried.some((place) => place.placeId === chosen.placeId)
+      ? carried
+      : [...carried, chosen];
   if (spares.length === 0) return null;
   return {
     id: SPARES_ROUTE,
@@ -155,7 +161,7 @@ export function sparesOnMap(
       order: index + 1,
       position: at(place),
       kind: 'place',
-      state: place.placeId === chosen ? 'current' : 'skipped',
+      state: place.placeId === chosen?.placeId ? 'current' : 'skipped',
       label: nameOf(place, locale).name,
     })),
   };
@@ -169,6 +175,87 @@ export function addablePlaces(version: RouteVersion): readonly RoutePlace[] {
   return (version.travel?.spares ?? []).filter(
     (place) => !on.has(place.placeId) && !isCustomPlace(place.placeId),
   );
+}
+
+/** A Place of the city found near a point on the map, with how far it lies from the Route. */
+export interface FoundPlace {
+  readonly place: RoutePlace;
+  /** The straight distance to the nearest point of the Route's walking line, in whole metres. */
+  readonly fromRoute: number;
+}
+
+/**
+ * The straight distance from a point to the nearest point of the lines, in
+ * metres: each piece measured on a plane laid flat at the point, which is
+ * true enough over the lengths of a walk.
+ */
+function distanceToLines(point: MapPosition, lines: readonly (readonly MapPosition[])[]): number {
+  const across = Math.cos((point[1] * Math.PI) / 180);
+  const flat = ([longitude, latitude]: MapPosition): readonly [number, number] => [
+    (longitude - point[0]) * across,
+    latitude - point[1],
+  ];
+  let least = Number.POSITIVE_INFINITY;
+  let nearest: MapPosition = point;
+  for (const line of lines) {
+    for (let index = 0; index < line.length; index += 1) {
+      const end = line[index];
+      const begin = line[Math.max(0, index - 1)];
+      if (begin === undefined || end === undefined) continue;
+      const [ax, ay] = flat(begin);
+      const [bx, by] = flat(end);
+      const length = (bx - ax) ** 2 + (by - ay) ** 2;
+      const share =
+        length === 0 ? 0 : Math.max(0, Math.min(1, -(ax * (bx - ax) + ay * (by - ay)) / length));
+      const x = ax + share * (bx - ax);
+      const y = ay + share * (by - ay);
+      if (x * x + y * y < least) {
+        least = x * x + y * y;
+        nearest = [point[0] + x / across, point[1] + y];
+      }
+    }
+  }
+  return Number.isFinite(least) ? distanceMeters(point, nearest) : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * What a tap on the map found (`EDT-2`), of the Places the server listed near
+ * it: the Places a Route may stop at that are not on it, nearest to the tap
+ * first; or `other-version` when the city has been published anew since the
+ * Route was planned — a Place of the new version cannot join it, and the
+ * Route is rebuilt instead.
+ */
+export function foundNear(
+  version: RouteVersion,
+  nearby: NearbyPlaces,
+): { readonly kind: 'other-version' } | { readonly kind: 'places'; readonly places: FoundPlace[] } {
+  if (
+    nearby.cityId !== version.versions.cityVersion.cityId ||
+    nearby.versionId !== version.versions.cityVersion.versionId
+  ) {
+    return { kind: 'other-version' };
+  }
+  const on = new Set(
+    version.route.stops.flatMap((stop) => (stop.type === 'place' ? [stop.placeId] : [])),
+  );
+  const lines = linesOfVersion(version);
+  return {
+    kind: 'places',
+    places: nearby.places.flatMap((near) => {
+      if (near.role !== 'stop' || on.has(near.placeId) || near.names.length === 0) return [];
+      const place: RoutePlace = {
+        placeId: near.placeId,
+        kindId: near.kindId,
+        role: near.role,
+        experience: near.experience,
+        status: near.status,
+        location: near.location,
+        names: [...near.names],
+      };
+      const fromRoute = distanceToLines(at(place), lines);
+      return [{ place, fromRoute: Number.isFinite(fromRoute) ? Math.round(fromRoute) : 0 }];
+    }),
+  };
 }
 
 /**

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { RouteEntry } from '@promenade/contracts';
+import type { NearbyPlaces, RouteEditRequest, RouteEntry } from '@promenade/contracts';
 import { supportedLocales, translate, type Locale, type MessageKey } from '@promenade/i18n';
 import {
   act,
@@ -17,7 +17,8 @@ import { LocaleProvider } from '../../i18n/LocaleProvider';
 import type { MapViewProps } from '../../map';
 import { browserCollection, type KeptStorage } from '../collection/browser-collection';
 import type { EditTransport } from '../editing/engine';
-import { planningDouble } from '../request/testing/answers';
+import type { ApiAnswer } from '../../api/endpoint';
+import { ok, planningDouble } from '../request/testing/answers';
 import { CollectionScreen } from './CollectionScreen';
 import { RouteScreen } from './RouteScreen';
 import { editableVersion } from './testing/editable-version';
@@ -148,6 +149,93 @@ describe.each(supportedLocales)('a saved Route, in "%s"', (locale) => {
     await press(say('routes.add.add'));
     await screen.findByText(say('routes.edit.needsNetwork'));
     expect(await collection.versions(version.routeId)).toHaveLength(1);
+  });
+
+  it('finds a Place of the city where the map is tapped, and asks the server to add it', async () => {
+    const { collection, version } = await savedRouteScreen(locale);
+    cleanup();
+    const asked: RouteEditRequest[] = [];
+    const city = version.versions.cityVersion;
+    const near = (answer: ApiAnswer<NearbyPlaces>) => {
+      const api = planningDouble(undefined, undefined, () => Promise.resolve(answer));
+      render(
+        <LocaleProvider locale={locale}>
+          <RouteScreen
+            routeId={version.routeId}
+            onBack={vi.fn()}
+            collection={collection}
+            api={api}
+            transport={(request) => {
+              asked.push(request);
+              return Promise.resolve({ kind: 'unreachable' });
+            }}
+            making={making}
+          />
+        </LocaleProvider>,
+      );
+    };
+    const say = (key: MessageKey) => translate(locale, key);
+    const tap = async () => {
+      await press(say('routes.route.edit'));
+      await press(say('routes.edit.fromMap'));
+      await act(async () => {
+        map.props?.onPick?.([2.5, 1.5]);
+        await Promise.resolve();
+      });
+    };
+    // A Place of the city the version does not carry, a Place on the Route, and a start.
+    const town = (placeId: string, role: 'stop' | 'start-or-finish', meters: number) => ({
+      placeId,
+      kindId: 'kind-a',
+      role,
+      experience: 'outside' as const,
+      status: 'open' as const,
+      location: { latitude: 1.5, longitude: 2.5 },
+      names: [{ locale: 'en', name: placeId }],
+      distanceMeters: meters,
+    });
+    near(
+      ok({
+        cityId: city.cityId,
+        versionId: city.versionId,
+        places: [
+          town('place-a', 'stop', 3),
+          town('lodging', 'start-or-finish', 4),
+          town('place-z', 'stop', 9),
+        ],
+      }),
+    );
+    await screen.findByRole('list', { name: say('options.stops') });
+    await tap();
+    await screen.findByText(say('routes.add.found'));
+    // Only a Place a Route may stop at, and not one it stops at already; the nearest is chosen.
+    expect(screen.queryByRole('button', { name: /^place-a/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^lodging/ })).toBeNull();
+    expect(button('place-z').textContent).toContain(say('routes.add.chosen'));
+    // The map marks it as the Place chosen, beside the spares.
+    const marked = map.props?.routes?.find((route) => route.id === 'spares');
+    expect(marked?.stops.find((stop) => stop.id === 'place-z')?.state).toBe('current');
+    await press(say('routes.add.add'));
+    await screen.findByText(say('routes.edit.needsNetwork'));
+    expect(asked.map((request) => request.edit)).toEqual([
+      { op: 'add', placeId: 'place-z', atIndex: expect.any(Number) as number },
+    ]);
+    expect(await collection.versions(version.routeId)).toHaveLength(1);
+    cleanup();
+
+    // With no network the tap finds nothing, and says so.
+    near({ kind: 'unreachable' });
+    await screen.findByRole('list', { name: say('options.stops') });
+    await tap();
+    await screen.findByText(say('routes.edit.needsNetwork'));
+    expect(screen.queryByText(say('routes.add.found'))).toBeNull();
+    cleanup();
+
+    // A city published anew since the Route was planned: its Places cannot join it.
+    near(ok({ cityId: city.cityId, versionId: 'version-2', places: [town('place-z', 'stop', 9)] }));
+    await screen.findByRole('list', { name: say('options.stops') });
+    await tap();
+    await screen.findByText(say('routes.add.otherVersion'));
   });
 
   it('is renamed at once, and the server is told', async () => {

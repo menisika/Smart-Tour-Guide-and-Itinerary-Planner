@@ -11,6 +11,7 @@ import {
   type EntryEdit,
   journalAcknowledgementSchema,
   latestFinishAt,
+  nearbyPlacesSchema,
   type JournalAcknowledgement,
   type LocalEdit,
   type RouteEdit,
@@ -542,6 +543,104 @@ describe('editing a saved Route through the whole API', () => {
     await edited(web, custom.version, custom.entry);
     const kept = await versionOf(guest, custom.version.routeId, custom.version.versionId);
     expect(kept.violations).toEqual(custom.answer.edited.violations);
+  });
+
+  it('finds a Place of the city that is no spare near a tapped point, and adds it with its travel times', async () => {
+    const guest = await device.signInAnonymously();
+    const phone = phoneOf(guest);
+    const { requestId } = await offered();
+    const first = await save(phone, guest, requestId);
+    const ground = first.travel;
+    if (ground === undefined) throw new Error('The saved version carries its ground.');
+    const carried = new Set(
+      ground.problem.candidates.flatMap((candidate) =>
+        candidate.type === 'place' ? [candidate.placeId] : [],
+      ),
+    );
+    // A Place a Route may stop at that the version neither visits nor offers as a spare.
+    const elsewhere = placeThat(
+      fixed.town,
+      (place) =>
+        place.role === 'stop' &&
+        !place.breakOnly &&
+        place.status === 'open' &&
+        !carried.has(place.placeId),
+    );
+
+    // The person taps the map where it stands: the server answers the Places there.
+    const { cityId, versionId } = first.versions.cityVersion;
+    const near = await fetch(`${api.baseUrl}/api/cities/${cityId}/places/near`, {
+      method: 'POST',
+      headers: { ...WEB, 'content-type': 'application/json' },
+      body: JSON.stringify({ point: elsewhere.location, radiusMeters: 150, limit: 5 }),
+    });
+    expect(near.status, await near.clone().text()).toBe(200);
+    const nearby = nearbyPlacesSchema.parse(await near.json());
+    expect(nearby).toMatchObject({ cityId, versionId });
+    const found = nearby.places.find((place) => place.placeId === elsewhere.placeId);
+    expect(found).toMatchObject({ role: 'stop', distanceMeters: 0 });
+
+    const added = await fromServer(
+      first,
+      { op: 'add', placeId: elsewhere.placeId, atIndex: 1 },
+      SAVED_AT + 1,
+    );
+    expect(placeIdsOf(added.version)).toContain(elsewhere.placeId);
+    expect(added.version.change).toEqual({
+      change: 'added',
+      placeId: elsewhere.placeId,
+      atIndex: 1,
+    });
+    // It reaches the Route with the times of walking to it and from it…
+    const at = added.version.route.stops.findIndex(
+      (stop) => stop.type === 'place' && stop.placeId === elsewhere.placeId,
+    );
+    for (const leg of [added.version.route.legs[at], added.version.route.legs[at + 1]]) {
+      expect(leg?.travelSeconds).toBeGreaterThan(0);
+    }
+    // …and the ground of the next edits holds it, with a complete matrix.
+    const next = added.version.travel;
+    if (next === undefined) throw new Error('The edited version carries its ground.');
+    expect(
+      next.problem.candidates.some(
+        (candidate) => candidate.type === 'place' && candidate.placeId === elsewhere.placeId,
+      ),
+    ).toBe(true);
+    const size = next.problem.candidates.length + 2;
+    expect(next.problem.travel.seconds).toHaveLength(size);
+    for (const row of next.problem.travel.seconds) {
+      expect(row).toHaveLength(size);
+      expect(row.every((seconds) => seconds !== null)).toBe(true);
+    }
+    expect(added.version.places.map((place) => place.placeId)).toContain(elsewhere.placeId);
+
+    await edited(phone, added.version, added.entry);
+    expect(await versionOf(guest, added.version.routeId, added.version.versionId)).toEqual(
+      added.version,
+    );
+
+    // A Place the version of the city does not hold stays refused.
+    const unknown = await fetch(`${api.baseUrl}/api/routes/edits`, {
+      method: 'POST',
+      headers: { ...WEB, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        base: {
+          versionId: first.versionId,
+          requestId: first.requestId,
+          request: first.request,
+          versions: first.versions,
+          route: first.route,
+          places: first.places,
+          breaks: first.breaks,
+          travel: ground,
+        },
+        edit: { op: 'add', placeId: randomUUID(), atIndex: 1 },
+      }),
+    });
+    expect(unknown.status).toBe(422);
+    expect(((await unknown.json()) as { error: { code: string } }).error.code).toBe(
+      'planning.unknown-place',
+    );
   });
 
   it('rebuilds around the pinned Places on the server, which keeps the pins', async () => {

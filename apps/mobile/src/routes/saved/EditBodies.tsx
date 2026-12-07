@@ -11,11 +11,12 @@ import { Stepper } from '../../ui/controls/Stepper';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { PlaceRow } from '../../ui/lists/PlaceRow';
 import { SettingList } from '../../ui/lists/Settings';
+import { kindIcon } from '../../ui/route/Thumb';
 import { Banner } from '../../ui/states/Banner';
 import { useTheme } from '../../ui/theme/theme';
 import { nameOf, type ShownOption } from '../request/offered';
-import { durationText } from '../request/say';
-import { pinnedOf } from './shown-version';
+import { distanceText, durationText } from '../request/say';
+import { type FoundPlace, pinnedOf } from './shown-version';
 import { FitVerdict, Violations } from './VersionBody';
 
 /** What the last edit came to, when it changed nothing: said over the list. */
@@ -59,7 +60,6 @@ export function EditList({
   timeZone,
   notice,
   busy,
-  canAdd,
   onMove,
   onRemove,
   onStop,
@@ -72,8 +72,6 @@ export function EditList({
   readonly timeZone: string;
   readonly notice: EditNotice | null;
   readonly busy: boolean;
-  /** Whether the version has spare Places to add from the map. */
-  readonly canAdd: boolean;
   readonly onMove: (index: number, toIndex: number) => void;
   readonly onRemove: (index: number) => void;
   readonly onStop: (index: number) => void;
@@ -103,7 +101,7 @@ export function EditList({
             kind="plain"
             icon="map"
             label={t('routes.edit.fromMap')}
-            disabled={busy || !canAdd}
+            disabled={busy}
             onPress={onAdd}
           />
           <Action
@@ -169,40 +167,69 @@ export function EditList({
   );
 }
 
+/** What a tap on the map found, for the sheet of a Place from the map. */
+export type FoundOnMap =
+  | { readonly state: 'none-asked' }
+  | { readonly state: 'looking' }
+  | { readonly state: 'found'; readonly places: readonly FoundPlace[] };
+
 /**
- * A Place added from the map (`EDT-3`; the approved screen `edit--add`): the
- * spare Places are marks on the map and rows here, for a keyboard; the one
- * chosen is added where it bends the walk least, re-timed and checked.
+ * A Place added from the map (`EDT-2`, `EDT-3`; the approved screen
+ * `edit--add`): a tap on the map finds the Places of the city a Route may stop
+ * at there, the nearest chosen first; the spare Places the version carries
+ * stand on the map and in a list below, for a keyboard and with no network.
+ * The one chosen is added where it bends the walk least, re-timed and checked.
  */
 export function AddBody({
-  places,
+  found,
+  spares,
   chosen,
   notice,
   onChoose,
 }: {
-  readonly places: readonly RoutePlace[];
+  readonly found: FoundOnMap;
+  readonly spares: readonly RoutePlace[];
   readonly chosen: string | null;
   readonly notice: EditNotice | null;
-  readonly onChoose: (placeId: string) => void;
+  readonly onChoose: (place: RoutePlace) => void;
 }) {
   const translator = useTranslator();
   const { t } = translator;
+  const row = (place: RoutePlace, note: string) => ({
+    icon: place.placeId === chosen ? ('check' as const) : kindIcon(place.kindId),
+    label: nameOf(place, translator.locale).name,
+    note: place.placeId === chosen ? `${t('routes.add.chosen')} · ${note}` : note,
+    onPress: () => {
+      onChoose(place);
+    },
+  });
   return (
     <>
       <SheetHead title={t('routes.add.title')} note={t('routes.add.note')} />
       <Scroll label={t('routes.add.title')}>
         <NoticeBand notice={notice} />
-        <SettingList
-          title={t('routes.add.list')}
-          rows={places.map((place) => ({
-            icon: place.placeId === chosen ? 'check' : 'pin',
-            label: nameOf(place, translator.locale).name,
-            note: t(place.placeId === chosen ? 'routes.add.chosen' : 'routes.add.near'),
-            onPress: () => {
-              onChoose(place.placeId);
-            },
-          }))}
-        />
+        {found.state === 'looking' ? (
+          <Txt type="caption" tone="ink2" role="status">
+            {t('routes.add.looking')}
+          </Txt>
+        ) : null}
+        {found.state === 'found' && found.places.length > 0 ? (
+          <SettingList
+            title={t('routes.add.found')}
+            rows={found.places.map(({ place, fromRoute }) =>
+              row(
+                place,
+                t('routes.add.fromRoute', { distance: distanceText(translator, fromRoute) }),
+              ),
+            )}
+          />
+        ) : null}
+        {spares.length > 0 ? (
+          <SettingList
+            title={t('routes.add.list')}
+            rows={spares.map((place) => row(place, t('routes.add.near')))}
+          />
+        ) : null}
       </Scroll>
     </>
   );

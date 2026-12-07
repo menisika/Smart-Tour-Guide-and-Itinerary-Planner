@@ -157,6 +157,16 @@ const messages = {
   'routes.add.near': 'near the route',
   'routes.add.chosen': 'chosen',
   'routes.add.add': 'Add to route',
+  'routes.add.pickKeys': 'Move the map with the arrow keys. Enter looks for places on the square.',
+  'routes.add.found': 'Found on the map',
+  'routes.add.fromRoute': '{distance} from the route',
+  'routes.add.looking': 'Looking for places there…',
+  'routes.add.nothing': 'No place to stop at there',
+  'routes.add.nothing.note':
+    'Tap closer to a place on the map, or choose one of the places near the route.',
+  'routes.add.otherVersion': 'The city has new data',
+  'routes.add.otherVersion.note':
+    'This route was planned on the earlier data. Rebuild it around the pinned places to add new ones.',
   'routes.custom.title': 'Own place',
   'routes.custom.note':
     'A point with a name. No story and no rules of entry; the time there counts.',

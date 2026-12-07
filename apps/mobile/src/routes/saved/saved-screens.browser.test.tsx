@@ -15,7 +15,7 @@ import { ThemeProvider } from '../../ui/theme/theme';
 import type { Scheme, System } from '../../ui/tokens.generated';
 import { browserCollection, type KeptStorage } from '../collection/browser-collection';
 import type { EditTransport } from '../editing/engine';
-import { planningDouble } from '../request/testing/answers';
+import { ok, planningDouble } from '../request/testing/answers';
 import { CollectionScreen } from './CollectionScreen';
 import { RouteScreen } from './RouteScreen';
 import { editableVersion } from './testing/editable-version';
@@ -26,11 +26,13 @@ import { editableVersion } from './testing/editable-version';
  * WCAG 2.2 level AA by axe-core, on the colours a browser draws and the boxes
  * it lays out. The map is the map's own suite; here it stands as a box.
  */
+const map = vi.hoisted(() => ({ props: null as MapViewProps | null }));
 vi.mock('../../map', () => ({
   creditReach: () => 0,
-  MapView: (props: MapViewProps) => (
-    <div role="img" aria-label={props.accessibilityLabel} style={{ flex: 1 }} />
-  ),
+  MapView: (props: MapViewProps) => {
+    map.props = props;
+    return <div role="img" aria-label={props.accessibilityLabel} style={{ flex: 1 }} />;
+  },
 }));
 
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -176,6 +178,28 @@ describe.each(supportedLocales)('the saved Routes in "%s"', (lang) => {
       root?.unmount();
       host?.remove();
 
+      const city = version.versions.cityVersion;
+      // A tap on the map finds a Place of the city the version does not carry.
+      const api = planningDouble(undefined, undefined, () =>
+        Promise.resolve(
+          ok({
+            cityId: city.cityId,
+            versionId: city.versionId,
+            places: [
+              {
+                placeId: 'place-z',
+                kindId: 'museum',
+                role: 'stop',
+                experience: 'inside',
+                status: 'open',
+                location: { latitude: 1.5, longitude: 2.5 },
+                names: [{ locale: lang, name: 'place-z' }],
+                distanceMeters: 12,
+              },
+            ],
+          }),
+        ),
+      );
       await show(
         lang,
         system,
@@ -184,7 +208,7 @@ describe.each(supportedLocales)('the saved Routes in "%s"', (lang) => {
           routeId={version.routeId}
           onBack={() => undefined}
           collection={collection}
-          api={planningDouble()}
+          api={api}
           transport={offline}
         />,
       );
@@ -204,6 +228,10 @@ describe.each(supportedLocales)('the saved Routes in "%s"', (lang) => {
       await press(say('routes.close'));
       await press(say('routes.edit.fromMap'));
       await seen('add');
+      map.props?.onPick?.([2.5, 1.5]);
+      await screen.findByText(say('routes.add.found'));
+      await settled();
+      await seen('add, a Place found on the map');
       await press(say('routes.close'));
       await press(say('routes.edit.custom'));
       await seen('custom');

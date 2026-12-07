@@ -1,6 +1,9 @@
 import {
   citiesEndpoint,
   cityMapEndpoint,
+  type GeoPoint,
+  type NearbyPlaces,
+  placesNearEndpoint,
   routeRequestEndpoint,
   type CityList,
   type CityMapAddress,
@@ -30,6 +33,16 @@ export interface PlanningApi {
    * address.
    */
   routes(request: RouteRequest, signal?: AbortSignal): Promise<ApiAnswer<RouteResponse>>;
+  /**
+   * The Places of the published version of a city near a point, nearest
+   * first, with the version they are of (`EDT-2`: a Place chosen on the map).
+   * The point travels in the body, never in the address.
+   */
+  placesNear(
+    cityId: string,
+    near: { readonly point: GeoPoint; readonly radiusMeters: number; readonly limit: number },
+    signal?: AbortSignal,
+  ): Promise<ApiAnswer<NearbyPlaces>>;
 }
 
 const withSignal = (signal: AbortSignal | undefined) => (signal === undefined ? {} : { signal });
@@ -41,4 +54,10 @@ export const planningApi: PlanningApi = {
     askEndpoint(cityMapEndpoint, { params: { cityId }, ...withSignal(signal) }),
   routes: (request, signal) =>
     askEndpoint(routeRequestEndpoint, { body: request, ...withSignal(signal) }),
+  placesNear: (cityId, near, signal) =>
+    askEndpoint(placesNearEndpoint, {
+      params: { cityId },
+      body: { point: near.point, radiusMeters: near.radiusMeters, limit: near.limit },
+      ...withSignal(signal),
+    }),
 };

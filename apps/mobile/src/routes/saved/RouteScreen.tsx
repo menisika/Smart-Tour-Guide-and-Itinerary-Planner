@@ -1,4 +1,4 @@
-import type { RouteEdit, RouteVersion } from '@promenade/contracts';
+import type { RouteEdit, RoutePlace, RouteVersion } from '@promenade/contracts';
 import { messageKeys, type MessageKey } from '@promenade/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -26,12 +26,20 @@ import { Frame } from '../request/Frame';
 import { useWide } from '../request/layout';
 import { boundsOfOption } from '../request/offered';
 import { legTimeText } from '../request/Timeline';
-import { AddBody, CUSTOM_VISIT, CustomBody, EditList, type EditNotice } from './EditBodies';
+import {
+  AddBody,
+  CUSTOM_VISIT,
+  CustomBody,
+  EditList,
+  type EditNotice,
+  type FoundOnMap,
+} from './EditBodies';
 import { ManageSheet } from './ManageSheet';
 import { StopSheet, VersionsSheet } from './RouteSheets';
 import { routeTitle } from './say-version';
 import {
   addablePlaces,
+  foundNear,
   insertionIndex,
   mapRouteOfVersion,
   pinnedOf,
@@ -48,6 +56,12 @@ const MAP_SHARE = { view: 0.36, edit: 0.26, pick: 0.5, expanded: 0.08 } as const
 
 /** How many similar Places a stop offers to be replaced with (`EDT-4`). */
 const SIMILAR = 5;
+
+/**
+ * Where a tap on the map looks for Places to add (`EDT-2`): within a short
+ * walk of the point, the nearest few — a tap names a place, not an area.
+ */
+const TAP_NEAR = { radiusMeters: 150, limit: 5 } as const;
 
 type Loaded =
   | { readonly state: 'loading' }
@@ -144,7 +158,9 @@ export function RouteScreen({
   const [notice, setNotice] = useState<EditNotice | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [source, setSource] = useState<MapSource | null>(null);
-  const [chosenSpare, setChosenSpare] = useState<string | null>(null);
+  const [chosenToAdd, setChosenToAdd] = useState<RoutePlace | null>(null);
+  const [found, setFound] = useState<FoundOnMap>({ state: 'none-asked' });
+  const looking = useRef<AbortController | null>(null);
   const [customName, setCustomName] = useState('');
   const [customPoint, setCustomPoint] = useState<MapPosition | null>(null);
   const [customMinutes, setCustomMinutes] = useState<number>(CUSTOM_VISIT.first);
@@ -221,6 +237,51 @@ export function RouteScreen({
     [engine, version, busy, translator],
   );
 
+  /** Finds the Places of the city a Route may stop at where the map was tapped (`EDT-2`). */
+  const lookNear = async ([longitude, latitude]: MapPosition) => {
+    if (version === null) return;
+    looking.current?.abort();
+    const abort = new AbortController();
+    looking.current = abort;
+    setNotice(null);
+    setFound({ state: 'looking' });
+    const answer = await api.placesNear(
+      version.request.cityId,
+      { point: { latitude, longitude }, ...TAP_NEAR },
+      abort.signal,
+    );
+    if (abort.signal.aborted || !mounted.current) return;
+    if (answer.kind !== 'ok') {
+      setFound({ state: 'none-asked' });
+      setNotice(
+        answer.kind === 'unreachable'
+          ? noticeOf(translator, { kind: 'needs-network' })
+          : noticeOf(translator, { kind: 'refused', code: answer.code }),
+      );
+      return;
+    }
+    const near = foundNear(version, answer.data);
+    if (near.kind === 'other-version') {
+      setFound({ state: 'none-asked' });
+      setNotice({
+        icon: 'warning',
+        lead: t('routes.add.otherVersion'),
+        rest: t('routes.add.otherVersion.note'),
+      });
+      return;
+    }
+    setFound({ state: 'found', places: near.places });
+    const [nearest] = near.places;
+    setChosenToAdd(nearest?.place ?? null);
+    if (nearest === undefined) {
+      setNotice({
+        icon: 'warning',
+        lead: t('routes.add.nothing'),
+        rest: t('routes.add.nothing.note'),
+      });
+    }
+  };
+
   const openVersions = async () => {
     if (kept === null) return;
     const versions = await kept.versions(routeId).catch(() => []);
@@ -261,7 +322,7 @@ export function RouteScreen({
   });
   const spares = addablePlaces(version);
   const routes = [
-    ...(mode === 'add' ? [sparesOnMap(version, translator.locale, chosenSpare)] : []),
+    ...(mode === 'add' ? [sparesOnMap(version, translator.locale, chosenToAdd)] : []),
     mapRouteOfVersion(shown, (seconds) => legTimeText(t, { seconds, meters: 0 })),
   ].filter((route) => route !== null);
 
@@ -277,9 +338,19 @@ export function RouteScreen({
       {...(mode === 'custom'
         ? { onPick: setCustomPoint, pickKeys: t('routes.custom.pickKeys') }
         : {})}
+      {...(mode === 'add'
+        ? {
+            onPick: (point: MapPosition) => void lookNear(point),
+            pickKeys: t('routes.add.pickKeys'),
+          }
+        : {})}
       onStopPress={(mapRoute, stopId) => {
         if (mode === 'add' && mapRoute === SPARES_ROUTE) {
-          setChosenSpare(stopId);
+          // The mark of a Place a tap found keeps it chosen; a spare's mark chooses the spare.
+          setChosenToAdd(
+            spares.find((one) => one.placeId === stopId) ??
+              (chosenToAdd?.placeId === stopId ? chosenToAdd : null),
+          );
           return;
         }
         if (mode === 'edit') {
@@ -354,7 +425,6 @@ export function RouteScreen({
         timeZone={timeZone}
         notice={notice}
         busy={busy}
-        canAdd={spares.length > 0}
         onMove={(index, toIndex) => {
           const stop = version.route.stops[index];
           if (stop === undefined) return;
@@ -383,7 +453,8 @@ export function RouteScreen({
         }}
         onAdd={() => {
           setNotice(null);
-          setChosenSpare(null);
+          setChosenToAdd(null);
+          setFound({ state: 'none-asked' });
           setMode('add');
         }}
         onCustom={() => {
@@ -408,13 +479,20 @@ export function RouteScreen({
   } else {
     mapShare = MAP_SHARE.pick;
     const back = () => {
+      looking.current?.abort();
       setMode('edit');
     };
     controls = <Bar lead="close" leadLabel={t('routes.close')} onLead={back} overPhoto={overMap} />;
     if (mode === 'add') {
-      const place = spares.find((one) => one.placeId === chosenSpare) ?? null;
+      const place = chosenToAdd;
       body = (
-        <AddBody places={spares} chosen={chosenSpare} notice={notice} onChoose={setChosenSpare} />
+        <AddBody
+          found={found}
+          spares={spares}
+          chosen={place?.placeId ?? null}
+          notice={notice}
+          onChoose={setChosenToAdd}
+        />
       );
       foot = (
         <Action
