@@ -1,7 +1,13 @@
 import { Logger } from '@nestjs/common';
-import type { PlanningProblem } from '@promenade/contracts';
+import { type PlanningProblem, stopRefOf } from '@promenade/contracts';
 import { samplePlanningProblems } from '@promenade/contracts/testing';
-import { currentPlannerConfig, planFirstOptions, planRoute } from '@promenade/planner';
+import {
+  applyLocalEdit,
+  chooseSpares,
+  currentPlannerConfig,
+  planFirstOptions,
+  planRoute,
+} from '@promenade/planner';
 import { verifyRoute } from '@promenade/verifier';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -42,6 +48,7 @@ function onThisThread(planned: PlanningProblem): CheckedAnswer {
   return {
     answer,
     violations: answer.outcome === 'route' ? verifyRoute(planned, answer.route) : [],
+    spares: [],
   };
 }
 
@@ -56,6 +63,7 @@ function firstOnThisThread(planned: PlanningProblem): CheckedOptions {
             verifyRoute({ ...planned, optionNumber: route.optionNumber }, route),
           )
         : [],
+    spares: answer.outcome === 'options' ? answer.routes.map(() => []) : [],
   };
 }
 
@@ -165,6 +173,7 @@ describe('the first options of a request, in one run of a thread', () => {
         expect(alone).toEqual({
           answer: { outcome: 'route', route },
           violations: violations[index],
+          spares: [],
         });
       }
     }
@@ -370,4 +379,39 @@ describe('the numbers of the pool', () => {
       expect(() => new PlannerPool(options)).toThrow(RangeError);
     },
   );
+});
+
+describe('edits and spare Places in the pool (ADR-0009, point 5, as amended)', () => {
+  it('chooses the spare Places and applies an edit as the planner does on this thread', async () => {
+    const pool = poolOf({ size: 2, queueLength: problems.length * 3, timeoutSeconds: 60 });
+    let edited = 0;
+
+    for (const planned of problems) {
+      const answer = planRoute(planned);
+      if (answer.outcome !== 'route') continue;
+      const { route } = answer;
+
+      const checked = await pool.plan(planned, 2);
+      expect(checked.spares).toEqual(chooseSpares(planned, route, 2, verifyRoute));
+      expect(await pool.spares(planned, route, 2)).toEqual(checked.spares);
+
+      const stop = route.stops[0];
+      if (stop === undefined) continue;
+      const edit = { op: 'remove', stop: stopRefOf(stop) } as const;
+      const here = applyLocalEdit(planned, route, edit, verifyRoute);
+      const there = await pool.edit(planned, route, edit);
+      expect(there).toEqual(
+        here.applied
+          ? {
+              applied: true,
+              route: here.route,
+              pinnedPlaceIds: here.problem.pinnedPlaceIds,
+              violations: here.violations,
+            }
+          : here,
+      );
+      edited += 1;
+    }
+    expect(edited).toBeGreaterThan(0);
+  });
 });

@@ -1,20 +1,28 @@
 import { Worker } from 'node:worker_threads';
 
 import { Logger } from '@nestjs/common';
-import { flattenTravelTimes, type PlanningProblem } from '@promenade/contracts';
+import { flattenTravelTimes, type PlannedRoute, type PlanningProblem } from '@promenade/contracts';
 
 import { ApiError } from '../http/index.ts';
 import type {
   CheckedAnswer,
   CheckedOptions,
-  PlanAsk,
   PlanFailure,
   PlanReply,
   PlanRequest,
   PlanResult,
+  ThreadEdit,
+  ThreadEdited,
 } from './planner.worker.ts';
 
-export type { CheckedAnswer, CheckedOptions } from './planner.worker.ts';
+export type { CheckedAnswer, CheckedOptions, ThreadEdit, ThreadEdited } from './planner.worker.ts';
+
+/** What a request asks of a thread besides its problem. */
+type Asked = PlanRequest extends infer Request
+  ? Request extends PlanRequest
+    ? Omit<Request, 'id' | 'problem' | 'travel'>
+    : never
+  : never;
 
 /** How many planning runs the instance takes at once; both numbers are configuration. */
 export interface PlannerPoolOptions {
@@ -129,7 +137,7 @@ export class PlannerPoolClosedError extends Error {
 
 interface Job {
   readonly id: number;
-  readonly ask: PlanAsk;
+  readonly asked: Asked;
   readonly problem: PlanningProblem;
   readonly resolve: (result: PlanResult) => void;
   readonly reject: (error: Error) => void;
@@ -168,12 +176,12 @@ const MILLIS_PER_SECOND = 1000;
 function requestOf(job: Job): { request: PlanRequest; transfer: ArrayBuffer[] } {
   const { problem } = job;
   const travel = flattenTravelTimes(problem.travel.seconds);
-  const request: PlanRequest = {
+  const request = {
+    ...job.asked,
     id: job.id,
-    ask: job.ask,
     problem: { ...problem, travel: { avoidsStairs: problem.travel.avoidsStairs, seconds: [] } },
     travel,
-  };
+  } as PlanRequest;
   return { request, transfer: [travel.seconds.buffer as ArrayBuffer] };
 }
 
@@ -214,29 +222,58 @@ export class PlannerPool {
 
   /**
    * Plans the option the problem's number names in a thread of the pool, and
-   * checks the planned Route there with the verifier. Rejects with
-   * {@link PlannerPoolBusyError} when every thread is busy and the queue is
-   * full, and with {@link PlannerTimedOutError} when the run takes too long.
+   * checks the planned Route there with the verifier. With `sparesPerStop`
+   * above 0 the thread chooses the spare Places of the Route too
+   * (`chooseSpares`). Rejects with {@link PlannerPoolBusyError} when every
+   * thread is busy and the queue is full, and with
+   * {@link PlannerTimedOutError} when the run takes too long.
    */
-  async plan(problem: PlanningProblem): Promise<CheckedAnswer> {
-    const result = await this.submit('option', problem);
+  async plan(problem: PlanningProblem, sparesPerStop = 0): Promise<CheckedAnswer> {
+    const result = await this.submit({ ask: 'option', sparesPerStop }, problem);
     if (result.ask !== 'option') throw new Error('A thread answered another question.');
-    return { answer: result.answer, violations: result.violations };
+    return { answer: result.answer, violations: result.violations, spares: result.spares };
   }
 
   /**
    * Plans the first options of a request in one run of a thread — each of
    * them once, one after another (`planFirstOptions`) — and checks each of
-   * their Routes there with the verifier. The option number of the problem is
-   * not read. Rejects as {@link plan} does.
+   * their Routes there with the verifier, choosing their spare Places as
+   * {@link plan} does. The option number of the problem is not read. Rejects
+   * as {@link plan} does.
    */
-  async planFirstOptions(problem: PlanningProblem): Promise<CheckedOptions> {
-    const result = await this.submit('first-options', problem);
+  async planFirstOptions(problem: PlanningProblem, sparesPerStop = 0): Promise<CheckedOptions> {
+    const result = await this.submit({ ask: 'first-options', sparesPerStop }, problem);
     if (result.ask !== 'first-options') throw new Error('A thread answered another question.');
-    return { answer: result.answer, violations: result.violations };
+    return { answer: result.answer, violations: result.violations, spares: result.spares };
   }
 
-  private submit(ask: PlanAsk, problem: PlanningProblem): Promise<PlanResult> {
+  /**
+   * Applies an edit to a Route of the problem in a thread of the pool, by the
+   * editing code of the planner, and checks the Route it gives with the
+   * verifier (`EDT-1`). Rejects as {@link plan} does.
+   */
+  async edit(
+    problem: PlanningProblem,
+    route: PlannedRoute,
+    edit: ThreadEdit,
+  ): Promise<ThreadEdited> {
+    const result = await this.submit({ ask: 'edit', route, edit }, problem);
+    if (result.ask !== 'edit') throw new Error('A thread answered another question.');
+    return result.edited;
+  }
+
+  /** The spare Places of a Route of the problem (`chooseSpares`). Rejects as {@link plan} does. */
+  async spares(
+    problem: PlanningProblem,
+    route: PlannedRoute,
+    sparesPerStop: number,
+  ): Promise<readonly string[]> {
+    const result = await this.submit({ ask: 'spares', route, sparesPerStop }, problem);
+    if (result.ask !== 'spares') throw new Error('A thread answered another question.');
+    return result.spares;
+  }
+
+  private submit(asked: Asked, problem: PlanningProblem): Promise<PlanResult> {
     return new Promise((resolve, reject) => {
       if (this.closed) {
         reject(new PlannerPoolClosedError());
@@ -244,7 +281,7 @@ export class PlannerPool {
       }
 
       this.lastId += 1;
-      const job: Job = { id: this.lastId, ask, problem, resolve, reject, timer: null };
+      const job: Job = { id: this.lastId, asked, problem, resolve, reject, timer: null };
       const thread = this.freeThread();
 
       if (thread !== null) this.give(thread, job);

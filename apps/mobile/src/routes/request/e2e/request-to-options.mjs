@@ -9,6 +9,11 @@
 // One walk saves the option it opened: the first save makes the Guest in the
 // Authentication emulator and exactly one person record on the server, and
 // with the network off the browser still holds the saved Route whole (S1.2-01).
+// Still with no network, the Route opens from the collection and a Place is
+// removed from it; back online the server replays the edit to the same
+// version, an own Place of three hours breaks the time and lists its size, a
+// tap on the map finds a Place of the city that is no spare and adds it, and
+// the Route is named and deleted, here and on the server (S1.2-02).
 // Two more walks open the sections as the server rendered them and hold what
 // the browser takes over to it. Each step is also held to WCAG 2.2 level AA by
 // axe-core, and a walk fails on any error of the page and on any sign that
@@ -490,7 +495,7 @@ async function openPage(browser, origin, run, town) {
       answers.push({ status: response.status(), body: await response.json().catch(() => null) });
     }
   });
-  page.on('pageerror', (error) => problems.push(String(error)));
+  page.on('pageerror', (error) => problems.push(String(error.stack ?? error)));
   page.on('console', (message) => {
     const text = `${message.text()} ${message.location().url}`.trim();
     // The software renderer of a machine without a graphics card talks of its own speed.
@@ -507,11 +512,14 @@ async function openPage(browser, origin, run, town) {
   });
 
   let step = 0;
+  /** The drawn map a person sees; a screen of another tab may keep its own, hidden. */
+  const mapInSight = () => page.locator(MAP_DRAWN).filter({ visible: true }).first();
   const shot = async (/** @type {string} */ name) => {
     // A step with a map is looked at once its streets are on the screen, as a
     // person looks at it — and a map that never draws them fails the walk here.
-    if ((await page.locator('[data-map-base]').count()) > 0) {
-      await page.waitForSelector(MAP_DRAWN, { timeout: STEP_MS });
+    // Only the map in sight: a screen of another tab keeps its own, hidden.
+    if ((await page.locator('[data-map-base]').filter({ visible: true }).count()) > 0) {
+      await mapInSight().waitFor({ timeout: STEP_MS });
     }
     if (options.shots === undefined) return;
     mkdirSync(options.shots, { recursive: true });
@@ -596,8 +604,8 @@ async function openPage(browser, origin, run, town) {
   };
   /** Taps the map at a share of its width and of its height. @param {number} across @param {number} down */
   const tapMap = async (across, down) => {
-    await page.waitForSelector(MAP_DRAWN);
-    const box = await page.getByTestId('map').boundingBox();
+    await mapInSight().waitFor();
+    const box = await page.getByTestId('map').filter({ visible: true }).first().boundingBox();
     expect(box !== null, 'the map has no place on the page');
     await page.mouse.click(box.x + box.width * across, box.y + box.height * down);
   };
@@ -786,8 +794,8 @@ async function toOptions(on, run, town, origin) {
   const { build, member } = await on.firstLaunch();
   expect(
     same(await on.tabsOfPage(), [
-      [say('shell.tab.routes'), true],
-      [say('shell.tab.outing'), false],
+      [say('shell.tab.plan'), true],
+      [say('shell.tab.routes'), false],
       [say('shell.tab.profile'), false],
     ]),
     'the bar of the sections does not hold the three sections, the first of them chosen',
@@ -1050,6 +1058,14 @@ function claimsOf(token) {
  */
 async function toSaved(on) {
   const { say, accessible, context, page, sent, answers, shot, button, answered, tapMap } = on;
+  /** A picture of the step that does not wait for the base map, which is not had with no network. */
+  let pictures = 0;
+  const picture = async (/** @type {string} */ name) => {
+    if (options.shots === undefined) return;
+    mkdirSync(options.shots, { recursive: true });
+    pictures += 1;
+    await page.screenshot({ path: join(options.shots, `save-phone-edit-${pictures}-${name}.png`) });
+  };
 
   /** The saves the page sent straight to the server, with their answers, and its sign-ups at the emulator. */
   const actions = [];
@@ -1223,10 +1239,458 @@ async function toSaved(on) {
     expect(asked.length === 0, `with the network off the page asked for ${asked.join(', ')}`);
   } finally {
     page.off('request', listen);
+  }
+
+  // 5. Still with no network: the collection holds the Route, it opens, and a Place is removed
+  //    from it — computed in the browser, re-timed and checked (`EDT-1`, `EDT-6`; `ACC-2`).
+  const offlineFrom = on.problems.length;
+  let removed;
+  try {
+    // The opened option is a step of its own, with the bar of the sections aside:
+    // back to the form, as a person goes, and from there to the Routes tab.
+    const routesTab = page.getByRole('tab', { name: say('shell.tab.routes') });
+    for (let step = 0; step < 3 && !(await routesTab.isVisible()); step += 1) {
+      await button(say('options.back')).click();
+      await page.waitForTimeout(400);
+    }
+    await routesTab.click();
+    await page.waitForURL(/\/routes$/);
+    const card = page
+      .getByRole('list', { name: say('routes.segment.saved') })
+      .getByRole('button')
+      .first();
+    await card.waitFor();
+    await picture('collection-offline');
+    await accessible('the collection, with the network off');
+    await card.click();
+    await page.waitForURL(/\/route\//);
+    const stops = page.getByRole('list', { name: say('options.stops') }).getByRole('listitem');
+    await stops.first().waitFor();
+    await picture('route-offline');
+    await accessible('a saved Route, with the network off');
+
+    await button(say('routes.route.edit')).click();
+    await on.heading(say('routes.edit.title')).waitFor();
+    const before = await stops.count();
+    expect(before >= 2, `the saved Route has ${before} stops, where two are needed to remove one`);
+    await picture('edit-offline');
+    await accessible('a saved Route being edited, with the network off');
+    await button(new RegExp(`^${escaped(say('routes.edit.remove'))}: `))
+      .last()
+      .click();
+    await page.waitForFunction(
+      ([key, routeId]) =>
+        JSON.parse(globalThis.localStorage.getItem(key) ?? '{"versions":[]}').versions.filter(
+          (/** @type {any} */ one) => one.routeId === routeId,
+        ).length === 2,
+      [ROUTES_STORAGE_KEY, saved.routeId],
+    );
+    await page.waitForFunction(
+      ([name, count]) =>
+        globalThis.document.querySelectorAll(`[aria-label="${name}"] [role=listitem]`).length ===
+        count,
+      [say('options.stops'), before - 1],
+    );
+    const kept = JSON.parse(
+      (await page.evaluate((key) => globalThis.localStorage.getItem(key), ROUTES_STORAGE_KEY)) ??
+        'null',
+    );
+    removed = kept.versions.find(
+      (/** @type {any} */ one) => one.parentVersionId === saved.versionId,
+    );
+    expect(
+      removed !== undefined &&
+        removed.route.origin === 'edited' &&
+        removed.violations.length === 0 &&
+        removed.route.finishAt <= opensFinish(chosen),
+      `removing a Place with the network off made ${JSON.stringify(removed?.violations)}, finishing at ${removed?.route.finishAt}`,
+    );
+    expect(
+      (await page.getByText(say('routes.edit.breaks.lead')).count()) === 0,
+      'removing a Place made the Route break a rule',
+    );
+    await picture('removed-offline');
+    await accessible('a Place removed with the network off');
+  } finally {
+    // With no network, the map of the city and the time zones of the cities were not to be had.
+    const missed = on.problems.splice(offlineFrom);
+    const other = missed.filter(
+      (text) => !/ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(text),
+    );
+    on.problems.push(...other);
     await context.setOffline(false);
   }
 
-  return `the first save made the Guest ${personId.slice(0, 6)}… and one person record; the server holds its Route once; with the network off the browser holds it with ${chosen.route.stops.length} stops and every walking line`;
+  // 6. The network back: the edit reaches the server as its entry, and the server, replaying it
+  //    with the same code, holds the same version.
+  await page.waitForFunction(
+    (key) => JSON.parse(globalThis.localStorage.getItem(key) ?? '[]').length === 0,
+    ROUTES_PENDING_STORAGE_KEY,
+    { timeout: STEP_MS },
+  );
+  const edited = actions.find((one) => one.body.type === 'route.version-edited');
+  expect(
+    edited !== undefined && edited.body.payload.edit.op === 'remove',
+    'the removal was not told to the server as an edit',
+  );
+  const onServer = await (
+    await fetch(`${api}/api/routes/${saved.routeId}/versions/${removed.versionId}`, {
+      headers: { 'x-promenade-client': 'web/0.0.0', authorization: `Bearer ${token}` },
+    })
+  ).json();
+  expect(
+    same(onServer.route, removed.route) && same(onServer.violations, removed.violations),
+    'the server holds another version than the browser made',
+  );
+
+  // 7. An own Place of three hours, which needs the server: the Route breaks the time, and the
+  //    violation is listed with its size (`EDT-1`, `EDT-5`). The entry adopts the edit by its
+  //    identifier and holds no point.
+  const edits = [];
+  page.on('response', async (response) => {
+    if (new URL(response.url()).pathname === '/api/routes/edits') {
+      edits.push({ status: response.status(), body: await response.json().catch(() => null) });
+    }
+  });
+  // The map of the Route opened with no network has no streets to pick a point on: the
+  // Route is opened again from the collection, now online, as a person comes back to it.
+  await button(say('routes.edit.done')).first().click();
+  await button(say('options.back')).first().click();
+  await page.waitForURL(/\/routes$/);
+  await page
+    .getByRole('list', { name: say('routes.segment.saved') })
+    .getByRole('button')
+    .first()
+    .click();
+  await page.waitForURL(/\/route\//);
+  await button(say('routes.route.edit')).click();
+  await on.heading(say('routes.edit.title')).waitFor();
+  await button(say('routes.edit.custom')).click();
+  await on.heading(say('routes.custom.title')).waitFor();
+  await page.getByRole('textbox', { name: say('routes.custom.name'), exact: true }).fill('Bench');
+  await tapMap(0.5, 0.35);
+  await page.getByText(say('routes.custom.point.picked')).waitFor();
+  const more = button(say('routes.custom.more'));
+  while ((await more.getAttribute('aria-disabled')) !== 'true') await more.click();
+  await picture('custom');
+  await accessible('an own Place being added');
+  await button(say('routes.custom.add')).click();
+  await on.heading(say('routes.edit.title')).waitFor();
+  await page.getByText(say('routes.edit.breaks.lead')).waitFor();
+  expect(
+    edits.length === 1 && edits[0].status === 201 && edits[0].body.outcome === 'edited',
+    `the server computed the own Place as ${JSON.stringify(edits[0])}`,
+  );
+  const over = edits[0].body.edited.violations.find(
+    (/** @type {any} */ one) => one.code === 'over-time-budget',
+  );
+  expect(
+    over !== undefined &&
+      edits[0].body.edited.violations.length === 1 &&
+      (await page.getByText(new RegExp(escaped(say('routes.verdict.over')))).count()) > 0,
+    `the own Place of three hours broke ${JSON.stringify(edits[0].body.edited.violations)}`,
+  );
+  await picture('over-budget');
+  await accessible('an edit that breaks the time');
+  await page.waitForFunction(
+    (key) => JSON.parse(globalThis.localStorage.getItem(key) ?? '[]').length === 0,
+    ROUTES_PENDING_STORAGE_KEY,
+    { timeout: STEP_MS },
+  );
+  const adopted = actions.filter((one) => one.body.type === 'route.version-edited').at(-1);
+  expect(
+    adopted?.body.payload.edit.op === 'adopt' &&
+      adopted.body.payload.edit.editId === edits[0].body.editId &&
+      !/latitude|longitude|location/.test(JSON.stringify(adopted.body)),
+    `the own Place was told to the server as ${JSON.stringify(adopted?.body.payload.edit)}`,
+  );
+
+  // 8. A Place of the city from the map that the version neither visits nor offers as a
+  //    spare (`EDT-2`): a tap where it stands, the server answering the Places there, and the
+  //    Place added by the server with its travel times. Where it stands on the screen is
+  //    found from two taps whose points the page asked about.
+  await button(say('routes.edit.fromMap')).click();
+  await on.heading(say('routes.add.title')).waitFor();
+  const isNear = (/** @type {import('playwright').Response} */ response) =>
+    response.request().method() === 'POST' &&
+    /\/api\/cities\/[^/]+\/places\/near$/.test(new URL(response.url()).pathname);
+  /** Taps the map and gives the point the page asked the server about, or null. */
+  const tapAsked = async (/** @type {number} */ across, /** @type {number} */ down) => {
+    const asked = page.waitForResponse(isNear, { timeout: 5000 }).catch(() => null);
+    await tapMap(across, down);
+    const response = await asked;
+    return response === null ? null : { response, body: response.request().postDataJSON() };
+  };
+  const box = await page.getByTestId('map').filter({ visible: true }).first().boundingBox();
+  expect(box !== null, 'the map of the sheet has no place on the page');
+  const probes = [];
+  for (const [across, down] of [
+    [0.2, 0.15],
+    [0.8, 0.4],
+    [0.25, 0.4],
+    [0.75, 0.15],
+  ]) {
+    const asked = await tapAsked(across, down);
+    if (asked !== null) {
+      const { places = [] } = await asked.response.json();
+      probes.push({ across, down, point: asked.body.point, places });
+    }
+    if (probes.length === 2) break;
+  }
+  const [one, two] = probes;
+  expect(
+    one !== undefined && two !== undefined && one.across !== two.across && one.down !== two.down,
+    `two taps on the map asked about ${probes.length} points`,
+  );
+  const longitudeAt = (/** @type {number} */ across) =>
+    one.point.longitude +
+    ((across - one.across) / (two.across - one.across)) *
+      (two.point.longitude - one.point.longitude);
+  const latitudeAt = (/** @type {number} */ down) =>
+    one.point.latitude +
+    ((down - one.down) / (two.down - one.down)) * (two.point.latitude - one.point.latitude);
+  const shareAt = (/** @type {{ latitude: number, longitude: number }} */ point) => ({
+    across:
+      one.across +
+      ((point.longitude - one.point.longitude) / (two.point.longitude - one.point.longitude)) *
+        (two.across - one.across),
+    down:
+      one.down +
+      ((point.latitude - one.point.latitude) / (two.point.latitude - one.point.latitude)) *
+        (two.down - one.down),
+  });
+  const shown = JSON.parse(
+    (await page.evaluate((key) => globalThis.localStorage.getItem(key), ROUTES_STORAGE_KEY)) ??
+      'null',
+  ).versions.filter((/** @type {any} */ version) => version.routeId === saved.routeId);
+  const latest = shown.find(
+    (/** @type {any} */ version) =>
+      !shown.some((/** @type {any} */ other) => other.parentVersionId === version.versionId),
+  );
+  // What the map marks, where a tap would press a mark and ask nothing: the Places of the
+  // Route, its spares, and the Place a probing tap chose — the nearest one there a Route may
+  // stop at and does not.
+  const onRoute = new Set(
+    latest.route.stops.map((/** @type {any} */ stop) => stop.placeId).filter(Boolean),
+  );
+  const marked = [
+    ...latest.places,
+    ...(latest.travel?.spares ?? []),
+    ...probes.flatMap((probe) =>
+      probe.places
+        .filter(
+          (/** @type {any} */ place) =>
+            place.role === 'stop' && !onRoute.has(place.placeId) && place.names.length > 0,
+        )
+        .slice(0, 1),
+    ),
+  ].map((/** @type {any} */ place) => shareAt(place.location));
+  const carriedIds = new Set(
+    latest.travel.problem.candidates.map((/** @type {any} */ candidate) => candidate.placeId),
+  );
+  const metres = (
+    /** @type {{ latitude: number, longitude: number }} */ a,
+    /** @type {{ latitude: number, longitude: number }} */ b,
+  ) => {
+    const toRad = Math.PI / 180;
+    const x =
+      (b.longitude - a.longitude) * toRad * Math.cos(((a.latitude + b.latitude) / 2) * toRad);
+    const y = (b.latitude - a.latitude) * toRad;
+    return Math.hypot(x, y) * 6_371_000;
+  };
+  const middle = { latitude: latitudeAt(0.3), longitude: longitudeAt(0.5) };
+  const around = await (
+    await fetch(`${api}/api/cities/${encodeURIComponent(town.cityId)}/places/near`, {
+      method: 'POST',
+      headers: { 'x-promenade-client': 'web/0.0.0', 'content-type': 'application/json' },
+      body: JSON.stringify({ point: middle, radiusMeters: 5000, limit: 200 }),
+    })
+  ).json();
+  // A Place a Route may stop at that the version does not carry, and a point by it — on it, or
+  // a little aside where a mark covers it — clear of every mark and on the open part of the map.
+  const MARK_CLEAR = 26;
+  const ASIDE = [
+    [0, 0],
+    [32, 0],
+    [-32, 0],
+    [0, 32],
+    [0, -32],
+    [32, 32],
+    [-32, -32],
+  ];
+  const tapBy = (/** @type {any} */ place) => {
+    const on = shareAt(place.location);
+    for (const [dx, dy] of ASIDE) {
+      const point = { across: on.across + dx / box.width, down: on.down + dy / box.height };
+      const clear = marked.every(
+        (mark) =>
+          Math.hypot(
+            (mark.across - point.across) * box.width,
+            (mark.down - point.down) * box.height,
+          ) > MARK_CLEAR,
+      );
+      const where = { latitude: latitudeAt(point.down), longitude: longitudeAt(point.across) };
+      if (
+        clear &&
+        point.across > 0.1 &&
+        point.across < 0.9 &&
+        point.down > 0.08 &&
+        point.down < 0.88 &&
+        metres(where, place.location) < 110
+      ) {
+        return point;
+      }
+    }
+    return null;
+  };
+  const target = (around.places ?? []).find(
+    (/** @type {any} */ place) =>
+      place.role === 'stop' &&
+      !carriedIds.has(place.placeId) &&
+      place.names.length > 0 &&
+      tapBy(place) !== null,
+  );
+  expect(
+    target !== undefined,
+    `no Place of the city off the Route and its spares can be tapped on the map among ${around.places?.length} near it`,
+  );
+  const at = tapBy(target);
+  const tapped = await tapAsked(at.across, at.down);
+  expect(tapped !== null, 'a tap where a Place of the city stands asked the server nothing');
+  const nearAnswer = await tapped.response.json();
+  expect(
+    nearAnswer.versionId === latest.versions.cityVersion.versionId &&
+      nearAnswer.places.some((/** @type {any} */ place) => place.placeId === target.placeId),
+    `the server answered ${JSON.stringify(nearAnswer.places?.map((/** @type {any} */ p) => p.placeId))} near ${target.placeId}`,
+  );
+  await page.getByText(say('routes.add.found')).waitFor();
+  await button(new RegExp(target.names.map((/** @type {any} */ n) => escaped(n.name)).join('|')))
+    .first()
+    .click();
+  await page
+    .getByText(new RegExp(`^${escaped(say('routes.add.chosen'))} · `))
+    .first()
+    .waitFor();
+  await picture('add-found');
+  await accessible('a Place of the city found on the map');
+  const addsBefore = edits.length;
+  const asksAdd = page.waitForRequest(
+    (request) =>
+      new URL(request.url()).pathname === '/api/routes/edits' &&
+      request.postDataJSON()?.edit?.op === 'add',
+  );
+  await button(say('routes.add.add')).click();
+  const addAsked = (await asksAdd).postDataJSON();
+  await on.heading(say('routes.edit.title')).waitFor();
+  const addDeadline = Date.now() + STEP_MS;
+  while (edits.length === addsBefore && Date.now() < addDeadline) await page.waitForTimeout(100);
+  const addAnswer = edits.at(-1);
+  expect(
+    addAsked.edit.placeId === target.placeId &&
+      !addAsked.base.travel.problem.candidates.some(
+        (/** @type {any} */ candidate) => candidate.placeId === target.placeId,
+      ) &&
+      addAnswer?.status === 201 &&
+      addAnswer.body.outcome === 'edited',
+    `the Place from the map was asked as ${JSON.stringify(addAsked.edit)} and answered ${JSON.stringify(addAnswer?.status)} ${addAnswer?.body?.outcome}`,
+  );
+  const addedRoute = addAnswer.body.edited.route;
+  const stopAt = addedRoute.stops.findIndex(
+    (/** @type {any} */ stop) => stop.type === 'place' && stop.placeId === target.placeId,
+  );
+  expect(
+    stopAt >= 0 &&
+      addedRoute.legs[stopAt].travelSeconds > 0 &&
+      addedRoute.legs[stopAt + 1].travelSeconds > 0,
+    `the Place from the map stands at ${stopAt} with legs ${JSON.stringify(addedRoute.legs)}`,
+  );
+  await page.waitForFunction(
+    (key) => JSON.parse(globalThis.localStorage.getItem(key) ?? '[]').length === 0,
+    ROUTES_PENDING_STORAGE_KEY,
+    { timeout: STEP_MS },
+  );
+  const adoptedAdd = actions.filter((one) => one.body.type === 'route.version-edited').at(-1);
+  expect(
+    adoptedAdd?.body.payload.edit.op === 'adopt' &&
+      adoptedAdd.body.payload.edit.editId === addAnswer.body.editId,
+    `the Place from the map was told to the server as ${JSON.stringify(adoptedAdd?.body.payload.edit)}`,
+  );
+  await picture('added-from-map');
+
+  // 9. Its versions, each with its parent and what it changed (`EDT-8`).
+  await button(say('routes.edit.done')).first().click();
+  await button(say('routes.route.history')).click();
+  const history = page.getByRole('list', { name: say('routes.versions.title') });
+  await history.waitFor();
+  expect(
+    (await history.getByRole('listitem').count()) === 4,
+    'the history of a Route edited three times does not list four versions',
+  );
+  await picture('versions');
+  await accessible('the versions of a Route');
+  await button(say('routes.close')).first().click();
+
+  // 10. A name, shown at once and on the server once told (`EDT-6`).
+  await button(say('routes.route.manage')).click();
+  await page.getByRole('textbox', { name: say('routes.name'), exact: true }).fill('Morning walk');
+  await picture('manage');
+  await accessible('the name and the deletion of a Route');
+  await button(say('routes.name.save')).click();
+  await on.heading('Morning walk').waitFor();
+  await page.waitForFunction(
+    (key) => JSON.parse(globalThis.localStorage.getItem(key) ?? '[]').length === 0,
+    ROUTES_PENDING_STORAGE_KEY,
+    { timeout: STEP_MS },
+  );
+  const named = await (
+    await fetch(`${api}/api/routes`, {
+      headers: { 'x-promenade-client': 'web/0.0.0', authorization: `Bearer ${token}` },
+    })
+  ).json();
+  expect(
+    named.routes?.[0]?.name === 'Morning walk',
+    `the server holds the Route as named "${named.routes?.[0]?.name}"`,
+  );
+
+  // 11. Deleted: it leaves the collection, here and on the server, and its versions stay.
+  await button(say('routes.route.manage')).click();
+  await button(say('routes.delete')).click();
+  await page.waitForURL(/\/routes$/);
+  await on.heading(say('routes.empty.title')).waitFor();
+  await picture('deleted');
+  await page.waitForFunction(
+    (key) => JSON.parse(globalThis.localStorage.getItem(key) ?? '[]').length === 0,
+    ROUTES_PENDING_STORAGE_KEY,
+    { timeout: STEP_MS },
+  );
+  const left = await (
+    await fetch(`${api}/api/routes`, {
+      headers: { 'x-promenade-client': 'web/0.0.0', authorization: `Bearer ${token}` },
+    })
+  ).json();
+  const stays = await fetch(`${api}/api/routes/${saved.routeId}/versions/${removed.versionId}`, {
+    headers: { 'x-promenade-client': 'web/0.0.0', authorization: `Bearer ${token}` },
+  });
+  expect(
+    left.routes?.length === 0 && stays.status === 200,
+    `after the deletion the server lists ${left.routes?.length} Routes and answers ${stays.status} for a version`,
+  );
+  expect(
+    (await personCount()) === personsBefore + 1,
+    'editing, naming and deleting the Route made another person record',
+  );
+
+  return `the first save made the Guest ${personId.slice(0, 6)}… and one person record; with the network off the Route opened from the collection and lost a Place, which the server replayed alike; an own Place of three hours broke the time by ${Math.round(over.seconds / 60)} min, adopted by identifier; a Place of the city that was no spare found by a tap on the map and added by the server; four versions; renamed and deleted on the server too`;
+}
+
+/** When an offered Route reaches its finish. @param {any} offered */
+function opensFinish(offered) {
+  return offered.route.finishAt;
+}
+
+/** A text as a regular expression matches it, letter for letter. @param {string} text */
+function escaped(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
@@ -1325,10 +1789,10 @@ async function toRelaxation(on, run, town) {
  */
 async function throughSections(on, run, origin) {
   const { say, page, shot } = on;
-  const names = [say('shell.tab.routes'), say('shell.tab.outing'), say('shell.tab.profile')];
+  const names = [say('shell.tab.plan'), say('shell.tab.routes'), say('shell.tab.profile')];
   const sections = [
     { path: '/profile', chosen: 2, title: say('profile.title') },
-    { path: '/outing', chosen: 1, title: say('outing.title') },
+    { path: '/routes', chosen: 1, title: say('routes.title') },
   ];
 
   /** Opens a section by its address and compares what the server wrote with what the browser holds. */
@@ -1396,7 +1860,7 @@ async function throughSections(on, run, origin) {
     '/: the server did not render the designed bar with the first section chosen',
   );
   expect(
-    new RegExp(`<h1[^>]*>${say('routes.title')}</h1>`).test(html),
+    new RegExp(`<h1[^>]*>${say('shell.plan.title')}</h1>`).test(html),
     '/: the page of the server has no first-level heading of the section',
   );
   await on.firstLaunch();
@@ -1408,7 +1872,7 @@ async function throughSections(on, run, origin) {
   await on.formReady();
   expect(page.url() === `${origin}/`, `after the set-up, "/" led to ${page.url()}`);
 
-  return 'the bar of the server is the designed one and is kept by the browser on /profile, /outing and /, before and after the first launch';
+  return 'the bar of the server is the designed one and is kept by the browser on /profile, /routes and /, before and after the first launch';
 }
 
 /**

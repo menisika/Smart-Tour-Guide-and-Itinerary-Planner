@@ -1,7 +1,16 @@
 /**
- * Saved Routes: saving a Route, a new version of it, renaming it and deleting
- * it (`EDT-6`, `EDT-8`; ADR-0017, points 1 and 4), as the three entries of
- * `saved-routes.ts` in `@promenade/contracts` describe them.
+ * Saved Routes: saving a Route, a new version of it, editing a version,
+ * renaming it and deleting it (`EDT-1…6`, `EDT-8`; ADR-0017, points 1 and 4),
+ * as the four entries of `saved-routes.ts` in `@promenade/contracts`
+ * describe them.
+ *
+ * An edit is computed as the device computes it — removing, moving, pinning,
+ * unpinning or replacing a Place, by the planner's editing code and the
+ * verifier, on the Route the server offered and the edits before it — and its
+ * entry states the Route it reached; the server replays it and must hold that
+ * Route. The edits the server computes itself are adopted by an identifier
+ * the device is given in answer to a request, not in a script: their entries
+ * are the integration tests' (`apps/api/integration/route-editing.test.ts`).
  *
  * What the server must hold does not depend on the order in which entries of
  * different devices arrive: the instants of a script only grow, so the later
@@ -12,21 +21,30 @@
  */
 import {
   currentRouteVersion,
+  type EditResult,
+  editResultOf,
   type JournalEntryDraft,
+  type LocalEdit,
   ROUTES_JOURNAL_STREAM,
   type RouteEntry,
   routeEntryTypes,
   routeVersionSchema,
+  sameEditResult,
   savedRoutesEndpoint,
   savedRoutesSchema,
   routeVersionEndpoint,
+  stopRefOf,
 } from '@promenade/contracts';
+import { applyLocalEdit, similarPlaces } from '@promenade/planner';
+import { verifyRoute } from '@promenade/verifier';
 
 import {
   defineEntryKind,
   type Discrepancy,
+  type OfferedGround,
   type ScriptContext,
   type ServerReader,
+  type StoredRequest,
 } from '../entry-kind.ts';
 
 interface VersionModel {
@@ -35,6 +53,8 @@ interface VersionModel {
   readonly createdAt: number;
   readonly requestId: string;
   readonly optionNumber: number;
+  /** The Route the version holds and what its edits are computed with, where known. */
+  readonly ground: OfferedGround | null;
 }
 
 interface RouteModel {
@@ -49,6 +69,12 @@ interface RouteModel {
 /** The saved Routes of one person, in the order the script saved them. */
 export interface RouteVersionsState {
   readonly routes: Map<string, RouteModel>;
+  /**
+   * The stored requests the script's actions name, as `propose` is told of
+   * them: a saved version starts as the option offered in one. A state given
+   * actions without proposals knows none and checks no Route of a version.
+   */
+  requests: readonly StoredRequest[];
 }
 
 /** Words a name is made of: a person's own text, in either language of the interface. */
@@ -57,6 +83,65 @@ const WORDS = ['Walk', 'evening', 'with friends', 'Прогулка', 'вече�
 function nameOf(context: ScriptContext): string {
   const words = Array.from({ length: context.random.int(1, 4) }, () => context.random.pick(WORDS));
   return words.join(' ');
+}
+
+/** What an edit of a version comes to, as the device computes it: the new ground, or `null` when it does not apply. */
+function edited(ground: OfferedGround, edit: LocalEdit): OfferedGround | null {
+  const outcome = applyLocalEdit(ground.problem, ground.route, edit, verifyRoute);
+  return outcome.applied ? { route: outcome.route, problem: outcome.problem } : null;
+}
+
+/** An edit of a version a person could make on the device, or `null` when the one drawn does not apply. */
+function editAction(
+  route: RouteModel,
+  parent: VersionModel,
+  ground: OfferedGround,
+  context: ScriptContext,
+): RouteEntry | null {
+  const { stops } = ground.route;
+  if (stops.length === 0) return null;
+  const stop = context.random.pick(stops);
+  const ref = stopRefOf(stop);
+  const edits: LocalEdit[] = [
+    { op: 'remove', stop: ref },
+    { op: 'move', stop: ref, toIndex: context.random.int(0, stops.length - 1) },
+  ];
+  if (stop.type === 'place') {
+    edits.push(
+      ground.problem.pinnedPlaceIds.includes(stop.placeId)
+        ? { op: 'unpin', placeId: stop.placeId }
+        : { op: 'pin', placeId: stop.placeId },
+    );
+    const [similar] = similarPlaces(ground.problem, ground.route, stop.placeId, verifyRoute, 3);
+    if (similar !== undefined) {
+      edits.push({ op: 'replace', placeId: stop.placeId, withPlaceId: similar });
+    }
+  }
+  const edit = context.random.pick(edits);
+  const next = edited(ground, edit);
+  if (next === null) return null;
+  return {
+    type: 'route.version-edited',
+    version: 1,
+    payload: {
+      routeId: route.routeId,
+      versionId: context.random.uuid(),
+      parentVersionId: parent.versionId,
+      createdAt: context.now,
+      edit,
+      result: editResultOf(next.route),
+    },
+  };
+}
+
+/** The option of a stored request as offered, where it carries what its edits are computed with. */
+function groundOf(
+  requests: readonly StoredRequest[],
+  requestId: string,
+  optionNumber: number,
+): OfferedGround | null {
+  const request = requests.find((item) => item.requestId === requestId);
+  return request?.grounds?.[optionNumber] ?? null;
 }
 
 function saveAction(context: ScriptContext): RouteEntry {
@@ -173,6 +258,22 @@ async function verify(state: RouteVersionsState, server: ServerReader): Promise<
         continue;
       }
       const body = read.data;
+      // The Route the version holds: the option as offered, or what the edit reached.
+      const expected: EditResult | null =
+        version.ground === null ? null : editResultOf(version.ground.route);
+      if (expected !== null && !sameEditResult(editResultOf(body.route), expected)) {
+        found.push({
+          kind: 'wrong',
+          what: `version ${version.versionId} holds the Route ${JSON.stringify(editResultOf(body.route))}, not ${JSON.stringify(expected)}`,
+        });
+      }
+      // The "edited by hand" mark: an edit that changes the stops sets it, a pin keeps it as it was.
+      if (version.ground !== null && body.route.origin !== version.ground.route.origin) {
+        found.push({
+          kind: 'wrong',
+          what: `version ${version.versionId} has the origin ${body.route.origin}, not ${version.ground.route.origin}`,
+        });
+      }
       if (
         body.routeId !== route.routeId ||
         body.parentVersionId !== version.parentVersionId ||
@@ -181,7 +282,7 @@ async function verify(state: RouteVersionsState, server: ServerReader): Promise<
       ) {
         found.push({
           kind: 'wrong',
-          what: `version ${version.versionId} reads as ${JSON.stringify({ routeId: body.routeId, parentVersionId: body.parentVersionId, createdAt: body.createdAt, requestId: body.requestId })}, not ${JSON.stringify({ routeId: route.routeId, ...version })}`,
+          what: `version ${version.versionId} reads as ${JSON.stringify({ routeId: body.routeId, parentVersionId: body.parentVersionId, createdAt: body.createdAt, requestId: body.requestId })}, not ${JSON.stringify({ routeId: route.routeId, versionId: version.versionId, parentVersionId: version.parentVersionId, createdAt: version.createdAt, requestId: version.requestId })}`,
         });
       }
     }
@@ -206,9 +307,10 @@ export const routeVersionsKind = defineEntryKind<RouteVersionsState, RouteEntry>
   entryTypes: routeEntryTypes,
   weight: 1,
 
-  initial: () => ({ routes: new Map() }),
+  initial: () => ({ routes: new Map(), requests: [] }),
 
   propose(state, context) {
+    state.requests = context.requests;
     const routes = [...state.routes.values()];
     if (routes.length === 0 || context.random.chance(30)) return saveAction(context);
 
@@ -216,6 +318,10 @@ export const routeVersionsKind = defineEntryKind<RouteVersionsState, RouteEntry>
     const roll = context.random.int(1, 100);
     if (roll <= 40) {
       const parent = context.random.pick(route.versions);
+      if (parent.ground !== null && context.random.chance(60)) {
+        const edit = editAction(route, parent, parent.ground, context);
+        if (edit !== null) return edit;
+      }
       return {
         type: 'route.version-created',
         version: 1,
@@ -268,6 +374,7 @@ export const routeVersionsKind = defineEntryKind<RouteVersionsState, RouteEntry>
           createdAt: payload.createdAt,
           requestId: payload.requestId,
           optionNumber: payload.optionNumber,
+          ground: groundOf(state.requests, payload.requestId, payload.optionNumber),
         };
         const route = state.routes.get(payload.routeId);
         if (route === undefined) {
@@ -282,6 +389,28 @@ export const routeVersionsKind = defineEntryKind<RouteVersionsState, RouteEntry>
         } else {
           route.versions.push(version);
         }
+        return;
+      }
+      case 'route.version-edited': {
+        const { payload } = action;
+        const route = state.routes.get(payload.routeId);
+        const parent = route?.versions.find(
+          (version) => version.versionId === payload.parentVersionId,
+        );
+        if (route === undefined || parent?.ground == null || payload.edit.op === 'adopt') {
+          throw new Error('A script edits a version it cannot compute an edit of.');
+        }
+        const ground = edited(parent.ground, payload.edit);
+        if (ground === null) throw new Error('A script makes an edit that does not apply.');
+        route.versions.push({
+          versionId: payload.versionId,
+          parentVersionId: parent.versionId,
+          createdAt: payload.createdAt,
+          // A version made from another one keeps the request of its parent.
+          requestId: parent.requestId,
+          optionNumber: parent.optionNumber,
+          ground,
+        });
         return;
       }
       case 'route.renamed': {

@@ -11,6 +11,8 @@
   },
   "devDependencies": {
     "@promenade/contracts": "workspace:*",
+    "@promenade/planner": "workspace:*",
+    "@promenade/verifier": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"

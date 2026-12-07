@@ -13,6 +13,7 @@ import {
   renamedEntry,
   savedRouteOf,
   versionCreatedEntry,
+  versionEditedEntry,
 } from './saved-route';
 
 /** The keys of the saved Routes and of what has not reached the server, in the local storage of the browser. */
@@ -217,7 +218,7 @@ export function browserCollection({
   }
 
   return {
-    save(version) {
+    save(version, edit) {
       return run(() => {
         const kept = read();
         if (kept.versions.some((one) => one.versionId === version.versionId)) return;
@@ -234,7 +235,10 @@ export function browserCollection({
           },
           versions: [...kept.versions, version],
         };
-        keep(next, versionCreatedEntry(version));
+        keep(
+          next,
+          edit === undefined ? versionCreatedEntry(version) : versionEditedEntry(version, edit),
+        );
       });
     },
 

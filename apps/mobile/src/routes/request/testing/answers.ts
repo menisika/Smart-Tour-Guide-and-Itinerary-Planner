@@ -287,6 +287,8 @@ export function planningDouble(
   ) => ApiAnswer<RouteResponse> | Promise<ApiAnswer<RouteResponse>> = (request) =>
     request.optionNumber === 0 ? threeOptions() : ok(response({ outcome: 'no-further-option' })),
   cities: () => ApiAnswer<CityList> = () => ok(cityList),
+  placesNear: PlanningApi['placesNear'] = () =>
+    Promise.resolve(ok({ cityId: 'city-1', versionId: 'version-1', places: [] })),
 ): PlanningDouble {
   const sent: RouteRequest[] = [];
   const asked = { cities: 0 };
@@ -302,6 +304,7 @@ export function planningDouble(
       sent.push(request);
       return Promise.resolve(answerRoutes(request, sent));
     },
+    placesNear,
   };
 }
 

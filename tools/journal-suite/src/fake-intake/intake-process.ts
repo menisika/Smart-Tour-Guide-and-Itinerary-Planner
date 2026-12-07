@@ -16,16 +16,20 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 
 import {
   currentRouteVersion,
+  editResultOf,
   journalBatchSchema,
   type JournalEnvelope,
   type KnownJournalEntry,
   readJournalEntry,
   type RouteVersion,
+  sameEditResult,
   type SavedRoute,
 } from '@promenade/contracts';
 import { sampleRouteVersions } from '@promenade/contracts/testing';
+import { applyLocalEdit } from '@promenade/planner';
+import { verifyRoute } from '@promenade/verifier';
 
-import type { StoredRequest } from '../entry-kind.ts';
+import type { OfferedGround, StoredRequest } from '../entry-kind.ts';
 
 /**
  * A rule the stand-in breaks when told to:
@@ -62,6 +66,7 @@ database.exec(`
   CREATE TABLE IF NOT EXISTS version (
     person TEXT NOT NULL, version_id TEXT NOT NULL, route_id TEXT NOT NULL, parent_version_id TEXT,
     created_at INTEGER NOT NULL, request_id TEXT NOT NULL, option_number INTEGER NOT NULL,
+    ground TEXT,
     PRIMARY KEY (person, version_id)
   ) STRICT;
   CREATE TABLE IF NOT EXISTS fault_spent (fault TEXT PRIMARY KEY NOT NULL) STRICT;
@@ -82,6 +87,9 @@ interface VersionRow {
   readonly parent_version_id: string | null;
   readonly created_at: number;
   readonly request_id: string;
+  readonly option_number: number;
+  /** The Route of the version and what its edits are computed with, as JSON; `null` where unknown. */
+  readonly ground: string | null;
 }
 
 interface RouteRow {
@@ -92,15 +100,60 @@ interface RouteRow {
   readonly deleted_at: number | null;
 }
 
+function groundOfRow(row: VersionRow): OfferedGround | null {
+  return row.ground === null ? null : (JSON.parse(row.ground) as OfferedGround);
+}
+
 function versionBody(row: VersionRow): RouteVersion {
+  const ground = groundOfRow(row);
+  // The Route the version holds where it is known; no line is drawn here.
+  const route =
+    ground === null
+      ? {}
+      : {
+          route: ground.route,
+          legLines: ground.route.legs.map(() => null),
+          violations: [],
+          places: [],
+          breaks: [],
+        };
   return {
     ...TEMPLATE,
+    ...route,
     routeId: row.route_id,
     versionId: row.version_id,
     parentVersionId: row.parent_version_id,
     createdAt: row.created_at,
     requestId: row.request_id,
   };
+}
+
+function insertVersion(
+  person: string,
+  values: {
+    readonly versionId: string;
+    readonly routeId: string;
+    readonly parentVersionId: string | null;
+    readonly createdAt: number;
+    readonly requestId: string;
+    readonly optionNumber: number;
+    readonly ground: OfferedGround | null;
+  },
+): void {
+  database
+    .prepare(
+      'INSERT INTO version (person, version_id, route_id, parent_version_id, created_at, request_id, option_number, ground) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(
+      person,
+      values.versionId,
+      values.routeId,
+      values.parentVersionId,
+      values.createdAt,
+      values.requestId,
+      values.optionNumber,
+      values.ground === null ? null : JSON.stringify(values.ground),
+    );
 }
 
 function versionsOf(person: string, routeId: string): VersionRow[] {
@@ -160,19 +213,42 @@ function apply(person: string, entry: KnownJournalEntry): string | null {
         );
         if (parent === undefined) return 'planning.route-version-unknown';
       }
-      database
-        .prepare(
-          'INSERT INTO version (person, version_id, route_id, parent_version_id, created_at, request_id, option_number) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        )
-        .run(
-          person,
-          payload.versionId,
-          payload.routeId,
-          payload.parentVersionId,
-          payload.createdAt,
-          payload.requestId,
-          payload.optionNumber,
-        );
+      insertVersion(person, {
+        ...payload,
+        ground: request.grounds?.[payload.optionNumber] ?? null,
+      });
+      return null;
+    }
+    case 'route.version-edited': {
+      const { payload } = entry;
+      const known = database
+        .prepare('SELECT 1 FROM version WHERE person = ? AND version_id = ?')
+        .get(person, payload.versionId);
+      if (known !== undefined) return null;
+      if (routeOf(person, payload.routeId) === undefined) return 'planning.route-unknown';
+      const parent = versionsOf(person, payload.routeId).find(
+        (version) => version.version_id === payload.parentVersionId,
+      );
+      if (parent === undefined) return 'planning.route-version-unknown';
+      // The stand-in computes no edit of its own, so it knows none to adopt.
+      if (payload.edit.op === 'adopt') return 'planning.route-edit-unknown';
+      const ground = groundOfRow(parent);
+      if (ground === null) return 'planning.route-edit-unknown';
+      const outcome = applyLocalEdit(ground.problem, ground.route, payload.edit, verifyRoute);
+      if (!outcome.applied) return 'planning.route-edit-invalid';
+      if (!sameEditResult(editResultOf(outcome.route), payload.result)) {
+        return 'planning.route-edit-mismatch';
+      }
+      insertVersion(person, {
+        versionId: payload.versionId,
+        routeId: payload.routeId,
+        parentVersionId: parent.version_id,
+        createdAt: payload.createdAt,
+        requestId: parent.request_id,
+        optionNumber: parent.option_number,
+        // The Route the edit reached, with the mark of an edit by hand where it changed the stops.
+        ground: { route: outcome.route, problem: outcome.problem },
+      });
       return null;
     }
     case 'route.renamed': {

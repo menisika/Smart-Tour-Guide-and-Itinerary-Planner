@@ -16,7 +16,18 @@
  */
 import { z } from 'zod';
 
-import { routePlaceSchema, routeRequestSchema, walkingLineSchema } from './planning-wire.ts';
+import {
+  editResultSchema,
+  entryEditSchema,
+  routeChangeSchema,
+  type RouteEdited,
+} from './planning-editing.ts';
+import {
+  routeEditGroundSchema,
+  routePlaceSchema,
+  routeRequestSchema,
+  walkingLineSchema,
+} from './planning-wire.ts';
 import {
   plannedRouteSchema,
   planningVersionsSchema,
@@ -117,13 +128,21 @@ export const routeVersionSchema = z
     /** Where each Break of the version is taken, in ascending order of `breakId`. */
     breaks: z.array(z.strictObject({ breakId: identifierSchema, placeId: identifierSchema })),
     /**
-     * Reserved, and absent until S1.2-02: the travel times among the stops
-     * and a few spare Places, with which removing, moving, pinning and
-     * replacing a Place are computed on the device and in the browser without
-     * a network (ADR-0009, point 5, as amended on 6 December 2026). Its shape
-     * is S1.2-02's; a client of this step ignores whatever it holds.
+     * What edits of the version are computed with (`routeEditGroundSchema`):
+     * its problem data and the travel times among its stops, a few spare
+     * Places and its start and finish, with which removing, moving, pinning
+     * and replacing a Place are computed on the device and in the browser
+     * without a network (ADR-0009, point 5, as amended on 6 December 2026).
+     * A version saved before S1.2-02 has none, and the server fills it in on
+     * its first edit.
      */
-    travel: z.unknown().optional(),
+    travel: routeEditGroundSchema.optional(),
+    /**
+     * What the version changed in its parent, as one line of the history of
+     * the Route (`EDT-8`); absent for a version made from an option the
+     * server offered.
+     */
+    change: routeChangeSchema.optional(),
   })
   .refine((version) => version.legLines.length === version.route.legs.length, {
     path: ['legLines'],
@@ -132,8 +151,55 @@ export const routeVersionSchema = z
   .refine((version) => version.route.origin === 'edited' || version.violations.length === 0, {
     path: ['violations'],
     error: 'A Route the planner made breaks nothing (`RTE-6`).',
-  });
+  })
+  .refine(
+    (version) => {
+      if (version.travel === undefined) return true;
+      const known = new Set(
+        version.travel.problem.candidates.map((candidate) =>
+          candidate.type === 'place' ? `place:${candidate.placeId}` : `break:${candidate.breakId}`,
+        ),
+      );
+      return version.route.stops.every((stop) =>
+        known.has(stop.type === 'place' ? `place:${stop.placeId}` : `break:${stop.breakId}`),
+      );
+    },
+    {
+      path: ['travel', 'problem', 'candidates'],
+      error: 'Every stop of the Route is a candidate of what its edits are computed with.',
+    },
+  );
 export type RouteVersion = z.infer<typeof routeVersionSchema>;
+
+/**
+ * The version an edit makes of `parent` (`EDT-8`; ADR-0017, point 4): the
+ * Route as the edit leaves it, with the request, the stored request and the
+ * data versions of its parent. The device that made the edit and the server
+ * that replays it make it alike.
+ */
+export function editedVersionOf(
+  parent: RouteVersion,
+  edited: RouteEdited,
+  made: { readonly versionId: string; readonly createdAt: number; readonly checkedAt?: number },
+): RouteVersion {
+  return {
+    routeId: parent.routeId,
+    versionId: made.versionId,
+    parentVersionId: parent.versionId,
+    createdAt: made.createdAt,
+    requestId: parent.requestId,
+    request: parent.request,
+    versions: parent.versions,
+    checkedAt: made.checkedAt ?? parent.checkedAt,
+    route: edited.route,
+    legLines: [...edited.legLines],
+    violations: [...edited.violations],
+    places: [...edited.places],
+    breaks: [...edited.breaks],
+    travel: edited.travel,
+    change: edited.change,
+  };
+}
 
 /** What the collection shows of a version without opening it. */
 export const routeVersionSummarySchema = z.strictObject({
@@ -224,7 +290,12 @@ export type SavedRoutes = z.infer<typeof savedRoutesSchema>;
 export const ROUTES_JOURNAL_STREAM = 'routes';
 
 /** The types of the entries about saved Routes. */
-export const routeEntryTypes = ['route.version-created', 'route.renamed', 'route.deleted'] as const;
+export const routeEntryTypes = [
+  'route.version-created',
+  'route.version-edited',
+  'route.renamed',
+  'route.deleted',
+] as const;
 export type RouteEntryType = (typeof routeEntryTypes)[number];
 
 /**
@@ -240,8 +311,7 @@ export type RouteEntryType = (typeof routeEntryTypes)[number];
  *
  * The server builds the version (`routeVersionSchema`) from the request it
  * stored under `requestId` and the option numbered `optionNumber` of it. A
- * version a person edited on the device is not of this version of the entry
- * (S1.2-02).
+ * version a person edited is "Route version edited".
  */
 export const routeVersionCreatedV1Schema = z.strictObject({
   routeId: routeIdSchema,
@@ -254,6 +324,36 @@ export const routeVersionCreatedV1Schema = z.strictObject({
   optionNumber: z.int().min(0),
 });
 export type RouteVersionCreatedV1 = z.infer<typeof routeVersionCreatedV1Schema>;
+
+/**
+ * "Route version edited", version 1 (`EDT-1…5`, `EDT-8`): a version a person
+ * made of another one by an edit (`planning-editing.ts`).
+ *
+ * - An edit computed on the device — remove, move, pin, unpin, replace —
+ *   names its operation and its arguments as Place identifiers and positions.
+ *   The server replays it with the same editing code on the parent version,
+ *   and refuses the entry when it reaches another Route than `result`
+ *   (`planning.route-edit-mismatch`).
+ * - An edit the server computed — add from the map, a Custom Place, rebuild
+ *   around the pinned Places — is adopted by the identifier the server kept
+ *   it under (`op: 'adopt'`), so that the point of a Custom Place never
+ *   travels in the journal. The server refuses one it did not compute, or
+ *   computed on another parent (`planning.route-edit-unknown`).
+ * - The parent is a version of the same Route of the person; the same
+ *   `versionId` applied again changes nothing.
+ *
+ * Like every entry, it has no field that can hold a coordinate.
+ */
+export const routeVersionEditedV1Schema = z.strictObject({
+  routeId: routeIdSchema,
+  versionId: routeVersionIdSchema,
+  parentVersionId: routeVersionIdSchema,
+  createdAt: instantSchema,
+  edit: entryEditSchema,
+  /** The stops and the arrival at the finish the device found the edit to give. */
+  result: editResultSchema,
+});
+export type RouteVersionEditedV1 = z.infer<typeof routeVersionEditedV1Schema>;
 
 /**
  * "Route renamed", version 1 (`EDT-6`). The name with the latest `renamedAt`
@@ -298,6 +398,11 @@ export const routeEntrySchema = z.discriminatedUnion('type', [
     type: z.literal('route.version-created'),
     version: z.literal(1),
     payload: routeVersionCreatedV1Schema,
+  }),
+  z.strictObject({
+    type: z.literal('route.version-edited'),
+    version: z.literal(1),
+    payload: routeVersionEditedV1Schema,
   }),
   z.strictObject({
     type: z.literal('route.renamed'),

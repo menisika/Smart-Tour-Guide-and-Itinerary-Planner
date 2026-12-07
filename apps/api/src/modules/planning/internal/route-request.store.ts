@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   PlannedRoute,
+  RouteEditGround,
   RoutePlace,
   RouteRequest,
   RouteResponse,
@@ -33,6 +34,7 @@ interface RouteRow {
   checked_at: string;
   places: RoutePlace[] | null;
   breaks: RouteResponse['breaks'] | null;
+  travel: RouteEditGround | null;
 }
 
 /**
@@ -67,16 +69,17 @@ export class RouteRequestStore {
         checked_at: offered.checkedAt,
         places: offered.places,
         breaks: offered.breaks,
+        travel: offered.travel,
       })),
     );
     await tx.query(sql`
       insert into planning.offered_route
-        (request_id, option_number, route, leg_lines, checked_at, places, breaks)
+        (request_id, option_number, route, leg_lines, checked_at, places, breaks, travel)
       select ${stored.requestId}::uuid, given.option_number, given.route, given.leg_lines,
-             to_timestamp(given.checked_at), given.places, given.breaks
+             to_timestamp(given.checked_at), given.places, given.breaks, given.travel
         from jsonb_to_recordset(${routes}::jsonb)
           as given(option_number integer, route jsonb, leg_lines jsonb, checked_at bigint,
-                   places jsonb, breaks jsonb)`);
+                   places jsonb, breaks jsonb, travel jsonb)`);
   }
 
   async read(requestId: string): Promise<StoredRouteRequest | null> {
@@ -90,7 +93,7 @@ export class RouteRequestStore {
 
     const routes = await this.database.query<RouteRow>(sql`
       select option_number, route, leg_lines,
-             extract(epoch from checked_at)::bigint as checked_at, places, breaks
+             extract(epoch from checked_at)::bigint as checked_at, places, breaks, travel
         from planning.offered_route
        where request_id = ${requestId}
        order by option_number`);
@@ -114,6 +117,7 @@ export class RouteRequestStore {
         checkedAt: Number(offered.checked_at),
         places: offered.places,
         breaks: offered.breaks,
+        travel: offered.travel,
       })),
       timings:
         row.prepare_millis === null || row.plan_millis === null || row.total_millis === null

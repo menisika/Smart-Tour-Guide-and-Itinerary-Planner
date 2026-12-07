@@ -33,7 +33,7 @@ const tabs: readonly {
   title: MessageKey;
   body: MessageKey;
 }[] = [
-  { name: 'Routes', Screen: RoutesScreen, title: 'routes.title', body: 'request.duration' },
+  { name: 'Plan', Screen: RoutesScreen, title: 'shell.plan.title', body: 'request.duration' },
   { name: 'Outing', Screen: OutingScreen, title: 'outing.title', body: 'outing.none' },
   { name: 'Profile', Screen: ProfileScreen, title: 'profile.title', body: 'profile.preferences' },
 ];

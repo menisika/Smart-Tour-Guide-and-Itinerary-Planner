@@ -42,3 +42,14 @@ export {
 export { fitRule, type Misfit } from './reach.ts';
 export { applyRelaxation } from './relax.ts';
 export { type PlaceScore, placeScorer, popularityLevels, themeContributions } from './score.ts';
+export {
+  applyLocalEdit,
+  chooseSpares,
+  type EditedRoute,
+  type EditOutcome,
+  type EditRefusal,
+  insertStop,
+  retimedRoute,
+  similarPlaces,
+  type Verify,
+} from './editing/index.ts';

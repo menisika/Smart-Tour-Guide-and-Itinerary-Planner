@@ -13,6 +13,7 @@ import { pointOfNode } from '@promenade/geo';
 import { currentPlannerConfig } from '@promenade/planner/config';
 import { describe, expect, it } from 'vitest';
 
+import { groundOfPrepared } from './editing/route-ground.ts';
 import { loadCity } from './loaded-cities.ts';
 import {
   legLinesOf,
@@ -330,7 +331,11 @@ describe('one option of a request', () => {
     expect(plan.asked).toEqual([1]);
     expect(outcome).toEqual({
       kind: 'offered',
-      offered: { route, legLines: legLinesOf(prepared, route) },
+      offered: {
+        route,
+        legLines: legLinesOf(prepared, route),
+        travel: groundOfPrepared(prepared, route, []),
+      },
     });
   });
 

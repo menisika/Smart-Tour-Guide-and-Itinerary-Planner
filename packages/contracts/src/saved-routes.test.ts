@@ -122,11 +122,15 @@ describe('routeVersionSchema', () => {
     );
   });
 
-  it('keeps the field reserved for the travel times of S1.2-02 open, and refuses any other', () => {
+  it('accepts a version saved by S1.2-01, which carries nothing its edits are computed with', () => {
     const version = sampleVersion(() => true);
+    const saved = { ...version };
+    delete saved.travel;
+    delete saved.change;
 
+    expect(routeVersionSchema.safeParse(saved).success).toBe(true);
     expect(routeVersionSchema.safeParse({ ...version, travel: { any: ['shape'] } }).success).toBe(
-      true,
+      false,
     );
     expect(routeVersionSchema.safeParse({ ...version, travelTimes: [] }).success).toBe(false);
   });

@@ -5,9 +5,11 @@ import {
   type RouteEntryType,
   routeEntryTypes,
   type RouteRenamedV1,
+  type RouteEditErrorCode,
   type RouteRequestAnswer,
   type RouteVersion,
   type RouteVersionCreatedV1,
+  type RouteVersionEditedV1,
   type SavedRoute,
   type SavedRouteErrorCode,
   type SavedRoutes,
@@ -22,6 +24,7 @@ import {
 import { ApiError } from '../../../../platform/http/index.ts';
 import { IDENTITY_API, type IdentityApi } from '../../../identity/index.ts';
 import { JOURNAL_API, type JournalApi, type JournalEntryOf } from '../../../journal/index.ts';
+import { RouteEditingService, routeEditMessages } from '../editing/route-editing.service.ts';
 import { LoadedCities } from '../loaded-cities.ts';
 import { breaksOfAnswer, placesOfAnswer } from '../offer-routes.ts';
 import { collectionOf, type OfferedOption, summaryOf, versionOfOption } from './route-versions.ts';
@@ -30,15 +33,19 @@ import { SavedRouteStore } from './saved-route.store.ts';
 /** An entry about saved Routes, at any version the server accepts. */
 export type SavedRouteEntry = JournalEntryOf<RouteEntryType>;
 
+/** A code an entry about saved Routes is refused with. */
+type RefusalCode = SavedRouteErrorCode | RouteEditErrorCode;
+
 /** What applying an entry about saved Routes did: applied it, or refused it before writing anything. */
 export type SavedRouteOutcome =
-  { readonly applied: true } | { readonly applied: false; readonly code: SavedRouteErrorCode };
+  { readonly applied: true } | { readonly applied: false; readonly code: RefusalCode };
 
 const APPLIED: SavedRouteOutcome = { applied: true };
-const refused = (code: SavedRouteErrorCode): SavedRouteOutcome => ({ applied: false, code });
+const refused = (code: RefusalCode): SavedRouteOutcome => ({ applied: false, code });
 
 /** What a developer reads with each code; a person sees a text the client chooses by code. */
-const messages: Readonly<Record<SavedRouteErrorCode, string>> = {
+const messages: Readonly<Record<RefusalCode, string>> = {
+  ...routeEditMessages,
   'planning.route-unknown': 'No Route of this person has this identifier.',
   'planning.route-version-unknown':
     'No version of this Route of this person has this identifier: the one asked for, or the parent the action names.',
@@ -74,6 +81,7 @@ export class SavedRoutesService implements OnModuleInit {
     private readonly database: Database,
     private readonly unitOfWork: UnitOfWork,
     private readonly cities: LoadedCities,
+    private readonly editing: RouteEditingService,
     @Inject(IDENTITY_API) private readonly identity: IdentityApi,
     @Inject(JOURNAL_API) private readonly journal: JournalApi,
   ) {}
@@ -96,12 +104,18 @@ export class SavedRoutesService implements OnModuleInit {
    * - `planning.route-unknown` — a version with a parent, a rename or a
    *   delete names a Route the person does not have;
    * - `planning.route-version-unknown` — the parent a version names is no
-   *   version of that Route of the person.
+   *   version of that Route of the person;
+   * - `planning.route-edit-invalid`, `planning.route-edit-unknown`,
+   *   `planning.route-edit-mismatch` — an edit that does not apply to its
+   *   parent, adopts what the server did not compute on it, or gives another
+   *   Route than the entry states (`RouteEditingService.replay`).
    */
   apply(tx: Transaction, personId: string, entry: SavedRouteEntry): Promise<SavedRouteOutcome> {
     switch (entry.type) {
       case 'route.version-created':
         return this.createVersion(tx, personId, entry.payload);
+      case 'route.version-edited':
+        return this.editVersion(tx, personId, entry.payload);
       case 'route.renamed':
         return this.rename(tx, personId, entry.payload);
       case 'route.deleted':
@@ -169,6 +183,36 @@ export class SavedRoutesService implements OnModuleInit {
       await this.store.createRoute(tx, personId, created.routeId, created.createdAt);
     }
     await this.store.insertVersion(tx, personId, version, created.optionNumber, summaryOf(version));
+    return APPLIED;
+  }
+
+  /**
+   * A version made by an edit (`EDT-1…5`, `EDT-8`): the edit replayed on its
+   * parent by the shared editing code, or the edit the server computed,
+   * adopted by identifier. The same version again changes nothing.
+   */
+  private async editVersion(
+    tx: Transaction,
+    personId: string,
+    edited: RouteVersionEditedV1,
+  ): Promise<SavedRouteOutcome> {
+    if ((await this.store.lineage(tx, personId, edited.versionId)) !== null) return APPLIED;
+
+    if ((await this.store.route(tx, personId, edited.routeId)) === null) {
+      return refused('planning.route-unknown');
+    }
+    const parent = await this.store.version(tx, personId, edited.routeId, edited.parentVersionId);
+    if (parent === null) return refused('planning.route-version-unknown');
+
+    const replayed = await this.editing.replay(tx, parent, edited);
+    if (!replayed.ok) return refused(replayed.code);
+    await this.store.insertVersion(
+      tx,
+      personId,
+      replayed.version,
+      null,
+      summaryOf(replayed.version),
+    );
     return APPLIED;
   }
 

@@ -42,6 +42,12 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'planning.route-version-unknown': 404,
   'planning.route-request-unknown': 422,
 
+  // Editing a saved Route (`packages/contracts/src/planning-editing.ts`).
+  'planning.route-edit-invalid': 422,
+  'planning.route-edit-unknown': 422,
+  // The device and the server computed two Routes from one edit: a defect, never the person's.
+  'planning.route-edit-mismatch': 409,
+
   // The journal (`packages/contracts/src/journal.ts`): codes of a single entry
   // in the acknowledgement, never of a whole answer today.
   'journal.entry-kind-unhandled': 422,

@@ -16,6 +16,7 @@ import type { DeviceFault } from './device-protocol.ts';
 import type { StoredRequest } from './entry-kind.ts';
 import { type FakeIntake, startFakeIntake } from './fake-intake/fake-intake.ts';
 import type { IntakeFault } from './fake-intake/intake-process.ts';
+import { offeredGround } from './fake-intake/offered.ts';
 import { unsignedPeople } from './people.ts';
 import { entryKinds } from './registry.ts';
 import { createRunner, type Runner } from './run-script.ts';
@@ -38,8 +39,8 @@ afterAll(async () => {
 });
 
 const requests: StoredRequest[] = [
-  { requestId: randomUUID(), options: 3 },
-  { requestId: randomUUID(), options: 2 },
+  { requestId: randomUUID(), options: 3, grounds: [0, 1, 2].map(offeredGround) },
+  { requestId: randomUUID(), options: 2, grounds: [0, 1].map(offeredGround) },
 ];
 
 const settings = (scripts: number, firstSeed: number): SuiteSettings => ({

@@ -13,13 +13,19 @@ import {
 } from '@promenade/contracts';
 import { walkingLineOf } from '@promenade/geo';
 
+import { groundOfPrepared } from './editing/route-ground.ts';
 import { placeOfBreak, type PreparedRequest } from './prepare-request.ts';
 import { requestedHours } from './requested-hours.ts';
 
-/** Plans a problem and checks the planned Route with the verifier: `PlannerPool.plan`. */
+/**
+ * Plans a problem and checks the planned Route with the verifier:
+ * `PlannerPool.plan`. `spares` are the spare Places chosen for the Route
+ * (ADR-0009, point 5, as amended); none where the planner was not asked.
+ */
 export type Plan = (problem: PlanningProblem) => Promise<{
   readonly answer: PlanningAnswer;
   readonly violations: readonly RouteViolation[];
+  readonly spares?: readonly string[];
 }>;
 
 /**
@@ -30,6 +36,7 @@ export type Plan = (problem: PlanningProblem) => Promise<{
 export type PlanFirstOptions = (problem: PlanningProblem) => Promise<{
   readonly answer: PlanningOptions;
   readonly violations: readonly (readonly RouteViolation[])[];
+  readonly spares?: readonly (readonly string[])[];
 }>;
 
 /** How a prepared request reaches the planner: one option, or the first options at once. */
@@ -134,7 +141,9 @@ export function stopsAreOpen(prepared: PreparedRequest, route: PlannedRoute): bo
 /**
  * Makes an offered Route of a planned one: the Route as the planner returned
  * it, accepted by the verifier, with the walking line of each leg, its Places
- * checked again.
+ * checked again, and what its edits are computed with — the problem reduced
+ * to its stops and its spare Places, its travel times made complete
+ * (ADR-0009, point 5, as amended).
  *
  * A Route the verifier rejects is never offered (`RTE-6`): it comes back as
  * `rejected`, with the codes, for the caller to log.
@@ -143,6 +152,7 @@ export function offerRoute(
   prepared: PreparedRequest,
   route: PlannedRoute,
   violations: readonly RouteViolation[],
+  spares: readonly string[] = [],
 ): OptionOutcome {
   const { optionNumber } = route;
   if (violations.length > 0) {
@@ -156,7 +166,10 @@ export function offerRoute(
   if (!stopsAreOpen(prepared, route)) {
     return { kind: 'rejected', optionNumber, reasons: ['stop-closed-at-check'] };
   }
-  return { kind: 'offered', offered: { route, legLines } };
+  return {
+    kind: 'offered',
+    offered: { route, legLines, travel: groundOfPrepared(prepared, route, spares) },
+  };
 }
 
 /** Plans one option of a prepared request and makes an offered Route of it ({@link offerRoute}). */
@@ -165,9 +178,9 @@ export async function planOption(
   optionNumber: number,
   plan: Plan,
 ): Promise<OptionOutcome> {
-  const { answer, violations } = await plan({ ...prepared.problem, optionNumber });
+  const { answer, violations, spares } = await plan({ ...prepared.problem, optionNumber });
   if (answer.outcome !== 'route') return { kind: 'none', answer };
-  return offerRoute(prepared, answer.route, violations);
+  return offerRoute(prepared, answer.route, violations, spares);
 }
 
 /** The planner's answer that holds no Route, as the wire answer states it. */
@@ -225,7 +238,12 @@ export async function planRequest(
 
   const routes: OfferedRoute[] = [];
   for (const [index, route] of first.answer.routes.entries()) {
-    const outcome = offerRoute(prepared, route, first.violations[index] ?? []);
+    const outcome = offerRoute(
+      prepared,
+      route,
+      first.violations[index] ?? [],
+      first.spares?.[index] ?? [],
+    );
 
     if (outcome.kind === 'offered') {
       routes.push(outcome.offered);

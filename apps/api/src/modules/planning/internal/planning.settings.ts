@@ -58,6 +58,13 @@ export interface PlanningSettings {
    * answered with `server.busy`.
    */
   readonly plansPerRequest: number;
+  /**
+   * How many spare Places a Route offered carries for each of its Places, for
+   * "replace with similar" with no network (`EDT-4`; ADR-0009, point 5, as
+   * amended): the most similar that keep the Route feasible. Absent from the
+   * settings stored with a request planned before S1.2-02, which carried none.
+   */
+  readonly sparesPerStop?: number;
 }
 
 /**
@@ -71,6 +78,8 @@ export interface PlanningSettings {
  *   Party in which someone likes food gets one on an Outing of an hour and a
  *   half or more — the owner's decision of 4 December 2026.
  * - `plansPerRequest` is three.
+ * - `sparesPerStop` is three: "replace with similar" offers a choice, and a
+ *   Route of ten Places carries thirty spare ones at most.
  */
 export const defaultPlanningSettings: PlanningSettings = {
   snapLimitMeters: 500,
@@ -82,6 +91,7 @@ export const defaultPlanningSettings: PlanningSettings = {
     forTheme: { themeId: 'food', fromSeconds: 90 * 60 },
   },
   plansPerRequest: 3,
+  sparesPerStop: 3,
 };
 
 export const PLANNING_SETTINGS = Symbol('PlanningSettings');

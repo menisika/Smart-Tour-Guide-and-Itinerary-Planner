@@ -17,6 +17,7 @@ import {
   placeExperienceSchema,
   placeStatusSchema,
   plannedRouteSchema,
+  planningProblemSchema,
   planningVersionsSchema,
   relaxationSchema,
   type PlanningErrorCode,
@@ -159,22 +160,6 @@ export const walkingLineSchema = z
 export type WalkingLine = z.infer<typeof walkingLineSchema>;
 
 /**
- * A Route offered in answer to a request: the Route as the planner returned
- * it and the verifier accepted it, with the walking line of each of its legs.
- */
-export const offeredRouteSchema = z
-  .strictObject({
-    route: plannedRouteSchema,
-    /** One line per leg of the Route, in the order of its legs. */
-    legLines: z.array(walkingLineSchema).min(1),
-  })
-  .refine((offered) => offered.legLines.length === offered.route.legs.length, {
-    path: ['legLines'],
-    error: 'Every leg of the Route has its walking line.',
-  });
-export type OfferedRoute = z.infer<typeof offeredRouteSchema>;
-
-/**
  * A Place of an offered Route as a map and a list show it: what the stops of
  * the Routes name by identifier. `status` and `experience` are what the check
  * of `RTE-12` read when the Route was built.
@@ -191,6 +176,60 @@ export const routePlaceSchema = z.strictObject({
     .min(1),
 });
 export type RoutePlace = z.infer<typeof routePlaceSchema>;
+
+/**
+ * What a Route carries for its edits (`EDT-1…5`; ADR-0009, point 5, as
+ * amended on 6 December 2026): enough of its planning problem that removing,
+ * moving, pinning and replacing a Place are computed by the shared editing
+ * code on the device and in the browser, with no network, and give the
+ * answer the server gives.
+ *
+ * - `problem` is the planning problem of the Route reduced to what its edits
+ *   need: the Party, the time, the budget and the settings of the request; as
+ *   candidates the Place of every stop and the option of every Break of the
+ *   Route, then a few spare Places close to its stops in kind and theme,
+ *   each with its opening intervals, visit time, Access Rules (the flags and
+ *   the experience) and theme scores; and the travel times among them and
+ *   the start and the finish, complete over them — a pair the city's sparse
+ *   matrix leaves out was searched for, so that any order of them can be
+ *   timed (`null` stays only where no walk of the whole budget joins two of
+ *   them). Its pinned Places are the pins of the Route (`EDT-3`). A Custom
+ *   Place (`EDT-5`) is a candidate of its own here.
+ * - `spares` is how a map and a list show each spare Place, in ascending
+ *   order of identifier: a Place that is not a stop of the Route is not
+ *   among the Places of its version.
+ *
+ * It holds a coordinate only in `spares`, as the Places of a version do; the
+ * problem holds none.
+ */
+export const routeEditGroundSchema = z.strictObject({
+  problem: planningProblemSchema,
+  spares: z.array(routePlaceSchema),
+});
+export type RouteEditGround = z.infer<typeof routeEditGroundSchema>;
+
+/**
+ * A Route offered in answer to a request: the Route as the planner returned
+ * it and the verifier accepted it, with the walking line of each of its legs
+ * and what its edits are computed with. A version saved from it keeps the
+ * last, so that it is edited on the device with no network.
+ */
+export const offeredRouteSchema = z
+  .strictObject({
+    route: plannedRouteSchema,
+    /** One line per leg of the Route, in the order of its legs. */
+    legLines: z.array(walkingLineSchema).min(1),
+    /**
+     * What edits of the Route are computed with. Every Route the server
+     * offers carries it; an answer stored before it existed has none.
+     */
+    travel: routeEditGroundSchema.optional(),
+  })
+  .refine((offered) => offered.legLines.length === offered.route.legs.length, {
+    path: ['legLines'],
+    error: 'Every leg of the Route has its walking line.',
+  });
+export type OfferedRoute = z.infer<typeof offeredRouteSchema>;
 
 /**
  * How a Route request is answered:

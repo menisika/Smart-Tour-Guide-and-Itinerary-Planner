@@ -25,9 +25,26 @@ export interface PlaceRowProps {
   readonly onMoveUp?: () => void;
   readonly onMoveDown?: () => void;
   readonly onRemove?: () => void;
+  /**
+   * What else can be done with the Place — pin it, replace it — opened by a
+   * press of its picture and its name, which `more` names.
+   */
+  readonly more?: string;
+  readonly onMore?: () => void;
+  /** A Place kept by a rebuild (`EDT-2`): its number stands on the accent. */
+  readonly pinned?: boolean;
 }
 
 const NUMBER = 20;
+
+/** Words a screen reader reads and the eye does not see. */
+const UNSEEN = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  opacity: 0,
+} as const;
 
 function Key({
   icon,
@@ -83,9 +100,22 @@ export function PlaceRow({
   onMoveUp,
   onMoveDown,
   onRemove,
+  more,
+  onMore,
+  pinned = false,
 }: PlaceRowProps) {
   const theme = useTheme();
   const { color, space } = theme;
+  const named = (
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Txt type="row" numberOfLines={2}>
+        {name}
+      </Txt>
+      <Txt type="caption" tone="ink2">
+        {time}
+      </Txt>
+    </View>
+  );
   return (
     <View
       role="listitem"
@@ -109,25 +139,40 @@ export function PlaceRow({
           width: NUMBER,
           height: NUMBER,
           borderRadius: theme.radius.full,
-          backgroundColor: color.ink,
+          backgroundColor: pinned ? color.accent : color.ink,
           boxShadow: `0 0 0 2px ${color.surface}`,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Txt type="numeral" tone="surface">
+        <Txt type="numeral" tone={pinned ? 'onAccent' : 'surface'}>
           {order}
         </Txt>
       </View>
-      <Thumb photo={photo} kind={kind} size={44} style={{ marginLeft: space[8] }} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt type="row" numberOfLines={2}>
-          {name}
-        </Txt>
-        <Txt type="caption" tone="ink2">
-          {time}
-        </Txt>
-      </View>
+      {onMore === undefined ? (
+        <>
+          <Thumb photo={photo} kind={kind} size={44} style={{ marginLeft: space[8] }} />
+          {named}
+        </>
+      ) : (
+        <Touch
+          onPress={onMore}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space[8],
+            borderRadius: theme.radius.m,
+          }}
+        >
+          <Thumb photo={photo} kind={kind} size={44} style={{ marginLeft: space[8] }} />
+          {named}
+          {/* The key is named by what it shows, so that a voice command by what is seen finds it
+              (WCAG 2.5.3); what it does follows, for a screen reader only. */}
+          <Txt style={UNSEEN}>{more}</Txt>
+        </Touch>
+      )}
       <Key
         icon="chevronUp"
         label={`${moveUp}: ${name}`}

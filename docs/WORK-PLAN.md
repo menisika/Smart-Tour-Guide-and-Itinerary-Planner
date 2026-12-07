@@ -78,7 +78,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>3 of 7 done"]:::progress
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>4 of 7 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 113 todo · 0 in progress · 0 blocked · 33 done · 1 dropped.
+147 steps in 20 increments: 112 todo · 0 in progress · 0 blocked · 34 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -155,7 +155,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | S1.1-11 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | **done** | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
 | S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | **done** | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
-| S1.2-02 | Edit a saved Route, and open it from the collection | build | todo | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99 |
+| S1.2-02 | Edit a saved Route, and open it from the collection | build | **done** | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99 |
 | S1.2-03 | Editing screens and the collection | build | **dropped** | S1.2-01, S1.2-02 |
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
@@ -2023,7 +2023,7 @@ flowchart LR
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once"]:::done
-  S1_2_02["<b>S1.2-02</b><br/>Edit a saved Route, and open it from the collection"]:::todo
+  S1_2_02["<b>S1.2-02</b><br/>Edit a saved Route, and open it from the collection"]:::done
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::outside
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::todo
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
@@ -2205,12 +2205,12 @@ flowchart LR
 
 ### S1.2-02 · Edit a saved Route, and open it from the collection
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99
 - **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`, `EDT-8`
 - **Decisions:** ADR-0017 (points 1, 4), ADR-0025 (points 3, 4), ADR-0026, ADR-0006 (point 7), ADR-0015 (point 5), ADR-0009 (points 4, 5)
-- **Review:** —
+- **Review:** covered by the next review (1 of 5) — #60
 - **Asked:** where edits are computed: the saved version carries the matrix of its stops and spare Places; remove, move, pin and replace run on the device and the web offline, add from the map, the Custom Place and rebuild ask the server — the owner, 6 December 2026; the merge with the former `S1.2-03` loses no requirement, so it was not put to the owner (the increment critic's proposal, verified by the session, 7 December 2026)
 - **Was:** `S1-RTE-12`, `S1-RTE-15`
 
@@ -2242,11 +2242,11 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Fix what a saved version carries for its edits and for the verifier: the opening intervals, visit durations, Access Rules, pace and theme scores of its stops and of its spare Places, and the travel-time matrix complete over its stops, its spare Places and its start and finish nodes (ADR-0009, point 5, as amended).
-- [ ] Define the journal entry `route.version-edited`, version 2 of the Route entries: the parent version, the operation — remove, move, pin, unpin, replace — and its arguments as Place identifiers and positions, with no field that can hold a coordinate.
-- [ ] Define how an edit the server computes (add from the map, the Custom Place, rebuild around pinned Places) travels: the server stores the result as an offered option is stored, and the entry adopts it by its identifier, so that a Custom Place's point never travels in the journal.
-- [ ] Give a version a one-line change summary ("removed: X") for the history.
-- [ ] Define the endpoints that answer the operations the device does not compute, each taking the version it is based on and answering with the edited version and its violations.
+- [x] Fix what a saved version carries for its edits and for the verifier: the opening intervals, visit durations, Access Rules, pace and theme scores of its stops and of its spare Places, and the travel-time matrix complete over its stops, its spare Places and its start and finish nodes (ADR-0009, point 5, as amended).
+- [x] Define the journal entry `route.version-edited`, a new entry of a Route's stream at its version 1: the parent version, the operation — remove, move, pin, unpin, replace — and its arguments as Place identifiers and positions, with no field that can hold a coordinate.
+- [x] Define how an edit the server computes (add from the map, the Custom Place, rebuild around pinned Places) travels: the server stores the result as an offered option is stored, and the entry adopts it by its identifier, so that a Custom Place's point never travels in the journal.
+- [x] Give a version a one-line change summary ("removed: X") for the history.
+- [x] Define the endpoints that answer the operations the device does not compute, each taking the version it is based on and answering with the edited version and its violations.
 
 **Lane done when**
 
@@ -2262,12 +2262,12 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Write remove, add at position and move operations. Re-time the result with the planner's schedule evaluation and run the verifier on it, marking it "edited by hand".
-- [ ] Write pin and unpin, and "rebuild around pinned Places" as a fresh plan with pins as mandatory.
-- [ ] Write "replace with similar": rank candidates by closeness of theme scores, kind and travel time. Offer only those that keep the Route feasible, and never a closed Place.
-- [ ] Write the Custom Place: a node with a name, a default visit duration the person can change, no Access Rules and no Story. Its travel times come from an on-demand search from the snapped point.
-- [ ] Return, for every edit, the violations with their size ("over the budget by 12 minutes").
-- [ ] Take every travel time from the version's own matrix, the spare Places' included; an operation that needs a time the matrix lacks (add from the map, the Custom Place, rebuild) is given it by the caller and never searches.
+- [x] Write remove, add at position and move operations. Re-time the result with the planner's schedule evaluation and run the verifier on it, marking it "edited by hand".
+- [x] Write pin and unpin, and "rebuild around pinned Places" as a fresh plan with pins as mandatory.
+- [x] Write "replace with similar": rank candidates by closeness of theme scores, kind and travel time. Offer only those that keep the Route feasible, and never a closed Place.
+- [x] Write the Custom Place: a node with a name, a default visit duration the person can change, no Access Rules and no Story. Its travel times come from an on-demand search from the snapped point.
+- [x] Return, for every edit, the violations with their size ("over the budget by 12 minutes").
+- [x] Take every travel time from the version's own matrix, the spare Places' included; an operation that needs a time the matrix lacks (add from the map, the Custom Place, rebuild) is given it by the caller and never searches.
 
 **Lane done when**
 
@@ -2277,7 +2277,7 @@ flowchart LR
 
 #### api · Editing on the server, and the matrix of a saved version
 
-- **Owns:** `apps/api/src/modules/planning/**`, `apps/api/migrations/**`
+- **Owns:** `apps/api/src/modules/planning/**`, `apps/api/src/platform/planner-pool/**`, `apps/api/migrations/**`
 - **Was:** —
 - **Needs:**
   - The Places near a point, read from the published city data, for adding from the map.
@@ -2288,14 +2288,14 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Give every offered and every saved version the problem data of the contract part and the travel times among its stops, a few spare Places close to each stop in kind and theme (how many is configuration) and its start and finish nodes, complete over them as the matrix of a Route Pack is (ADR-0009, point 5), and store them with the version.
-- [ ] Fill the matrix in for a version saved by S1.2-01, which carries none, on its first edit.
-- [ ] Accept the entry `route.version-edited`: replay the operation with the shared editing code on the parent version and reach the same version; refuse an entry whose result differs, with a specific answer.
-- [ ] Answer "add from the map": the Places near a point read from the published city data, and the travel times of the chosen Place to the stops.
-- [ ] Answer the Custom Place: snap the point to the graph and search on demand from the snapped point for its travel times.
-- [ ] Answer "rebuild around pinned Places": a fresh plan with the pins as mandatory.
-- [ ] Store each result of the three answers above on the server as an offered option is stored, return it as an edited version with its violations, and let the entry that adopts it name it by its identifier.
-- [ ] Store the one-line change summary with each version.
+- [x] Give every offered and every saved version the problem data of the contract part and the travel times among its stops, a few spare Places close to each stop in kind and theme (how many is configuration) and its start and finish nodes, complete over them as the matrix of a Route Pack is (ADR-0009, point 5), and store them with the version.
+- [x] Fill the matrix in for a version saved by S1.2-01, which carries none, on its first edit.
+- [x] Accept the entry `route.version-edited`: replay the operation with the shared editing code on the parent version and reach the same version; refuse an entry whose result differs, with a specific answer.
+- [x] Answer "add from the map": the Places near a point read from the published city data, and the travel times of the chosen Place to the stops.
+- [x] Answer the Custom Place: snap the point to the graph and search on demand from the snapped point for its travel times.
+- [x] Answer "rebuild around pinned Places": a fresh plan with the pins as mandatory.
+- [x] Store each result of the three answers above on the server as an offered option is stored, return it as an edited version with its violations, and let the entry that adopts it name it by its identifier.
+- [x] Store the one-line change summary with each version.
 
 **Lane done when**
 
@@ -2313,10 +2313,10 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add `planner` and `verifier` to the dependencies of `apps/mobile`.
-- [ ] Compute remove, move, pin and unpin, and replace with similar on the device and in the browser with the code of the core part over the version's own matrix, with no network.
-- [ ] Ask the server for add from the map, the Custom Place and rebuild around pinned Places; with no network answer with a stable "needs a network" outcome for the screens to show.
-- [ ] Store each result as a new version created on the device, with its parent and its change summary, and deliver it as in S1.2-01: through the entry `route.version-edited` of the journal on the phone, in the browser's storage and straight to the server on the web.
+- [x] Add `planner` and `verifier` to the dependencies of `apps/mobile`.
+- [x] Compute remove, move, pin and unpin, and replace with similar on the device and in the browser with the code of the core part over the version's own matrix, with no network.
+- [x] Ask the server for add from the map, the Custom Place and rebuild around pinned Places; with no network answer with a stable "needs a network" outcome for the screens to show.
+- [x] Store each result as a new version created on the device, with its parent and its change summary, and deliver it as in S1.2-01: through the entry `route.version-edited` of the journal on the phone, in the browser's storage and straight to the server on the web.
 
 **Lane done when**
 
@@ -2325,7 +2325,7 @@ flowchart LR
 
 #### client · The Route screen, the collection and the history
 
-- **Owns:** `apps/mobile/src/routes/editing/screens/**`, `apps/mobile/src/screens/collection/**`, `apps/mobile/src/routes/history/**`, `apps/mobile/src/app/route/**`, `apps/mobile/src/app/collection/**`
+- **Owns:** `apps/mobile/src/routes/saved/**`, `apps/mobile/src/routes/collection/**`, `apps/mobile/src/app/route/**`, `apps/mobile/src/app/(tabs)/routes.tsx` (as built)
 - **Was:** `S1-RTE-15`
 - **Needs:** The engine of the part above; Places near a point, read from the published city data, for adding by map; the rename and delete of a Route on the device and the web, from S1.2-01. Screens are built by the `build-screen` skill, from the approved `design/approved/D-03` (`route--*`, `routes--*`, `versions--usual`, `edit--*`).
 
@@ -2333,13 +2333,13 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Build the standalone Route screen, which no step has built (a Route is today only the sheet in `apps/mobile/src/routes/request/OptionsBody.tsx`), reusing its timeline, figures and map marks; it opens a saved Route and shows the "edited by hand" mark and the list of violations with their size after every change.
-- [ ] Build the collection as the "Saved" half of the Routes tab, with rename and delete; "Walks" waits for S1.6.
-- [ ] Build the history sheet: the versions of a Route with their parents and change summaries.
-- [ ] Build the edit sheet as `design/approved/D-03/edit--*` draws it: the stop list with remove and pin, reorder by up and down keys, a Done key, the history icon, "Place from map", "Own place" (a point and a name with an editable duration) and "Rebuild around pinned".
-- [ ] Build "replace with similar" as a light sheet showing the feasible suggestions: no step builds the Place screen that `place--replace` belongs to.
-- [ ] Save each edit as a new version through the engine; show the "needs a network" outcome where an edit needs the server.
-- [ ] Add the texts the screens list to `packages/i18n`.
+- [x] Build the standalone Route screen, which no step has built (a Route is today only the sheet in `apps/mobile/src/routes/request/OptionsBody.tsx`), reusing its timeline, figures and map marks; it opens a saved Route and shows the "edited by hand" mark and the list of violations with their size after every change.
+- [x] Build the collection as the "Saved" half of the Routes tab, with rename and delete; "Walks" waits for S1.6.
+- [x] Build the history sheet: the versions of a Route with their parents and change summaries.
+- [x] Build the edit sheet as `design/approved/D-03/edit--*` draws it: the stop list with remove and pin, reorder by up and down keys, a Done key, the history icon, "Place from map", "Own place" (a point and a name with an editable duration) and "Rebuild around pinned".
+- [x] Build "replace with similar" as a light sheet showing the feasible suggestions: no step builds the Place screen that `place--replace` belongs to.
+- [x] Save each edit as a new version through the engine; show the "needs a network" outcome where an edit needs the server.
+- [x] Add the texts the screens list to `packages/i18n`.
 
 **Lane done when**
 
@@ -8828,6 +8828,12 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.2-01 | The sender runs once at start-up, so what an earlier run left unsent goes without waiting for a new save                                                                                                                                                                                                                                                                                          |
 | S1.2-01 | A save made while the web is offline waits and goes again when the collection is next read; a Route the server refuses for good holds back only its own later actions                                                                                                                                                                                                                             |
 | S1.2-01 | Each offered option keeps its own Places and Breaks on the server, so that a saved version is built from exactly what was offered                                                                                                                                                                                                                                                                 |
+| S1.2-02 | The web collection sends what waits when a screen opens and when the network comes back, so an edit made offline does not sit until the next action                                                                                                                                                                                                                                               |
+| S1.2-02 | The time zone of a city is learned from the request screen and kept in the browser, so a saved Route opened offline shows the city's times, not the device's                                                                                                                                                                                                                                      |
+| S1.2-02 | The times on a collection card wrap to two lines instead of being cut                                                                                                                                                                                                                                                                                                                             |
+| S1.2-02 | The journal suite checks that a saved version equals the option it was offered as                                                                                                                                                                                                                                                                                                                 |
+| S1.2-02 | How far a Place found on the map is from the Route is measured to its walking line, not to its stops                                                                                                                                                                                                                                                                                              |
+| S1.2-02 | The web build loads its screens at once (`asyncRoutes.web: false`), so the Routes tab opens after the network drops; it costs about 350 KB more on the first load                                                                                                                                                                                                                                 |
 
 ## Proposals for the owner
 
@@ -8906,6 +8912,9 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.2-01                                 | Give a rename an identifier of its own                                                                                                                                                                                                                 | On the web a late resend of an earlier rename made in the same second replaces the later name                                                                                                                                                                                                                                                                                          |
 | S1.2-01                                 | Let a person or the console let go of a journal entry the server refuses for good                                                                                                                                                                      | Such an entry holds back every later entry of its stream on that device                                                                                                                                                                                                                                                                                                                |
 | S1.2-01                                 | Resend the web's unsent saves when the app starts                                                                                                                                                                                                      | Today they wait for the next save or the next read of the collection                                                                                                                                                                                                                                                                                                                   |
+| S1.2-02                                 | A service worker, so that the web build opens a saved Route after a cold reload with no network                                                                                                                                                        | Today a saved Route opens offline only within the session that loaded the page                                                                                                                                                                                                                                                                                                         |
+| S1.2-02                                 | Let the base map of a Route recover after the app started with no network                                                                                                                                                                              | It stays without streets until the Route is opened again                                                                                                                                                                                                                                                                                                                               |
+| S1.2-02                                 | Make the web export build the shared packages first                                                                                                                                                                                                    | The export reads them from `dist`; a stale build crashes the web on a missing text                                                                                                                                                                                                                                                                                                     |
 
 ## Plan change log
 

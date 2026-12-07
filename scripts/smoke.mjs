@@ -108,23 +108,30 @@ const checks = [
   {
     name: 'Public web: every section of the shell is rendered on the server',
     async run() {
-      // The address of a section and the words of its first-level heading.
+      // The address of a page and the words of its first-level heading in each language: the
+      // three sections of the bar — the request, the Routes and the Profile — and the pages
+      // opened from them. The language is the one a person chose, kept in a cookie.
       const sections = [
-        ['/', 'Маршруты'],
-        ['/outing', 'Прогулка'],
-        ['/profile', 'Профиль'],
-        ['/settings', 'Настройки'],
+        ['/', { ru: 'Спланировать маршрут', en: 'Plan a route' }],
+        ['/routes', { ru: 'Маршруты', en: 'Routes' }],
+        ['/profile', { ru: 'Профиль', en: 'Profile' }],
+        ['/outing', { ru: 'Прогулка', en: 'Outing' }],
+        ['/settings', { ru: 'Настройки', en: 'Settings' }],
       ];
-      for (const [path, heading] of sections) {
-        const response = await fetch(`${api}${path}`);
-        const html = await response.text();
-        expect(response.status === 200, `${path}: status ${response.status}`);
-        expect(
-          new RegExp(`<h1[^>]*>${heading}</h1>`).test(html),
-          `${path}: no first-level heading "${heading}" in the HTML`,
-        );
+      for (const [path, headings] of sections) {
+        for (const [language, heading] of Object.entries(headings)) {
+          const response = await fetch(`${api}${path}`, {
+            headers: { cookie: `promenade_language=${language}` },
+          });
+          const html = await response.text();
+          expect(response.status === 200, `${path} (${language}): status ${response.status}`);
+          expect(
+            new RegExp(`<h1[^>]*>${heading}</h1>`).test(html),
+            `${path} (${language}): no first-level heading "${heading}" in the HTML`,
+          );
+        }
       }
-      return `${sections.length} pages, each with its heading`;
+      return `${sections.length} pages in two languages, each with its heading`;
     },
   },
   {

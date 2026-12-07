@@ -21,6 +21,8 @@
     "@maplibre/maplibre-react-native": "^11.5.2",
     "@promenade/contracts": "workspace:*",
     "@promenade/i18n": "workspace:*",
+    "@promenade/planner": "workspace:*",
+    "@promenade/verifier": "workspace:*",
     "expo": "58.0.26",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.21",
