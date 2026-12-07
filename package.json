@@ -28,6 +28,7 @@
     "engines": "node tools/engine-parity/src/check.ts",
     "engines:hermes": "tools/engine-parity/scripts/build-hermes.sh .cache/hermes",
     "test:integration": "vitest run --config apps/api/vitest.integration.config.ts",
+    "test:journal": "vitest run --config tools/journal-suite/vitest.config.ts",
     "dev:packages": "tsc -b tsconfig.build.json --watch --preserveWatchOutput",
     "dev:api": "pnpm --filter @promenade/api dev",
     "dev:console": "pnpm --filter @promenade/console dev",

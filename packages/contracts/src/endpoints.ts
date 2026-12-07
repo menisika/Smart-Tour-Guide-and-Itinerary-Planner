@@ -10,10 +10,20 @@ import {
 import { compatibilityReportSchema } from './compatibility.ts';
 import type { ErrorCode } from './errors.ts';
 import { healthReportSchema, livenessReportSchema } from './health.ts';
+import { journalAcknowledgementSchema, journalBatchSchema } from './journal.ts';
 import { geoPointSchema } from './places.ts';
 import { planningErrorCodes } from './planning.ts';
 import { routeRequestSchema, routeResponseSchema } from './planning-wire.ts';
 import { routeRunListSchema, routeRunSchema } from './route-runs.ts';
+import {
+  routeActionAnswerSchema,
+  routeEntrySchema,
+  routeIdSchema,
+  routeVersionIdSchema,
+  routeVersionSchema,
+  savedRouteErrorCodes,
+  savedRoutesSchema,
+} from './saved-routes.ts';
 
 /**
  * The endpoints of the API, each defined once (ADR-0025, point 2). The API
@@ -244,6 +254,72 @@ export const routeRequestEndpoint = defineEndpoint({
   errors: [...planningErrorCodes, 'request.too-many', 'server.busy'],
 });
 
+// The journal and saved Routes (S1.2-01). Each is a remembered action or
+// reads one, so each needs the token of a person: the client makes the Guest
+// before its first save (ADR-0019, point 1).
+
+/**
+ * The journal intake (ADR-0017, point 2). Per device and stream the server
+ * applies the entries above its high-water mark in order, each stream in one
+ * transaction with advancing the mark, and acknowledges where every stream of
+ * the batch stands. An entry it cannot apply — a type with no handler yet, a
+ * version it does not know, a payload that does not match — stops its stream
+ * there and is named in the acknowledgement; the other streams go on. Sending
+ * the same batch again changes nothing.
+ */
+export const journalEndpoint = defineEndpoint({
+  operationId: 'sendJournal',
+  method: 'POST',
+  path: '/api/journal',
+  summary:
+    'Applies the entries of the journal of a device, in order per stream and exactly once, and answers where each stream of the batch stands: the last entry applied, and the entry a refusal stopped it at.',
+  body: journalBatchSchema,
+  response: journalAcknowledgementSchema,
+  access: 'person',
+});
+
+/** The personal collection (`EDT-6`), read when its screen gains focus (ADR-0017, point 5). */
+export const savedRoutesEndpoint = defineEndpoint({
+  operationId: 'savedRoutes',
+  method: 'GET',
+  path: '/api/routes',
+  summary:
+    "The person's saved Routes, the one saved last first, each with its name and a summary of its current version. A deleted Route is not among them.",
+  response: savedRoutesSchema,
+  access: 'person',
+});
+
+/** One version of a Route of the person, deleted or not (`EDT-8`). */
+export const routeVersionEndpoint = defineEndpoint({
+  operationId: 'routeVersion',
+  method: 'GET',
+  path: '/api/routes/:routeId/versions/:versionId',
+  summary:
+    'A version of a Route of the person: its request parameters, data versions, stops with their walking lines, the "edited by hand" mark and its violations. The versions of a deleted Route stay readable.',
+  params: z.strictObject({ routeId: routeIdSchema, versionId: routeVersionIdSchema }),
+  response: routeVersionSchema,
+  errors: ['planning.route-version-unknown'],
+  access: 'person',
+});
+
+/**
+ * A Route action of the web build, which has no journal (the owner's decision
+ * of 4 December 2026): the same entry a phone puts in its journal, sent
+ * straight, applied the same way and as idempotently — the same action sent
+ * again changes nothing.
+ */
+export const routeActionEndpoint = defineEndpoint({
+  operationId: 'applyRouteAction',
+  method: 'POST',
+  path: '/api/routes/actions',
+  summary:
+    'Saves a Route or a new version of it, renames it or deletes it, as the entry of the journal for the same action does, and answers with the Route as the collection now holds it.',
+  body: routeEntrySchema,
+  response: routeActionAnswerSchema,
+  errors: [...savedRouteErrorCodes],
+  access: 'person',
+});
+
 // Service endpoints: what a service page of the web application reads in the
 // local environment (S1.1-10). Elsewhere they answer `request.not-found`, as
 // a route that does not exist; an internal role takes over from S1.3-01.
@@ -277,6 +353,10 @@ export const endpoints: readonly Endpoint[] = [
   cityMapEndpoint,
   placesNearEndpoint,
   routeRequestEndpoint,
+  journalEndpoint,
+  savedRoutesEndpoint,
+  routeVersionEndpoint,
+  routeActionEndpoint,
   routeRunsEndpoint,
   routeRunEndpoint,
 ];

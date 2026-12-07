@@ -252,7 +252,7 @@ function compareIds(a: string, b: string): number {
  * order is the same on every engine.
  */
 export function placesOfAnswer(
-  prepared: PreparedRequest,
+  prepared: Pick<PreparedRequest, 'city'>,
   answer: RouteRequestAnswer,
 ): RoutePlace[] {
   if (answer.outcome !== 'options') return [];

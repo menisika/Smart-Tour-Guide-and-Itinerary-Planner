@@ -1,6 +1,7 @@
 import type {
   PlannedRoute,
   PlanningVersions,
+  RoutePlace,
   RouteRequest,
   RouteRequestAnswer,
   RouteRequestTimings,
@@ -34,6 +35,15 @@ export interface StoredOfferedRoute {
    * seconds since the Unix epoch (`RTE-12`).
    */
   readonly checkedAt: number;
+  /**
+   * The Places the Route names — the Place of every stop and the Place every
+   * Break is taken at — as the answer showed them, in ascending order of
+   * identifier; `null` for a Route offered before they were kept. A saved
+   * version of the Route holds them.
+   */
+  readonly places: readonly RoutePlace[] | null;
+  /** Where each Break of the Route is taken, in ascending order of `breakId`; `null` as for `places`. */
+  readonly breaks: RouteResponse['breaks'] | null;
 }
 
 /**

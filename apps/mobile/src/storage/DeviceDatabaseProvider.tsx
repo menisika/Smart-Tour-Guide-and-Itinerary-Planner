@@ -1,6 +1,8 @@
 import { openDatabaseAsync } from 'expo-sqlite';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { appendJournalEntry, startDeviceJournal } from '../journal';
+import { connectJournal } from '../routes/collection';
 import { DEVICE_DATABASE_NAME, type DeviceDatabaseState } from './device-database';
 import { DeviceDatabaseContext } from './DeviceDatabaseContext';
 import { migrate } from './migrate';
@@ -9,13 +11,21 @@ import { migrate } from './migrate';
  * Opens the database of the device once, brings it to the latest structure
  * and hands it to the screens. The browser has a file of its own beside this
  * one (`DeviceDatabaseProvider.web.tsx`).
+ *
+ * With the database it starts the sender of the journal (ADR-0017, point 2)
+ * and connects the journal to the saved Routes before any screen sees the
+ * database, so that a Route saved on the first screen already has its entry.
+ * The sender is nudged at once: what an earlier run left unsent goes first.
  */
 export function DeviceDatabaseProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<DeviceDatabaseState>({ status: 'opening' });
 
   useEffect(() => {
     // Set when the provider is gone before the file has opened.
-    const provider = { mounted: true };
+    const provider: { mounted: boolean; stopJournal: (() => void) | null } = {
+      mounted: true,
+      stopJournal: null,
+    };
 
     void (async () => {
       try {
@@ -24,6 +34,17 @@ export function DeviceDatabaseProvider({ children }: { readonly children: ReactN
         await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
         const schemaVersion = await migrate(database);
         if (provider.mounted) {
+          const journal = startDeviceJournal(database);
+          provider.stopJournal = () => {
+            journal.stop();
+          };
+          connectJournal({
+            append: appendJournalEntry,
+            written: () => {
+              journal.nudge();
+            },
+          });
+          journal.nudge();
           setState({ status: 'ready', database, schemaVersion });
         }
       } catch (error) {
@@ -35,6 +56,10 @@ export function DeviceDatabaseProvider({ children }: { readonly children: ReactN
 
     return () => {
       provider.mounted = false;
+      if (provider.stopJournal !== null) {
+        provider.stopJournal();
+        connectJournal(null);
+      }
     };
   }, []);
 

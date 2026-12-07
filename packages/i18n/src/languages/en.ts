@@ -200,6 +200,10 @@ const messages = {
   'options.name': 'Route options',
   'options.kicker': '{count, plural, one {# option} other {# options}} · checked at {time}',
   'options.open': 'Open',
+  // Saving the opened option to the personal collection (`EDT-6`).
+  'options.save': 'Save route',
+  'options.saved': 'Saved',
+  'options.save.failed': 'Not saved. Try again',
   // What each character of an option leans to (`RTE-7`): the weighting, not a promise about any one Place.
   'options.character.classic': 'Mostly the main sights',
   'options.character.unusual': 'Mostly off the beaten path',
@@ -405,6 +409,15 @@ const messages = {
   'error.places.city-unknown': 'There is no such city here.',
   'error.places.city-not-published': 'This city is not ready for routes yet.',
   'error.planning.run-unknown': 'There is no such run of route requests.',
+  'error.planning.route-unknown': 'This route is not among your saved routes.',
+  'error.planning.route-version-unknown': 'This version of the route was not found.',
+  'error.planning.route-request-unknown':
+    'This option can no longer be saved. Ask for routes again and save the one you like.',
+  'error.journal.entry-kind-unhandled':
+    'The server does not take this change yet. It stays on this phone and is sent again later.',
+  'error.journal.entry-version-unknown':
+    'The server does not know this change from this version of the app. It stays on this phone and is sent again later.',
+  'error.journal.entry-invalid': 'The server could not read this change. It stays on this phone.',
 
   // Planning (`RTE-7`, `RTE-9`, `RTE-10`): what a person reads for each part of
   // an answer of the planner. The key ends with the code the answer carries —

@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import type { PlannedRoute, RouteRequest, WalkingLine } from '@promenade/contracts';
+import type {
+  PlannedRoute,
+  RoutePlace,
+  RouteRequest,
+  RouteResponse,
+  WalkingLine,
+} from '@promenade/contracts';
 
 import { Database, sql, type Transaction } from '../../../platform/database/index.ts';
 import type { StoredRouteRequest } from '../planning.api.ts';
@@ -25,6 +31,8 @@ interface RouteRow {
   route: PlannedRoute;
   leg_lines: WalkingLine[];
   checked_at: string;
+  places: RoutePlace[] | null;
+  breaks: RouteResponse['breaks'] | null;
 }
 
 /**
@@ -57,15 +65,18 @@ export class RouteRequestStore {
         route: offered.route,
         leg_lines: offered.legLines,
         checked_at: offered.checkedAt,
+        places: offered.places,
+        breaks: offered.breaks,
       })),
     );
     await tx.query(sql`
       insert into planning.offered_route
-        (request_id, option_number, route, leg_lines, checked_at)
+        (request_id, option_number, route, leg_lines, checked_at, places, breaks)
       select ${stored.requestId}::uuid, given.option_number, given.route, given.leg_lines,
-             to_timestamp(given.checked_at)
+             to_timestamp(given.checked_at), given.places, given.breaks
         from jsonb_to_recordset(${routes}::jsonb)
-          as given(option_number integer, route jsonb, leg_lines jsonb, checked_at bigint)`);
+          as given(option_number integer, route jsonb, leg_lines jsonb, checked_at bigint,
+                   places jsonb, breaks jsonb)`);
   }
 
   async read(requestId: string): Promise<StoredRouteRequest | null> {
@@ -79,7 +90,7 @@ export class RouteRequestStore {
 
     const routes = await this.database.query<RouteRow>(sql`
       select option_number, route, leg_lines,
-             extract(epoch from checked_at)::bigint as checked_at
+             extract(epoch from checked_at)::bigint as checked_at, places, breaks
         from planning.offered_route
        where request_id = ${requestId}
        order by option_number`);
@@ -101,6 +112,8 @@ export class RouteRequestStore {
         route: offered.route,
         legLines: offered.leg_lines,
         checkedAt: Number(offered.checked_at),
+        places: offered.places,
+        breaks: offered.breaks,
       })),
       timings:
         row.prepare_millis === null || row.plan_millis === null || row.total_millis === null

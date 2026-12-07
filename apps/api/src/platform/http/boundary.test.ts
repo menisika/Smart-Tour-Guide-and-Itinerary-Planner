@@ -1,6 +1,7 @@
 import { Controller, Module, Post } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
+  AUTHORIZATION_HEADER,
   CLIENT_VERSION_HEADER,
   compatibilityEndpoint,
   defineEndpoint,
@@ -12,7 +13,9 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { InMemoryIdentityProvider } from '../../ports/identity-provider/testing/in-memory-identity-provider.ts';
 import { registeredRoutes, startApi } from '../../testing/start-api.ts';
+import { startApiWithIdentities } from '../auth/testing/start-api-with-identities.ts';
 import { ApiError } from './api-error.ts';
 import { Contract, Input, type InputOf } from './contract.ts';
 
@@ -38,7 +41,7 @@ async function errorOf(response: Response): Promise<{ status: number; code: stri
 }
 
 function call(baseUrl: string, endpoint: Endpoint, init: RequestInit = {}, query = '') {
-  // Parameters of a path are filled with a placeholder; none of today's endpoints has one.
+  // Parameters of a path are filled with a placeholder.
   const path = endpoint.path.replace(/:(\w+)/g, 'placeholder');
   return fetch(`${baseUrl}${path}${query}`, {
     method: endpoint.method,
@@ -82,13 +85,26 @@ describe('every route is bound to an endpoint of contracts', () => {
 
 describe('validation errors, on every endpoint', () => {
   let baseUrl: string;
+  /**
+   * The current client with the token of a Guest: who is asking is checked
+   * before the request is read, so an endpoint that serves a person only
+   * would refuse a request without one before its query or its body.
+   */
+  let signedIn: Record<string, string>;
 
   beforeAll(async () => {
-    baseUrl = await start();
+    const identities = new InMemoryIdentityProvider();
+    const started = await startApiWithIdentities(identities);
+    running.push(started.app);
+    baseUrl = started.baseUrl;
+    signedIn = {
+      ...CURRENT,
+      [AUTHORIZATION_HEADER]: `Bearer ${identities.signInAnonymously().token}`,
+    };
   });
 
   it.each(required)('$method $path: a query it does not know', async (endpoint) => {
-    const response = await call(baseUrl, endpoint, { headers: CURRENT }, '?unexpected=1');
+    const response = await call(baseUrl, endpoint, { headers: signedIn }, '?unexpected=1');
 
     expect(await errorOf(response)).toEqual({ status: 400, code: 'request.invalid' });
   });
@@ -96,7 +112,7 @@ describe('validation errors, on every endpoint', () => {
   it('says in plain words which part of the request does not match', async () => {
     const [endpoint] = required;
     if (endpoint === undefined) throw new Error('No endpoint requires the client version.');
-    const response = await call(baseUrl, endpoint, { headers: CURRENT }, '?unexpected=1');
+    const response = await call(baseUrl, endpoint, { headers: signedIn }, '?unexpected=1');
 
     const envelope = errorEnvelopeSchema.parse(await response.json());
     expect(envelope.error.message).toMatch(
@@ -107,7 +123,7 @@ describe('validation errors, on every endpoint', () => {
   it.each(required.filter((endpoint) => endpoint.body !== null))(
     '$method $path: a body of the wrong shape',
     async (endpoint) => {
-      const response = await call(baseUrl, endpoint, { headers: CURRENT, body: '[]' });
+      const response = await call(baseUrl, endpoint, { headers: signedIn, body: '[]' });
 
       expect(await errorOf(response)).toEqual({ status: 400, code: 'request.invalid' });
     },

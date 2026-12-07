@@ -77,7 +77,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>1 of 7 done"]:::progress
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>2 of 7 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 115 todo · 0 in progress · 0 blocked · 32 done · 0 dropped.
+147 steps in 20 increments: 114 todo · 0 in progress · 0 blocked · 33 done · 0 dropped.
 
 | Step | Title | Kind | Status | Lanes | Depends on |
 |---|---|---|---|---|---|
@@ -153,7 +153,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-12 | Answers within three seconds on the first city | build | **done** | core | S1.1-11 |
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | client | S1.1-11 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | **done** | — | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
-| S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | todo | client ‖ client ‖ api ‖ tools | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
+| S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | **done** | client ‖ client ‖ api ‖ tools | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Editing operations, on the device and on the server | build | todo | core ‖ api ‖ client | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05 |
 | S1.2-03 | Editing screens and the collection | build | todo | client ‖ client | S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | client ‖ core ‖ client | S1.2-02, S1.2-03, S1.1-09, S1.0-07, S0.1-99 |
@@ -2021,7 +2021,7 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once<br/>4 lanes"]:::todo
+  S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once<br/>4 lanes"]:::done
   S1_2_02["<b>S1.2-02</b><br/>Editing operations, on the device and on the server<br/>3 lanes"]:::todo
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection<br/>2 lanes"]:::todo
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications<br/>3 lanes"]:::todo
@@ -2085,20 +2085,20 @@ flowchart LR
 
 ### S1.2-01 · The journal, and a saved Route that reaches the server exactly once
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09
 - **Requirements:** `OUT-16`, `NFR-9`, `NFR-37`, `EDT-6`, `EDT-8`
 - **Decisions:** ADR-0017 (points 1, 2, 4–8), ADR-0025 (points 3, 4), ADR-0003 (point 5), ADR-0021 (point 6), ADR-0019 (point 1), ADR-0026, ADR-0027 (point 4)
-- **Review:** —
-- **Asked:** —
+- **Review:** 3 findings — 1 met in the plan (the web check reads the stored version with the network off, because no screen opens a saved Route before S1.2-03; the browser collection's named test opens it, and the walk of S1.2-03 now opens it from the collection offline), 2 answered (the files outside the lanes are the integration's wiring; the intake takes sequence numbers that are not consecutive, as the contract says, and the sender removes only what was acknowledged) — #57
+- **Asked:** before the increment, whether to re-cut it so that the journal is proven on saving a Route, the Outing state goes to S1.6-03 and the Profile to S1.8-07: yes (the owner, 6 December 2026, #55); the web keeps its saves outside the journal by the owner's decision of 4 December 2026, so nothing else needed asking
 - **Was:** `S1-OUT-08` (part), `S1-OUT-09` (part), `S1-OUT-10`, `S1-RTE-11`, `S1-RTE-14`
 
 **Outcome.** The device keeps every action in its journal and sends it in order; a Route the person saves is kept on the device (in the browser's storage on the web), opens with no network and reaches the server exactly once; the API accepts journal entries idempotently by a high-water mark per device and stream and keeps Route versions and the personal collection; and a suite that cuts the network, resends and kills both sides gates every change with zero lost and zero duplicated actions. The Outing state, its Visits and the track follow with the Outing screen (S1.6-03), and editing with S1.2-02.
 
 **Contract first.** Before the lanes start the session defines in `packages/contracts` the journal envelope (device identifier, stream, sequence number, entry type and version, Outing, payload) and the entry types of Route versions — created, renamed, deleted — with no field that can hold a coordinate; the endpoint `POST /api/journal` with its acknowledgement; the read endpoints of the collection and of a version, and the shape of a Route version (parent, request parameters, data versions, stops with their walking lines, "edited by hand" mark and its violations) that the lanes use; and the interface of the device-side sender — a function over an injected SQLite handle and an injected transport — so that the tools lane can drive it from Node before the device lane's code exists. It adds the device migration of the journal table and of the tables of saved Routes to `apps/mobile/src/storage/migrations.ts`, which no lane owns. Where a test of this increment needs a User — a registered person, or one person on two devices — it makes the account directly in the authentication emulator: the product's own registration and sign-in are S1.8-01. It also does the api lane's contract task:
 
-- [ ] Define journal entry types for "Route version created", "Route renamed" and "Route deleted", versioned in `contracts`.
+- [x] Define journal entry types for "Route version created", "Route renamed" and "Route deleted", versioned in `contracts`.
 
 **Integration.** The session wires the first save to `ensurePerson` and to the lazy Guest sign-in of S1.1-07, runs the exactly-once suite against the merged sender and intake, adds it to the integration step of `.github/workflows/ci.yml`, runs the end-to-end test, and fixes whatever it finds.
 
@@ -2122,10 +2122,10 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add the journal table: device identifier, stream, sequence number, entry type and version, Outing, payload. Ratings, Corrections and product events reuse the same envelope.
-- [ ] Make the Guest before the first journal entry is sent: `ensureGuest()` of `apps/mobile/src/identity` (S1.1-07) has no caller until this step.
-- [ ] Add the sender: in order per stream, retries with back-off only while the app is in the foreground, removal on acknowledgement.
-- [ ] Ensure that no journal entry type has a field that can hold a coordinate.
+- [x] Add the journal table: device identifier, stream, sequence number, entry type and version, Outing, payload. Ratings, Corrections and product events reuse the same envelope.
+- [x] Make the Guest before the first journal entry is sent: `ensureGuest()` of `apps/mobile/src/identity` (S1.1-07) has no caller until this step.
+- [x] Add the sender: in order per stream, retries with back-off only while the app is in the foreground, removal on acknowledgement.
+- [x] Ensure that no journal entry type has a field that can hold a coordinate.
 
 **Lane done when**
 
@@ -2143,10 +2143,10 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Store versions and the collection in the device's SQLite, so that a saved Route opens with no network (`ACC-2`), and deliver them to the server through the journal for every identity. The first save is the remembered action that creates the Guest (ADR-0019, point 1), and the server needs the Route for its Route Page, its Route Pack and its introduction.
-- [ ] On the web, which has neither the device's database nor the journal, keep saved Routes in the browser's storage as the Profile is kept, and send each save straight to the server; a saved Route opens there with no network too (the owner's decision of 4 December 2026).
-- [ ] Save the chosen option to the collection.
-- [ ] Rename and delete a Route in the collection on the device and in the browser's storage, and deliver the change as "Route renamed" and "Route deleted" (through the journal on the phone, straight to the server on the web); a deleted Route leaves its versions. The screens for it come with S1.2-03.
+- [x] Store versions and the collection in the device's SQLite, so that a saved Route opens with no network (`ACC-2`), and deliver them to the server through the journal for every identity. The first save is the remembered action that creates the Guest (ADR-0019, point 1), and the server needs the Route for its Route Page, its Route Pack and its introduction.
+- [x] On the web, which has neither the device's database nor the journal, keep saved Routes in the browser's storage as the Profile is kept, and send each save straight to the server; a saved Route opens there with no network too (the owner's decision of 4 December 2026).
+- [x] Save the chosen option to the collection.
+- [x] Rename and delete a Route in the collection on the device and in the browser's storage, and deliver the change as "Route renamed" and "Route deleted" (through the journal on the phone, straight to the server on the web); a deleted Route leaves its versions. The screens for it come with S1.2-03.
 
 **Lane done when**
 
@@ -2168,14 +2168,14 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Create the `journal` module with `POST /api/journal`. For each device and stream, apply entries in order in one transaction with advancing the high-water mark, ignore anything at or below it, and acknowledge.
-- [ ] Dispatch entries to their owning module through its interface. A module registers its handler when it is built: Route versions here, edits with S1.2-02, Outings, Visits and skips in S1.6-03, events and ratings in S1.8-03, Corrections in S1.8-04; an entry of a kind with no handler yet is refused with a stable code and stays in the device's journal.
-- [ ] Accept every entry version still on devices. Refuse an unknown version with a stable code.
-- [ ] Call `ensurePerson` in the unit of work of the first entry the intake remembers.
-- [ ] Add the planning module's tables: Route, Route version (parent, request parameters, data versions, stops, "edited by hand" mark and its violations), personal collection. Use forward-only migrations.
-- [ ] Apply those entries on the server idempotently. When two devices diverge, keep both versions and make the later current, without overwriting.
-- [ ] Deleting a Route removes it from the collection and keeps its versions; the Outings that used it and the versions they are bound to are kept too (specification §4.6; the Outings arrive in S1.6-03).
-- [ ] Add read endpoints for the collection and a version, used on focus.
+- [x] Create the `journal` module with `POST /api/journal`. For each device and stream, apply entries in order in one transaction with advancing the high-water mark, ignore anything at or below it, and acknowledge.
+- [x] Dispatch entries to their owning module through its interface. A module registers its handler when it is built: Route versions here, edits with S1.2-02, Outings, Visits and skips in S1.6-03, events and ratings in S1.8-03, Corrections in S1.8-04; an entry of a kind with no handler yet is refused with a stable code and stays in the device's journal.
+- [x] Accept every entry version still on devices. Refuse an unknown version with a stable code.
+- [x] Call `ensurePerson` in the unit of work of the first entry the intake remembers.
+- [x] Add the planning module's tables: Route, Route version (parent, request parameters, data versions, stops, "edited by hand" mark and its violations), personal collection. Use forward-only migrations.
+- [x] Apply those entries on the server idempotently. When two devices diverge, keep both versions and make the later current, without overwriting.
+- [x] Deleting a Route removes it from the collection and keeps its versions; the Outings that used it and the versions they are bound to are kept too (specification §4.6; the Outings arrive in S1.6-03).
+- [x] Add read endpoints for the collection and a version, used on focus.
 
 **Lane done when**
 
@@ -2195,10 +2195,10 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Drive the device-side sender from Node against the API in the compose environment, through a proxy that can drop, delay and cut connections.
-- [ ] Kill and restart the API process mid-batch, and kill the sender between send and acknowledgement.
-- [ ] Generate scripts of actions (saves, renames, deletes and new versions of Routes; later Visits, ratings, Corrections, skips, edits) and compare the server's state with the script. The suite takes the kinds of entry from a registry: Route versions now, edits with S1.2-02, Outings, Visits and skips with S1.6-03, events and ratings with S1.8-03 and Corrections with S1.8-04, each added by the step that builds its handler.
-- [ ] Run it in the pipeline's integration step.
+- [x] Drive the device-side sender from Node against the API in the compose environment, through a proxy that can drop, delay and cut connections.
+- [x] Kill and restart the API process mid-batch, and kill the sender between send and acknowledgement.
+- [x] Generate scripts of actions (saves, renames, deletes and new versions of Routes; later Visits, ratings, Corrections, skips, edits) and compare the server's state with the script. The suite takes the kinds of entry from a registry: Route versions now, edits with S1.2-02, Outings, Visits and skips with S1.6-03, events and ratings with S1.8-03 and Corrections with S1.8-04, each added by the step that builds its handler.
+- [x] Run it in the pipeline's integration step.
 
 **Lane done when**
 
@@ -2334,6 +2334,7 @@ flowchart LR
 **Lane done when**
 
 - Every edit made in the test creates exactly one new version.
+- A Route saved on the web build opens from the collection with the network off (end-to-end test).
 - The automated WCAG 2.2 AA check passes on the editing screens of the web build.
 
 #### client · The collection and the version history
@@ -8786,6 +8787,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.1-13 | A request for "near me" from outside every city is answered with the nearest city, and the same point gets the same verdict as when that city is named                                                                                                                                                                                                                                            | #53          |
 | S1.1-13 | The names of streets are kept off the line of the Route on the map                                                                                                                                                                                                                                                                                                                                | #53          |
 | S1.2-05 | The gap summary is printed from a stored result without solving again (`solve_gap.py --summary`), and names the unproven problems with the worst case their bounds allow                                                                                                                                                                                                                          |
+| S1.2-01 | The journal sends its streams in turns within a batch, so that a long stream cannot hold back a short one                                                                                                                                                                                                                                                                                         |
+| S1.2-01 | The sender runs once at start-up, so what an earlier run left unsent goes without waiting for a new save                                                                                                                                                                                                                                                                                          |
+| S1.2-01 | A save made while the web is offline waits and goes again when the collection is next read; a Route the server refuses for good holds back only its own later actions                                                                                                                                                                                                                             |
+| S1.2-01 | Each offered option keeps its own Places and Breaks on the server, so that a saved version is built from exactly what was offered                                                                                                                                                                                                                                                                 |
 
 ## Proposals for the owner
 
@@ -8859,6 +8864,11 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-13                                 | Let the web walk run against a city of the owner's environment: name the city it walks by an option, and read every polygon of a boundary, not the first                                                                                               | `pnpm test:e2e:web` asks the running API at port 8080 by default, which now lists Minsk first; Minsk is three polygons, the first a small piece in the east, so the walk takes its centre for a point outside the city and 5 of 8 walks fail there, while all pass on the fixed town of the pipeline                                                                                   |
 | S1.2-05                                 | Close the planner's gap on the problems of about 50 Places, which CP-SAT did not prove within 60 s, by a longer limit or a tighter bound, and draw Break searches into the sample                                                                      | The measured 0 % is of the problems CP-SAT could close; on one of the largest the planner was at least 21 % below the best Route found, and requests over 50 Places, where the planner has most to lose, were left out                                                                                                                                                                 |
 | S1.2-05                                 | Say what a request answers when every Place within reach is one the Party dislikes                                                                                                                                                                     | Four problems of the sample give every Place the same negative worth, so the best Route is one disliked Place; the planner offers it as a Route                                                                                                                                                                                                                                        |
+| S1.2-01                                 | A read of a Route's versions on the planning module's interface and an endpoint that lists them                                                                                                                                                        | The Route Pack, the Outing and the suite need it; a duplicated version on the server cannot be seen through the API today                                                                                                                                                                                                                                                              |
+| S1.2-01                                 | Count the journal entries the intake refuses, as the alert of ADR-0021 on journal intake asks                                                                                                                                                          | A refused entry holds its stream on the device, and nothing tells that it happens                                                                                                                                                                                                                                                                                                      |
+| S1.2-01                                 | Give a rename an identifier of its own                                                                                                                                                                                                                 | On the web a late resend of an earlier rename made in the same second replaces the later name                                                                                                                                                                                                                                                                                          |
+| S1.2-01                                 | Let a person or the console let go of a journal entry the server refuses for good                                                                                                                                                                      | Such an entry holds back every later entry of its stream on that device                                                                                                                                                                                                                                                                                                                |
+| S1.2-01                                 | Resend the web's unsent saves when the app starts                                                                                                                                                                                                      | Today they wait for the next save or the next read of the collection                                                                                                                                                                                                                                                                                                                   |
 
 ## Plan change log
 

@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 
+import { IdentityModule } from '../../identity/index.ts';
+import { JournalModule } from '../../journal/index.ts';
 import { PlacesModule } from '../../places/index.ts';
 import { PLANNING_API } from '../planning.api.ts';
 import { LoadedCities } from './loaded-cities.ts';
@@ -17,17 +19,24 @@ import { RouteRunStore } from './runs/route-run.store.ts';
 import { ROUTE_RUNS_API } from './runs/route-runs.api.ts';
 import { RouteRunsController } from './runs/route-runs.controller.ts';
 import { RouteRunsService } from './runs/route-runs.service.ts';
+import { SavedRouteStore } from './saved-routes/saved-route.store.ts';
+import { SavedRoutesController } from './saved-routes/saved-routes.controller.ts';
+import { SavedRoutesService } from './saved-routes/saved-routes.service.ts';
 
 /**
  * The planning module, with the named runs of Route requests (S1.1-10) that
- * the job `route-run` records and a service page draws. It reads the
- * published version of a city through the interface of the places module, plans in the planner pool, counts through
+ * the job `route-run` records and a service page draws, and the saved Routes
+ * of every person with their versions and the collection (S1.2-01). It reads
+ * the published version of a city through the interface of the places
+ * module, makes the record of a person through that of the identity module,
+ * and owns the entries of the journal about saved Routes, which it registers
+ * with the journal module. It plans in the planner pool, counts through
  * `COSTLY_REQUESTS` and writes through the unit of work — the last three are
  * offered to the whole application by the platform.
  */
 @Module({
-  imports: [PlacesModule],
-  controllers: [PlanningController, RouteRunsController],
+  imports: [PlacesModule, IdentityModule, JournalModule],
+  controllers: [PlanningController, RouteRunsController, SavedRoutesController],
   providers: [
     { provide: PLANNING_SETTINGS, useValue: defaultPlanningSettings },
     { provide: PLANNING_CLOCK, useValue: systemClock },
@@ -39,6 +48,8 @@ import { RouteRunsService } from './runs/route-runs.service.ts';
     RouteRunStore,
     RouteRunsService,
     { provide: ROUTE_RUNS_API, useExisting: RouteRunsService },
+    SavedRouteStore,
+    SavedRoutesService,
   ],
   exports: [PLANNING_API, ROUTE_RUNS_API],
 })

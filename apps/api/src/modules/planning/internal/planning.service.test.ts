@@ -360,7 +360,7 @@ describe('a start and a finish the walking cut-off does not join (S1.1-12)', () 
 });
 
 describe('what is stored with a Route offered (§3.4)', () => {
-  it('is the request, the versions, the instant, and every Route with its lines and its check', async () => {
+  it('is the request, the versions, the instant, and every Route with its lines, its check and its Places', async () => {
     const { planning, requests, clock } = stage();
     const request = routeRequest();
 
@@ -376,12 +376,24 @@ describe('what is stored with a Route offered (§3.4)', () => {
       settings: defaultPlanningSettings,
       startAt: TUESDAY_MORNING,
       outcome: 'options',
-      routes: response.answer.routes.map(({ route, legLines }) => ({
-        optionNumber: route.optionNumber,
-        route,
-        legLines,
-        checkedAt: clock.now,
-      })),
+      // Each Route with the Places and the Breaks the answer showed for it alone.
+      routes: response.answer.routes.map(({ route, legLines }) => {
+        const breaks = response.breaks.filter(({ breakId }) =>
+          route.stops.some((stop) => stop.type === 'break' && stop.breakId === breakId),
+        );
+        const named = new Set([
+          ...route.stops.flatMap((stop) => (stop.type === 'place' ? [stop.placeId] : [])),
+          ...breaks.map((taken) => taken.placeId),
+        ]);
+        return {
+          optionNumber: route.optionNumber,
+          route,
+          legLines,
+          checkedAt: clock.now,
+          places: response.places.filter((place) => named.has(place.placeId)),
+          breaks,
+        };
+      }),
       timings: {
         prepareMillis: expect.any(Number) as number,
         planMillis: expect.any(Number) as number,

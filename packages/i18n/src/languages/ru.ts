@@ -165,6 +165,9 @@ export const russian: Language = {
     'options.kicker':
       '{count, plural, one {# вариант} few {# варианта} many {# вариантов} other {# варианта}} · проверено в {time}',
     'options.open': 'Открыть',
+    'options.save': 'Сохранить маршрут',
+    'options.saved': 'Сохранено',
+    'options.save.failed': 'Не сохранилось. Попробуйте ещё раз',
     'options.character.classic': 'С упором на главные места',
     'options.character.unusual': 'С упором на малоизвестные места',
     'options.character.relaxed': 'Без спешки, с запасом времени',
@@ -368,6 +371,16 @@ export const russian: Language = {
     'error.places.city-unknown': 'Такого города здесь нет.',
     'error.places.city-not-published': 'В этом городе маршруты пока не строятся.',
     'error.planning.run-unknown': 'Такого прогона запросов маршрута нет.',
+    'error.planning.route-unknown': 'Этого маршрута нет среди сохранённых.',
+    'error.planning.route-version-unknown': 'Эта версия маршрута не найдена.',
+    'error.planning.route-request-unknown':
+      'Этот вариант уже нельзя сохранить. Запросите маршруты заново и сохраните понравившийся.',
+    'error.journal.entry-kind-unhandled':
+      'Сервер пока не принимает это изменение. Оно останется на телефоне и будет отправлено позже.',
+    'error.journal.entry-version-unknown':
+      'Сервер не знает такого изменения из этой версии приложения. Оно останется на телефоне и будет отправлено позже.',
+    'error.journal.entry-invalid':
+      'Сервер не смог прочитать это изменение. Оно останется на телефоне.',
 
     'planning.character.classic': 'Классический',
     'planning.character.unusual': 'Необычный',
