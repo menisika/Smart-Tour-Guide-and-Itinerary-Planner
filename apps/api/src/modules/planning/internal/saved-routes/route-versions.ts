@@ -28,7 +28,8 @@ export interface OfferedOption {
  * breaks nothing.
  *
  * `places` and `breaks` are those the option was stored with, or, for one
- * stored before they were kept, what the caller found for it.
+ * stored before they were kept, what the caller found for it. `travel` —
+ * what the edits of the version are computed with — is the option's.
  */
 export function versionOfOption(
   created: RouteVersionCreatedV1,
@@ -50,6 +51,9 @@ export function versionOfOption(
     violations: [],
     places: [...(offered.places ?? found.places)],
     breaks: [...(offered.breaks ?? found.breaks)],
+    // A Route offered before it carried what its edits are computed with has none;
+    // the server fills it in on the first edit (S1.2-02).
+    ...(offered.travel === null ? {} : { travel: offered.travel }),
   };
 }
 

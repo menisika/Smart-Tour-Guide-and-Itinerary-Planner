@@ -15,5 +15,7 @@ export {
   PlannerRunError,
   PlannerThreadError,
   PlannerTimedOutError,
+  type ThreadEdit,
+  type ThreadEdited,
 } from './planner-pool.ts';
 export { PlannerPoolModule } from './planner-pool.module.ts';

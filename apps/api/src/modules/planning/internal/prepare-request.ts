@@ -265,6 +265,15 @@ export function prepareRequest(input: {
   readonly reach?: CandidateReach;
   /** `walking-cut-off` when left out. */
   readonly ends?: EndsReach;
+  /**
+   * Custom Places (`EDT-5`) a rebuild keeps (`EDT-3`): candidates of the
+   * problem that are no Places of the version, each at the node its point
+   * was snapped to, and each pinned. None when left out.
+   */
+  readonly pinnedCustomPlaces?: readonly {
+    readonly candidate: PlaceCandidate;
+    readonly node: number;
+  }[];
 }): PreparedRequest {
   const { request, startAt, city, settings, config } = input;
   const wide = input.reach === 'walking-cut-off';
@@ -381,6 +390,13 @@ export function prepareRequest(input: {
       });
     }
   });
+  // A Custom Place after the Places of the version: its times are searched for from its node.
+  const customPlaces = input.pinnedCustomPlaces ?? [];
+  for (const { candidate, node } of customPlaces) {
+    candidates.push(candidate);
+    endpoints.push({ type: 'node', node });
+    nodeOfCandidate.set(candidate.placeId, node);
+  }
   // The Break options after the Places, as the search lists its stops.
   for (const { option, index } of breaks) {
     candidates.push(option);
@@ -421,7 +437,10 @@ export function prepareRequest(input: {
       allowInside: request.goInside,
       unusualPercent: request.unusualPercent,
       excludeUnknownHours: request.excludeUnknownHours,
-      pinnedPlaceIds,
+      pinnedPlaceIds: [
+        ...pinnedPlaceIds,
+        ...customPlaces.map(({ candidate }) => candidate.placeId),
+      ],
       // The planner adds the Break of a long Outing itself (`RTE-5`).
       break: {
         required: request.break === 'requested',

@@ -353,7 +353,11 @@ describe('a start and a finish the walking cut-off does not join (S1.1-12)', () 
 
       expect(rebuilt).toEqual({
         kind: 'offered',
-        offered: { route: offered.route, legLines: offered.legLines },
+        // The same Route and lines; its spare Places are chosen only when it is offered.
+        offered: expect.objectContaining({
+          route: offered.route,
+          legLines: offered.legLines,
+        }) as unknown,
       });
     }
   });
@@ -377,7 +381,7 @@ describe('what is stored with a Route offered (§3.4)', () => {
       startAt: TUESDAY_MORNING,
       outcome: 'options',
       // Each Route with the Places and the Breaks the answer showed for it alone.
-      routes: response.answer.routes.map(({ route, legLines }) => {
+      routes: response.answer.routes.map(({ route, legLines, travel }) => {
         const breaks = response.breaks.filter(({ breakId }) =>
           route.stops.some((stop) => stop.type === 'break' && stop.breakId === breakId),
         );
@@ -392,6 +396,8 @@ describe('what is stored with a Route offered (§3.4)', () => {
           checkedAt: clock.now,
           places: response.places.filter((place) => named.has(place.placeId)),
           breaks,
+          // What its edits are computed with, as it was offered (S1.2-02).
+          travel,
         };
       }),
       timings: {
@@ -437,7 +443,11 @@ describe('what is stored with a Route offered (§3.4)', () => {
 
       expect(rebuilt).toEqual({
         kind: 'offered',
-        offered: { route: offered.route, legLines: offered.legLines },
+        // The same Route and lines; its spare Places are chosen only when it is offered.
+        offered: expect.objectContaining({
+          route: offered.route,
+          legLines: offered.legLines,
+        }) as unknown,
       });
     }
     expect(stored.routes.length).toBe(optionNumbers(response).length);
@@ -470,7 +480,11 @@ describe('what is stored with a Route offered (§3.4)', () => {
       });
       expect(rebuilt).toEqual({
         kind: 'offered',
-        offered: { route: offered.route, legLines: offered.legLines },
+        // The same Route and lines; its spare Places are chosen only when it is offered.
+        offered: expect.objectContaining({
+          route: offered.route,
+          legLines: offered.legLines,
+        }) as unknown,
       });
       // With the settings of today the same record gives another schedule.
       const today = await rebuildOption({

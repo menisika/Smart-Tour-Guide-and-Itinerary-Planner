@@ -131,6 +131,7 @@ export class PlanningService implements PlanningApi {
                 checkedAt,
                 places: placesOfAnswer(prepared, alone),
                 breaks: breaksOfAnswer(alone),
+                travel: offered.travel ?? null,
               };
             })
           : [],
@@ -150,6 +151,11 @@ export class PlanningService implements PlanningApi {
       places: placesOfAnswer(prepared, answer),
       breaks: breaksOfAnswer(answer),
     };
+  }
+
+  /** How many spare Places a Route carries for each of its Places (ADR-0009, point 5, as amended). */
+  private sparesPerStop(): number {
+    return this.settings.sparesPerStop ?? 0;
   }
 
   storedRouteRequest(requestId: string): Promise<StoredRouteRequest | null> {
@@ -213,8 +219,9 @@ export class PlanningService implements PlanningApi {
         }
       };
       const planner: Planner = {
-        plan: (problem) => timed(() => this.pool.plan(problem)),
-        planFirstOptions: (problem) => timed(() => this.pool.planFirstOptions(problem)),
+        plan: (problem) => timed(() => this.pool.plan(problem, this.sparesPerStop())),
+        planFirstOptions: (problem) =>
+          timed(() => this.pool.planFirstOptions(problem, this.sparesPerStop())),
       };
 
       let prepared = prepare('time-budget');

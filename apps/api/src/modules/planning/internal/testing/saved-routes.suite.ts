@@ -100,6 +100,7 @@ function optionOf(optionNumber: number, placeIds: readonly string[]): StoredOffe
     checkedAt: TUESDAY_MORNING - 60,
     places: [...placeIds].sort().map((placeId, index) => placeOf(placeId, 100 * (index + 1))),
     breaks: [],
+    travel: null,
   };
 }
 

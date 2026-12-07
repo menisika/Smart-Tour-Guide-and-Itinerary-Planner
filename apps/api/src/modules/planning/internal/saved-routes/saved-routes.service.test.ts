@@ -17,6 +17,7 @@ import type {
   JournalEntryContext,
   JournalEntryHandler,
 } from '../../../journal/index.ts';
+import type { RouteEditingService } from '../editing/route-editing.service.ts';
 import { LoadedCities } from '../loaded-cities.ts';
 import { MemorySavedRoutes } from '../testing/saved-routes.ts';
 import { PlacesDouble, TOWN_ID, TUESDAY_MORNING } from '../testing/town.ts';
@@ -59,6 +60,7 @@ function optionOf(version: RouteVersion, optionNumber: number, requestId: string
       checkedAt: version.checkedAt,
       places: version.places,
       breaks: version.breaks,
+      travel: null,
     },
   };
 }
@@ -117,6 +119,10 @@ function stage(options_: { readonly places?: PlacesDouble } = {}): Stage {
     memory.database as unknown as Database,
     memory.unitOfWork as unknown as UnitOfWork,
     new LoadedCities(options_.places ?? new PlacesDouble()),
+    // Edits are replayed by their own service, which `pnpm test:integration` runs against the planner pool.
+    {
+      replay: () => Promise.resolve({ ok: false, code: 'planning.route-edit-invalid' }),
+    } as unknown as RouteEditingService,
     memory.identity,
     journal,
   );
@@ -505,6 +511,7 @@ describe('an option stored before its Places were kept with it', () => {
         checkedAt: TUESDAY_MORNING,
         places: null,
         breaks: null,
+        travel: null,
       },
     });
 

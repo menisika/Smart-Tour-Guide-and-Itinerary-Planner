@@ -4,6 +4,9 @@ import { IdentityModule } from '../../identity/index.ts';
 import { JournalModule } from '../../journal/index.ts';
 import { PlacesModule } from '../../places/index.ts';
 import { PLANNING_API } from '../planning.api.ts';
+import { RouteEditStore } from './editing/route-edit.store.ts';
+import { RouteEditingController } from './editing/route-editing.controller.ts';
+import { RouteEditingService } from './editing/route-editing.service.ts';
 import { LoadedCities } from './loaded-cities.ts';
 import { PlanningController } from './planning.controller.ts';
 import { PlanningService } from './planning.service.ts';
@@ -36,7 +39,12 @@ import { SavedRoutesService } from './saved-routes/saved-routes.service.ts';
  */
 @Module({
   imports: [PlacesModule, IdentityModule, JournalModule],
-  controllers: [PlanningController, RouteRunsController, SavedRoutesController],
+  controllers: [
+    PlanningController,
+    RouteRunsController,
+    SavedRoutesController,
+    RouteEditingController,
+  ],
   providers: [
     { provide: PLANNING_SETTINGS, useValue: defaultPlanningSettings },
     { provide: PLANNING_CLOCK, useValue: systemClock },
@@ -50,6 +58,8 @@ import { SavedRoutesService } from './saved-routes/saved-routes.service.ts';
     { provide: ROUTE_RUNS_API, useExisting: RouteRunsService },
     SavedRouteStore,
     SavedRoutesService,
+    RouteEditStore,
+    RouteEditingService,
   ],
   exports: [PLANNING_API, ROUTE_RUNS_API],
 })

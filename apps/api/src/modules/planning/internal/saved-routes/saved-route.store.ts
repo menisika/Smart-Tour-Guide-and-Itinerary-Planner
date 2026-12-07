@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   PlannedRoute,
+  RouteEditGround,
   RoutePlace,
   RouteRequest,
   RouteResponse,
@@ -38,6 +39,7 @@ interface OptionRow {
   checked_at: string;
   places: RoutePlace[] | null;
   breaks: RouteResponse['breaks'] | null;
+  travel: RouteEditGround | null;
 }
 
 interface CollectedRouteRow {
@@ -75,7 +77,8 @@ export class SavedRouteStore {
     const found = await on.query<OptionRow>(sql`
       select q.request_id, q.city_id, q.city_version_id, q.score_versions,
              q.planner_config_id, q.request, o.option_number, o.route, o.leg_lines,
-             extract(epoch from o.checked_at)::bigint as checked_at, o.places, o.breaks
+             extract(epoch from o.checked_at)::bigint as checked_at, o.places, o.breaks,
+             o.travel
         from planning.offered_route o
         join planning.route_request q on q.request_id = o.request_id
        where o.request_id = ${requestId} and o.option_number = ${optionNumber}`);
@@ -98,6 +101,7 @@ export class SavedRouteStore {
         checkedAt: Number(row.checked_at),
         places: row.places,
         breaks: row.breaks,
+        travel: row.travel,
       },
     };
   }

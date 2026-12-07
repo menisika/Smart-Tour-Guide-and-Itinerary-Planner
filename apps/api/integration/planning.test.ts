@@ -361,12 +361,12 @@ describe('what is stored with a Route offered (§3.4)', () => {
           stored,
           optionNumber: offered.optionNumber,
           version: town,
-          plan: (problem) => pool.plan(problem),
+          plan: (problem) => pool.plan(problem, stored.settings.sparesPerStop),
         });
 
         expect(rebuilt).toEqual({
           kind: 'offered',
-          offered: { route: offered.route, legLines: offered.legLines },
+          offered: { route: offered.route, legLines: offered.legLines, travel: offered.travel },
         });
       }
       // The town at night may hold no Route; the record of the morning request does.
@@ -381,11 +381,11 @@ describe('what is stored with a Route offered (§3.4)', () => {
           stored: kept,
           optionNumber: offered.optionNumber,
           version: town,
-          plan: (problem) => pool.plan(problem),
+          plan: (problem) => pool.plan(problem, kept.settings.sparesPerStop),
         });
         expect(rebuilt).toEqual({
           kind: 'offered',
-          offered: { route: offered.route, legLines: offered.legLines },
+          offered: { route: offered.route, legLines: offered.legLines, travel: offered.travel },
         });
       }
     } finally {

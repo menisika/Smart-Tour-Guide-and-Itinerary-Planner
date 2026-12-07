@@ -38,6 +38,8 @@ type Reply =
               | { readonly outcome: 'route'; readonly route: PlannedRoute }
               | { readonly outcome: string };
             readonly violations: readonly RouteViolation[];
+            /** The spare Places of the Route, which the Route broken keeps. */
+            readonly spares?: readonly string[];
           }
         | {
             readonly ask: 'first-options';
@@ -45,6 +47,7 @@ type Reply =
               | { readonly outcome: 'options'; readonly routes: readonly PlannedRoute[] }
               | { readonly outcome: string };
             readonly violations: readonly (readonly RouteViolation[])[];
+            readonly spares?: readonly (readonly string[])[];
           };
     }
   | {
@@ -122,7 +125,7 @@ port.postMessage = (reply: Reply): void => {
             id: reply.id,
             ok: true,
             result: {
-              ask: 'option',
+              ...result,
               answer: { outcome: 'route', route: made.route },
               violations: made.violations,
             },
@@ -158,6 +161,6 @@ port.postMessage = (reply: Reply): void => {
   send({
     id: reply.id,
     ok: true,
-    result: { ask: 'first-options', answer: { outcome: 'options', routes }, violations },
+    result: { ...result, answer: { outcome: 'options', routes }, violations },
   });
 };

@@ -1,5 +1,6 @@
 import type {
   PlannedRoute,
+  RouteEditGround,
   PlanningVersions,
   RoutePlace,
   RouteRequest,
@@ -44,6 +45,12 @@ export interface StoredOfferedRoute {
   readonly places: readonly RoutePlace[] | null;
   /** Where each Break of the Route is taken, in ascending order of `breakId`; `null` as for `places`. */
   readonly breaks: RouteResponse['breaks'] | null;
+  /**
+   * What the edits of the Route are computed with (ADR-0009, point 5, as
+   * amended): its problem reduced to its stops and spare Places, with the
+   * travel times among them. `null` for a Route offered before it was kept.
+   */
+  readonly travel: RouteEditGround | null;
 }
 
 /**
