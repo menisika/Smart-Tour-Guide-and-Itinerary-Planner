@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 113 todo · 0 in progress · 0 blocked · 33 done · 1 dropped.
+147 steps in 20 increments: 112 todo · 1 in progress · 0 blocked · 33 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -155,7 +155,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.1-13 | The request and the Routes, to the bar of the screen rules | build | **done** | S1.1-11 |
 | S1.1-99 | Gate: the critic's review of S1.1 | gate | **done** | S1.1-01, S1.1-02, S1.1-03, S1.1-04, S1.1-05, S1.1-06, S1.1-07, S1.1-08, S1.1-09, S1.1-10, S1.1-11, S1.1-12, S1.1-13 |
 | S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | **done** | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
-| S1.2-02 | Edit a saved Route, and open it from the collection | build | todo | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99 |
+| S1.2-02 | Edit a saved Route, and open it from the collection | build | **in progress** | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99 |
 | S1.2-03 | Editing screens and the collection | build | **dropped** | S1.2-01, S1.2-02 |
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | todo | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
@@ -2023,7 +2023,7 @@ flowchart LR
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
   S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once"]:::done
-  S1_2_02["<b>S1.2-02</b><br/>Edit a saved Route, and open it from the collection"]:::todo
+  S1_2_02["<b>S1.2-02</b><br/>Edit a saved Route, and open it from the collection"]:::progress
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::outside
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::todo
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
@@ -2205,7 +2205,7 @@ flowchart LR
 
 ### S1.2-02 · Edit a saved Route, and open it from the collection
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99
 - **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`, `EDT-8`
