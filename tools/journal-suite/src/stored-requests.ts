@@ -3,7 +3,8 @@
  * names the request an option was offered in and the option's number, and
  * the server builds the version from what it stored; so before its scripts
  * the suite asks the API for a few Routes, in the first city with a
- * published version — in the pipeline, the fixed town.
+ * published version — in the pipeline, the fixed town. Each keeps its options
+ * as offered, which the edits of a script start from (S1.2-02).
  */
 import {
   type CityListing,
@@ -76,7 +77,15 @@ export async function storeRouteRequests(
     }
     const response = routeResponseSchema.parse(JSON.parse(text));
     if (response.answer.outcome === 'options') {
-      stored.push({ requestId: response.requestId, options: response.answer.routes.length });
+      stored.push({
+        requestId: response.requestId,
+        options: response.answer.routes.length,
+        grounds: response.answer.routes.map((offered) =>
+          offered.travel === undefined
+            ? null
+            : { route: offered.route, problem: offered.travel.problem },
+        ),
+      });
     }
   }
   if (stored.length === 0) throw new Error('No Route request was answered with options.');

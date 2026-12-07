@@ -3,15 +3,30 @@
  * and how to check the server against it. The kinds themselves are listed in
  * `registry.ts`.
  */
-import type { JournalEntryDraft } from '@promenade/contracts';
+import type { JournalEntryDraft, PlannedRoute, PlanningProblem } from '@promenade/contracts';
 
 import type { Random } from './random.ts';
+
+/**
+ * An option as the server offered it, with what its edits are computed with
+ * (`OfferedRoute`): a version saved from it starts as this Route, and the
+ * edits of that version are computed from it as the device computes them.
+ */
+export interface OfferedGround {
+  readonly route: PlannedRoute;
+  readonly problem: PlanningProblem;
+}
 
 /** A Route request the server stored, which a saved option names. */
 export interface StoredRequest {
   readonly requestId: string;
   /** How many options it offered: the option numbers 0 to `options - 1`. */
   readonly options: number;
+  /**
+   * Each option as offered, by its number; `null` for one offered without
+   * what its edits are computed with. Without them a script edits nothing.
+   */
+  readonly grounds?: readonly (OfferedGround | null)[];
 }
 
 /** What a kind is told when it proposes an action. */

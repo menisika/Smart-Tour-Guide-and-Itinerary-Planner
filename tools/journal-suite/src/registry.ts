@@ -3,7 +3,7 @@
  * script of actions and to check the server against it.
  *
  * A kind is added by the step that builds the server's handler for it: Route
- * versions now (S1.2-01), edits with S1.2-02, Outings, Visits and skips with
+ * versions (S1.2-01) and their edits (S1.2-02) now, Outings, Visits and skips with
  * S1.6-03, product events and ratings with S1.8-03, Corrections with
  * S1.8-04. `script.test.ts` fails while a type of entry that the contract
  * accepts belongs to no kind here, so a step cannot add a type without it.
