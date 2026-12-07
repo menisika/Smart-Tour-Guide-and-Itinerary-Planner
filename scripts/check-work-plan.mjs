@@ -7,8 +7,9 @@
  *     node scripts/check-work-plan.mjs --write   also regenerate the maps, the board and the lists
  *
  * The plan is a chain: stages (S0…S5) are delivered in increments (`## S1.2 — …`),
- * an increment is a chain of steps (`### S1.2-03 · …`), and a step may be cut
- * into lanes (`#### api · …`) that separate agents work on at the same time.
+ * and an increment is a chain of steps (`### S1.2-03 · …`). A step may group
+ * its tasks in parts (`#### api · …`); how it divides the work and which files
+ * it names do not bind whoever builds it, so nothing here holds a part to its files.
  *
  * A step is the single source of truth for its status, its dependencies and
  * its requirements. Everything else in the plan that shows them — the maps,
@@ -21,16 +22,19 @@
  *  - a step names a requirement or a dependency that does not exist;
  *  - dependencies form a cycle, point forward to a later increment, or a
  *    `done` step rests on one that is not done;
- *  - a step is `done` with a task still open, without the pull request of its
- *    review, or without a record of what the owner was asked;
+ *  - a step is `done` with a task still open, without its pull request and
+ *    the review that holds or covers it, or without a record of what the
+ *    owner was asked;
+ *  - a step covered by a later review names one that does not hold a review,
+ *    or more than four closed build steps wait for the next review;
  *  - a step is `dropped` without a reason, or a gate is dropped at all;
  *  - an increment does not end with exactly one gate numbered 99, a gate is
  *    closed while a step it guards is open, or it is closed without the
  *    critic's report with its findings;
  *  - a stage does not end with the gate that closes it;
  *  - work is under way in an increment before the gates before it are done;
- *  - two lanes of one step own the same files, or a step has more than four;
- *  - a step or a lane lacks a field, or a generated block is out of date.
+ *  - a step lacks a field, a part's heading is malformed, or a generated block
+ *    is out of date.
  *
  * Options, for tests and for work on a part of the plan:
  *     --plan <file>      the plan to check          (default docs/WORK-PLAN.md)
@@ -78,13 +82,22 @@ const started = (status) => status === 'in progress' || status === 'done';
  */
 const KINDS = ['build', 'check', 'gate'];
 
-/** What a lane may be: the part of the repository one agent works in. */
-const LANES = ['core', 'api', 'client', 'console', 'data', 'infra', 'design', 'tools', 'docs'];
+/** What a part of a step is named after: the part of the repository it touches. */
+const PARTS = ['core', 'api', 'client', 'console', 'data', 'infra', 'design', 'tools', 'docs'];
 
 const INCREMENT_ID = 'S[0-5]\\.\\d+';
 const INCREMENT_HEADING = new RegExp(`^## (${INCREMENT_ID}) — (.+)$`);
 const STEP_HEADING = new RegExp(`^### (${INCREMENT_ID}-\\d{2}) · (.+)$`);
-const LANE_HEADING = /^#### ([a-z]+) · (.+)$/;
+const PART_HEADING = /^#### ([a-z]+) · (.+)$/;
+
+/**
+ * The build steps between two reviews say which review covers them: "covered
+ * by the next review (2 of 5) — #55" until it runs, then "covered by the review
+ * after S1.2-06 — #55". The fifth carries the review and reports its findings.
+ */
+const COVERED = /^covered by the (?:next review|review after (S[0-5]\.\d+-\d{2}))\b/;
+/** How many closed build steps may wait for the next review: the fifth carries it. */
+const STEPS_BETWEEN_REVIEWS = 4;
 
 /** @type {string[]} */
 const problems = [];
@@ -124,14 +137,12 @@ function readRequirements() {
   return requirements;
 }
 
-// ── The plan: increments, steps and lanes ───────────────────────────────────
+// ── The plan: increments, steps and their parts ─────────────────────────────
 
 /**
- * @typedef {object} Lane
+ * @typedef {object} Part
  * @property {string} kind
  * @property {string} title
- * @property {string[]} owns
- * @property {boolean} hasTask
  *
  * @typedef {object} Step
  * @property {string} id
@@ -143,11 +154,11 @@ function readRequirements() {
  * @property {string[]} dependsOn
  * @property {string[]} requirements
  * @property {string} review
+ * @property {string | null} coveredBy  the step whose review covers this one, "" for the next review, null when it holds its own
  * @property {string} asked       what the owner was asked before the step, or why nothing
  * @property {string} dropped     why the step was dropped
  * @property {boolean} hasOpenTask
  * @property {string[]} was       work packages of the first plan this step took over
- * @property {Lane[]} lanes
  * @property {string[]} ownerOnly
  *
  * @typedef {{ id: string, name: string, stage: string }} Increment
@@ -211,11 +222,11 @@ for (let index = 0; index < planLines.length; index += 1) {
     dependsOn: [],
     requirements: [],
     review: '',
+    coveredBy: null,
     asked: '',
     dropped: '',
     hasOpenTask: false,
     was: [],
-    lanes: [],
     ownerOnly: [],
   };
 
@@ -223,26 +234,24 @@ for (let index = 0; index < planLines.length; index += 1) {
   let hasDoneWhen = false;
   let hasTask = false;
   let hasDecisions = false;
-  let hasContractFirst = false;
-  /** @type {Lane | null} */
-  let lane = null;
+  /** @type {Part | null} */
+  let part = null;
 
   for (let inner = index + 1; inner < planLines.length; inner += 1) {
     const body = planLines[inner] ?? '';
     if (body.startsWith('### ') || body.startsWith('## ')) break;
 
     if (body.startsWith('#### ')) {
-      const laneHeading = LANE_HEADING.exec(body);
-      const kind = laneHeading?.[1] ?? '';
-      if (!laneHeading || !LANES.includes(kind)) {
+      const partHeading = PART_HEADING.exec(body);
+      const kind = partHeading?.[1] ?? '';
+      if (!partHeading || !PARTS.includes(kind)) {
         problems.push(
-          `${id}: "${body}" is not a lane heading; write "#### <${LANES.join('|')}> · <title>".`,
+          `${id}: "${body}" is not a part heading; write "#### <${PARTS.join('|')}> · <title>".`,
         );
-        lane = null;
+        part = null;
         continue;
       }
-      lane = { kind, title: (laneHeading[2] ?? '').trim(), owns: [], hasTask: false };
-      step.lanes.push(lane);
+      part = { kind, title: (partHeading[2] ?? '').trim() };
       continue;
     }
 
@@ -252,19 +261,15 @@ for (let index = 0; index < planLines.length; index += 1) {
 
     if (/^\s*- \[[ x]\] /.test(body)) {
       hasTask = true;
-      if (lane) lane.hasTask = true;
       if (/^\s*- \[ \] /.test(body)) step.hasOpenTask = true;
     }
     if (body.startsWith('**Owner only.**')) {
       const text = body.slice('**Owner only.**'.length).trim();
-      step.ownerOnly.push(lane ? `${text} (${lane.kind} · ${lane.title})` : text);
+      step.ownerOnly.push(part ? `${text} (${part.kind} · ${part.title})` : text);
     }
 
-    if (lane) {
-      const owns = fieldValue(body, 'Owns');
-      if (owns !== null) lane.owns = listOf(owns);
-      continue;
-    }
+    // The fields of a step stand before its parts; a part's own fields are only hints.
+    if (part) continue;
 
     const status = fieldValue(body, 'Status');
     if (status !== null) step.status = status;
@@ -279,7 +284,11 @@ for (let index = 0; index < planLines.length; index += 1) {
     if (requirements !== null) step.requirements = requirements.match(/[A-Z0-9]+-\d+/g) ?? [];
 
     const review = fieldValue(body, 'Review');
-    if (review !== null) step.review = review;
+    if (review !== null) {
+      step.review = review;
+      const covered = COVERED.exec(review);
+      step.coveredBy = covered ? (covered[1] ?? '') : null;
+    }
 
     const asked = fieldValue(body, 'Asked');
     if (asked !== null) step.asked = asked;
@@ -290,7 +299,6 @@ for (let index = 0; index < planLines.length; index += 1) {
     if (fieldValue(body, 'Decisions') !== null) hasDecisions = true;
     if (body.startsWith('**Outcome.**')) hasOutcome = true;
     if (body.startsWith('**Done when**')) hasDoneWhen = true;
-    if (body.startsWith('**Contract first.**')) hasContractFirst = true;
   }
 
   if (!STATUSES.includes(step.status)) {
@@ -299,8 +307,8 @@ for (let index = 0; index < planLines.length; index += 1) {
   if (!KINDS.includes(step.kind)) {
     problems.push(`${id}: kind "${step.kind}" is not one of ${KINDS.join(', ')}.`);
   }
-  if (!hasOutcome) problems.push(`${id}: no "**Outcome.**" line before its lanes.`);
-  if (!hasDoneWhen) problems.push(`${id}: no "**Done when**" list before its lanes.`);
+  if (!hasOutcome) problems.push(`${id}: no "**Outcome.**" line before its parts.`);
+  if (!hasDoneWhen) problems.push(`${id}: no "**Done when**" list before its parts.`);
   if (!hasDecisions && step.kind === 'build') problems.push(`${id}: no "Decisions" field.`);
   // Stages S4 and S5 are planned as large blocks; their task lists come later.
   if (!hasTask && !['S4', 'S5'].includes(step.stage)) {
@@ -316,7 +324,7 @@ for (let index = 0; index < planLines.length; index += 1) {
     if (step.hasOpenTask) problems.push(`${id} is done, but one of its tasks is not ticked.`);
     if (isEmpty(step.review)) {
       problems.push(
-        `${id} is done, but its "Review" field is empty: a step is closed only after its review.`,
+        `${id} is done, but its "Review" field is empty: a step is closed with the review that holds or covers it.`,
       );
     } else if (step.kind === 'gate') {
       if (!step.review.includes(`docs/reviews/${increment}.md`)) {
@@ -324,7 +332,7 @@ for (let index = 0; index < planLines.length; index += 1) {
       }
     } else if (!/#\d+/.test(step.review)) {
       problems.push(
-        `${id} is done: its "Review" field names the pull request that holds the review ("#21").`,
+        `${id} is done: its "Review" field names the step's own pull request ("#21"), whether it holds the review or a later one covers it.`,
       );
     }
     if (isEmpty(step.asked)) {
@@ -341,58 +349,7 @@ for (let index = 0; index < planLines.length; index += 1) {
     }
   }
 
-  // Lanes: each says which files are its own, and no two of a step share any.
-  if (step.lanes.length > 1 && !hasContractFirst) {
-    problems.push(
-      `${id}: ${step.lanes.length} lanes but no "**Contract first.**" — say what is fixed before the lanes start.`,
-    );
-  }
-  if (step.lanes.length > 4) {
-    problems.push(`${id}: ${step.lanes.length} lanes; a step has at most four — split it.`);
-  }
-  for (const [position, current] of step.lanes.entries()) {
-    const name = `${id}, lane "${current.kind} · ${current.title}"`;
-    if (current.owns.length === 0) problems.push(`${name}: no "Owns" field.`);
-    if (!current.hasTask) problems.push(`${name}: no task ("- [ ] …").`);
-    for (const other of step.lanes.slice(position + 1)) {
-      const shared = sharedPath(current.owns, other.owns);
-      if (shared) {
-        problems.push(
-          `${name} and lane "${other.kind} · ${other.title}" both own ${shared}: ` +
-            'lanes of one step run at the same time and may not share files.',
-        );
-      }
-    }
-  }
-
   steps.push(step);
-}
-
-/**
- * The fixed beginning of a path pattern: everything before its first wildcard.
- * @param {string} pattern
- */
-function fixedPart(pattern) {
-  const relative = pattern.replace(/^(\.\/)+/, '').replace(/^\/+/, '');
-  const cut = relative.search(/[*?[{]/);
-  return cut === -1 ? relative : relative.slice(0, cut);
-}
-
-/**
- * Two patterns can name the same file when the fixed part of one begins with
- * the fixed part of the other. This errs on the side of reporting.
- * @param {string[]} first @param {string[]} second
- * @returns {string | null}
- */
-function sharedPath(first, second) {
-  for (const one of first) {
-    for (const two of second) {
-      const a = fixedPart(one);
-      const b = fixedPart(two);
-      if (a.startsWith(b) || b.startsWith(a)) return one.length >= two.length ? one : two;
-    }
-  }
-  return null;
 }
 
 const byId = new Map(steps.map((step) => [step.id, step]));
@@ -433,6 +390,35 @@ for (const step of steps) {
     if (step.status === 'done' && !settled(target.status)) {
       problems.push(`${step.id} is done but depends on ${dependency}, which is not.`);
     }
+  }
+}
+
+// ── Reviews: one every fifth closed build step covers the steps before it ────
+
+for (const step of steps) {
+  if (step.status !== 'done' || step.kind === 'gate' || !step.coveredBy) continue;
+  const holder = byId.get(step.coveredBy);
+  if (!holder) {
+    if (!fragment) {
+      problems.push(
+        `${step.id} is covered by the review after ${step.coveredBy}, which does not exist.`,
+      );
+    }
+  } else if (holder.status !== 'done' || holder.coveredBy !== null) {
+    problems.push(
+      `${step.id} is covered by the review after ${step.coveredBy}, but ${step.coveredBy} holds no review.`,
+    );
+  }
+}
+if (!fragment) {
+  const waiting = steps.filter(
+    (step) => step.status === 'done' && step.kind === 'build' && step.coveredBy === '',
+  );
+  if (waiting.length > STEPS_BETWEEN_REVIEWS) {
+    problems.push(
+      `${waiting.length} closed build steps wait for the next review (${waiting.map((step) => step.id).join(', ')}): ` +
+        `the fifth carries it, and the steps before it name it.`,
+    );
   }
 }
 
@@ -636,9 +622,8 @@ function incrementMap(incrementId) {
   for (const step of own) {
     const shape =
       step.kind === 'gate' ? ['{{"', '"}}'] : step.kind === 'check' ? ['(["', '"])'] : ['["', '"]'];
-    const lanes = step.lanes.length > 1 ? `<br/>${step.lanes.length} lanes` : '';
     lines.push(
-      `  ${nodeId(step.id)}${shape[0]}<b>${step.id}</b><br/>${label(step.title)}${lanes}${shape[1]}:::${statusClass(step)}`,
+      `  ${nodeId(step.id)}${shape[0]}<b>${step.id}</b><br/>${label(step.title)}${shape[1]}:::${statusClass(step)}`,
     );
     for (const dependency of step.dependsOn) {
       const target = byId.get(dependency);
@@ -654,15 +639,11 @@ function incrementMap(incrementId) {
 }
 
 function statusBoard() {
-  const rows = [
-    '| Step | Title | Kind | Status | Lanes | Depends on |',
-    '|---|---|---|---|---|---|',
-  ];
+  const rows = ['| Step | Title | Kind | Status | Depends on |', '|---|---|---|---|---|'];
   for (const step of steps) {
     const status = step.status === 'todo' ? 'todo' : `**${step.status}**`;
-    const lanes = step.lanes.map((lane) => lane.kind).join(' ‖ ') || '—';
     rows.push(
-      `| ${step.id} | ${step.title} | ${step.kind} | ${status} | ${lanes} | ${step.dependsOn.join(', ') || '—'} |`,
+      `| ${step.id} | ${step.title} | ${step.kind} | ${status} | ${step.dependsOn.join(', ') || '—'} |`,
     );
   }
 
@@ -759,10 +740,9 @@ if (problems.length > 0) {
 }
 
 const functional = requirements.filter((requirement) => requirement.functional).length;
-const lanes = steps.reduce((sum, step) => sum + step.lanes.length, 0);
 console.log(
   fragment
-    ? `Fragment: ${steps.length} steps and ${lanes} lanes in ${increments.length} increments are well formed.`
-    : `Work plan: ${steps.length} steps and ${lanes} lanes in ${increments.length} increments cover ` +
+    ? `Fragment: ${steps.length} steps in ${increments.length} increments are well formed.`
+    : `Work plan: ${steps.length} steps in ${increments.length} increments cover ` +
         `${functional} functional and ${requirements.length - functional} non-functional requirements.`,
 );
