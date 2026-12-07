@@ -16,6 +16,7 @@ import {
   savedRouteOf,
   STREAM,
   versionCreatedEntry,
+  versionEditedEntry,
 } from './saved-route';
 
 interface RouteRow {
@@ -104,7 +105,7 @@ export function deviceCollection({
   }
 
   return {
-    async save(version) {
+    async save(version, edit) {
       await kept(
         async () => {
           const known = await database.getFirstAsync<{ version_id: string }>(
@@ -139,7 +140,8 @@ export function deviceCollection({
           }
           return true;
         },
-        () => versionCreatedEntry(version),
+        () =>
+          edit === undefined ? versionCreatedEntry(version) : versionEditedEntry(version, edit),
       );
     },
 

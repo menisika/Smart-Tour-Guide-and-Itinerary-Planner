@@ -1,4 +1,4 @@
-import type { RouteVersion, SavedRoutes } from '@promenade/contracts';
+import type { EntryEdit, RouteVersion, SavedRoutes } from '@promenade/contracts';
 
 /**
  * The saved Routes of this device, wherever they lie: the device database on
@@ -11,10 +11,12 @@ import type { RouteVersion, SavedRoutes } from '@promenade/contracts';
 export interface RouteCollection {
   /**
    * Keeps a version, and with it the Route when this is its first: a version
-   * made from an option the server offered (`firstVersionOfOption`). The same
-   * version kept again changes nothing. Fails when the place cannot be written.
+   * made from an option the server offered (`firstVersionOfOption`), or —
+   * with `edit` — one an edit made of its parent (S1.2-02), told to the server
+   * as that edit. The same version kept again changes nothing. Fails when the
+   * place cannot be written.
    */
-  save(version: RouteVersion): Promise<void>;
+  save(version: RouteVersion, edit?: EntryEdit): Promise<void>;
   /** The collection: the Route saved last first. A deleted Route is not in it. */
   collection(): Promise<SavedRoutes>;
   /** The version a Route opens as; `null` for a Route that is unknown or deleted. */

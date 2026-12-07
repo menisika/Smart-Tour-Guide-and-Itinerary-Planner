@@ -222,7 +222,7 @@ describe('a third language is added by its texts alone (I18N-3)', () => {
       </InterfaceLanguage>,
     );
     // The buttons of the switch and of the settings; the Routes screen has its own.
-    const ownButtons = screen.getByRole('main', { name: translate('ru', 'routes.title') });
+    const ownButtons = screen.getByRole('main', { name: translate('ru', 'shell.plan.title') });
     expect(
       screen
         .getAllByRole('button')
@@ -236,7 +236,9 @@ describe('a third language is added by its texts alone (I18N-3)', () => {
     expect(document.documentElement.lang).toBe(thirdLanguageCode);
     expect(chosenInCookies(document.cookie)).toBe(thirdLanguageCode);
     // The screens of the shell, as they are, speak it.
-    const routes = screen.getByRole('main', { name: markAsThird('Routes') });
+    const routes = screen.getByRole('main', {
+      name: markAsThird(translate('en', 'shell.plan.title')),
+    });
     expect(within(routes).getByText(markAsThird(translate('en', 'request.duration')))).toBeTruthy();
     const settings = screen.getByRole('main', { name: markAsThird('Settings') });
     expect(

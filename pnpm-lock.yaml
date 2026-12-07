@@ -459,6 +459,12 @@ importers:
       '@promenade/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@promenade/planner':
+        specifier: workspace:*
+        version: link:../../packages/planner
+      '@promenade/verifier':
+        specifier: workspace:*
+        version: link:../../packages/verifier
       expo:
         specifier: 58.0.26
         version: 58.0.26(@babel/core@7.29.13(supports-color@8.1.1))(@expo/metro-runtime@58.0.17)(expo-router@58.0.32)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(supports-color@8.1.1)(typescript@6.0.3)
@@ -708,6 +714,12 @@ importers:
       '@promenade/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@promenade/planner':
+        specifier: workspace:*
+        version: link:../../packages/planner
+      '@promenade/verifier':
+        specifier: workspace:*
+        version: link:../../packages/verifier
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6

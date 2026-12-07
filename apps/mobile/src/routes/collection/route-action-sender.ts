@@ -1,4 +1,9 @@
-import { routeActionEndpoint, savedRouteErrorCodes, type RouteEntry } from '@promenade/contracts';
+import {
+  routeActionEndpoint,
+  routeEditErrorCodes,
+  savedRouteErrorCodes,
+  type RouteEntry,
+} from '@promenade/contracts';
 
 import { askEndpoint, type ApiAnswer } from '../../api/endpoint';
 import { ensureGuest } from '../../identity';
@@ -7,6 +12,7 @@ import type { RouteActionAnswer, RouteActionSender } from './browser-collection'
 /** The codes with which the server says an action will never be applied, however often it is sent. */
 const FOR_GOOD: readonly string[] = [
   ...savedRouteErrorCodes,
+  ...routeEditErrorCodes,
   'request.invalid',
   'request.too-large',
 ];

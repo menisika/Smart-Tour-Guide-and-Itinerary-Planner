@@ -1,5 +1,7 @@
 import {
   currentRouteVersion,
+  editResultOf,
+  type EntryEdit,
   routeNameSchema,
   ROUTES_JOURNAL_STREAM,
   type RouteEntry,
@@ -80,6 +82,8 @@ export function firstVersionOfOption(
       const placeId = offer.breakPlaces.get(breakId);
       return placeId === undefined ? [] : [{ breakId, placeId }];
     }),
+    // What its edits are computed with, so that most of them need no network (`EDT-1…4`).
+    ...(offered.travel === undefined ? {} : { travel: offered.travel }),
   };
 }
 
@@ -95,6 +99,28 @@ export function versionCreatedEntry(version: RouteVersion): RouteEntry {
       createdAt: version.createdAt,
       requestId: version.requestId,
       optionNumber: version.route.optionNumber,
+    },
+  };
+}
+
+/**
+ * The entry that tells the server a version was made by an edit: the edit
+ * the device computed, which the server replays, or the edit the server
+ * computed, adopted by identifier — and the Route the device found it to
+ * give. It holds no coordinate (ADR-0009, point 5, as amended).
+ */
+export function versionEditedEntry(version: RouteVersion, edit: EntryEdit): RouteEntry {
+  if (version.parentVersionId === null) throw new Error('An edited version has a parent.');
+  return {
+    type: 'route.version-edited',
+    version: 1,
+    payload: {
+      routeId: version.routeId,
+      versionId: version.versionId,
+      parentVersionId: version.parentVersionId,
+      createdAt: version.createdAt,
+      edit,
+      result: editResultOf(version.route),
     },
   };
 }

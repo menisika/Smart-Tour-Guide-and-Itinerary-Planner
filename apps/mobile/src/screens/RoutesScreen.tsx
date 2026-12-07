@@ -6,8 +6,8 @@ import { Txt } from '../ui/base/Txt';
 
 /**
  * The first section of the application: a Route is asked for here and its
- * options are looked at (S1.1-09). The Routes a person keeps join it with the
- * collection (S1.2-02).
+ * options are looked at (S1.1-09). The Routes a person keeps have a section of
+ * their own, the collection (S1.2-02).
  *
  * The approved screen has no title in sight — the map and the form say what
  * it is — so the first-level heading of the page is there for a screen reader
@@ -16,14 +16,14 @@ import { Txt } from '../ui/base/Txt';
 export function RoutesScreen(props: RequestScreenProps) {
   const { t } = useTranslator();
   return (
-    <View role="main" aria-label={t('routes.title')} style={{ flex: 1 }}>
+    <View role="main" aria-label={t('shell.plan.title')} style={{ flex: 1 }}>
       <Txt
         role="heading"
         aria-level={1}
         numberOfLines={1}
         style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 }}
       >
-        {t('routes.title')}
+        {t('shell.plan.title')}
       </Txt>
       <RequestScreen {...props} />
     </View>

@@ -12,8 +12,8 @@ import { useTheme } from '../../ui/theme/theme';
 /** The sections of the application, by the name of their file: what the bar says and shows for each. */
 const SECTIONS: Readonly<Record<string, { readonly label: MessageKey; readonly icon: IconName }>> =
   {
-    index: { label: 'shell.tab.routes', icon: 'route' },
-    outing: { label: 'shell.tab.outing', icon: 'walk' },
+    index: { label: 'shell.tab.plan', icon: 'route' },
+    routes: { label: 'shell.tab.routes', icon: 'bookmark' },
     profile: { label: 'shell.tab.profile', icon: 'person' },
   };
 
@@ -87,8 +87,9 @@ function SectionsNavigation({ state, emitter, navigateToTab }: BottomTabBarProps
 }
 
 /**
- * The sections of the application: Routes, the Outing and the Profile, each
- * at the address it has had from the first shell.
+ * The sections of the application, as the approved bar has them: planning a
+ * Route, the saved Routes and the Profile. The Outing keeps its address and
+ * leaves the bar until there is an Outing to show (S1.6-03).
  */
 export default function TabsLayout() {
   const { t } = useTranslator();
@@ -98,7 +99,8 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false }}
       tabBar={(props) => <SectionsNavigation {...props} />}
     >
-      <Tabs.Screen name="index" options={{ title: t('shell.tab.routes') }} />
+      <Tabs.Screen name="index" options={{ title: t('shell.tab.plan') }} />
+      <Tabs.Screen name="routes" options={{ title: t('shell.tab.routes') }} />
       <Tabs.Screen name="outing" options={{ title: t('shell.tab.outing') }} />
       <Tabs.Screen name="profile" options={{ title: t('shell.tab.profile') }} />
     </Tabs>

@@ -18,6 +18,8 @@ export interface SavedRouteProps {
   /** A line in the accent under the facts. */
   readonly note?: string;
   readonly onPress?: () => void;
+  /** A long press: what can be done with the Route — rename it, delete it (`EDT-6`). */
+  readonly onLongPress?: () => void;
 }
 
 const MAP = 104;
@@ -27,12 +29,21 @@ const MAP = 104;
  * design/system/parts/lists.js, `saved`): its line on the map, what was asked
  * for, its two times and its measures.
  */
-export function SavedRoute({ map, title, times, facts, note, onPress }: SavedRouteProps) {
+export function SavedRoute({
+  map,
+  title,
+  times,
+  facts,
+  note,
+  onPress,
+  onLongPress,
+}: SavedRouteProps) {
   const theme = useTheme();
   const { color, space } = theme;
   return (
     <Touch
       {...(onPress === undefined ? {} : { onPress })}
+      {...(onLongPress === undefined ? {} : { onLongPress })}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -59,7 +70,8 @@ export function SavedRoute({ map, title, times, facts, note, onPress }: SavedRou
         <Txt type="row" numberOfLines={2}>
           {title}
         </Txt>
-        <Txt type="clockM" numberOfLines={1} style={{ marginTop: space[4] }}>
+        {/* Two lines where a clock writes its periods ("10:00 AM – 12:37 PM"): a time is never cut. */}
+        <Txt type="clockM" numberOfLines={2} style={{ marginTop: space[4] }}>
           {times}
         </Txt>
         <Txt type="caption" tone="ink2" style={{ marginTop: space[2] }}>

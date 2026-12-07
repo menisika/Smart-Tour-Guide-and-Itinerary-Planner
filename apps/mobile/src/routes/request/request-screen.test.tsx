@@ -1200,10 +1200,10 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
       </LocaleProvider>,
     );
 
-    const main = screen.getByRole('main', { name: translate(locale, 'routes.title') });
+    const main = screen.getByRole('main', { name: translate(locale, 'shell.plan.title') });
     const headings = within(main).getAllByRole('heading', { level: 1 });
     expect(headings.map((heading) => heading.textContent)).toEqual([
-      translate(locale, 'routes.title'),
+      translate(locale, 'shell.plan.title'),
     ]);
     // The map joins once the city it shows is known.
     expect(within(main).queryByTestId('map')).toBeNull();

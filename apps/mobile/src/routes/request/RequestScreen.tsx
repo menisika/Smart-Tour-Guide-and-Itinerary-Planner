@@ -11,8 +11,10 @@ import { Bar, barReach, leadReach } from '../../ui/layout/Bar';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { useTheme } from '../../ui/theme/theme';
 import type { RouteCollection } from '../collection/collection-type';
+import { randomUuid } from '../collection/ids';
 import { firstVersionOfOption } from '../collection/saved-route';
 import { useRouteCollection } from '../collection/use-route-collection';
+import { rememberTimeZones } from '../saved/time-zones';
 import { cityName, EndChoice, TravelModeChoice, WhereChoice, whereText } from './Choices';
 import { roundUpTo } from './city-clock';
 import {
@@ -116,22 +118,6 @@ const MAP_SHARE = {
 
 const deviceClock = () => Date.now() / 1000;
 
-/** An identifier no one else makes: a UUID, version 4. */
-function randomUuid(): string {
-  const bytes = new Uint8Array(16);
-  const source = globalThis.crypto as Crypto | undefined;
-  if (source !== undefined && typeof source.getRandomValues === 'function') {
-    source.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1)
-      bytes[index] = Math.floor(Math.random() * 256);
-  }
-  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
-  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
 /** The time zone of the device: the clock times are shown by it only while no city is known. */
 function deviceTimeZone(): string {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -208,6 +194,8 @@ export function RequestScreen({
       const answer = await api.cities(abort.signal);
       if (abort.signal.aborted) return;
       if (answer.kind === 'ok') {
+        // The saved Routes show a city's clock with no network too.
+        rememberTimeZones(answer.data.cities);
         setCities({ state: 'ready', cities: answer.data.cities });
         return;
       }
