@@ -63,7 +63,8 @@ const PERCENT = 100;
 /** What a probe holds the search to: no shaking, and one move — the first Place. */
 const PROBE = { iterations: 0, maxMoves: 1 } as const;
 
-function warningsOf(place: PlaceCandidate): StopWarning[] {
+/** The warnings a stop at this Place carries (`RTE-13`, §4.3). */
+export function warningsOf(place: PlaceCandidate): StopWarning[] {
   const warnings: StopWarning[] = [];
   if (place.experience === 'inside' && place.hours.confidence === 'unknown') {
     warnings.push('unknown-hours');
