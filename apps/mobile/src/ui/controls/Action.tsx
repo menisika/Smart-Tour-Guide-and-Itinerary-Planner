@@ -82,7 +82,7 @@ export function Action({
         {label}
       </Txt>
     ) : (
-      <View>
+      <View style={{ flexShrink: 1 }}>
         <Txt type="bodyStrong" tone={tone}>
           {label}
         </Txt>

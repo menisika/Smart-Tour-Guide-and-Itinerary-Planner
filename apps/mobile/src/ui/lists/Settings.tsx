@@ -21,6 +21,14 @@ export interface SettingRowProps {
   readonly off?: string;
   /** A row without it only says what is set: it is not a control, and has no chevron. */
   readonly onPress?: () => void;
+  /**
+   * Where a press leads: into something more of this application (`more`, the
+   * chevron of iOS and the web), or out of it — a link opened in another
+   * application, a file handed on — which the external sign says on every
+   * system (`out`), or nowhere: the press does what the row says at once —
+   * copies a link — and no sign follows its words (`here`).
+   */
+  readonly leads?: 'more' | 'out' | 'here';
 }
 
 /** Android's list item is 56 high, whatever the least target of the system. */
@@ -51,6 +59,7 @@ export function SettingRow({
   value,
   off,
   onPress,
+  leads = 'more',
   first = false,
 }: SettingRowProps & { readonly first?: boolean }) {
   const theme = useTheme();
@@ -100,7 +109,11 @@ export function SettingRow({
               {value}
             </Txt>
           )}
-          {android || !control ? null : <Icon name="chevronRight" tone="ink3" size={16} />}
+          {!control || leads === 'here' ? null : leads === 'out' ? (
+            <Icon name="external" tone="ink2" size={16} />
+          ) : android ? null : (
+            <Icon name="chevronRight" tone="ink3" size={16} />
+          )}
         </>
       )}
     </Row>
