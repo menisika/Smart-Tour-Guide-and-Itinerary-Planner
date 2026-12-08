@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import type { NearbyPlaces, RouteEditRequest, RouteEntry } from '@promenade/contracts';
+import {
+  copiedVersionOf,
+  type NearbyPlaces,
+  type RouteEditRequest,
+  type RouteEntry,
+  type RouteVersion,
+  sharedRouteOf,
+} from '@promenade/contracts';
 import { supportedLocales, translate, type Locale, type MessageKey } from '@promenade/i18n';
 import {
   act,
@@ -18,6 +25,7 @@ import type { MapViewProps } from '../../map';
 import { browserCollection, type KeptStorage } from '../collection/browser-collection';
 import type { EditTransport } from '../editing/engine';
 import type { ApiAnswer } from '../../api/endpoint';
+import type { RoutePagesApi } from '../../api/route-pages';
 import { ok, planningDouble } from '../request/testing/answers';
 import { CollectionScreen } from './CollectionScreen';
 import { RouteScreen } from './RouteScreen';
@@ -78,7 +86,14 @@ const making = {
   now: () => 1_900_000_000 + counter,
 };
 
-async function savedRouteScreen(locale: Locale) {
+/** A server that holds no Route of this device yet: no page has an address. */
+const noPages: RoutePagesApi = {
+  address: () =>
+    Promise.resolve({ kind: 'refused', code: 'planning.route-unknown', retryAfterSeconds: null }),
+  page: () => Promise.resolve({ kind: 'unreachable' }),
+};
+
+async function savedRouteScreen(locale: Locale, pages: RoutePagesApi = noPages) {
   const { collection, sent } = collectionWithServer();
   const { version } = editableVersion(3);
   await collection.save(version);
@@ -90,6 +105,7 @@ async function savedRouteScreen(locale: Locale) {
         onBack={onBack}
         collection={collection}
         api={planningDouble()}
+        pages={pages}
         transport={offline}
         making={making}
       />
@@ -101,6 +117,32 @@ async function savedRouteScreen(locale: Locale) {
 }
 
 describe.each(supportedLocales)('a saved Route, in "%s"', (locale) => {
+  it('offers no link to share while the server does not hold the Route, and offers it once it does', async () => {
+    const held = { value: false };
+    const pageId = '6a0c3e2b-8f1d-4a57-9c3e-2b1d0f8e7a65';
+    const pages: RoutePagesApi = {
+      address: (...asked) =>
+        held.value ? Promise.resolve(ok({ pageId })) : noPages.address(...asked),
+      page: (asked, signal) => noPages.page(asked, signal),
+    };
+    const { say } = await savedRouteScreen(locale, pages);
+    const copy = () =>
+      screen.queryByRole('button', { name: new RegExp(`^${escaped(say('routes.share.copy'))}`) });
+
+    await press(say('routes.share.title'));
+    await screen.findByRole('dialog', { name: say('routes.share.title') });
+    screen.getByText(say('routes.share.waiting'));
+    expect(copy()).toBeNull();
+
+    // The journal delivers the Route; the sheet, opened again, asks once more.
+    held.value = true;
+    await press(say('routes.share.title'));
+    await waitFor(() => {
+      expect(copy()).not.toBeNull();
+    });
+    expect(screen.queryByText(say('routes.share.waiting'))).toBeNull();
+  });
+
   it('is reordered by the keys alone, with no network, and lists both versions', async () => {
     const { collection, version, say } = await savedRouteScreen(locale);
     await press(say('routes.route.edit'));
@@ -261,6 +303,87 @@ describe.each(supportedLocales)('a saved Route, in "%s"', (locale) => {
     });
     expect((await collection.collection()).routes).toHaveLength(0);
     expect(await collection.versions(version.routeId)).toHaveLength(1);
+  });
+});
+
+/**
+ * A copy taken from the Route Page of `original`, kept in a collection and
+ * opened on its Route screen.
+ */
+async function copyScreen(locale: Locale, original: RouteVersion) {
+  const { collection } = collectionWithServer();
+  const shared = sharedRouteOf(original, {
+    pageId: '0b6f4d8e-5a51-4c39-9a0e-2a1f6b3d7c10',
+    name: null,
+    timeZone: 'UTC',
+  });
+  const copy = copiedVersionOf(shared, {
+    routeId: making.newId(),
+    versionId: making.newId(),
+    requestId: making.newId(),
+    createdAt: making.now(),
+  });
+  if (copy === null) throw new Error('No copy.');
+  await collection.copy(copy, { pageId: shared.pageId, sourceVersionId: shared.versionId });
+  render(
+    <LocaleProvider locale={locale}>
+      <RouteScreen
+        routeId={copy.routeId}
+        onBack={() => undefined}
+        collection={collection}
+        api={planningDouble()}
+        pages={noPages}
+        transport={offline}
+        making={making}
+      />
+    </LocaleProvider>,
+  );
+  const say = (key: MessageKey) => translate(locale, key);
+  const stops = await screen.findByRole('list', { name: say('options.stops') });
+  return { copy, say, stops };
+}
+
+describe.each(supportedLocales)('a copy of a shared Route, in "%s"', (locale) => {
+  it('begins at its first Place and ends at its last where the page left the ends out, and claims no time of the person', async () => {
+    const { version } = editableVersion(3);
+    const cell = {
+      kind: 'cell',
+      centerLatitude: 1.5,
+      centerLongitude: 2.5,
+      sizeMeters: 125,
+    } as const;
+    const fromPosition: RouteVersion = {
+      ...version,
+      request: { ...version.request, start: cell, finish: cell },
+    };
+    const { copy, say, stops } = await copyScreen(locale, fromPosition);
+
+    // No mark of a start or a finish on the map: the first and the last stops are the ends.
+    expect(map.props?.start).toBeNull();
+    expect(map.props?.finish).toBeNull();
+    // No row of a start or a finish, and no leg of no length before the first stop.
+    const rows = within(stops).getAllByRole('listitem');
+    const names = copy.route.stops.map((stop) => (stop.type === 'place' ? stop.placeId : ''));
+    expect(rows[0]?.textContent).toContain(names[0]);
+    expect(rows.at(-1)?.textContent).toContain(names.at(-1));
+    expect(stops.textContent).not.toContain(say('map.terminus.start'));
+    expect(stops.textContent).not.toContain(say('options.finish'));
+    expect(
+      map.props?.routes?.find((route) => route.id === 'version')?.legLabels?.[0] ?? null,
+    ).toBeNull();
+    // Nothing said of a time the person never gave.
+    const fits = translate(locale, 'options.fits', { duration: '' }).trim();
+    expect(screen.queryByText(new RegExp(escaped(fits)))).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('keeps the ends the original picked on the map, as the original shows them', async () => {
+    const { version } = editableVersion(3);
+    const { say, stops } = await copyScreen(locale, version);
+
+    expect(map.props?.start).toEqual([2.5, 1.5]);
+    expect(map.props?.finish).toEqual([2.51, 1.51]);
+    expect(stops.textContent).toContain(say('map.terminus.start'));
   });
 });
 

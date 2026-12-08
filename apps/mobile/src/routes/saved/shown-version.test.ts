@@ -1,7 +1,7 @@
-import type { NearbyPlace } from '@promenade/contracts';
+import { COPY_MEMBER_ID, type NearbyPlace, type RouteVersion } from '@promenade/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { foundNear } from './shown-version';
+import { endsOfVersion, foundNear } from './shown-version';
 import { editableVersion } from './testing/editable-version';
 
 /** A Place of the city as the server lists it near a point. */
@@ -34,5 +34,47 @@ describe('a Place found on the map', () => {
     // Half the diagonal of a square of 0.01° at the latitude of the line.
     expect(aside?.fromRoute).toBeGreaterThan(780);
     expect(aside?.fromRoute).toBeLessThan(790);
+  });
+});
+
+describe('the ends a saved version shows', () => {
+  /** The version with its start on the Place of its first stop, and its first leg `seconds` long. */
+  function startingOnFirstPlace(seconds: number, copied: boolean): RouteVersion {
+    const { version } = editableVersion(3);
+    const [first] = version.route.stops;
+    const place = version.places.find(
+      (one) => first?.type === 'place' && one.placeId === first.placeId,
+    );
+    if (place === undefined) throw new Error('No first Place.');
+    return {
+      ...version,
+      request: {
+        ...version.request,
+        start: { kind: 'point', ...place.location },
+        members: copied
+          ? [{ memberId: COPY_MEMBER_ID, interests: [], dealbreakers: [], pace: 'normal' }]
+          : version.request.members,
+      },
+      route: {
+        ...version.route,
+        legs: version.route.legs.map((leg, index) =>
+          index === 0 ? { ...leg, travelSeconds: seconds } : leg,
+        ),
+      },
+    };
+  }
+
+  it('shows the ends the person picked', () => {
+    expect(endsOfVersion(editableVersion(3).version)).toEqual({ start: true, finish: true });
+  });
+
+  it('takes an end on the Place of its stop, with no leg between them, for that stop', () => {
+    expect(endsOfVersion(startingOnFirstPlace(0, false)).start).toBe(false);
+    // A walk from that point to its Place is a start of its own.
+    expect(endsOfVersion(startingOnFirstPlace(60, false)).start).toBe(true);
+  });
+
+  it("keeps a copy's ends on its Places hidden after an edit walked it from them", () => {
+    expect(endsOfVersion(startingOnFirstPlace(45, true))).toEqual({ start: false, finish: true });
   });
 });
