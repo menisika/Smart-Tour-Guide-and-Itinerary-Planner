@@ -125,6 +125,33 @@ export function versionEditedEntry(version: RouteVersion, edit: EntryEdit): Rout
   };
 }
 
+/** Where a copy of a shared Route was taken from: its Route Page, and the version the page showed (`CAT-1`). */
+export interface CopySource {
+  readonly pageId: string;
+  readonly sourceVersionId: string;
+}
+
+/**
+ * The entry that tells the server a copy was taken (`route.copied`): the
+ * server makes the copy's version itself from the version the page showed,
+ * as `copiedVersionOf` made it here, and keeps the copy's request under
+ * `requestId`. It holds no coordinate.
+ */
+export function copiedEntry(version: RouteVersion, from: CopySource): RouteEntry {
+  return {
+    type: 'route.copied',
+    version: 1,
+    payload: {
+      routeId: version.routeId,
+      versionId: version.versionId,
+      requestId: version.requestId,
+      createdAt: version.createdAt,
+      pageId: from.pageId,
+      sourceVersionId: from.sourceVersionId,
+    },
+  };
+}
+
 export function renamedEntry(routeId: string, name: string | null, renamedAt: number): RouteEntry {
   return { type: 'route.renamed', version: 1, payload: { routeId, name, renamedAt } };
 }
