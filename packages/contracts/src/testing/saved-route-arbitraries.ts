@@ -163,7 +163,61 @@ export const routeEntryArbitrary: fc.Arbitrary<RouteEntry> = fc.oneof(
     version: fc.constant(1 as const),
     payload: fc.record({ routeId: uuid, deletedAt: instant }),
   }),
+  fc.record({
+    type: fc.constant('route.copied' as const),
+    version: fc.constant(1 as const),
+    payload: fc.record({
+      routeId: uuid,
+      versionId: uuid,
+      requestId: uuid,
+      createdAt: instant,
+      pageId: uuid,
+      sourceVersionId: uuid,
+    }),
+  }),
 );
+
+/**
+ * Versions whose Places are those of their stops, in the Travel Mode asked for: every stop that is a Place
+ * has its Place, and a Break has its Venue or, now and then, none — what a
+ * Route is handed over and shared from (`EDT-9`, `EDT-7`).
+ */
+export const coherentRouteVersionArbitrary: fc.Arbitrary<RouteVersion> =
+  routeVersionArbitrary.chain((version) => {
+    const { stops } = version.route;
+    return fc
+      .tuple(
+        fc.array(routePlaceArbitrary, { minLength: stops.length, maxLength: stops.length }),
+        fc.array(fc.boolean(), { minLength: stops.length, maxLength: stops.length }),
+      )
+      .map(([made, venues]): RouteVersion => {
+        const places = new Map<string, RouteVersion['places'][number]>();
+        const breaks = new Map<string, string>();
+        stops.forEach((stop, at) => {
+          const place = made[at];
+          if (place === undefined) return;
+          if (stop.type === 'place') {
+            if (!places.has(stop.placeId))
+              places.set(stop.placeId, { ...place, placeId: stop.placeId });
+            return;
+          }
+          if (venues[at] !== true || breaks.has(stop.breakId)) return;
+          const venueId = `venue-${stop.breakId}`;
+          places.set(venueId, { ...place, placeId: venueId });
+          breaks.set(stop.breakId, venueId);
+        });
+        const byId = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+        return {
+          ...version,
+          // A Route is planned in the Travel Mode it was asked for.
+          route: { ...version.route, travelMode: version.request.travelMode },
+          places: [...places.values()].sort((a, b) => byId(a.placeId, b.placeId)),
+          breaks: [...breaks]
+            .map(([breakId, placeId]) => ({ breakId, placeId }))
+            .sort((a, b) => byId(a.breakId, b.breakId)),
+        };
+      });
+  });
 
 /** An entry about saved Routes in the envelope of the journal, as a device sends it. */
 export function routeEntryEnvelope(
@@ -180,6 +234,11 @@ export function routeEntryEnvelope(
  */
 export function sampleRouteVersions(seed: number, count: number): RouteVersion[] {
   return fc.sample(routeVersionArbitrary, { seed, numRuns: count });
+}
+
+/** The same versions whose stops have their Places, for the same seed, on every machine. */
+export function sampleCoherentRouteVersions(seed: number, count: number): RouteVersion[] {
+  return fc.sample(coherentRouteVersionArbitrary, { seed, numRuns: count });
 }
 
 /** The same entries about saved Routes for the same seed, on every machine. */

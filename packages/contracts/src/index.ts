@@ -19,6 +19,7 @@ export * from './planning-editing.ts';
 export * from './planning-rules.ts';
 export * from './planning-wire.ts';
 export * from './planning.ts';
+export * from './route-pages.ts';
 export * from './route-runs.ts';
 export * from './saved-routes.ts';
 export * from './themes.ts';
