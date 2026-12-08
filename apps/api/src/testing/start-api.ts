@@ -1,4 +1,5 @@
 import type { AddressInfo } from 'node:net';
+import { fileURLToPath } from 'node:url';
 
 import type { ModuleMetadata } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -47,6 +48,9 @@ export const testConfig: AppConfig = {
   validateResponses: true,
   recordingsDir: '/nonexistent',
   publicWebDir: null,
+  previewFontDir: fileURLToPath(
+    new URL('../../../../design/assets/fonts/unbounded', import.meta.url),
+  ),
 };
 
 export interface FakePool {

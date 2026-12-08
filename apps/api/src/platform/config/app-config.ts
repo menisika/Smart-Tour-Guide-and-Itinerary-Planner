@@ -61,6 +61,7 @@ const environmentSchema = z.object({
   RATE_LIMIT_ROUTE_REQUESTS_WINDOW_SECONDS: z.coerce.number().int().min(1).default(3600),
   RECORDINGS_DIR: z.string().min(1).optional(),
   PUBLIC_WEB_DIR: z.string().min(1).optional(),
+  PREVIEW_FONT_DIR: z.string().min(1).optional(),
 });
 
 /** At most `maxRequests` in every `windowSeconds`. */
@@ -190,6 +191,11 @@ export interface AppConfig {
   readonly recordingsDir: string;
   /** The exported public web (`client/` and `server/`), or `null` when it is not mounted. */
   readonly publicWebDir: string | null;
+  /**
+   * The WOFF2 files of the face the numbers of a link preview are set in
+   * (S1.2-04): the repository's `design/assets/fonts/unbounded` unless set.
+   */
+  readonly previewFontDir: string;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -203,6 +209,9 @@ export class InvalidConfigurationError extends Error {
 
 /** `recordings/` next to `src/` and `dist/`, wherever the package is installed. */
 const defaultRecordingsDir = fileURLToPath(new URL('../../../recordings', import.meta.url));
+const defaultPreviewFontDir = fileURLToPath(
+  new URL('../../../../../design/assets/fonts/unbounded', import.meta.url),
+);
 
 export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
   const parsed = environmentSchema.safeParse(environment);
@@ -272,5 +281,6 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
     validateResponses: values.NODE_ENV !== 'production',
     recordingsDir: values.RECORDINGS_DIR ?? defaultRecordingsDir,
     publicWebDir: values.PUBLIC_WEB_DIR ?? null,
+    previewFontDir: values.PREVIEW_FONT_DIR ?? defaultPreviewFontDir,
   };
 }

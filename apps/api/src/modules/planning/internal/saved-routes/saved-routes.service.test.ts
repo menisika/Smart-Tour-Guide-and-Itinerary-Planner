@@ -1,13 +1,21 @@
+import { randomUUID } from 'node:crypto';
+
 import {
+  COPY_MEMBER_ID,
+  copiedVersionOf,
   type JournalEntryType,
   type PlannedRoute,
   type RouteEntry,
   routeEntryTypes,
   type RouteVersion,
+  routePageIdSchema,
   routeVersionSchema,
   savedRoutesSchema,
+  type SharedRoute,
+  sharedRouteOf,
+  sharedRouteSchema,
 } from '@promenade/contracts';
-import { sampleRouteVersions } from '@promenade/contracts/testing';
+import { sampleCoherentRouteVersions, sampleRouteVersions } from '@promenade/contracts/testing';
 import { describe, expect, it } from 'vitest';
 
 import type { Database, UnitOfWork } from '../../../../platform/database/index.ts';
@@ -19,15 +27,19 @@ import type {
 } from '../../../journal/index.ts';
 import type { RouteEditingService } from '../editing/route-editing.service.ts';
 import { LoadedCities } from '../loaded-cities.ts';
+import { defaultPlanningSettings } from '../planning.settings.ts';
+import type { RouteRequestStore } from '../route-request.store.ts';
+import { RoutePagesService } from '../route-pages/route-pages.service.ts';
 import { MemorySavedRoutes } from '../testing/saved-routes.ts';
 import { PlacesDouble, TOWN_ID, TUESDAY_MORNING } from '../testing/town.ts';
 import type { OfferedOption } from './route-versions.ts';
 import { type SavedRouteEntry, SavedRoutesService } from './saved-routes.service.ts';
 
 /**
- * Saved Routes over memory (`EDT-6`, `EDT-8`; ADR-0017, point 4): what the
- * three entries do to the Routes, the versions and the collection of a
- * person, by the journal and by the web build's endpoint. The same rules
+ * Saved Routes over memory (`EDT-6`, `EDT-8`, `EDT-7`, `CAT-1`; ADR-0017,
+ * point 4): what the entries do to the Routes, the versions and the
+ * collection of a person, what the Route Page of a Route shows, and a copy
+ * taken from one, by the journal and by the web build's endpoint. The same rules
  * against Postgres, through the whole API, are the integration suite of
  * saved Routes.
  */
@@ -42,6 +54,7 @@ const FROM_PHONE = '22222222-2222-4222-8222-222222222222';
 const FROM_TABLET = '33333333-3333-4333-8333-333333333333';
 const LATER = '44444444-4444-4444-8444-444444444444';
 const SAVED_AT = 1_800_000_000;
+const UNKNOWN_PAGE = '77777777-7777-4777-8777-777777777777';
 
 /** Options of a stored request, from versions the planner made: every line, nothing broken. */
 const planned = sampleRouteVersions(20261206, 60).filter(
@@ -99,14 +112,21 @@ const deleted = (deletedAt: number, routeId = ROUTE): SavedRouteEntry => ({
 interface Stage {
   readonly memory: MemorySavedRoutes;
   readonly service: SavedRoutesService;
+  readonly pages: RoutePagesService;
   /** Sends one entry through the handler the service registered with the journal, from a device. */
   readonly send: (personId: string, entry: SavedRouteEntry, deviceId?: string) => Promise<unknown>;
   readonly registered: readonly JournalEntryType[];
 }
 
+/** The clock of the city of every sampled version, as the places module would name it. */
+const CITY_CLOCK = 'Etc/GMT-3';
+
 function stage(options_: { readonly places?: PlacesDouble } = {}): Stage {
   const memory = new MemorySavedRoutes();
-  for (const option of options) memory.offer(option);
+  for (const option of options) memory.offer(option, defaultPlanningSettings);
+  const pages = new RoutePagesService(memory.store, memory.database as unknown as Database, {
+    cityTimeZone: () => Promise.resolve(CITY_CLOCK),
+  });
 
   const handlers = new Map<JournalEntryType, JournalEntryHandler<JournalEntryType>>();
   const journal: JournalApi = {
@@ -123,6 +143,9 @@ function stage(options_: { readonly places?: PlacesDouble } = {}): Stage {
     {
       replay: () => Promise.resolve({ ok: false, code: 'planning.route-edit-invalid' }),
     } as unknown as RouteEditingService,
+    memory.requests as RouteRequestStore,
+    pages,
+    defaultPlanningSettings,
     memory.identity,
     journal,
   );
@@ -143,11 +166,11 @@ function stage(options_: { readonly places?: PlacesDouble } = {}): Stage {
       };
       return handler(tx, entry, context);
     });
-  return { memory, service, send, registered: [...handlers.keys()] };
+  return { memory, service, pages, send, registered: [...handlers.keys()] };
 }
 
 describe('the journal hands the entries about saved Routes to planning', () => {
-  it('registers a handler for each of the three types', () => {
+  it('registers a handler for each of its types', () => {
     expect(stage().registered).toEqual([...routeEntryTypes]);
   });
 });
@@ -520,5 +543,228 @@ describe('an option stored before its Places were kept with it', () => {
     const version = routeVersionSchema.parse(await service.version(USER, ROUTE, FIRST));
     expect(version.places.map((place) => place.placeId)).toEqual(['fountain', 'gallery']);
     expect(version.breaks).toEqual([]);
+  });
+});
+
+describe('the Route Page of a saved Route', () => {
+  it('a Route not yet delivered has no page, a saved one has one, and a deleted one has none to offer', async () => {
+    const { pages, send } = stage();
+
+    await expect(pages.address(USER, ROUTE)).rejects.toMatchObject({
+      code: 'planning.route-unknown',
+    });
+    await send(USER, created(FIRST, null, SAVED_AT));
+    const { pageId } = await pages.address(USER, ROUTE);
+    expect(routePageIdSchema.parse(pageId)).toBe(pageId);
+    // Another person's Route is not theirs to share.
+    await expect(pages.address(OTHER, ROUTE)).rejects.toMatchObject({
+      code: 'planning.route-unknown',
+    });
+
+    await send(USER, deleted(SAVED_AT + 10));
+    await expect(pages.address(USER, ROUTE)).rejects.toMatchObject({
+      code: 'planning.route-unknown',
+    });
+  });
+
+  it('shows the current version with the date of its edit and its name, and nothing of its request', async () => {
+    const { pages, send, service } = stage();
+    await send(USER, created(FIRST, null, SAVED_AT, 0));
+    await send(USER, created(LATER, FIRST, SAVED_AT + 500, 2));
+    await send(USER, renamed('By the river', SAVED_AT + 600));
+    const { pageId } = await pages.address(USER, ROUTE);
+
+    const shown = sharedRouteSchema.parse(await pages.shared(pageId));
+
+    const current = await service.version(USER, ROUTE, LATER);
+    expect(shown).toEqual(
+      sharedRouteOf(current, { pageId, name: 'By the river', timeZone: CITY_CLOCK }),
+    );
+    expect(shown.timeZone).toBe(CITY_CLOCK);
+    expect(shown.editedAt).toBe(SAVED_AT + 500);
+    expect(shown.versionId).toBe(LATER);
+    expect(Object.keys(shown)).not.toContain('request');
+    expect(Object.keys(shown)).not.toContain('requestId');
+  });
+
+  it('says a page is unknown, or that its Route was deleted, by their codes', async () => {
+    const { pages, send } = stage();
+    await send(USER, created(FIRST, null, SAVED_AT));
+    const { pageId } = await pages.address(USER, ROUTE);
+
+    await expect(pages.shared(UNKNOWN_PAGE)).rejects.toMatchObject({
+      code: 'planning.route-page-unknown',
+    });
+    await send(USER, deleted(SAVED_AT + 10));
+    await expect(pages.shared(pageId)).rejects.toMatchObject({
+      code: 'planning.route-page-deleted',
+    });
+    expect(await pages.read(pageId)).toEqual({ ok: false, code: 'planning.route-page-deleted' });
+  });
+});
+
+describe('taking a copy of a shared Route', () => {
+  const COPY = 'd2b3c4d5-e6f7-4a81-9b2c-d3e4f5a6b7c8';
+  const COPY_VERSION = '55555555-5555-4555-8555-555555555555';
+  const COPY_REQUEST = '66666666-6666-4666-8666-666666666666';
+  const TAKEN_AT = SAVED_AT + 1000;
+
+  const copied = (
+    pageId: string,
+    sourceVersionId = FIRST,
+    ids: { routeId?: string; versionId?: string; requestId?: string } = {},
+  ): SavedRouteEntry => ({
+    type: 'route.copied',
+    version: 1,
+    payload: {
+      routeId: ids.routeId ?? COPY,
+      versionId: ids.versionId ?? COPY_VERSION,
+      requestId: ids.requestId ?? COPY_REQUEST,
+      createdAt: TAKEN_AT,
+      pageId,
+      sourceVersionId,
+    },
+  });
+
+  /**
+   * The Route shared: planned on foot — the only Travel Mode offered yet —
+   * with every stop at its Place, and a start taken from the position of the
+   * person who asked, which the page and the copy leave out.
+   */
+  const SHARED_REQUEST = '88888888-8888-4888-8888-888888888888';
+  const original = sampleCoherentRouteVersions(20261207, 200).find(
+    (version) =>
+      version.route.origin === 'planner' &&
+      version.route.travelMode === 'foot' &&
+      version.request.start.kind === 'cell' &&
+      version.route.stops.length >= 2,
+  );
+
+  async function shared(stage_: Stage): Promise<{ pageId: string; page: SharedRoute }> {
+    if (original === undefined) throw new Error('The sample has no Route on foot from a position.');
+    stage_.memory.offer(optionOf(original, 0, SHARED_REQUEST), defaultPlanningSettings);
+    await stage_.send(USER, {
+      type: 'route.version-created',
+      version: 1,
+      payload: {
+        routeId: ROUTE,
+        versionId: FIRST,
+        parentVersionId: null,
+        createdAt: SAVED_AT,
+        requestId: SHARED_REQUEST,
+        optionNumber: 0,
+      },
+    });
+    const { pageId } = await stage_.pages.address(USER, ROUTE);
+    return { pageId, page: await stage_.pages.shared(pageId) };
+  }
+
+  it("lands in the recipient's collection as a new Route, the version the device builds from the page, with a request of its own", async () => {
+    const staged = stage();
+    const { memory, service, send } = staged;
+    const { pageId, page } = await shared(staged);
+
+    expect(await send(OTHER, copied(pageId))).toEqual({ applied: true });
+
+    const { routes } = await service.collection(OTHER);
+    expect(routes.map((route) => route.routeId)).toEqual([COPY]);
+    const copy = routeVersionSchema.parse(await service.version(OTHER, COPY, COPY_VERSION));
+    expect(copy).toEqual(
+      copiedVersionOf(page, {
+        routeId: COPY,
+        versionId: COPY_VERSION,
+        requestId: COPY_REQUEST,
+        createdAt: TAKEN_AT,
+      }),
+    );
+    expect(copy.request.members).toEqual([
+      { memberId: COPY_MEMBER_ID, interests: [], dealbreakers: [], pace: 'normal' },
+    ]);
+    // Nothing of where the person who shared it was.
+    const { start } = original?.request ?? {};
+    if (start?.kind !== 'cell') throw new Error('The original starts at a position.');
+    expect(JSON.stringify(copy)).not.toContain(String(start.centerLatitude));
+    expect(copy.request.start.kind).toBe('point');
+    // Its own request, kept with the data versions and the settings of the original.
+    expect(memory.state.requests.get(COPY_REQUEST)).toMatchObject({
+      requestId: COPY_REQUEST,
+      request: copy.request,
+      versions: copy.versions,
+      settings: defaultPlanningSettings,
+      startAt: copy.request.when.kind === 'at' ? copy.request.when.startAt : null,
+    });
+  });
+
+  it('a Guest takes one as a User does, and the same copy again changes nothing', async () => {
+    const staged = stage();
+    const { pageId } = await shared(staged);
+
+    await staged.service.applyAction(OTHER, copied(pageId));
+    const before = structuredClone(staged.memory.state);
+    const again = await staged.service.applyAction(OTHER, copied(pageId));
+
+    expect(again.route).toMatchObject({ routeId: COPY, savedAt: TAKEN_AT });
+    expect(staged.memory.state).toEqual(before);
+    expect(staged.memory.state.persons).toEqual([OTHER]);
+  });
+
+  it('is unchanged after the original is edited, renamed and deleted', async () => {
+    const staged = stage();
+    const { service, send } = staged;
+    const { pageId } = await shared(staged);
+    await send(OTHER, copied(pageId));
+    const taken = await service.version(OTHER, COPY, COPY_VERSION);
+    const collected = await service.collection(OTHER);
+
+    await send(USER, created(LATER, FIRST, SAVED_AT + 2000, 1));
+    await send(USER, renamed('Changed', SAVED_AT + 2100));
+    await send(USER, deleted(SAVED_AT + 2200));
+
+    expect(await service.version(OTHER, COPY, COPY_VERSION)).toEqual(taken);
+    expect(await service.collection(OTHER)).toEqual(collected);
+  });
+
+  it('and the original is unchanged after the copy is renamed and deleted', async () => {
+    const staged = stage();
+    const { service, send } = staged;
+    const { pageId, page } = await shared(staged);
+    await send(OTHER, copied(pageId));
+
+    await send(OTHER, renamed('Mine now', SAVED_AT + 3000, COPY));
+    await send(OTHER, deleted(SAVED_AT + 3100, COPY));
+
+    expect(await staged.pages.shared(pageId)).toEqual(page);
+    expect((await service.collection(USER)).routes).toHaveLength(1);
+  });
+
+  it('takes a copy of a version of a Route deleted after the page was read: the copy may arrive late from a device', async () => {
+    const staged = stage();
+    const { pageId } = await shared(staged);
+    await staged.send(USER, deleted(SAVED_AT + 10));
+
+    expect(await staged.send(OTHER, copied(pageId))).toEqual({ applied: true });
+  });
+
+  it('refuses a page or a version that does not exist, and identifiers already taken', async () => {
+    const staged = stage();
+    const { service, send } = staged;
+    const { pageId } = await shared(staged);
+    await send(OTHER, created(FIRST, null, SAVED_AT, 0, COPY));
+
+    const refusals = [
+      copied(UNKNOWN_PAGE, FIRST, { routeId: randomUUID() }),
+      copied(pageId, LATER, { routeId: randomUUID() }),
+      // The recipient already has a Route of this identifier.
+      copied(pageId),
+      // A stored request has this identifier.
+      copied(pageId, FIRST, { routeId: randomUUID(), requestId: REQUEST }),
+    ];
+    for (const entry of refusals) {
+      expect(await send(OTHER, entry)).toEqual({
+        applied: false,
+        code: 'planning.route-copy-invalid',
+      });
+    }
+    expect((await service.collection(OTHER)).routes.map((route) => route.routeId)).toEqual([COPY]);
   });
 });

@@ -41,6 +41,12 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'planning.route-unknown': 404,
   'planning.route-version-unknown': 404,
   'planning.route-request-unknown': 422,
+  'planning.route-copy-invalid': 422,
+
+  // Route Pages (`packages/contracts/src/route-pages.ts`): a page that never
+  // was, and one whose Route its person deleted (`EDT-7`).
+  'planning.route-page-unknown': 404,
+  'planning.route-page-deleted': 410,
 
   // Editing a saved Route (`packages/contracts/src/planning-editing.ts`).
   'planning.route-edit-invalid': 422,

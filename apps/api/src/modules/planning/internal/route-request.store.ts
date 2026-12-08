@@ -8,7 +8,12 @@ import type {
   WalkingLine,
 } from '@promenade/contracts';
 
-import { Database, sql, type Transaction } from '../../../platform/database/index.ts';
+import {
+  Database,
+  type Queryable,
+  sql,
+  type Transaction,
+} from '../../../platform/database/index.ts';
 import type { StoredRouteRequest } from '../planning.api.ts';
 import type { PlanningSettings } from './planning.settings.ts';
 
@@ -80,6 +85,13 @@ export class RouteRequestStore {
         from jsonb_to_recordset(${routes}::jsonb)
           as given(option_number integer, route jsonb, leg_lines jsonb, checked_at bigint,
                    places jsonb, breaks jsonb, travel jsonb)`);
+  }
+
+  /** True when a request of this identifier is stored, read through `on`. */
+  async exists(on: Queryable, requestId: string): Promise<boolean> {
+    const found = await on.query(sql`
+      select 1 from planning.route_request where request_id = ${requestId}`);
+    return found.rows.length > 0;
   }
 
   async read(requestId: string): Promise<StoredRouteRequest | null> {

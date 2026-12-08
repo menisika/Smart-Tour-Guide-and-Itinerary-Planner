@@ -3,7 +3,7 @@ import { Module } from '@nestjs/common';
 import { IdentityModule } from '../../identity/index.ts';
 import { JournalModule } from '../../journal/index.ts';
 import { PlacesModule } from '../../places/index.ts';
-import { PLANNING_API } from '../planning.api.ts';
+import { PLANNING_API, ROUTE_PAGES_API } from '../planning.api.ts';
 import { RouteEditStore } from './editing/route-edit.store.ts';
 import { RouteEditingController } from './editing/route-editing.controller.ts';
 import { RouteEditingService } from './editing/route-editing.service.ts';
@@ -17,6 +17,8 @@ import {
   systemClock,
 } from './planning.settings.ts';
 import { RouteRequestCodeGuard } from './route-request-code.guard.ts';
+import { RoutePagesController } from './route-pages/route-pages.controller.ts';
+import { RoutePagesService } from './route-pages/route-pages.service.ts';
 import { RouteRequestStore } from './route-request.store.ts';
 import { RouteRunStore } from './runs/route-run.store.ts';
 import { ROUTE_RUNS_API } from './runs/route-runs.api.ts';
@@ -29,7 +31,8 @@ import { SavedRoutesService } from './saved-routes/saved-routes.service.ts';
 /**
  * The planning module, with the named runs of Route requests (S1.1-10) that
  * the job `route-run` records and a service page draws, and the saved Routes
- * of every person with their versions and the collection (S1.2-01). It reads
+ * of every person with their versions and the collection (S1.2-01), with the
+ * Route Page of each and the copy taken from one (S1.2-04). It reads
  * the published version of a city through the interface of the places
  * module, makes the record of a person through that of the identity module,
  * and owns the entries of the journal about saved Routes, which it registers
@@ -44,6 +47,7 @@ import { SavedRoutesService } from './saved-routes/saved-routes.service.ts';
     RouteRunsController,
     SavedRoutesController,
     RouteEditingController,
+    RoutePagesController,
   ],
   providers: [
     { provide: PLANNING_SETTINGS, useValue: defaultPlanningSettings },
@@ -60,7 +64,9 @@ import { SavedRoutesService } from './saved-routes/saved-routes.service.ts';
     SavedRoutesService,
     RouteEditStore,
     RouteEditingService,
+    RoutePagesService,
+    { provide: ROUTE_PAGES_API, useExisting: RoutePagesService },
   ],
-  exports: [PLANNING_API, ROUTE_RUNS_API],
+  exports: [PLANNING_API, ROUTE_RUNS_API, ROUTE_PAGES_API],
 })
 export class PlanningModule {}

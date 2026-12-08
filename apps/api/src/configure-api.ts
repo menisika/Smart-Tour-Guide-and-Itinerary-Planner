@@ -1,5 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { RoutePageReader } from '@promenade/contracts';
 
+import { ROUTE_PAGES_API } from './modules/planning/index.ts';
 import type { AppConfig } from './platform/config/app-config.ts';
 import { mountPublicWeb } from './platform/public-web/mount-public-web.ts';
 
@@ -21,5 +23,21 @@ export function configureApi(app: NestExpressApplication, config: AppConfig): vo
   // Every endpoint takes its full path from its definition in `contracts`:
   // under /api, except the health checks. Whatever is left belongs to the
   // public web.
-  mountPublicWeb(app, config.publicWebDir);
+  mountPublicWeb(app, {
+    publicWebDir: config.publicWebDir,
+    routePages: routePagesOf(app),
+    previewFontDir: config.previewFontDir,
+  });
+}
+
+/**
+ * What a Route Page shows, from the planning module; in an application a
+ * test assembles without that module, a reader that knows no page.
+ */
+function routePagesOf(app: NestExpressApplication): RoutePageReader {
+  try {
+    return app.get<RoutePageReader>(ROUTE_PAGES_API, { strict: false });
+  } catch {
+    return { read: () => Promise.resolve({ ok: false, code: 'planning.route-page-unknown' }) };
+  }
 }

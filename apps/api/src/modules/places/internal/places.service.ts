@@ -24,4 +24,8 @@ export class PlacesService implements PlacesApi {
   publishedCity(cityId: string, travelMode: TravelMode): Promise<PublishedCity | null> {
     return this.published.city(cityId, travelMode);
   }
+
+  async cityTimeZone(cityId: string): Promise<string | null> {
+    return (await this.published.manifest(cityId))?.timeZone ?? null;
+  }
 }

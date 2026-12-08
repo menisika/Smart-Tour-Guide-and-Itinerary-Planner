@@ -246,4 +246,10 @@ export interface PlacesApi {
    * network for that mode.
    */
   publishedCity(cityId: string, travelMode: TravelMode): Promise<PublishedCity | null>;
+  /**
+   * The time zone of the city's clock, as its published version names it
+   * (`RTE-1`): a Route Page tells its times by it. `null` when the city has
+   * no published version.
+   */
+  cityTimeZone(cityId: string): Promise<string | null>;
 }

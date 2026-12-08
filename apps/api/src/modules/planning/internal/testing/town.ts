@@ -267,6 +267,11 @@ export class PlacesDouble implements PlacesApi {
     );
   }
 
+  cityTimeZone(cityId: string): Promise<string | null> {
+    const manifest = this.published?.manifest;
+    return Promise.resolve(manifest?.cityId === cityId ? manifest.timeZone : null);
+  }
+
   publishedCity(cityId: string, travelMode: string): Promise<PublishedCity | null> {
     this.cityReads += 1;
     const published = this.published;
