@@ -1,0 +1,12 @@
+{
+  // Type-checks the tool and its tests; emits nothing. Node.js runs the tool
+  // as it is, so the TypeScript is erasable only.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

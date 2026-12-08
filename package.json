@@ -26,6 +26,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "engines": "node tools/engine-parity/src/check.ts",
+    "check:handover": "node --conditions=@promenade/source tools/handover-check/src/main.ts",
     "engines:hermes": "tools/engine-parity/scripts/build-hermes.sh .cache/hermes",
     "test:integration": "vitest run --config apps/api/vitest.integration.config.ts",
     "test:journal": "vitest run --config tools/journal-suite/vitest.config.ts",
