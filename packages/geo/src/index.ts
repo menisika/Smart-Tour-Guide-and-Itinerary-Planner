@@ -6,7 +6,8 @@
  * see a coordinate (ADR-0006, point 2); an import rule keeps this package out
  * of all three. What needs a coordinate lives here instead: where the nodes of
  * a city's graph are (`PGN`, `docs/development.md`), the snapping of a point
- * to a node, and the walking line of a leg (`RTE-19`).
+ * to a node, the walking line of a leg (`RTE-19`), and a Route handed to
+ * another map application as links and files (`EDT-9`; ADR-0032, point 6).
  */
 export { distanceMeters } from './distance.ts';
 export { type NodesWithEdges, type SnappedPoint, snapToNode } from './snap.ts';
@@ -19,3 +20,4 @@ export {
   readNodeCoordinates,
   writeNodeCoordinates,
 } from './node-coordinates.ts';
+export * from './handover/index.ts';
