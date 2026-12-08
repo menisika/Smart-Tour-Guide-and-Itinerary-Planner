@@ -16,6 +16,7 @@ CONCEPT.md
 GLOSSARY.md
 README.md
 compose.yaml
+compose.lan.yaml
 Dockerfile
 .dockerignore
 **/.env
