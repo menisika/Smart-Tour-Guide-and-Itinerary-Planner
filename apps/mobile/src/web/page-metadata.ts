@@ -19,6 +19,11 @@ export function shellPageMetadata(titleKey?: MessageKey): GenerateMetadataFuncti
   };
 }
 
+/** The title of a page whose name is no text of the catalogue — a Route's — and the application's. */
+export function namedPageTitle(say: (key: MessageKey) => string, name: string): string {
+  return `${name} — ${say('app.name')}`;
+}
+
 /**
  * The title of a page of the shell: the page's name and the application's, or
  * the application's alone. One wording for the server and for `PageTitle`.
