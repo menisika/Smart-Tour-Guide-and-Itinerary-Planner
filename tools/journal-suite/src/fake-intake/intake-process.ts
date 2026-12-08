@@ -2,8 +2,8 @@
  * A stand-in for the API's journal intake and its saved Routes, for the
  * suite's own tests: the same endpoints and the same rules as the contract
  * gives them — a high-water mark per person, device and stream, advanced in
- * the transaction that applies the entries above it; the three entries of
- * saved Routes applied idempotently — over a SQLite file, in a process the
+ * the transaction that applies the entries above it; the entries of saved
+ * Routes applied idempotently — over a SQLite file, in a process the
  * tests kill with SIGKILL.
  *
  * It proves the suite, not the API: the suite must pass against it, and fail
@@ -272,6 +272,41 @@ function apply(person: string, entry: KnownJournalEntry): string | null {
           .prepare('DELETE FROM collection WHERE person = ? AND route_id = ?')
           .run(person, entry.payload.routeId);
       }
+      return null;
+    }
+    case 'route.copied': {
+      const { payload } = entry;
+      const known = database
+        .prepare('SELECT 1 FROM version WHERE person = ? AND version_id = ?')
+        .get(person, payload.versionId);
+      if (known !== undefined) return null;
+      const page = settings.requests.find(
+        (request) =>
+          request.shared?.pageId === payload.pageId &&
+          request.shared.versionId === payload.sourceVersionId,
+      );
+      if (page === undefined) return 'planning.route-copy-invalid';
+      if (routeOf(person, payload.routeId) !== undefined) return 'planning.route-copy-invalid';
+      const requestTaken = database
+        .prepare('SELECT 1 FROM version WHERE request_id = ?')
+        .get(payload.requestId);
+      if (requestTaken !== undefined) return 'planning.route-copy-invalid';
+      database
+        .prepare('INSERT INTO route (person, route_id, saved_at) VALUES (?, ?, ?)')
+        .run(person, payload.routeId, payload.createdAt);
+      database
+        .prepare('INSERT INTO collection (person, route_id) VALUES (?, ?)')
+        .run(person, payload.routeId);
+      // A copy's own request offered no option; the column holds a number all the same.
+      insertVersion(person, {
+        versionId: payload.versionId,
+        routeId: payload.routeId,
+        parentVersionId: null,
+        createdAt: payload.createdAt,
+        requestId: payload.requestId,
+        optionNumber: 0,
+        ground: null,
+      });
       return null;
     }
   }
