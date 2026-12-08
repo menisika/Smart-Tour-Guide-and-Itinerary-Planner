@@ -14,6 +14,9 @@
 // version, an own Place of three hours breaks the time and lists its size, a
 // tap on the map finds a Place of the city that is no spare and adds it, and
 // the Route is named and deleted, here and on the server (S1.2-02).
+// Another walk shares a Route planned from the position and opens its Route
+// Page in a browser that has never been here, takes a copy there, and reads
+// the page as the API's own server writes it for a messenger (S1.2-04).
 // Two more walks open the sections as the server rendered them and hold what
 // the browser takes over to it. Each step is also held to WCAG 2.2 level AA by
 // axe-core, and a walk fails on any error of the page and on any sign that
@@ -32,7 +35,11 @@
 // may be older than this working tree; so the script serves the export of
 // this tree itself — its pages rendered by Expo's server build, its files as
 // they are — on a free port, and hands `/api` and `/health` on to the API.
-// The page and the API are then one origin, as in the image.
+// The page and the API are then one origin, as in the image. This server
+// has no reader of Route Pages inside it, so a Route Page it renders shows
+// its loading state and the browser reads the Route; the walk that shares
+// reads the page from the API's own server as well, as a messenger would,
+// and so needs an image built from this tree (`docker compose up --build`).
 //
 // It needs Chrome on the machine (`CHROME_CHANNEL` names another channel
 // Playwright knows). `--shots <folder>` keeps a picture of every step, and
@@ -64,7 +71,7 @@
 // told, so the result is the same whenever the sweep is run. `--sweep-step
 // <hours>` changes the step: 1 visits every hour of every day.
 //
-// A run sends eleven Route requests, and they count towards the limit of the
+// A run sends twelve Route requests, and they count towards the limit of the
 // caller's network address (ADR-0028). Over it the walks fail and say so. The
 // walks named `sections-…` send none.
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
@@ -306,6 +313,14 @@ const WIDE = { width: 1280, height: 800 };
  *   Authentication emulator and exactly one person record on the server,
  *   which holds the Route once; then, with the network off, the browser holds
  *   the saved Route whole and asks the network for nothing.
+ * - `shared` — the start taken from the position, the first option saved and
+ *   handed over from the Route screen: its link once the server holds it,
+ *   the links of the map applications and the files; then the link opened in
+ *   a browser with no cookie and nothing kept, whose Route Page shows the
+ *   stops in order and hands over the same, none of it with a point the
+ *   position gave; a copy taken there lands in the visitor's collection; and
+ *   the page as the API's own server writes it holds the stops and its
+ *   preview picture (S1.2-04).
  */
 const RUNS = [
   { name: 'sections-phone', language: 'ru', viewport: PHONE, walk: 'sections', setUp: 'skipped' },
@@ -358,6 +373,14 @@ const RUNS = [
     language: 'en',
     viewport: PHONE,
     walk: 'saved',
+    setUp: 'skipped',
+    when: 'morning',
+  },
+  {
+    name: 'share-phone',
+    language: 'ru',
+    viewport: PHONE,
+    walk: 'shared',
     setUp: 'skipped',
     when: 'morning',
   },
@@ -450,6 +473,36 @@ function tabsOfServer(html, name) {
 }
 
 /**
+ * Holds a page as it stands to WCAG 2.2 level AA, by axe-core (`NFR-27`;
+ * ADR-0007, point 6): the rules the components page is held to, over the
+ * whole page — the map and what stands on it included.
+ * @param {import('playwright').Page} page @param {string} name what the page shows now
+ */
+async function accessibleOn(page, name) {
+  await page.addScriptTag({ path: require.resolve('axe-core') });
+  const violations = await page.evaluate(
+    async (tags) =>
+      (
+        await globalThis.axe.run(globalThis.document, {
+          runOnly: { type: 'tag', values: tags },
+          resultTypes: ['violations'],
+        })
+      ).violations.map(
+        (/** @type {any} */ violation) =>
+          `${violation.id} (${violation.help}): ${violation.nodes
+            .slice(0, 4)
+            .map(
+              (/** @type {any} */ node) =>
+                `${node.target.join(' ')} [${String(node.failureSummary).replace(/\s+/g, ' ')}]`,
+            )
+            .join(', ')}`,
+      ),
+    WCAG_22_AA,
+  );
+  expect(violations.length === 0, `${name} is not accessible: ${violations.join('; ')}`);
+}
+
+/**
  * A page of the web build in a browser that has never been here, with
  * everything a walk needs: its words, what it sent and was answered, what the
  * page said and what went wrong on it, and a picture of every step.
@@ -471,6 +524,10 @@ async function openPage(browser, origin, run, town) {
     locale: run.language,
     colorScheme: run.scheme ?? 'light',
     ...(run.walk === 'position' ? { geolocation: here, permissions: ['geolocation'] } : {}),
+    // The walk that shares a Route reads back the link it copied.
+    ...(run.walk === 'shared'
+      ? { geolocation: here, permissions: ['geolocation', 'clipboard-read', 'clipboard-write'] }
+      : {}),
   });
   await context.addCookies([{ name: 'promenade_language', value: run.language, url: origin }]);
   // Under `--clock` the browser believes it is the told hour, and its time goes on from there.
@@ -535,29 +592,7 @@ async function openPage(browser, origin, run, town) {
    * whole page — the map and what stands on it included.
    * @param {string} name what the page shows now
    */
-  const accessible = async (name) => {
-    await page.addScriptTag({ path: require.resolve('axe-core') });
-    const violations = await page.evaluate(
-      async (tags) =>
-        (
-          await globalThis.axe.run(globalThis.document, {
-            runOnly: { type: 'tag', values: tags },
-            resultTypes: ['violations'],
-          })
-        ).violations.map(
-          (/** @type {any} */ violation) =>
-            `${violation.id} (${violation.help}): ${violation.nodes
-              .slice(0, 4)
-              .map(
-                (/** @type {any} */ node) =>
-                  `${node.target.join(' ')} [${String(node.failureSummary).replace(/\s+/g, ' ')}]`,
-              )
-              .join(', ')}`,
-        ),
-      WCAG_22_AA,
-    );
-    expect(violations.length === 0, `${name} is not accessible: ${violations.join('; ')}`);
-  };
+  const accessible = (/** @type {string} */ name) => accessibleOn(page, name);
   /**
    * What shows a focus now: the rings the controls draw (`ui/base/Touch`) —
    * for each, whether it lies on what has the focus and how far outside that
@@ -592,7 +627,11 @@ async function openPage(browser, origin, run, town) {
         ),
         outlines: [...globalThis.document.querySelectorAll('*')].filter((element) => {
           const style = globalThis.getComputedStyle(element);
-          return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+          // Chrome draws an outline of style `auto` — its own ring — whatever its width says.
+          return (
+            style.outlineStyle === 'auto' ||
+            (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0)
+          );
         }).length,
       };
     });
@@ -1693,6 +1732,547 @@ function escaped(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// ── A Route handed over, and its Route Page ─────────────────────────────────
+
+/** The map applications a link goes to: the walk answers for them, and the browser goes nowhere. */
+const MAP_APPLICATIONS = /^https:\/\/(yandex\.ru|www\.google\.com|maps\.apple\.com)\//;
+
+/**
+ * Lets a context's tabs follow links to the map applications without leaving
+ * the machine, and keeps the address of each, in order.
+ * @param {import('playwright').BrowserContext} context @param {import('playwright').Page} page the page that hands over
+ * @returns {Promise<string[]>}
+ */
+async function mapApplicationsOf(context, page) {
+  /** @type {string[]} */
+  const opened = [];
+  await context.route(MAP_APPLICATIONS, async (route) => {
+    opened.push(route.request().url());
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><title>A map</title>',
+    });
+  });
+  context.on('page', (tab) => {
+    if (tab !== page)
+      tab
+        .waitForLoadState()
+        .then(() => tab.close())
+        .catch(() => undefined);
+  });
+  return opened;
+}
+
+/**
+ * What an open sheet that hands a Route over gives (`EDT-9`; ADR-0032): for
+ * each map application the links it opens, in order — a Route one link cannot
+ * hold goes in parts, which the sheet says before the first part opens — and
+ * the GPX and KML files it saves.
+ * @param {import('playwright').Page} page @param {(key: string, values?: object) => string} say
+ * @param {string[]} opened the addresses the tabs were sent to
+ * @param {(name: string) => Promise<void>} [picture] keeps a picture of the parts a Route goes in
+ */
+async function handedOver(page, say, opened, picture = () => Promise.resolve()) {
+  // The sheet's own keys: the page behind it has a "Back" of its own.
+  const sheet = page.getByRole('dialog');
+  const button = (/** @type {string | RegExp} */ name) => sheet.getByRole('button', { name });
+  const starting = (/** @type {string} */ text) => new RegExp(`^${escaped(text)}`);
+  const anyPart = new RegExp(
+    escaped(say('routes.parts.open', { number: 1, count: 987 })).replace('987', '(\\d+)'),
+  );
+  /** @type {Record<string, string[]>} */
+  const links = {};
+  /** Waits until the tabs were sent to `count` addresses. @param {number} count */
+  const openedTo = async (count) => {
+    const deadline = Date.now() + STEP_MS;
+    while (opened.length < count && Date.now() < deadline) await page.waitForTimeout(100);
+    expect(opened.length >= count, `${count - opened.length} links never opened`);
+  };
+  for (const target of ['yandex', 'google', 'apple']) {
+    const from = opened.length;
+    await button(starting(say(`routes.open.${target}`))).click();
+    const firstPart = sheet.getByRole('button', { name: anyPart });
+    const deadline = Date.now() + STEP_MS;
+    while (opened.length === from && (await firstPart.count()) === 0 && Date.now() < deadline) {
+      await page.waitForTimeout(100);
+    }
+    if ((await firstPart.count()) > 0) {
+      await page.waitForTimeout(300);
+      expect(opened.length === from, `${target}: a link opened before the parts were said`);
+      const count = Number(anyPart.exec((await firstPart.first().textContent()) ?? '')?.[1]);
+      await sheet.getByText(say('routes.parts.note', { parts: count })).waitFor();
+      await picture(`parts-${target}`);
+      for (let number = 1; number <= count; number += 1) {
+        await button(starting(say('routes.parts.open', { number, count }))).click();
+        await openedTo(from + number);
+      }
+      await button(say('options.back')).first().click();
+    } else {
+      await openedTo(from + 1);
+    }
+    links[target] = opened.slice(from);
+  }
+  /** @type {Record<string, { name: string, text: string }>} */
+  const files = {};
+  for (const format of ['gpx', 'kml']) {
+    const download = page.waitForEvent('download');
+    await button(starting(say(`routes.file.${format}`))).click();
+    const got = await download;
+    files[format] = {
+      name: got.suggestedFilename(),
+      text: readFileSync((await got.path()) ?? '', 'utf8'),
+    };
+  }
+  return { links, files };
+}
+
+/** Where a point stands, as the handover writes it, to compare by. @param {number} latitude @param {number} longitude */
+const pointKey = (latitude, longitude) => `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+
+/**
+ * Every point a link names, as `latitude,longitude` — a lone point of Yandex
+ * Maps is written the other way round, and is taken both ways.
+ * @param {string} link @returns {string[][]}
+ */
+function pointsOfLink(link) {
+  return [...decodeURIComponent(link).matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)].map(
+    ([, a, b]) => [pointKey(Number(a), Number(b)), pointKey(Number(b), Number(a))],
+  );
+}
+
+/**
+ * The texts of a page as the server wrote them, with the few entities React
+ * writes turned back. @param {string} html
+ */
+function textOfHtml(html) {
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/** The content of a `<meta>` of `html` by its property. @param {string} html @param {string} property */
+function metaOf(html, property) {
+  const tag = [...html.matchAll(/<meta\b[^>]*>/g)]
+    .map(([found]) => found)
+    .find(
+      (found) => found.includes(`property="${property}"`) || found.includes(`name="${property}"`),
+    );
+  const content = tag === undefined ? null : /content="([^"]*)"/.exec(tag)?.[1];
+  return content === undefined || content === null ? null : textOfHtml(content);
+}
+
+/** Whether `names` stand in `text` in this order. @param {string} text @param {string[]} names */
+function inOrder(text, names) {
+  let from = 0;
+  for (const name of names) {
+    const at = text.indexOf(name, from);
+    if (at < 0) return false;
+    from = at + name.length;
+  }
+  return true;
+}
+
+/**
+ * A Route planned from the position, saved and handed over from the Route
+ * screen, then opened by its link in a browser that has never been here: the
+ * Route Page shows its stops in order on the map with its walking line, hands
+ * over the same links and files as the application did, none of them with a
+ * point the position gave, and its copy lands in the visitor's own collection
+ * (`EDT-7`, `EDT-9`, `CAT-1`, `RTE-19`; ADR-0007, point 2; ADR-0032). Last,
+ * the page as the API's own server writes it for a messenger: its title, its
+ * stops in order and its preview picture.
+ * @param {On} on @param {(typeof RUNS)[number]} run @param {import('playwright').Browser} browser
+ * @param {string} origin
+ */
+async function toShared(on, run, browser, origin) {
+  const { say, accessible, context, page, sent, answers, shot, button, answered } = on;
+  const { locationOfSharedStop, routeVersionSchema, currentRouteVersion } =
+    await import('@promenade/contracts');
+  const { readGpx, readKml } = await import('@promenade/geo');
+  const opened = await mapApplicationsOf(context, page);
+  /** @type {{ body: any, authorization: string | null }[]} */
+  const actions = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/routes/actions') {
+      actions.push({
+        body: request.postDataJSON(),
+        authorization: request.headers()['authorization'] ?? null,
+      });
+    }
+  });
+  const asClient = { 'x-promenade-client': 'web/0.0.0' };
+
+  // 1. From the position, the next morning: the first option opened and saved.
+  const { build } = await on.firstLaunch();
+  const shownDay = await on.startInTheMorning();
+  await build.click();
+  await answered(1);
+  expect(sent[0].body.start.kind === 'cell', `the start was sent as "${sent[0].body.start.kind}"`);
+  await on.expectMorning(sent[0].body.when, shownDay);
+  expect(
+    answers[0].status === 201 && answers[0].body.answer.outcome === 'options',
+    `the API answered ${answers[0].status}, ${answers[0].body?.answer?.outcome}`,
+  );
+  await page
+    .getByRole('radiogroup', { name: say('options.name') })
+    .getByRole('radio')
+    .first()
+    .click();
+  await button(say('options.open')).click();
+  await button(say('options.save')).click();
+  await button(say('options.saved')).waitFor();
+  await page.waitForFunction(
+    (key) => JSON.parse(globalThis.localStorage.getItem(key) ?? '[]').length === 0,
+    ROUTES_PENDING_STORAGE_KEY,
+    { timeout: STEP_MS },
+  );
+  const save = actions.find((one) => one.body.type === 'route.version-created');
+  expect(save !== undefined, 'the save never reached the server');
+  const { routeId } = save.body.payload;
+  const owner = save.authorization ?? '';
+  const kept = JSON.parse(
+    (await page.evaluate((key) => globalThis.localStorage.getItem(key), ROUTES_STORAGE_KEY)) ??
+      'null',
+  );
+  const version = currentRouteVersion(
+    (kept?.versions ?? [])
+      .filter((/** @type {any} */ one) => one.routeId === routeId)
+      .map((/** @type {any} */ one) => routeVersionSchema.parse(one)),
+  );
+  expect(version !== null, 'the browser does not hold the saved Route');
+
+  // 2. The Route screen: the link of its Route Page, once the server holds it, and what it
+  //    hands to the map applications.
+  await page.goto(`${origin}/route/${routeId}`);
+  await page
+    .getByRole('list', { name: say('options.stops') })
+    .getByRole('listitem')
+    .first()
+    .waitFor();
+  // The walking line follows the streets onto the map a moment after them.
+  await page.waitForTimeout(1500);
+  await shot('route-screen');
+  await button(say('routes.share.title')).click();
+  await page.getByRole('dialog', { name: say('routes.share.title') }).waitFor();
+  await button(new RegExp(`^${escaped(say('routes.share.copy'))}`)).click();
+  await page.getByRole('status').getByText(say('routes.share.copied')).waitFor();
+  const link = await page.evaluate(() => globalThis.navigator.clipboard.readText());
+  const told = await fetch(`${api}/api/routes/${routeId}/page`, {
+    headers: { ...asClient, authorization: owner },
+  });
+  const { pageId } = await told.json();
+  expect(
+    told.status === 200 && link === `${origin}/r/${pageId}`,
+    `the link copied is "${link}", where the server keeps the page ${pageId} (${told.status})`,
+  );
+  await shot('share');
+  await accessible('the sheet that hands a saved Route over');
+  const fromApp = await handedOver(page, say, opened, shot);
+  await button(say('routes.close')).first().click();
+
+  // 3. What anyone reads of it: no request, and nothing the position gave.
+  const read = await fetch(`${api}/api/route-pages/${pageId}`, { headers: asClient });
+  const shared = await read.json();
+  expect(read.status === 200, `the Route Page was read with ${read.status}`);
+  expect(
+    !('request' in shared) &&
+      !('requestId' in shared) &&
+      shared.start === null &&
+      shared.legs[0] === null &&
+      shared.legLines[0] === null,
+    'the Route Page tells the start the position gave, or its leg',
+  );
+  const stopPoints = shared.stops
+    .map((/** @type {any} */ stop) => locationOfSharedStop(shared, stop))
+    .filter((/** @type {any} */ at) => at !== null);
+  const own = new Set(
+    [...stopPoints, ...(shared.finish === null ? [] : [shared.finish])].map((at) =>
+      pointKey(at.latitude, at.longitude),
+    ),
+  );
+  const joining = new Set(
+    shared.legLines
+      .filter(
+        (/** @type {any} */ line, /** @type {number} */ index) =>
+          shared.legs[index] !== null && line !== null,
+      )
+      .flat()
+      .map(([longitude, latitude]) => pointKey(latitude, longitude)),
+  );
+  const cell = version.request.start;
+  const positionOnly = [
+    pointKey(cell.centerLatitude, cell.centerLongitude),
+    ...(version.legLines[0] ?? []).map(([longitude, latitude]) => pointKey(latitude, longitude)),
+  ].filter((at) => !own.has(at) && !joining.has(at));
+  for (const [target, sentTo] of Object.entries(fromApp.links)) {
+    for (const address of sentTo) {
+      for (const either of pointsOfLink(address)) {
+        expect(
+          either.some((at) => own.has(at)),
+          `the ${target} link ${address} names ${either[0]}, which is no stop of the Route`,
+        );
+      }
+    }
+  }
+  /** @type {Record<string, import('@promenade/geo').ReadFile>} */
+  const readBack = { gpx: readGpx(fromApp.files.gpx.text), kml: readKml(fromApp.files.kml.text) };
+  for (const [format, file] of Object.entries(readBack)) {
+    expect(
+      same(
+        file.points.map((at) => pointKey(at.latitude, at.longitude)),
+        stopPoints.map((/** @type {any} */ at) => pointKey(at.latitude, at.longitude)),
+      ),
+      `the ${format} file holds ${file.points.length} points, not the ${stopPoints.length} stops in order`,
+    );
+    const outside = file.track
+      .map(([longitude, latitude]) => pointKey(latitude, longitude))
+      .filter((at) => !joining.has(at) && !own.has(at));
+    expect(
+      outside.length === 0,
+      `the ${format} file's line passes ${outside.slice(0, 3).join(' ')}, on no leg between two stops`,
+    );
+    const text = fromApp.files[format].text;
+    expect(
+      positionOnly.every((at) => !file.track.some(([lo, la]) => pointKey(la, lo) === at)) &&
+        !text.includes(String(cell.centerLatitude)),
+      `the ${format} file holds a point the position gave`,
+    );
+  }
+  const names = readBack.gpx.points.map((at) => at.name.replace(/^\d+\.\s*/, ''));
+
+  // 4. The Route Page in a browser that has never been here: no cookie, nothing kept.
+  const visitor = await browser.newContext({ viewport: PHONE, locale: run.language });
+  const guest = await visitor.newPage();
+  guest.setDefaultTimeout(STEP_MS);
+  guest.on('pageerror', (error) =>
+    on.problems.push(`the Route Page: ${String(error.stack ?? error)}`),
+  );
+  guest.on('console', (message) => {
+    if (message.type() === 'error' && !message.location().url.endsWith('/favicon.ico')) {
+      on.problems.push(`the Route Page: ${message.text()}`);
+    }
+  });
+  const visitorOpened = await mapApplicationsOf(visitor, guest);
+  let visitorStep = 0;
+  /** A picture of the visitor's page, once its map is drawn where one is in sight. @param {string} name */
+  const visitorShot = async (name) => {
+    if ((await guest.locator('[data-map-base]').filter({ visible: true }).count()) > 0) {
+      await guest.locator(MAP_DRAWN).filter({ visible: true }).first().waitFor();
+    }
+    if (options.shots === undefined) return;
+    mkdirSync(options.shots, { recursive: true });
+    visitorStep += 1;
+    await guest.screenshot({
+      path: join(options.shots, `${run.name}-page-${visitorStep}-${name}.png`),
+    });
+  };
+  /** @type {{ body: any, authorization: string | null }[]} */
+  const copies = [];
+  guest.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/routes/actions') {
+      copies.push({
+        body: request.postDataJSON(),
+        authorization: request.headers()['authorization'] ?? null,
+      });
+    }
+  });
+  try {
+    expect((await visitor.cookies()).length === 0, 'the visitor has a cookie');
+    await guest.goto(link);
+    const list = guest.getByRole('list', { name: say('options.stops') });
+    await list.getByRole('listitem').first().waitFor();
+    await guest.waitForSelector(MAP_DRAWN);
+    expect(
+      inOrder((await list.textContent()) ?? '', names),
+      `the Route Page does not list the stops ${names.join(', ')} in order`,
+    );
+    const marks = await guest.getByTestId('map-stop').count();
+    const termini = await guest.getByTestId('map-terminus').count();
+    expect(
+      marks === shared.stops.length && termini === (shared.finish === null ? 0 : 1),
+      `the map of the Route Page marks ${marks} stops and ${termini} ends, where the Route has ${shared.stops.length} stops and no start of its own`,
+    );
+    expect(
+      shared.legs.every(
+        (/** @type {any} */ leg, /** @type {number} */ index) =>
+          leg === null || Array.isArray(shared.legLines[index]),
+      ),
+      'a leg of the Route Page has no walking line to draw',
+    );
+    expect(
+      (await guest.evaluate(() => globalThis.document.documentElement.scrollWidth)) <= PHONE.width,
+      'the Route Page scrolls sideways on a phone',
+    );
+    await visitorShot('route-page');
+    await accessibleOn(guest, 'the Route Page');
+
+    // 5. Handed over from the Route Page: the same links and files as from the application.
+    await guest
+      .getByRole('button', { name: new RegExp(`^${escaped(say('routes.page.open'))}`) })
+      .click();
+    await guest.getByRole('dialog', { name: say('routes.page.open') }).waitFor();
+    await visitorShot('open-in-maps');
+    // By the keyboard to the grabber, the sheet's first key: its ring is seen and covers no word of the head.
+    const grabberRing = await (async () => {
+      for (let step = 0; step < 12; step += 1) {
+        await guest.keyboard.press('Shift+Tab');
+        const ring = await guest.evaluate(() => {
+          const dialog = globalThis.document.querySelector('[role="dialog"]');
+          const first = dialog?.querySelector('[role="button"]');
+          if (first == null || globalThis.document.activeElement !== first) return null;
+          const drawn = first.querySelector('[data-testid="focus-ring"]');
+          const head = dialog?.querySelector('[role="heading"]');
+          if (drawn == null || head == null) return { drawn: false, clear: false };
+          // Nor a ring of the browser's own, which Chrome draws for an outline of style `auto`.
+          const outline = globalThis.getComputedStyle(first);
+          return {
+            drawn: true,
+            clear:
+              drawn.getBoundingClientRect().bottom <= head.getBoundingClientRect().top &&
+              outline.outlineStyle !== 'auto' &&
+              (outline.outlineStyle === 'none' || parseFloat(outline.outlineWidth) === 0),
+          };
+        });
+        if (ring !== null) return ring;
+      }
+      return null;
+    })();
+    expect(
+      grabberRing?.drawn === true && grabberRing.clear,
+      `the grabber of the sheet, reached by the keyboard: ${JSON.stringify(grabberRing)}`,
+    );
+    await visitorShot('grabber-focused');
+    await accessibleOn(guest, 'the Route Page handing its Route over');
+    const fromPage = await handedOver(guest, say, visitorOpened, visitorShot);
+    expect(
+      same(fromPage.links, fromApp.links),
+      `the Route Page opens ${JSON.stringify(fromPage.links)}, the Route screen ${JSON.stringify(fromApp.links)}`,
+    );
+    for (const format of ['gpx', 'kml']) {
+      const reader = format === 'gpx' ? readGpx : readKml;
+      const [mine, theirs] = [fromPage, fromApp].map((one) => reader(one.files[format].text));
+      expect(
+        same(mine.points, theirs.points) && same(mine.track, theirs.track),
+        `the ${format} file of the Route Page is not the one of the Route screen`,
+      );
+    }
+    await guest
+      .getByRole('button', { name: say('routes.close') })
+      .first()
+      .click();
+
+    // 6. A copy: the visitor becomes a Guest, and the server keeps the copy in their collection.
+    await guest
+      .getByRole('button', { name: new RegExp(`^${escaped(say('routes.page.copy'))}`) })
+      .click();
+    const openCopy = guest.getByRole('button', {
+      name: new RegExp(`^${escaped(say('routes.page.copied'))}`),
+    });
+    await openCopy.waitFor();
+    await visitorShot('copied');
+    await guest.waitForFunction(
+      (key) => JSON.parse(globalThis.localStorage.getItem(key) ?? '[]').length === 0,
+      ROUTES_PENDING_STORAGE_KEY,
+      { timeout: STEP_MS },
+    );
+    const copy = copies.find((one) => one.body.type === 'route.copied');
+    expect(
+      copy?.body.payload.pageId === pageId &&
+        copy.body.payload.sourceVersionId === shared.versionId,
+      `the copy was sent as ${JSON.stringify(copy?.body)}`,
+    );
+    expect(copy.authorization !== owner, 'the copy was sent as the person who shared the Route');
+    const theirs = await (
+      await fetch(`${api}/api/routes`, {
+        headers: { ...asClient, authorization: copy.authorization ?? '' },
+      })
+    ).json();
+    const copied = await (
+      await fetch(
+        `${api}/api/routes/${copy.body.payload.routeId}/versions/${copy.body.payload.versionId}`,
+        {
+          headers: { ...asClient, authorization: copy.authorization ?? '' },
+        },
+      )
+    ).json();
+    expect(
+      theirs.routes?.length === 1 &&
+        theirs.routes[0].routeId === copy.body.payload.routeId &&
+        copy.body.payload.routeId !== routeId &&
+        same(copied.route?.stops, shared.stops),
+      `the visitor's collection on the server holds ${JSON.stringify(theirs.routes)}, the copy's stops ${JSON.stringify(copied.route?.stops?.length)}`,
+    );
+    await openCopy.click();
+    await guest.waitForURL(new RegExp(`/route/${copy.body.payload.routeId}$`));
+    await guest
+      .getByRole('list', { name: say('options.stops') })
+      .getByRole('listitem')
+      .first()
+      .waitFor();
+    await visitorShot('copy-in-collection');
+    // The page left the start out: the copy begins at its first Place, with no end of its own.
+    const copyEnds = await guest.getByTestId('map-terminus').count();
+    const copyRows =
+      (await guest.getByRole('list', { name: say('options.stops') }).textContent()) ?? '';
+    expect(
+      copyEnds === (shared.finish === null ? 0 : 1) &&
+        !copyRows.includes(say('map.terminus.start')),
+      `the copy shows ${copyEnds} ends on its map, and its stops read "${copyRows.slice(0, 80)}"`,
+    );
+    await accessibleOn(guest, "the copy, opened in the visitor's collection");
+    // The collection holds the copy, under the name it was shared with.
+    await guest.goto(`${origin}/routes`);
+    await guest
+      .getByRole('list', { name: say('routes.segment.saved') })
+      .getByRole('button')
+      .first()
+      .waitFor();
+    await visitorShot('collection');
+  } finally {
+    await visitor.close();
+  }
+
+  // 7. The page as the API's own server writes it, for a messenger that fetches the link:
+  //    its title, its stops in order, and its picture.
+  const written = await fetch(`${api}/r/${pageId}`, {
+    headers: { 'accept-language': run.language },
+  });
+  const html = await written.text();
+  const image = metaOf(html, 'og:image');
+  const description = metaOf(html, 'og:description') ?? '';
+  expect(
+    written.status === 200 &&
+      metaOf(html, 'og:title') !== null &&
+      inOrder(description, names) &&
+      image?.endsWith(`/r/${pageId}/preview.png`) === true,
+    `the API writes the Route Page with ${written.status}, og:description "${description}", og:image ${image}`,
+  );
+  expect(
+    inOrder(textOfHtml(html), names),
+    'the Route Page the API writes does not list the stops in order',
+  );
+  const picture = await fetch(image ?? '');
+  const png = Buffer.from(await picture.arrayBuffer());
+  expect(
+    picture.status === 200 &&
+      picture.headers.get('content-type') === 'image/png' &&
+      png.subarray(1, 4).toString('latin1') === 'PNG' &&
+      png.readUInt32BE(16) === 1200 &&
+      png.readUInt32BE(20) === 630,
+    `the preview answers ${picture.status} ${picture.headers.get('content-type')}`,
+  );
+
+  const parts = Object.entries(fromApp.links)
+    .map(([target, sentTo]) => `${target} ${sentTo.length}`)
+    .join(', ');
+  return `a Route from the position, ${shared.stops.length} stops, handed over as links (${parts}) and GPX and KML with only its stops and the legs between them; its Route Page opened with no cookie showed them in order on the map and handed over the same; the visitor's copy is on the server; the API writes the page with its stops and a 1200 × 630 preview`;
+}
+
 /**
  * From the first launch to a request nothing fits, and the one tap that relaxes it.
  * @param {On} on @param {(typeof RUNS)[number]} run @param {Town} town
@@ -1891,7 +2471,9 @@ async function walk(browser, origin, run, town, at) {
           ? await toRelaxation(on, run, town)
           : run.walk === 'saved'
             ? await toSaved(on)
-            : await toOptions(on, run, town, origin);
+            : run.walk === 'shared'
+              ? await toShared(on, run, browser, origin)
+              : await toOptions(on, run, town, origin);
     const mismatch = [...on.problems, ...on.warnings].filter((text) => HYDRATION.test(text));
     expect(
       mismatch.length === 0,
