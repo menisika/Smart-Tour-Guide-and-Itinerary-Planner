@@ -79,6 +79,8 @@ export function Icon({ name, size, tone = 'ink', label, filled = false, weight }
     <Svg
       width={side}
       height={side}
+      // An icon keeps its size in a row too narrow for its words: the words wrap instead.
+      style={{ flexShrink: 0 }}
       viewBox="0 0 24 24"
       fill={drawing.filled || filled ? colour : 'none'}
       stroke={drawing.solid ? 'none' : colour}

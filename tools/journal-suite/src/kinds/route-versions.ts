@@ -1,8 +1,8 @@
 /**
  * Saved Routes: saving a Route, a new version of it, editing a version,
- * renaming it and deleting it (`EDT-1…6`, `EDT-8`; ADR-0017, points 1 and 4),
- * as the four entries of `saved-routes.ts` in `@promenade/contracts`
- * describe them.
+ * renaming it, deleting it (`EDT-1…6`, `EDT-8`; ADR-0017, points 1 and 4) and
+ * taking a copy of a shared one (`CAT-1`), as the five entries of
+ * `saved-routes.ts` in `@promenade/contracts` describe them.
  *
  * An edit is computed as the device computes it — removing, moving, pinning,
  * unpinning or replacing a Place, by the planner's editing code and the
@@ -12,6 +12,11 @@
  * the device is given in answer to a request, not in a script: their entries
  * are the integration tests' (`apps/api/integration/route-editing.test.ts`).
  *
+ * A copy is a new Route of the person, with one version the server builds
+ * from the version a Route Page shows and a request of its own, which offered
+ * no option: so a script renames and deletes a copy, and makes no version of
+ * it from an option.
+ *
  * What the server must hold does not depend on the order in which entries of
  * different devices arrive: the instants of a script only grow, so the later
  * name and the current version are the same in any order; a deleted Route
@@ -19,6 +24,8 @@
  * what it names is refused and sent again, which the drain of the script
  * waits for.
  */
+import { createHash } from 'node:crypto';
+
 import {
   currentRouteVersion,
   type EditResult,
@@ -52,7 +59,8 @@ interface VersionModel {
   readonly parentVersionId: string | null;
   readonly createdAt: number;
   readonly requestId: string;
-  readonly optionNumber: number;
+  /** The option it was saved from; `null` for a copy, whose request offered none. */
+  readonly optionNumber: number | null;
   /** The Route the version holds and what its edits are computed with, where known. */
   readonly ground: OfferedGround | null;
 }
@@ -156,6 +164,41 @@ function saveAction(context: ScriptContext): RouteEntry {
       createdAt: context.now,
       requestId: request.requestId,
       optionNumber: context.random.int(0, request.options - 1),
+    },
+  };
+}
+
+/**
+ * An identifier of the script's own that no other run of the suite takes:
+ * `seeded`, drawn from the script's seed, made unique to `page`. A copy's
+ * request is a stored Route request, whose identifier is unique across all
+ * persons, unlike a Route's or a version's; a second run against the same
+ * database draws the same seeds, and only the page it shared is new.
+ */
+function uniqueTo(page: string, seeded: string): string {
+  const hex = createHash('sha256').update(`${page} ${seeded}`).digest('hex');
+  // The form of a version 4 UUID, which the schema of an identifier takes.
+  const variant = ((parseInt(hex.charAt(16), 16) & 0x3) | 0x8).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+/** A copy of a shared Route, taken from its page, or `null` when no page is shared. */
+function copyAction(context: ScriptContext): RouteEntry | null {
+  const shared = context.requests.flatMap((request) =>
+    request.shared === undefined ? [] : [request.shared],
+  );
+  if (shared.length === 0) return null;
+  const page = context.random.pick(shared);
+  return {
+    type: 'route.copied',
+    version: 1,
+    payload: {
+      routeId: context.random.uuid(),
+      versionId: context.random.uuid(),
+      requestId: uniqueTo(page.pageId, context.random.uuid()),
+      createdAt: context.now,
+      pageId: page.pageId,
+      sourceVersionId: page.versionId,
     },
   };
 }
@@ -312,12 +355,16 @@ export const routeVersionsKind = defineEntryKind<RouteVersionsState, RouteEntry>
   propose(state, context) {
     state.requests = context.requests;
     const routes = [...state.routes.values()];
+    if (context.random.chance(8)) {
+      const copy = copyAction(context);
+      if (copy !== null) return copy;
+    }
     if (routes.length === 0 || context.random.chance(30)) return saveAction(context);
 
     const route = context.random.pick(routes);
     const roll = context.random.int(1, 100);
-    if (roll <= 40) {
-      const parent = context.random.pick(route.versions);
+    const parent = context.random.pick(route.versions);
+    if (roll <= 40 && parent.optionNumber !== null) {
       if (parent.ground !== null && context.random.chance(60)) {
         const edit = editAction(route, parent, parent.ground, context);
         if (edit !== null) return edit;
@@ -426,6 +473,28 @@ export const routeVersionsKind = defineEntryKind<RouteVersionsState, RouteEntry>
         const route = state.routes.get(action.payload.routeId);
         if (route === undefined) throw new Error('A script deletes a Route it never saved.');
         route.deleted = true;
+        return;
+      }
+      case 'route.copied': {
+        const { payload } = action;
+        if (state.routes.has(payload.routeId)) return;
+        state.routes.set(payload.routeId, {
+          routeId: payload.routeId,
+          savedAt: payload.createdAt,
+          name: null,
+          renamedAt: null,
+          deleted: false,
+          versions: [
+            {
+              versionId: payload.versionId,
+              parentVersionId: null,
+              createdAt: payload.createdAt,
+              requestId: payload.requestId,
+              optionNumber: null,
+              ground: null,
+            },
+          ],
+        });
         return;
       }
     }

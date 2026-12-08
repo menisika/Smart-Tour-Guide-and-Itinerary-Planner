@@ -4,8 +4,15 @@ import { join } from 'node:path';
 
 import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import {
+  ROUTE_PAGE_READER_KEY,
+  type RoutePageReader,
+  routePageIdSchema,
+} from '@promenade/contracts';
 import type * as ExpoExpressAdapter from 'expo-server/adapter/express';
 import type { NextFunction, Request, Response } from 'express';
+
+import { RoutePreviewImages } from './route-preview-images.ts';
 
 /**
  * Expo publishes its Express adapter in two builds, and Node.js can load only
@@ -43,18 +50,59 @@ export function isApiPath(path: string): boolean {
  */
 export const CLIENT_FILE_OPTIONS = { maxAge: '1h', index: false, dotfiles: 'allow' } as const;
 
+/** The path of a link preview's picture: `routePreviewPath` of `contracts`. */
+const PREVIEW_PATH = /^\/r\/([^/]+)\/preview\.png$/;
+
+/** How long a messenger or a browser may keep a picture before asking again. */
+const PREVIEW_CACHE = 'public, max-age=300';
+
+/** What the public web reads of the API's modules, and where the fonts of its pictures are. */
+export interface PublicWebParts {
+  /** The exported public web, or `null` when it is not mounted. */
+  readonly publicWebDir: string | null;
+  /** What a Route Page shows (`ROUTE_PAGES_API` of the planning module). */
+  readonly routePages: RoutePageReader;
+  /** The fonts of the link preview's picture: `AppConfig.previewFontDir`. */
+  readonly previewFontDir: string;
+}
+
 /**
  * Serves the public web from inside the API's process (ADR-0007, point 2):
  * the server build of the Expo application renders pages on each request,
  * through Expo's documented Express adapter, and the client build is served
  * as static files. A page opened from a messenger pays for one cold start.
  *
+ * A page reads a Route Page through the reader put at
+ * `ROUTE_PAGE_READER_KEY` of `globalThis` — the same process, so no request
+ * goes over the network and none is counted against the limits of the
+ * address of the server itself. The picture of a Route Page's link preview,
+ * `/r/<page>/preview.png`, is drawn here, beside the pages and outside the
+ * API's routes: a messenger's robot sends no client header.
+ *
  * `publicWebDir` is the output of `expo export --platform web`, with its
  * `client/` and `server/` folders. Without it — when the API is run from
- * sources — the API serves its own endpoints only.
+ * sources — the API serves its own endpoints and the pictures only.
  */
-export function mountPublicWeb(app: NestExpressApplication, publicWebDir: string | null): void {
+export function mountPublicWeb(app: NestExpressApplication, parts: PublicWebParts): void {
   const logger = new Logger('PublicWeb');
+  const { publicWebDir, routePages } = parts;
+
+  (globalThis as { [ROUTE_PAGE_READER_KEY]?: RoutePageReader })[ROUTE_PAGE_READER_KEY] = routePages;
+  const images = previewImagesOf(parts.previewFontDir);
+  // The fonts are made ready at start, so that the first picture is drawn as fast as the next.
+  images.loadFonts().catch((error: unknown) => {
+    logger.error(`The fonts of the link previews could not be loaded: ${String(error)}`);
+  });
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    const found = PREVIEW_PATH.exec(request.path);
+    if (found === null || (request.method !== 'GET' && request.method !== 'HEAD')) {
+      next();
+      return;
+    }
+    void servePreview(found[1] ?? '', routePages, images, response).catch((error: unknown) => {
+      next(error);
+    });
+  });
 
   if (publicWebDir === null) {
     logger.log('PUBLIC_WEB_DIR is not set: the public web is not served by this process.');
@@ -83,4 +131,41 @@ export function mountPublicWeb(app: NestExpressApplication, publicWebDir: string
   });
 
   logger.log(`Serving the public web from ${publicWebDir}`);
+}
+
+/** One maker of pictures for each folder of fonts in the process: the fonts are decompressed once. */
+const previewImages = new Map<string, RoutePreviewImages>();
+
+function previewImagesOf(fontDir: string): RoutePreviewImages {
+  let images = previewImages.get(fontDir);
+  if (images === undefined) {
+    images = new RoutePreviewImages(fontDir);
+    previewImages.set(fontDir, images);
+  }
+  return images;
+}
+
+/**
+ * The picture of a Route Page: a PNG, or — for a page that does not exist or
+ * whose Route was deleted — a plain answer without one, 404 or 410, as the
+ * page itself says.
+ */
+async function servePreview(
+  pageId: string,
+  routePages: RoutePageReader,
+  images: RoutePreviewImages,
+  response: Response,
+): Promise<void> {
+  const read = routePageIdSchema.safeParse(pageId).success
+    ? await routePages.read(pageId)
+    : ({ ok: false, code: 'planning.route-page-unknown' } as const);
+  if (!read.ok) {
+    response
+      .status(read.code === 'planning.route-page-deleted' ? 410 : 404)
+      .type('text/plain')
+      .send(read.code);
+    return;
+  }
+  const png = await images.png(read.route);
+  response.status(200).set('cache-control', PREVIEW_CACHE).type('image/png').send(png);
 }

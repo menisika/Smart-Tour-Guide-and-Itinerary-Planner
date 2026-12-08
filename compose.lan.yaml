@@ -1,0 +1,53 @@
+# Opens the local environment to a phone on the same network (S1.2-04): the
+# API with the public web, the object storage that serves the map, and the
+# Authentication emulator a Guest is made in answer on the machine's address
+# as well as on 127.0.0.1. Off unless named; `compose.yaml` alone publishes
+# every port on 127.0.0.1 only.
+#
+#   PROMENADE_LAN_ADDRESS=192.168.1.20 \
+#     docker compose -f compose.yaml -f compose.lan.yaml up --build --wait
+#
+# PROMENADE_LAN_ADDRESS is this machine's address on the network the phone is
+# on. Postgres, the emulator's interface and the mail catcher stay on
+# 127.0.0.1. What the network sees, and what to do afterwards, is in
+# docs/development.md, "Opening the environment to a phone".
+
+x-lan-object-store: &lan-object-store
+  # A link the API hands out — a map archive, a signed file — is opened by the
+  # phone, so it is made for the machine's address.
+  OBJECT_STORE_LINK_ENDPOINT: http://${PROMENADE_LAN_ADDRESS:?set PROMENADE_LAN_ADDRESS to this machine's address on the network}:${PROMENADE_OBJECT_STORAGE_PORT:-8333}
+  OBJECT_STORE_PUBLIC_BASE_URL: http://${PROMENADE_LAN_ADDRESS}:${PROMENADE_OBJECT_STORAGE_PORT:-8333}/promenade-public
+
+services:
+  firebase-auth:
+    ports: !override
+      - 127.0.0.1:${PROMENADE_FIREBASE_AUTH_PORT:-9099}:9099
+      - ${PROMENADE_LAN_ADDRESS}:${PROMENADE_FIREBASE_AUTH_PORT:-9099}:9099
+      - 127.0.0.1:${PROMENADE_FIREBASE_UI_PORT:-4000}:4000
+      - 127.0.0.1:${PROMENADE_FIREBASE_HUB_PORT:-4400}:4400
+      - 127.0.0.1:${PROMENADE_FIREBASE_LOGGING_PORT:-4500}:4500
+
+  object-storage:
+    ports: !override
+      - 127.0.0.1:${PROMENADE_OBJECT_STORAGE_PORT:-8333}:8333
+      - ${PROMENADE_LAN_ADDRESS}:${PROMENADE_OBJECT_STORAGE_PORT:-8333}:8333
+
+  migrate:
+    # The public web makes a Guest in the emulator at the machine's address,
+    # which a phone's browser reaches; the image is built again for it.
+    build:
+      args:
+        EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: http://${PROMENADE_LAN_ADDRESS}:${PROMENADE_FIREBASE_AUTH_PORT:-9099}
+    environment: *lan-object-store
+
+  api:
+    ports: !override
+      - 127.0.0.1:${PROMENADE_API_PORT:-8080}:8080
+      - ${PROMENADE_LAN_ADDRESS:?set PROMENADE_LAN_ADDRESS to this machine's address on the network}:${PROMENADE_API_PORT:-8080}:8080
+    environment: *lan-object-store
+
+  worker:
+    environment: *lan-object-store
+
+  job:
+    environment: *lan-object-store

@@ -6,7 +6,7 @@ import { migrate } from '../../storage/migrate';
 import type { SqlDatabase } from '../../storage/sql-database';
 import { openNodeDatabase } from '../../storage/testing/node-sqlite';
 import { deviceCollection } from './device-collection';
-import { collectionBehaves, routesFrom } from './testing/collection-behaviour';
+import { collectionBehaves, COPIED_FROM, routesFrom } from './testing/collection-behaviour';
 import { appendToJournalTables } from './testing/journal-stand-in';
 
 const open: { close(): void }[] = [];
@@ -128,6 +128,32 @@ describe('saved Routes in the device database', () => {
       [4, 'route.deleted'],
     ]);
     expect(written).toHaveBeenCalledTimes(4);
+  });
+
+  it('tells the server of a copy by one entry that names the page and the version it was taken from', async () => {
+    const database = await freshDatabase();
+    const collection = deviceCollection({ database, append: appendToJournalTables });
+    const copy = newRoute(25);
+    await collection.copy(copy, COPIED_FROM);
+    await collection.copy(copy, COPIED_FROM);
+
+    const entries = await journalOf(database);
+    expect(entries.map((entry) => entry.entry_type)).toEqual(['route.copied']);
+    const [entry] = entries;
+    if (entry === undefined) throw new Error('No entry.');
+    expect(
+      routeEntrySchema.parse({
+        type: entry.entry_type,
+        version: entry.entry_version,
+        payload: JSON.parse(entry.payload) as unknown,
+      }).payload,
+    ).toEqual({
+      routeId: copy.routeId,
+      versionId: copy.versionId,
+      requestId: copy.requestId,
+      createdAt: copy.createdAt,
+      ...COPIED_FROM,
+    });
   });
 
   it('keeps nothing of an action whose journal entry cannot be written', async () => {

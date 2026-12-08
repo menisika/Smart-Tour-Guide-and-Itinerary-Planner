@@ -5,15 +5,20 @@
  * database; the store keeps the promises of `SavedRouteStore` that the
  * statements of that class keep in Postgres.
  */
+import { randomUUID } from 'node:crypto';
+
 import type { RouteVersion, RouteVersionSummary } from '@promenade/contracts';
 
 import type { Queryable, Transaction } from '../../../../platform/database/index.ts';
 import type { IdentityApi } from '../../../identity/index.ts';
+import type { StoredRouteRequest } from '../../planning.api.ts';
+import type { RouteRequestStore } from '../route-request.store.ts';
 import type { OfferedOption } from '../saved-routes/route-versions.ts';
 import type { SavedRouteStore } from '../saved-routes/saved-route.store.ts';
 
 interface MemoryRoute {
   readonly routeId: string;
+  readonly pageId: string;
   readonly savedAt: number;
   name: string | null;
   namedAt: number | null;
@@ -37,6 +42,8 @@ interface MemoryState {
   collection: Set<string>;
   /** The persons recorded, in the order they were. */
   persons: string[];
+  /** Stored Route requests, by identifier: those a copy keeps, and those `offer` names. */
+  requests: Map<string, StoredRouteRequest>;
 }
 
 const both = (a: string, b: string | number) => `${a} ${String(b)}`;
@@ -48,6 +55,7 @@ export class MemorySavedRoutes {
     versions: new Map(),
     collection: new Set(),
     persons: [],
+    requests: new Map(),
   };
 
   /** Statements the store answered inside a unit of work and outside one. */
@@ -82,8 +90,19 @@ export class MemorySavedRoutes {
   };
 
   /** Stores an option of a Route request, as the planning service stores what it offered. */
-  offer(option: OfferedOption): void {
+  offer(option: OfferedOption, settings: StoredRouteRequest['settings'] | null = null): void {
     this.state.options.set(both(option.requestId, option.offered.optionNumber), option);
+    if (settings === null || this.state.requests.has(option.requestId)) return;
+    this.state.requests.set(option.requestId, {
+      requestId: option.requestId,
+      versions: option.versions,
+      request: option.request,
+      settings,
+      startAt: option.offered.route.startAt,
+      outcome: 'options',
+      routes: [],
+      timings: null,
+    });
   }
 
   readonly store: Pick<SavedRouteStore, keyof SavedRouteStore> = {
@@ -111,7 +130,14 @@ export class MemorySavedRoutes {
       this.written(tx);
       const key = both(personId, routeId);
       if (this.state.routes.has(key)) return Promise.resolve(false);
-      this.state.routes.set(key, { routeId, savedAt, name: null, namedAt: null, deletedAt: null });
+      this.state.routes.set(key, {
+        routeId,
+        pageId: randomUUID(),
+        savedAt,
+        name: null,
+        namedAt: null,
+        deletedAt: null,
+      });
       this.state.collection.add(key);
       return Promise.resolve(true);
     },
@@ -169,6 +195,55 @@ export class MemorySavedRoutes {
       return Promise.resolve(
         kept?.version.routeId === routeId ? structuredClone(kept.version) : null,
       );
+    },
+    pageOf: (on, personId, routeId) => {
+      this.read(on);
+      const route = this.state.routes.get(both(personId, routeId));
+      return Promise.resolve(route?.deletedAt !== null ? null : route.pageId);
+    },
+    routeOfPage: (on, pageId) => {
+      this.read(on);
+      for (const [key, route] of this.state.routes) {
+        if (route.pageId !== pageId) continue;
+        const personId = key.slice(0, key.length - route.routeId.length - 1);
+        const { routeId, name, deletedAt } = route;
+        return Promise.resolve({ pageId, personId, routeId, name, deletedAt });
+      }
+      return Promise.resolve(null);
+    },
+    lineages: (on, personId, routeId) => {
+      this.read(on);
+      return Promise.resolve(
+        [...this.state.versions]
+          .filter(
+            ([key, { version }]) => key.startsWith(`${personId} `) && version.routeId === routeId,
+          )
+          .map(([, { version }]) => ({
+            versionId: version.versionId,
+            parentVersionId: version.parentVersionId,
+            createdAt: version.createdAt,
+          })),
+      );
+    },
+  };
+
+  /** The stored Route requests, as far as saved Routes use them. */
+  readonly requests: Pick<RouteRequestStore, 'exists' | 'read' | 'insert'> = {
+    exists: (on, requestId) => {
+      this.read(on);
+      return Promise.resolve(this.state.requests.has(requestId));
+    },
+    read: (requestId) => {
+      this.reads.outside += 1;
+      return Promise.resolve(structuredClone(this.state.requests.get(requestId) ?? null));
+    },
+    insert: (tx, stored) => {
+      this.written(tx);
+      if (this.state.requests.has(stored.requestId)) {
+        throw new Error('A request of this identifier is stored: the key refuses it.');
+      }
+      this.state.requests.set(stored.requestId, structuredClone(stored));
+      return Promise.resolve();
     },
   };
 

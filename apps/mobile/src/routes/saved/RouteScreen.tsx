@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { View } from 'react-native';
 
 import { planningApi, type PlanningApi } from '../../api/planning';
+import { routePagesApi, type RoutePagesApi } from '../../api/route-pages';
+import { handoverRouteOf, pageAddressOf, sharedOfVersion } from '../../handover/handover-route';
+import { HandoverSheet, type PageLink } from '../../handover/HandoverSheet';
+import type { HandoverSystem } from '../../handover/system-type';
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
 import { creditReach, MapView, type MapPosition, type MapSource } from '../../map';
 import { Action } from '../../ui/controls/Action';
@@ -39,6 +43,7 @@ import { StopSheet, VersionsSheet } from './RouteSheets';
 import { routeTitle } from './say-version';
 import {
   addablePlaces,
+  endsOfVersion,
   foundNear,
   insertionIndex,
   mapRouteOfVersion,
@@ -73,6 +78,7 @@ type Mode = 'view' | 'edit' | 'add' | 'custom';
 type Sheet =
   | { readonly kind: 'versions'; readonly versions: readonly RouteVersion[] }
   | { readonly kind: 'manage' }
+  | { readonly kind: 'share' }
   | { readonly kind: 'stop'; readonly index: number }
   | null;
 
@@ -83,6 +89,10 @@ export interface RouteScreenProps {
   /** The collection of this device; given by a test. */
   readonly collection?: RouteCollection | null;
   readonly api?: PlanningApi;
+  /** Where the address of the Route's page is asked for; given by a test. */
+  readonly pages?: RoutePagesApi;
+  /** How a Route is handed over; given by a test. */
+  readonly system?: HandoverSystem;
   /** How the edits needing the server reach it; given by a test. */
   readonly transport?: EditTransport;
   readonly making?: Making;
@@ -139,6 +149,8 @@ export function RouteScreen({
   onBack,
   collection,
   api = planningApi,
+  pages = routePagesApi,
+  system,
   transport = serverTransport,
   making = deviceMaking,
 }: RouteScreenProps) {
@@ -158,6 +170,7 @@ export function RouteScreen({
   const [notice, setNotice] = useState<EditNotice | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [source, setSource] = useState<MapSource | null>(null);
+  const [link, setLink] = useState<PageLink>({ state: 'waiting' });
   const [chosenToAdd, setChosenToAdd] = useState<RoutePlace | null>(null);
   const [found, setFound] = useState<FoundOnMap>({ state: 'none-asked' });
   const looking = useRef<AbortController | null>(null);
@@ -200,6 +213,35 @@ export function RouteScreen({
   }, [kept, routeId]);
 
   const version = loaded.state === 'ready' ? loaded.version : null;
+
+  /**
+   * The address of the Route's page, asked of the server: a Route saved here
+   * and not yet delivered has none, and so no link to share (`EDT-7`). Asked
+   * when the Route opens and again when the sheet that shares it opens.
+   */
+  const askLink = useCallback(
+    (signal?: AbortSignal) =>
+      pages.address(routeId, signal).then((answer) => {
+        if (signal?.aborted === true || !mounted.current || answer.kind !== 'ok') return;
+        const address = pageAddressOf(answer.data.pageId);
+        if (address !== null) setLink({ state: 'ready', address });
+      }),
+    [pages, routeId],
+  );
+  const opened = version !== null;
+  useEffect(() => {
+    if (!opened) return undefined;
+    const abort = new AbortController();
+    void pages.address(routeId, abort.signal).then((answer) => {
+      if (abort.signal.aborted || answer.kind !== 'ok') return;
+      const address = pageAddressOf(answer.data.pageId);
+      if (address !== null) setLink({ state: 'ready', address });
+    });
+    return () => {
+      abort.abort();
+    };
+  }, [opened, pages, routeId]);
+
   const cityId = version?.request.cityId ?? null;
   useEffect(() => {
     if (cityId === null) return undefined;
@@ -321,9 +363,19 @@ export function RouteScreen({
     placeCount: version.route.stops.filter((stop) => stop.type === 'place').length,
   });
   const spares = addablePlaces(version);
+  const ends = endsOfVersion(version);
+  const lastLeg = shown.legs.length - 1;
   const routes = [
     ...(mode === 'add' ? [sparesOnMap(version, translator.locale, chosenToAdd)] : []),
-    mapRouteOfVersion(shown, (seconds) => legTimeText(t, { seconds, meters: 0 })),
+    {
+      ...mapRouteOfVersion(shown, (seconds) => legTimeText(t, { seconds, meters: 0 })),
+      // The leg to an end the screen does not show says nothing either.
+      legLabels: shown.legs.map((leg, index) =>
+        (index === 0 && !ends.start) || (index === lastLeg && !ends.finish)
+          ? null
+          : legTimeText(t, { seconds: leg.seconds, meters: 0 }),
+      ),
+    },
   ].filter((route) => route !== null);
 
   const map = (
@@ -331,10 +383,11 @@ export function RouteScreen({
       source={source}
       language={translator.locale}
       bounds={boundsOfOption(shown)}
-      padding={{ left: leadReach(theme) }}
+      // The Route keeps clear of the bar at the top, and of its way back at the start.
+      padding={{ top: barReach(theme), left: leadReach(theme) }}
       routes={routes}
-      start={positionOfEnd(version.request.start)}
-      finish={positionOfEnd(version.request.finish)}
+      start={ends.start ? positionOfEnd(version.request.start) : null}
+      finish={ends.finish ? positionOfEnd(version.request.finish) : null}
       {...(mode === 'custom'
         ? { onPick: setCustomPoint, pickKeys: t('routes.custom.pickKeys') }
         : {})}
@@ -389,6 +442,14 @@ export function RouteScreen({
                 onPress: () => {
                   setNotice(null);
                   setMode('edit');
+                },
+              },
+              {
+                icon: theme.system === 'android' ? 'shareAndroid' : 'shareIos',
+                label: t('routes.share.title'),
+                onPress: () => {
+                  setSheet({ kind: 'share' });
+                  if (link.state === 'waiting') void askLink();
                 },
               },
               history,
@@ -586,6 +647,23 @@ export function RouteScreen({
             if (mounted.current) onBack();
           })();
         }}
+        onClose={() => {
+          setSheet(null);
+        }}
+      />
+    );
+  } else if (sheet?.kind === 'share') {
+    over = (
+      <HandoverSheet
+        title={t('routes.share.title')}
+        route={handoverRouteOf(
+          sharedOfVersion(version, loaded.name),
+          title,
+          link.state === 'ready' ? link.address : null,
+          translator,
+        )}
+        link={link}
+        {...(system === undefined ? {} : { system })}
         onClose={() => {
           setSheet(null);
         }}

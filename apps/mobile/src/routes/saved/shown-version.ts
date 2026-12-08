@@ -1,4 +1,5 @@
 import {
+  isCopiedRequest,
   isCustomPlace,
   type NearbyPlaces,
   type RouteChange,
@@ -46,6 +47,43 @@ function placeOfStop(
 }
 
 const at = (place: RoutePlace): MapPosition => [place.location.longitude, place.location.latitude];
+
+/**
+ * Which ends of a version its screen shows, with the leg that touches each
+ * (`RTE-19`, `CAT-1`). An end that stands on the Place of the stop beside it,
+ * with no leg between them, is that stop: a copy of a Route whose page left
+ * the end out begins at its first Place or ends at its last
+ * (`copiedVersionOf`), and says no start or finish of its own — nor after an
+ * edit, which walks it from that Place again. An end the person picked
+ * anywhere else is shown.
+ */
+export function endsOfVersion(version: RouteVersion): {
+  readonly start: boolean;
+  readonly finish: boolean;
+} {
+  const { request, route } = version;
+  const places = placesOfVersion(version);
+  const copied = isCopiedRequest(request);
+  const standsOn = (
+    end: RouteEndpoint,
+    stop: RouteVersion['route']['stops'][number] | undefined,
+  ) => {
+    if (end.kind !== 'point' || stop === undefined) return false;
+    const place = placeOfStop(version, places, stop);
+    return (
+      place !== null &&
+      Math.abs(place.location.latitude - end.latitude) < 1e-7 &&
+      Math.abs(place.location.longitude - end.longitude) < 1e-7
+    );
+  };
+  const noLeg = (index: number) => copied || (route.legs[index]?.travelSeconds ?? 0) === 0;
+  return {
+    start: !(standsOn(request.start, route.stops[0]) && noLeg(0)),
+    finish: !(
+      standsOn(request.finish, route.stops[route.stops.length - 1]) && noLeg(route.legs.length - 1)
+    ),
+  };
+}
 
 /** The walking line of every leg, a straight one where the version has none yet. */
 export function linesOfVersion(version: RouteVersion): readonly (readonly MapPosition[])[] {

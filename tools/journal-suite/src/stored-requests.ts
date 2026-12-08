@@ -6,16 +6,23 @@
  * published version — in the pipeline, the fixed town. Each keeps its options
  * as offered, which the edits of a script start from (S1.2-02).
  */
+import { randomUUID } from 'node:crypto';
+
 import {
   type CityListing,
   citiesEndpoint,
   cityListSchema,
+  type RouteEntry,
+  routeActionEndpoint,
+  routePageAddressEndpoint,
+  routePageAddressSchema,
   type RouteRequest,
   routeRequestEndpoint,
   routeResponseSchema,
 } from '@promenade/contracts';
 
 import type { StoredRequest } from './entry-kind.ts';
+import type { Person } from './people.ts';
 
 /** A point inside a city: the middle of the first ring of its boundary. */
 function middleOf(city: CityListing): { latitude: number; longitude: number } {
@@ -90,4 +97,57 @@ export async function storeRouteRequests(
   }
   if (stored.length === 0) throw new Error('No Route request was answered with options.');
   return stored;
+}
+
+/**
+ * Shares a Route for the scripts to copy (`CAT-1`): `sharer` saves option 0
+ * of `request` straight, as the web build does, and the server gives the
+ * address of its Route Page. The request comes back with the page.
+ */
+export async function shareRoute(
+  baseUrl: string,
+  client: string,
+  sharer: Person,
+  request: StoredRequest,
+): Promise<StoredRequest> {
+  const headers = {
+    'content-type': 'application/json',
+    'x-promenade-client': client,
+    authorization: `Bearer ${sharer.token}`,
+  };
+  const routeId = randomUUID();
+  const versionId = randomUUID();
+  const saved: RouteEntry = {
+    type: 'route.version-created',
+    version: 1,
+    payload: {
+      routeId,
+      versionId,
+      parentVersionId: null,
+      createdAt: Math.floor(Date.now() / 1000),
+      requestId: request.requestId,
+      optionNumber: 0,
+    },
+  };
+  const action = await fetch(`${baseUrl}${routeActionEndpoint.path}`, {
+    method: routeActionEndpoint.method,
+    headers,
+    body: JSON.stringify(saved),
+  });
+  if (!action.ok) {
+    throw new Error(
+      `Saving the Route to share was answered ${action.status}: ${await action.text()}`,
+    );
+  }
+  const address = await fetch(
+    `${baseUrl}${routePageAddressEndpoint.path.replace(':routeId', routeId)}`,
+    { headers },
+  );
+  if (!address.ok) {
+    throw new Error(
+      `The page of the shared Route was answered ${address.status}: ${await address.text()}`,
+    );
+  }
+  const { pageId } = routePageAddressSchema.parse(await address.json());
+  return { ...request, shared: { pageId, versionId } };
 }

@@ -225,6 +225,7 @@ describe.each(supportedLocales)('saving the option that is open, in "%s"', (loca
 function stub(save: RouteCollection['save']): RouteCollection {
   return {
     save,
+    copy: () => Promise.resolve(),
     collection: () => Promise.resolve({ routes: [] }),
     open: () => Promise.resolve(null),
     versions: () => Promise.resolve([]),

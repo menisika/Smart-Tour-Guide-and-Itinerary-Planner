@@ -1,5 +1,7 @@
 import type { EntryEdit, RouteVersion, SavedRoutes } from '@promenade/contracts';
 
+import type { CopySource } from './saved-route';
+
 /**
  * The saved Routes of this device, wherever they lie: the device database on
  * a phone (`device-collection.ts`), the local storage of the browser on the
@@ -17,6 +19,13 @@ export interface RouteCollection {
    * place cannot be written.
    */
   save(version: RouteVersion, edit?: EntryEdit): Promise<void>;
+  /**
+   * Keeps a copy of a Route someone shared (`CAT-1`): `version` is the first
+   * version of a new Route, made by `copiedVersionOf` from the version the
+   * Route Page showed, and the server is told where it came from, so that it
+   * makes the same copy. The same version kept again changes nothing.
+   */
+  copy(version: RouteVersion, from: CopySource): Promise<void>;
   /** The collection: the Route saved last first. A deleted Route is not in it. */
   collection(): Promise<SavedRoutes>;
   /** The version a Route opens as; `null` for a Route that is unknown or deleted. */

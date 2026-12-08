@@ -25,10 +25,14 @@ import {
   type RoutePlace,
   ROUTES_JOURNAL_STREAM,
   routeActionAnswerSchema,
+  type RouteEndpoint,
+  routePageAddressSchema,
   type RouteVersion,
   routeVersionSchema,
   type SavedRoutes,
   savedRoutesSchema,
+  type SharedRoute,
+  sharedRouteSchema,
 } from '@promenade/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -47,6 +51,13 @@ import { onTheStreet, TUESDAY_MORNING } from './town.ts';
 const PHONE = { [CLIENT_VERSION_HEADER]: 'mobile/1.0.0' };
 const WEB = { [CLIENT_VERSION_HEADER]: 'web/1.0.0' };
 const SAVED_AT = 1_800_000_000;
+/** Where the person who asked stood, coarsened to a cell: off the street, so that no stop is there. */
+const POSITION = {
+  kind: 'cell',
+  centerLatitude: 53.123457,
+  centerLongitude: 27.654321,
+  sizeMeters: 150,
+} as const satisfies RouteEndpoint;
 
 // ── A stored request with three options ─────────────────────────────────────
 
@@ -147,6 +158,8 @@ function defineSuite(harness: SavedRoutesHarness): void {
   let baseUrl: string;
   let observer: Observer;
   let requestId: string;
+  /** A request whose start was taken from the position of the person who asked. */
+  let fromPositionId: string;
 
   /** A registered person: an account with an address and a password, made in the emulator. */
   async function signUpUser(): Promise<{ personId: string; token: string }> {
@@ -299,6 +312,30 @@ function defineSuite(harness: SavedRoutesHarness): void {
           optionOf(0, ['oak', 'fountain']),
           optionOf(1, ['gallery']),
           optionOf(2, ['cafe', 'oak', 'gallery']),
+        ],
+        timings: null,
+      }),
+    );
+
+    // The same Places, from a start the device coarsened to a cell of the position.
+    fromPositionId = randomUUID();
+    const fromPosition = optionOf(0, ['oak', 'fountain']);
+    const [firstLine, ...otherLines] = fromPosition.legLines;
+    const centre = [POSITION.centerLongitude, POSITION.centerLatitude] as [number, number];
+    await app.get(UnitOfWork, { strict: false }).run((tx) =>
+      store.insert(tx, {
+        requestId: fromPositionId,
+        versions: {
+          cityVersion: { cityId: 'test-town', versionId: 'test-town-1' },
+          scoreVersions: [],
+          plannerConfigId: 'test-config',
+        },
+        request: routeRequest({ start: POSITION }),
+        settings: defaultPlanningSettings,
+        startAt: TUESDAY_MORNING,
+        outcome: 'options',
+        routes: [
+          { ...fromPosition, legLines: [[centre, ...(firstLine ?? []).slice(1)], ...otherLines] },
         ],
         timings: null,
       }),
@@ -626,6 +663,7 @@ function defineSuite(harness: SavedRoutesHarness): void {
   it('needs a token on every endpoint of saved Routes and of the journal', async () => {
     const answers = await Promise.all([
       fetch(`${baseUrl}/api/routes`, { headers: PHONE }),
+      fetch(`${baseUrl}/api/routes/${randomUUID()}/page`, { headers: PHONE }),
       fetch(`${baseUrl}/api/journal`, {
         method: 'POST',
         headers: { ...PHONE, 'content-type': 'application/json' },
@@ -641,5 +679,220 @@ function defineSuite(harness: SavedRoutesHarness): void {
         'access.unauthenticated',
       );
     }
+  });
+
+  // ── Route Pages and copies (S1.2-04) ─────────────────────────────────────
+
+  async function pageOf(token: string, routeId: string): Promise<Response> {
+    return fetch(`${baseUrl}/api/routes/${routeId}/page`, { headers: headersOf(token) });
+  }
+
+  /** The Route Page as anyone reads it: no token, no cookie, the web build's header only. */
+  function readPage(pageId: string): Promise<Response> {
+    return fetch(`${baseUrl}/api/route-pages/${pageId}`, { headers: WEB });
+  }
+
+  async function sharedPage(pageId: string): Promise<SharedRoute> {
+    const response = await readPage(pageId);
+    expect(response.status).toBe(200);
+    return sharedRouteSchema.parse(await response.json());
+  }
+
+  /** A Route saved from the request whose start came from the position, and the address of its page. */
+  async function savedFromPosition(): Promise<{
+    owner: { personId: string; token: string };
+    routeId: string;
+    versionId: string;
+    pageId: string;
+  }> {
+    const owner = await signUpUser();
+    const routeId = randomUUID();
+    const versionId = randomUUID();
+    await acknowledged(
+      await sendJournal(owner.token, [
+        entry(randomUUID(), 1, created(routeId, versionId, null, SAVED_AT, 0, fromPositionId)),
+      ]),
+    );
+    const response = await pageOf(owner.token, routeId);
+    expect(response.status).toBe(200);
+    const { pageId } = routePageAddressSchema.parse(await response.json());
+    return { owner, routeId, versionId, pageId };
+  }
+
+  const copiedEntry = (
+    pageId: string,
+    sourceVersionId: string,
+    ids = { routeId: randomUUID(), versionId: randomUUID(), requestId: randomUUID() },
+  ): RouteEntry => ({
+    type: 'route.copied',
+    version: 1,
+    payload: { ...ids, createdAt: SAVED_AT + 5000, pageId, sourceVersionId },
+  });
+
+  it('a Route not yet delivered has no page to share; the server offers one once it holds the Route', async () => {
+    const guest = await device.signInAnonymously();
+    const routeId = randomUUID();
+
+    const before = await pageOf(guest.token, routeId);
+    expect(before.status).toBe(404);
+    expect(errorEnvelopeSchema.parse(await before.json()).error.code).toBe(
+      'planning.route-unknown',
+    );
+
+    await acknowledged(
+      await sendJournal(guest.token, [
+        entry(randomUUID(), 1, created(routeId, randomUUID(), null, SAVED_AT)),
+      ]),
+    );
+    const after = await pageOf(guest.token, routeId);
+    expect(after.status).toBe(200);
+    const { pageId } = routePageAddressSchema.parse(await after.json());
+    expect(pageId).not.toBe(routeId);
+  });
+
+  it('the anonymous read of a Route returns its current version with its edit date, no request data, and no leg touching the position', async () => {
+    const { owner, routeId, versionId, pageId } = await savedFromPosition();
+    const later = randomUUID();
+    await acknowledged(
+      await sendJournal(owner.token, [
+        entry(
+          randomUUID(),
+          1,
+          created(routeId, later, versionId, SAVED_AT + 700, 0, fromPositionId),
+        ),
+      ]),
+    );
+
+    const response = await readPage(pageId);
+    expect(response.status).toBe(200);
+    const text = await response.text();
+    const shown = sharedRouteSchema.parse(JSON.parse(text));
+
+    const current = await version(owner.token, routeId, later);
+    expect(shown.versionId).toBe(later);
+    expect(shown.editedAt).toBe(SAVED_AT + 700);
+    expect(shown.stops).toEqual(current.route.stops);
+    for (const key of ['request', 'requestId', 'travel', 'violations']) {
+      expect(Object.keys(shown)).not.toContain(key);
+    }
+    expect(text).not.toContain('member-1');
+    // The start came from the position: neither it nor the leg that touches it is there.
+    expect(shown.start).toBeNull();
+    expect(shown.legs[0]).toBeNull();
+    expect(shown.legLines[0]).toBeNull();
+    expect(text).not.toContain(String(POSITION.centerLatitude));
+    expect(text).not.toContain(String(POSITION.centerLongitude));
+    // The finish was picked on the map: it is Route data, and is shown.
+    expect(shown.finish).not.toBeNull();
+  });
+
+  it('a page of a deleted Route says so, and an unknown page says it is unknown', async () => {
+    const { owner, routeId, pageId } = await savedFromPosition();
+    await acknowledged(
+      await sendJournal(owner.token, [entry(randomUUID(), 1, deleted(routeId, SAVED_AT + 10))]),
+    );
+
+    const gone = await readPage(pageId);
+    expect(gone.status).toBe(410);
+    expect(errorEnvelopeSchema.parse(await gone.json()).error.code).toBe(
+      'planning.route-page-deleted',
+    );
+    const unknown = await readPage(randomUUID());
+    expect(unknown.status).toBe(404);
+    expect(errorEnvelopeSchema.parse(await unknown.json()).error.code).toBe(
+      'planning.route-page-unknown',
+    );
+    expect((await pageOf(owner.token, routeId)).status).toBe(404);
+  });
+
+  it("Take a copy makes the server copy the version into the recipient's collection, a Guest's and a User's, unchanged after the original is edited and deleted", async () => {
+    const { owner, routeId, versionId, pageId } = await savedFromPosition();
+    const page = await sharedPage(pageId);
+    const guest = await device.signInAnonymously();
+    const user = await signUpUser();
+
+    // A Guest's phone, through its journal.
+    const byGuest = { routeId: randomUUID(), versionId: randomUUID(), requestId: randomUUID() };
+    await acknowledged(
+      await sendJournal(guest.token, [
+        entry(randomUUID(), 1, copiedEntry(pageId, versionId, byGuest)),
+      ]),
+    );
+    // A User on the web build, straight.
+    const byUser = { routeId: randomUUID(), versionId: randomUUID(), requestId: randomUUID() };
+    const acted = await fetch(`${baseUrl}/api/routes/actions`, {
+      method: 'POST',
+      headers: headersOf(user.token, WEB),
+      body: JSON.stringify(copiedEntry(pageId, versionId, byUser)),
+    });
+    expect(acted.status).toBe(200);
+    expect(routeActionAnswerSchema.parse(await acted.json()).route?.routeId).toBe(byUser.routeId);
+
+    const guestCopy = await version(guest.token, byGuest.routeId, byGuest.versionId);
+    const userCopy = await version(user.token, byUser.routeId, byUser.versionId);
+    expect((await collection(guest.token)).routes.map((route) => route.routeId)).toEqual([
+      byGuest.routeId,
+    ]);
+    for (const copy of [guestCopy, userCopy]) {
+      expect(copy.route.stops).toEqual(page.stops);
+      expect(copy.request.members.map((member) => member.memberId)).toEqual(['copy']);
+      expect(JSON.stringify(copy)).not.toContain(String(POSITION.centerLatitude));
+    }
+    expect(await count('identity.person', guest.personId)).toBe(1);
+
+    // The original is edited, renamed and deleted: the copies stay as they were.
+    const ownersPhone = randomUUID();
+    await acknowledged(
+      await sendJournal(owner.token, [
+        entry(ownersPhone, 1, created(routeId, randomUUID(), versionId, SAVED_AT + 9000, 1)),
+        entry(ownersPhone, 2, renamed(routeId, 'Changed', SAVED_AT + 9100)),
+        entry(ownersPhone, 3, deleted(routeId, SAVED_AT + 9200)),
+      ]),
+    );
+    expect(await version(guest.token, byGuest.routeId, byGuest.versionId)).toEqual(guestCopy);
+    expect(await version(user.token, byUser.routeId, byUser.versionId)).toEqual(userCopy);
+    expect((await collection(user.token)).routes.map((route) => route.routeId)).toEqual([
+      byUser.routeId,
+    ]);
+    // The copy has a page of its own, and it still shows.
+    const own = routePageAddressSchema.parse(
+      await (await pageOf(user.token, byUser.routeId)).json(),
+    );
+    expect(own.pageId).not.toBe(pageId);
+    expect((await sharedPage(own.pageId)).stops).toEqual(page.stops);
+  });
+
+  it('refuses a copy of a version its page never showed, and keeps nothing', async () => {
+    const { pageId } = await savedFromPosition();
+    const guest = await device.signInAnonymously();
+
+    const response = await fetch(`${baseUrl}/api/routes/actions`, {
+      method: 'POST',
+      headers: headersOf(guest.token, WEB),
+      body: JSON.stringify(copiedEntry(pageId, randomUUID())),
+    });
+
+    expect(response.status).toBe(422);
+    expect(errorEnvelopeSchema.parse(await response.json()).error.code).toBe(
+      'planning.route-copy-invalid',
+    );
+    expect(await count('planning.route', guest.personId)).toBe(0);
+  });
+
+  it("serves the picture of a page's link preview as a PNG, without any header, and none for a page that is gone", async () => {
+    const { owner, routeId, pageId } = await savedFromPosition();
+
+    const picture = await fetch(`${baseUrl}/r/${pageId}/preview.png`);
+    expect(picture.status).toBe(200);
+    expect(picture.headers.get('content-type')).toBe('image/png');
+    const bytes = Buffer.from(await picture.arrayBuffer());
+    expect(bytes.subarray(1, 4).toString('latin1')).toBe('PNG');
+
+    expect((await fetch(`${baseUrl}/r/${randomUUID()}/preview.png`)).status).toBe(404);
+    expect((await fetch(`${baseUrl}/r/not-a-page/preview.png`)).status).toBe(404);
+    await acknowledged(
+      await sendJournal(owner.token, [entry(randomUUID(), 1, deleted(routeId, SAVED_AT + 10))]),
+    );
+    expect((await fetch(`${baseUrl}/r/${pageId}/preview.png`)).status).toBe(410);
   });
 }

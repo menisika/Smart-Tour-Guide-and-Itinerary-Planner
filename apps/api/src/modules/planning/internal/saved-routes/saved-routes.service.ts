@@ -1,6 +1,8 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import {
+  copiedVersionOf,
   type RouteActionAnswer,
+  type RouteCopiedV1,
   type RouteDeletedV1,
   type RouteEntryType,
   routeEntryTypes,
@@ -27,6 +29,9 @@ import { JOURNAL_API, type JournalApi, type JournalEntryOf } from '../../../jour
 import { RouteEditingService, routeEditMessages } from '../editing/route-editing.service.ts';
 import { LoadedCities } from '../loaded-cities.ts';
 import { breaksOfAnswer, placesOfAnswer } from '../offer-routes.ts';
+import { PLANNING_SETTINGS, type PlanningSettings } from '../planning.settings.ts';
+import { RouteRequestStore } from '../route-request.store.ts';
+import { RoutePagesService } from '../route-pages/route-pages.service.ts';
 import { collectionOf, type OfferedOption, summaryOf, versionOfOption } from './route-versions.ts';
 import { SavedRouteStore } from './saved-route.store.ts';
 
@@ -51,6 +56,8 @@ const messages: Readonly<Record<RefusalCode, string>> = {
     'No version of this Route of this person has this identifier: the one asked for, or the parent the action names.',
   'planning.route-request-unknown':
     'The stored Route request the option is named by does not exist, or offered no option of that number.',
+  'planning.route-copy-invalid':
+    'The copy names a Route Page or a version of it that does not exist, or identifiers already taken.',
 };
 
 /**
@@ -58,8 +65,9 @@ const messages: Readonly<Record<RefusalCode, string>> = {
  * Guest or User, each with every version it ever had, and the personal
  * collection.
  *
- * Three entries change them — "Route version created", "Route renamed",
- * "Route deleted" — and they arrive by two ways, applied by the one method
+ * Five entries change them — "Route version created", "Route version
+ * edited", "Route renamed", "Route deleted" and "Route copied" — and they
+ * arrive by two ways, applied by the one method
  * {@link apply}: through the journal of a phone, whose intake hands each over
  * once, and straight from the web build, which has no journal (the owner's
  * decision of 4 December 2026) and may send the same action twice. So each is
@@ -72,7 +80,10 @@ const messages: Readonly<Record<RefusalCode, string>> = {
  * - the name with the latest `renamedAt` stands, in whatever order renames
  *   arrive;
  * - a Route deleted stays deleted: it leaves the collection, keeps its
- *   versions, and no later version or rename brings it back.
+ *   versions, and no later version or rename brings it back;
+ * - a copy (`CAT-1`) is a new Route of the person whose first version the
+ *   server builds from the version of the page it names, kept once by its
+ *   identifier like any other version.
  */
 @Injectable()
 export class SavedRoutesService implements OnModuleInit {
@@ -82,6 +93,9 @@ export class SavedRoutesService implements OnModuleInit {
     private readonly unitOfWork: UnitOfWork,
     private readonly cities: LoadedCities,
     private readonly editing: RouteEditingService,
+    private readonly requests: RouteRequestStore,
+    private readonly pages: RoutePagesService,
+    @Inject(PLANNING_SETTINGS) private readonly settings: PlanningSettings,
     @Inject(IDENTITY_API) private readonly identity: IdentityApi,
     @Inject(JOURNAL_API) private readonly journal: JournalApi,
   ) {}
@@ -108,7 +122,9 @@ export class SavedRoutesService implements OnModuleInit {
    * - `planning.route-edit-invalid`, `planning.route-edit-unknown`,
    *   `planning.route-edit-mismatch` — an edit that does not apply to its
    *   parent, adopts what the server did not compute on it, or gives another
-   *   Route than the entry states (`RouteEditingService.replay`).
+   *   Route than the entry states (`RouteEditingService.replay`);
+   * - `planning.route-copy-invalid` — a copy names a page or a version of it
+   *   that does not exist, or a Route or a request identifier already taken.
    */
   apply(tx: Transaction, personId: string, entry: SavedRouteEntry): Promise<SavedRouteOutcome> {
     switch (entry.type) {
@@ -120,6 +136,8 @@ export class SavedRoutesService implements OnModuleInit {
         return this.rename(tx, personId, entry.payload);
       case 'route.deleted':
         return this.remove(tx, personId, entry.payload);
+      case 'route.copied':
+        return this.copy(tx, personId, entry.payload);
     }
   }
 
@@ -237,6 +255,50 @@ export class SavedRoutesService implements OnModuleInit {
       return refused('planning.route-unknown');
     }
     await this.store.remove(tx, personId, deleted.routeId, deleted.deletedAt);
+    return APPLIED;
+  }
+
+  /**
+   * A copy of a shared Route (`CAT-1`): a new Route of the person, saved with
+   * one version — `copiedVersionOf` the version the page showed, the same the
+   * device built from the page. The version of another person carries a
+   * request that is theirs, so the copy is kept with a request of its own: a
+   * Party of one with no Profile of anyone, from the Route's first point to
+   * its last, stored under the identifier the device chose with the data
+   * versions and the settings of the original. Nothing links the two Routes
+   * afterwards: an edit or a deletion of one leaves the other as it was.
+   */
+  private async copy(
+    tx: Transaction,
+    personId: string,
+    copied: RouteCopiedV1,
+  ): Promise<SavedRouteOutcome> {
+    if ((await this.store.lineage(tx, personId, copied.versionId)) !== null) return APPLIED;
+
+    const source = await this.pages.sharedVersion(tx, copied.pageId, copied.sourceVersionId);
+    const version = source === null ? null : copiedVersionOf(source.shared, copied);
+    if (source === null || version === null) return refused('planning.route-copy-invalid');
+    if ((await this.store.route(tx, personId, copied.routeId)) !== null) {
+      return refused('planning.route-copy-invalid');
+    }
+    if (await this.requests.exists(tx, copied.requestId)) {
+      return refused('planning.route-copy-invalid');
+    }
+
+    // The settings the original was planned with: a version always names a stored request.
+    const original = await this.requests.read(source.requestId);
+    await this.requests.insert(tx, {
+      requestId: copied.requestId,
+      versions: version.versions,
+      request: version.request,
+      settings: original?.settings ?? this.settings,
+      startAt: source.shared.startAt,
+      outcome: 'options',
+      routes: [],
+      timings: null,
+    });
+    await this.store.createRoute(tx, personId, copied.routeId, copied.createdAt);
+    await this.store.insertVersion(tx, personId, version, null, summaryOf(version));
     return APPLIED;
   }
 

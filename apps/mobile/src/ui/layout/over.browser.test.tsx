@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
+import { FOCUS_RING_ID } from '../base/Touch';
 import { Options } from '../controls/Options';
 import { ThemeProvider } from '../theme/theme';
 import type { System } from '../tokens.generated';
@@ -132,6 +133,41 @@ describe('a sheet that waits for an answer, on the web', () => {
     await expect.poll(sheet).toBeNull();
     expect(document.activeElement).toBe(opener());
   });
+
+  it.each<System>(['web', 'ios', 'android'])(
+    'on %s, rings its grabber when the keyboard reaches it, and the ring covers nothing of the head',
+    async (system) => {
+      await show(system);
+      opener()?.focus();
+      await userEvent.keyboard('{Enter}');
+      await expect.poll(sheet).not.toBeNull();
+
+      const grabber = closers().find((key) => key.querySelector('svg') === null);
+      if (grabber === undefined) throw new Error('The sheet has no grabber.');
+      // From the choice back to the grabber, the first key of the sheet, by the keyboard.
+      for (let step = 0; step < 8 && document.activeElement !== grabber; step += 1) {
+        await userEvent.tab({ shift: true });
+      }
+      expect(document.activeElement).toBe(grabber);
+
+      const ring = grabber.querySelector(`[data-testid="${FOCUS_RING_ID}"]`);
+      const title = sheet()?.querySelector('[role="heading"]');
+      const frame = sheet()?.getBoundingClientRect();
+      if (ring === null || title == null || frame === undefined) {
+        throw new Error('No ring, no head or no sheet.');
+      }
+      const drawn = ring.getBoundingClientRect();
+      const head = title.getBoundingClientRect();
+      // It is seen: a frame around the bar, inside the sheet.
+      expect(drawn.width).toBeGreaterThan(36);
+      expect(drawn.height).toBeGreaterThan(5);
+      expect(drawn.top).toBeGreaterThanOrEqual(frame.top);
+      expect(drawn.left).toBeGreaterThanOrEqual(frame.left);
+      expect(drawn.right).toBeLessThanOrEqual(frame.right);
+      // And it ends above the line of the title.
+      expect(drawn.bottom).toBeLessThanOrEqual(head.top);
+    },
+  );
 
   it('on Android, closes by the grabber and the system: no cross', async () => {
     await show('android');

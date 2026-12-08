@@ -33,7 +33,7 @@ import { emulatorPeople, type People } from './people.ts';
 import { entryKinds } from './registry.ts';
 import { createRunner, type Runner } from './run-script.ts';
 import { composeServer, type ServerUnderTest, waitUntilLive } from './server.ts';
-import { storeRouteRequests } from './stored-requests.ts';
+import { shareRoute, storeRouteRequests } from './stored-requests.ts';
 import { describeFailures, runScripts, savedThenKilledScript } from './suite.ts';
 
 const environment = (name: string, fallback: string) => process.env[name] ?? fallback;
@@ -66,6 +66,10 @@ beforeAll(async () => {
   server = composeServer({ baseUrl: API, compose: COMPOSE, service: 'api' });
   people = emulatorPeople(AUTH);
   requests = await storeRouteRequests(API, CLIENT, 3);
+  // A Route another person shared, which the scripts take copies of.
+  const [first, ...rest] = requests;
+  if (first !== undefined)
+    requests = [await shareRoute(API, CLIENT, await people.create(), first), ...rest];
   runner = await createRunner({
     server,
     people,

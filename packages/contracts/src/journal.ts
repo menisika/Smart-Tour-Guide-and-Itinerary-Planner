@@ -27,6 +27,7 @@
 import { z } from 'zod';
 
 import {
+  routeCopiedV1Schema,
   routeDeletedV1Schema,
   routeRenamedV1Schema,
   routeVersionCreatedV1Schema,
@@ -162,6 +163,7 @@ export const journalEntryPayloadSchemas = {
   'route.version-edited': { 1: routeVersionEditedV1Schema },
   'route.renamed': { 1: routeRenamedV1Schema },
   'route.deleted': { 1: routeDeletedV1Schema },
+  'route.copied': { 1: routeCopiedV1Schema },
 } as const;
 
 type PayloadSchemas = typeof journalEntryPayloadSchemas;

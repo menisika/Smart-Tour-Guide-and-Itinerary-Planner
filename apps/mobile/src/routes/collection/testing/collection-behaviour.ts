@@ -3,6 +3,12 @@ import { expect, it } from 'vitest';
 
 import type { RouteCollection } from '../collection-type';
 
+/** The page and the version a copy in these tests was taken from. */
+export const COPIED_FROM = {
+  pageId: '6a0c3e2b-8f1d-4a57-9c3e-2b1d0f8e7a65',
+  sourceVersionId: '3f9e2d1c-0b8a-4c7d-9e6f-5a4b3c2d1e0f',
+} as const;
+
 /** What a test of saved Routes needs to make versions: `sampleRouteVersions` of `@promenade/contracts/testing`, handed in because only a test file may import it. */
 export type SampleVersions = (seed: number, count: number) => RouteVersion[];
 
@@ -53,6 +59,19 @@ export function collectionBehaves(
       currentVersion: { versionId: version.versionId, placeCount: expect.any(Number) as number },
     });
     expect(await collection.open(version.routeId)).toEqual(version);
+  });
+
+  it('keeps a copy of a shared Route as a Route of its own, once however often it is taken', async () => {
+    const { collection } = await make();
+    const version = newRoute(6);
+    const from = { pageId: COPIED_FROM.pageId, sourceVersionId: COPIED_FROM.sourceVersionId };
+    await collection.copy(version, from);
+    await collection.copy(version, from);
+
+    const { routes } = await collection.collection();
+    expect(routes.map((route) => route.routeId)).toEqual([version.routeId]);
+    expect(await collection.open(version.routeId)).toEqual(version);
+    expect(await collection.versions(version.routeId)).toHaveLength(1);
   });
 
   it('opens a saved Route after the application is opened again', async () => {

@@ -19,6 +19,12 @@ import {
   routeEditRequestSchema,
 } from './planning-editing.ts';
 import { routeRequestSchema, routeResponseSchema } from './planning-wire.ts';
+import {
+  routePageAddressSchema,
+  routePageErrorCodes,
+  routePageIdSchema,
+  sharedRouteSchema,
+} from './route-pages.ts';
 import { routeRunListSchema, routeRunSchema } from './route-runs.ts';
 import {
   routeActionAnswerSchema,
@@ -350,6 +356,42 @@ export const routeEditEndpoint = defineEndpoint({
   errors: [...planningErrorCodes, ...routeEditErrorCodes, 'request.too-many', 'server.busy'],
 });
 
+// Route Pages (`EDT-7`, `CAT-1`; S1.2-04).
+
+/**
+ * The address of the Route Page of a Route of the person: there once the
+ * server holds the Route, so that a Route kept on a device and not yet
+ * delivered has no link to share. A deleted Route has none either.
+ */
+export const routePageAddressEndpoint = defineEndpoint({
+  operationId: 'routePageAddress',
+  method: 'GET',
+  path: '/api/routes/:routeId/page',
+  summary:
+    "The address of the Route Page of a Route of the person's collection, once the server holds the Route.",
+  params: z.strictObject({ routeId: routeIdSchema }),
+  response: routePageAddressSchema,
+  errors: ['planning.route-unknown'],
+  access: 'person',
+});
+
+/**
+ * A Route as its Route Page shows it, to anyone with the link and without a
+ * token: its current version without the request it was planned from, and
+ * without a start or a finish taken from the person's position or the leg
+ * that touches it (`RTE-19`; §4.6, rules).
+ */
+export const routePageEndpoint = defineEndpoint({
+  operationId: 'routePage',
+  method: 'GET',
+  path: '/api/route-pages/:pageId',
+  summary:
+    'The current version of a shared Route as its Route Page shows it, with the date of its last edit: its stops, times, Places, walking line and Travel Mode, and nothing of the request it was planned from or of the position of the person who asked.',
+  params: z.strictObject({ pageId: routePageIdSchema }),
+  response: sharedRouteSchema,
+  errors: [...routePageErrorCodes],
+});
+
 // Service endpoints: what a service page of the web application reads in the
 // local environment (S1.1-10). Elsewhere they answer `request.not-found`, as
 // a route that does not exist; an internal role takes over from S1.3-01.
@@ -388,6 +430,8 @@ export const endpoints: readonly Endpoint[] = [
   routeVersionEndpoint,
   routeActionEndpoint,
   routeEditEndpoint,
+  routePageAddressEndpoint,
+  routePageEndpoint,
   routeRunsEndpoint,
   routeRunEndpoint,
 ];

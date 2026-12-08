@@ -8,6 +8,7 @@ import {
 
 import type { RouteCollection } from './collection-type';
 import {
+  copiedEntry,
   deletedEntry,
   lastSavedFirst,
   renamedEntry,
@@ -217,28 +218,41 @@ export function browserCollection({
     void flush();
   }
 
+  /** Keeps a version, and with it the Route when this is its first, and its action; once. */
+  function keepVersion(version: RouteVersion, entry: RouteEntry): void {
+    const kept = read();
+    if (kept.versions.some((one) => one.versionId === version.versionId)) return;
+    const known = kept.routes[version.routeId];
+    keep(
+      {
+        routes: {
+          ...kept.routes,
+          [version.routeId]: known ?? {
+            name: null,
+            renamedAt: null,
+            savedAt: version.createdAt,
+            deletedAt: null,
+          },
+        },
+        versions: [...kept.versions, version],
+      },
+      entry,
+    );
+  }
+
   return {
     save(version, edit) {
       return run(() => {
-        const kept = read();
-        if (kept.versions.some((one) => one.versionId === version.versionId)) return;
-        const known = kept.routes[version.routeId];
-        const next: Kept = {
-          routes: {
-            ...kept.routes,
-            [version.routeId]: known ?? {
-              name: null,
-              renamedAt: null,
-              savedAt: version.createdAt,
-              deletedAt: null,
-            },
-          },
-          versions: [...kept.versions, version],
-        };
-        keep(
-          next,
+        keepVersion(
+          version,
           edit === undefined ? versionCreatedEntry(version) : versionEditedEntry(version, edit),
         );
+      });
+    },
+
+    copy(version, from) {
+      return run(() => {
+        keepVersion(version, copiedEntry(version, from));
       });
     },
 

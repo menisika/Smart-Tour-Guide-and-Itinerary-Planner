@@ -1,4 +1,4 @@
-import type { RouteVersion } from '@promenade/contracts';
+import { isCopiedRequest, type RouteViolation, type RouteVersion } from '@promenade/contracts';
 import { View } from 'react-native';
 
 import { useTranslator } from '../../i18n/LocaleProvider';
@@ -13,6 +13,7 @@ import { ReadingScroll } from '../request/ReadingScroll';
 import { distanceText, durationText, spareSeconds } from '../request/say';
 import { Timeline } from '../request/Timeline';
 import { violationText } from './say-version';
+import { endsOfVersion } from './shown-version';
 
 /**
  * Whether a version fits the time the person has, and by how much it does or
@@ -22,8 +23,11 @@ import { violationText } from './say-version';
 export function FitVerdict({ version }: { readonly version: RouteVersion }) {
   const { t } = useTranslator();
   const budget = version.request.durationSeconds;
-  const over = version.violations.find((violation) => violation.code === 'over-time-budget');
-  if (version.violations.length === 0) {
+  const violations = violationsShown(version);
+  const over = violations.find((violation) => violation.code === 'over-time-budget');
+  // A copy's time is the Route's, not one the person has: it fits nothing, and says so of nothing.
+  if (violations.length === 0 && isCopiedRequest(version.request)) return null;
+  if (violations.length === 0) {
     return (
       <Verdict
         kind="ok"
@@ -50,13 +54,24 @@ export function FitVerdict({ version }: { readonly version: RouteVersion }) {
   );
 }
 
+/**
+ * The rules a version is shown to break: all of them, but for a copy, whose
+ * time is the Route's and no budget of the person's (`CAT-1`), the time.
+ */
+function violationsShown(version: RouteVersion): readonly RouteViolation[] {
+  return isCopiedRequest(version.request)
+    ? version.violations.filter((violation) => violation.code !== 'over-time-budget')
+    : version.violations;
+}
+
 /** Every rule the version breaks, each in words with its size (`EDT-1`). */
 export function Violations({ version }: { readonly version: RouteVersion }) {
   const translator = useTranslator();
   const { t } = translator;
   const theme = useTheme();
   const { space } = theme;
-  if (version.violations.length === 0) return null;
+  const violations = violationsShown(version);
+  if (violations.length === 0) return null;
   return (
     <View
       style={{
@@ -71,7 +86,7 @@ export function Violations({ version }: { readonly version: RouteVersion }) {
         {t('routes.edit.breaks.rest')}
       </Txt>
       <View role="list" aria-label={t('routes.violations')} style={{ gap: space[4] }}>
-        {version.violations.map((violation, index) => (
+        {violations.map((violation, index) => (
           <View
             key={`${violation.code}-${String(index)}`}
             role="listitem"
@@ -138,6 +153,7 @@ export function VersionBody({
           timeZone={timeZone}
           startWord={t('map.terminus.start')}
           finishWord={finishWord}
+          ends={endsOfVersion(version)}
         />
       </ReadingScroll>
     </>

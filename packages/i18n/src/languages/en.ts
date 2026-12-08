@@ -48,6 +48,8 @@ const messages = {
   // The name of this language, in this language: what a person looks for in
   // a list of languages, whatever language the list is shown in.
   'language.name': 'English',
+  // The language as the bar of the web writes it beside the other one.
+  'language.short': 'Eng',
 
   // The shell of the application: its sections and what each says when empty.
   'shell.navigation': 'Sections of the application',
@@ -195,6 +197,62 @@ const messages = {
   'routes.change.added': 'added: {name}',
   'routes.change.custom-added': 'own place added: {name}',
   'routes.change.rebuilt': 'rebuilt around the pinned places',
+
+  // Handing a Route over (`EDT-7`, `EDT-9`): the link of its Route Page,
+  // another map application, a file.
+  'routes.share.title': 'Share the route',
+  'routes.share.link': 'Link to the route',
+  'routes.share.link.note': 'Anyone with the link sees the route, without an account.',
+  'routes.share.copy': 'Copy the link',
+  'routes.share.copied': 'Link copied',
+  'routes.share.send': 'Send the link',
+  'routes.share.waiting': 'The link will appear once the route reaches the server',
+  'routes.share.waiting.note':
+    'The route is saved on this device and is sent by itself when there is a network.',
+  'routes.open.title': 'Open in a map app',
+  'routes.open.yandex': 'Yandex Maps',
+  'routes.open.google': 'Google Maps',
+  'routes.open.apple': 'Apple Maps',
+  'routes.open.differs':
+    'The other app draws the line and counts the time itself: they may differ from ours.',
+  'routes.parts.lead': '{app} takes {count, plural, one {# point} other {# points}} in one link',
+  'routes.parts.note':
+    'The route opens in {parts, plural, one {# part} other {# parts}}, each starting where the one before ended. A file holds the whole route at once.',
+  'routes.parts.open': 'Open part {number} of {count}',
+  'routes.parts.count': 'in {count, plural, one {# part} other {# parts}}',
+  'routes.file.title': 'Save as a file',
+  'routes.file.gpx': 'GPX file',
+  'routes.file.gpx.note': 'For most map and hiking apps',
+  'routes.file.kml': 'KML file',
+  'routes.file.kml.note': 'For Google Earth and Google My Maps',
+  'routes.handover.failed': 'That did not work',
+  'routes.handover.failed.note': 'Try again, or save the route as a file.',
+
+  // The Route Page (`EDT-7`, `CAT-1`): a shared Route on the public web.
+  'routes.page.kicker': 'Route · checked at {time}',
+  'routes.page.edited': 'Changed {date}',
+  'routes.page.copy': 'Take a copy',
+  'routes.page.copy.note': 'becomes your route',
+  'routes.page.copying': 'Taking a copy',
+  'routes.page.copied': 'Your copy',
+  'routes.page.copied.note': 'open it in your routes',
+  'routes.page.copyFailed': 'The copy was not saved',
+  'routes.page.copyFailed.note': 'This browser could not keep it. Try again.',
+  'routes.page.open': 'Open in maps',
+  'routes.page.open.note': 'or save as a file',
+  'routes.page.photo': 'Photo: {author} · {licence}',
+  'routes.page.description': '{count, plural, one {# stop} other {# stops}}: {stops}',
+  'routes.page.loading': 'Opening the route',
+  'routes.page.unknown': 'There is no route at this link',
+  'routes.page.unknown.note': 'The link may have been cut short. Ask for a new one.',
+  'routes.page.deleted': 'Route unavailable',
+  'routes.page.deleted.note': 'The author removed the route. Ask for a new link.',
+  'routes.page.offline': 'No connection',
+  'routes.page.offline.note': 'The route opens once the network is back.',
+  'routes.page.failed': 'The route did not open',
+  'routes.page.failed.note': 'Try again in a moment.',
+  'routes.page.build': 'Build your own route',
+  'routes.page.toApp': 'To the app',
   'outing.title': 'Outing',
   'outing.none': 'No outing is under way',
   'outing.none.note': 'Plan a route on the map, and see where you could walk.',
@@ -557,6 +615,10 @@ const messages = {
   'error.planning.route-edit-unknown': 'The server no longer holds this change. Make it again.',
   'error.planning.route-edit-mismatch':
     'The server worked this change out differently. It stays on this phone.',
+  'error.planning.route-copy-invalid':
+    'This copy cannot be taken. Open the link again and take a new one.',
+  'error.planning.route-page-unknown': 'There is no route at this link.',
+  'error.planning.route-page-deleted': 'The author removed this route.',
   'error.journal.entry-kind-unhandled':
     'The server does not take this change yet. It stays on this phone and is sent again later.',
   'error.journal.entry-version-unknown':

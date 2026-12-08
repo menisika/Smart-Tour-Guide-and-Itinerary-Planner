@@ -23,8 +23,13 @@ const UNAVAILABLE_OPACITY = 0.4;
  */
 const FOCUS_RING_WIDTH = 2.5;
 
-/** No outline of the browser's own around what has the focus: the ring below stands for it. */
-export const NO_OUTLINE = { outlineWidth: 0 } as const satisfies ViewStyle;
+/**
+ * No outline of the browser's own around what has the focus: the ring below
+ * stands for it. Its style is set as well as its width: Chrome draws an
+ * outline of style `auto` — its own ring, which a browser gives what has the
+ * focus — whatever width it is given; a solid line no wide draws nothing.
+ */
+export const NO_OUTLINE = { outlineStyle: 'solid', outlineWidth: 0 } as const satisfies ViewStyle;
 
 /** What marks the ring on a page, for a test in a real browser. */
 export const FOCUS_RING_ID = 'focus-ring';
@@ -34,7 +39,14 @@ export const FOCUS_RING_ID = 'focus-ring';
  * everything else it holds and along its edge — a line drawn as an outline
  * would lie under a pane that fills the control. It takes no press.
  */
-export function FocusRing({ radius = 0 }: { readonly radius?: ViewStyle['borderRadius'] }) {
+export function FocusRing({
+  radius = 0,
+  frame,
+}: {
+  readonly radius?: ViewStyle['borderRadius'];
+  /** Where in the control the ring is drawn, when not along its edge (`TouchProps.ringFrame`). */
+  readonly frame?: ViewStyle | undefined;
+}) {
   const theme = useTheme();
   return (
     <View
@@ -50,6 +62,7 @@ export function FocusRing({ radius = 0 }: { readonly radius?: ViewStyle['borderR
         borderWidth: FOCUS_RING_WIDTH,
         borderColor: theme.color.focus,
         pointerEvents: 'none',
+        ...frame,
       }}
     />
   );
@@ -90,6 +103,13 @@ export interface TouchProps extends Omit<PressableProps, 'style' | 'children'> {
    * target of the system around itself. On by default.
    */
   readonly fullTarget?: boolean;
+  /**
+   * Where the ring of keyboard focus is drawn, for a control whose reach runs
+   * under something else — the grabber of a sheet, under the head: the ring
+   * goes round its sign instead of along its edge, and covers nothing. An
+   * absolute frame inside the control, with its own corners.
+   */
+  readonly ringFrame?: ViewStyle;
 }
 
 type WebTransition = ViewStyle & {
@@ -110,6 +130,7 @@ export function Touch({
   shown,
   disabled,
   fullTarget = true,
+  ringFrame,
   onFocus,
   onBlur,
   ...rest
@@ -153,7 +174,10 @@ export function Touch({
     >
       {children}
       {focusShown || shown === 'focused' ? (
-        <FocusRing radius={StyleSheet.flatten(style)?.borderRadius} />
+        <FocusRing
+          radius={ringFrame?.borderRadius ?? StyleSheet.flatten(style)?.borderRadius}
+          frame={ringFrame}
+        />
       ) : null}
     </Pressable>
   );

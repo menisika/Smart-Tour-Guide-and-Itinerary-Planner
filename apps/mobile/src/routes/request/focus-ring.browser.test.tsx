@@ -127,7 +127,11 @@ function ringed(): HTMLElement[] {
 function outlined(): Element[] {
   return [...document.querySelectorAll('*')].filter((element) => {
     const style = getComputedStyle(element);
-    return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+    // Chrome draws an outline of style `auto` — its own ring — whatever its width says.
+    return (
+      style.outlineStyle === 'auto' ||
+      (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0)
+    );
   });
 }
 
@@ -184,11 +188,15 @@ function expectRingInside(said: string, { wordsClear = true } = {}) {
     right: box.right - line.right,
     bottom: box.bottom - line.bottom,
   };
+  // The grabber's reach runs under the head of the sheet: its ring goes round its bar instead.
+  const alongEdge = focused.getAttribute('aria-label') !== GRABBER;
   for (const [edge, by] of Object.entries(inset)) {
     expect(by, `${said}: the ring is outside the control at the ${edge}`).toBeGreaterThanOrEqual(
       -within,
     );
-    expect(by, `${said}: the ring is away from the ${edge} edge`).toBeLessThanOrEqual(hairline);
+    if (alongEdge) {
+      expect(by, `${said}: the ring is away from the ${edge} edge`).toBeLessThanOrEqual(hairline);
+    }
   }
   // Its line covers none of the control's words: the first and last letters keep clear of it.
   const ringWidth = parseFloat(style.borderTopWidth);

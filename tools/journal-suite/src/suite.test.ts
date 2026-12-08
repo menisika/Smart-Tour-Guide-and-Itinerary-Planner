@@ -39,7 +39,12 @@ afterAll(async () => {
 });
 
 const requests: StoredRequest[] = [
-  { requestId: randomUUID(), options: 3, grounds: [0, 1, 2].map(offeredGround) },
+  {
+    requestId: randomUUID(),
+    options: 3,
+    grounds: [0, 1, 2].map(offeredGround),
+    shared: { pageId: randomUUID(), versionId: randomUUID() },
+  },
   { requestId: randomUUID(), options: 2, grounds: [0, 1].map(offeredGround) },
 ];
 
@@ -100,6 +105,41 @@ describe('the exactly-once suite against a stand-in that keeps the rules', () =>
     expect(result.totals.deviceKills).toBeGreaterThan(0);
     expect(result.totals.serverKills).toBeGreaterThan(0);
     expect(result.totals.twoPhoneScripts).toBeGreaterThan(0);
+  });
+
+  it('runs again against the same server, as the suite run twice on one environment does', async () => {
+    // A second run draws the same seeds; the Route it shares, and so its page, is its own.
+    const sharedAgain: StoredRequest = {
+      requestId: randomUUID(),
+      options: 3,
+      grounds: [0, 1, 2].map(offeredGround),
+      shared: { pageId: randomUUID(), versionId: randomUUID() },
+    };
+    const folder = mkdtempSync(join(tmpdir(), 'journal-suite-'));
+    folders.push(folder);
+    const intake = await startFakeIntake({
+      folder,
+      requests: [...requests, sharedAgain],
+      fault: null,
+    });
+    closing.push(() => intake.close());
+    for (const run of [requests, [sharedAgain, ...requests.slice(1)]]) {
+      // Each run has phones of its own, as each run of the suite does.
+      const phones = mkdtempSync(join(tmpdir(), 'journal-suite-'));
+      folders.push(phones);
+      const runner = await createRunner({
+        server: intake,
+        people: unsignedPeople(),
+        kinds: entryKinds,
+        folder: phones,
+        client: 'mobile/0.0.0',
+        timeoutMilliseconds: 400,
+        deviceFault: null,
+      });
+      closing.push(() => runner.close());
+      const result = await runScripts(runner, { ...settings(10, 1), requests: run });
+      expect(describeFailures(result)).toBe('');
+    }
   });
 
   it('a Route saved on the phone, killed between send and acknowledgement, reaches the server exactly once', async () => {

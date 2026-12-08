@@ -13,6 +13,7 @@ export const russian: Language = {
     'skeleton.notice': 'Это пустой каркас продукта. Здесь пока ничего не построено.',
 
     'language.name': 'Русский',
+    'language.short': 'Рус',
 
     'shell.navigation': 'Разделы приложения',
     'shell.tab.routes': 'Маршруты',
@@ -159,6 +160,62 @@ export const russian: Language = {
     'routes.change.added': 'добавлено: {name}',
     'routes.change.custom-added': 'добавлено своё место: {name}',
     'routes.change.rebuilt': 'перестроен вокруг закреплённых',
+
+    'routes.share.title': 'Поделиться маршрутом',
+    'routes.share.link': 'Ссылка на маршрут',
+    'routes.share.link.note': 'По ссылке маршрут виден всем, и без аккаунта.',
+    'routes.share.copy': 'Скопировать ссылку',
+    'routes.share.copied': 'Ссылка скопирована',
+    'routes.share.send': 'Отправить ссылку',
+    'routes.share.waiting': 'Ссылка появится, когда маршрут дойдёт до сервера',
+    'routes.share.waiting.note':
+      'Маршрут сохранён на этом устройстве и сам уйдёт на сервер, когда будет сеть.',
+    'routes.open.title': 'Открыть в приложении карт',
+    'routes.open.yandex': 'Яндекс Карты',
+    'routes.open.google': 'Google Карты',
+    'routes.open.apple': 'Apple Карты',
+    'routes.open.differs':
+      'Линию и время другое приложение строит само — они могут отличаться от наших.',
+    'routes.parts.lead':
+      'В одну ссылку {app} берут {count, plural, one {# точку} few {# точки} many {# точек} other {# точки}}',
+    'routes.parts.note':
+      'Маршрут откроется по частям: {parts, plural, one {# часть} few {# части} many {# частей} other {# части}}, каждая начинается там, где кончилась предыдущая. Файл вмещает весь маршрут целиком.',
+    'routes.parts.open': 'Открыть часть {number} из {count}',
+    'routes.parts.count':
+      'в {count, plural, one {# части} few {# частях} many {# частях} other {# части}}',
+    'routes.file.title': 'Сохранить файлом',
+    'routes.file.gpx': 'Файл GPX',
+    'routes.file.gpx.note': 'Для большинства карт и навигаторов',
+    'routes.file.kml': 'Файл KML',
+    'routes.file.kml.note': 'Для Google Earth и «Моих карт» Google',
+    'routes.handover.failed': 'Не получилось',
+    'routes.handover.failed.note': 'Попробуйте ещё раз или сохраните маршрут файлом.',
+
+    'routes.page.kicker': 'Маршрут · проверен в {time}',
+    'routes.page.edited': 'Изменён {date}',
+    'routes.page.copy': 'Взять копию',
+    'routes.page.copy.note': 'станет вашим маршрутом',
+    'routes.page.copying': 'Берём копию',
+    'routes.page.copied': 'Ваша копия',
+    'routes.page.copied.note': 'открыть в маршрутах',
+    'routes.page.copyFailed': 'Копия не сохранилась',
+    'routes.page.copyFailed.note': 'Браузер не смог её сохранить. Попробуйте ещё раз.',
+    'routes.page.open': 'Открыть в картах',
+    'routes.page.open.note': 'или сохранить файлом',
+    'routes.page.photo': 'Фото: {author} · {licence}',
+    'routes.page.description':
+      '{count, plural, one {# остановка} few {# остановки} many {# остановок} other {# остановки}}: {stops}',
+    'routes.page.loading': 'Открываем маршрут',
+    'routes.page.unknown': 'По этой ссылке маршрута нет',
+    'routes.page.unknown.note': 'Возможно, ссылку обрезали. Попросите новую.',
+    'routes.page.deleted': 'Маршрут недоступен',
+    'routes.page.deleted.note': 'Автор убрал маршрут. Попросите новую ссылку.',
+    'routes.page.offline': 'Нет связи',
+    'routes.page.offline.note': 'Маршрут откроется, когда появится сеть.',
+    'routes.page.failed': 'Маршрут не открылся',
+    'routes.page.failed.note': 'Попробуйте ещё раз чуть позже.',
+    'routes.page.build': 'Собрать свой маршрут',
+    'routes.page.toApp': 'В приложение',
     'outing.title': 'Прогулка',
     'outing.none': 'Сейчас прогулки нет',
     'outing.none.note': 'Постройте маршрут на карте и посмотрите, куда можно пойти.',
@@ -519,6 +576,10 @@ export const russian: Language = {
     'error.planning.route-edit-unknown': 'Сервер больше не хранит эту правку. Сделайте её заново.',
     'error.planning.route-edit-mismatch':
       'Сервер рассчитал эту правку иначе. Она останется на телефоне.',
+    'error.planning.route-copy-invalid':
+      'Эту копию взять нельзя. Откройте ссылку заново и возьмите новую.',
+    'error.planning.route-page-unknown': 'По этой ссылке маршрута нет.',
+    'error.planning.route-page-deleted': 'Автор убрал этот маршрут.',
     'error.journal.entry-kind-unhandled':
       'Сервер пока не принимает это изменение. Оно останется на телефоне и будет отправлено позже.',
     'error.journal.entry-version-unknown':

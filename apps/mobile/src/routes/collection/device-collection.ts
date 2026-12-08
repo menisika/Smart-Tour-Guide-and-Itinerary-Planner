@@ -10,6 +10,8 @@ import {
 import type { SqlDatabase } from '../../storage/sql-database';
 import type { RouteCollection } from './collection-type';
 import {
+  copiedEntry,
+  type CopySource,
   deletedEntry,
   lastSavedFirst,
   renamedEntry,
@@ -104,45 +106,52 @@ export function deviceCollection({
     return outcome.changed;
   }
 
-  return {
-    async save(version, edit) {
-      await kept(
-        async () => {
-          const known = await database.getFirstAsync<{ version_id: string }>(
-            'SELECT version_id FROM route_version WHERE version_id = ?',
-            [version.versionId],
-          );
-          if (known !== null) return false;
-          await database.runAsync(
-            `INSERT INTO route_version (version_id, route_id, parent_version_id, created_at, body)
-             VALUES (?, ?, ?, ?, ?)`,
-            [
-              version.versionId,
-              version.routeId,
-              version.parentVersionId,
-              version.createdAt,
-              JSON.stringify(version),
-            ],
-          );
-          const all = await versionsOf(version.routeId);
-          const current = currentRouteVersion(all) ?? version;
-          if ((await rowOf(version.routeId)) === null) {
-            await database.runAsync(
-              `INSERT INTO saved_route (route_id, name, renamed_at, saved_at, current_version_id, deleted_at)
-               VALUES (?, NULL, NULL, ?, ?, NULL)`,
-              [version.routeId, Math.min(...all.map((one) => one.createdAt)), current.versionId],
-            );
-          } else {
-            await database.runAsync(
-              'UPDATE saved_route SET current_version_id = ? WHERE route_id = ?',
-              [current.versionId, version.routeId],
-            );
-          }
-          return true;
-        },
-        () =>
-          edit === undefined ? versionCreatedEntry(version) : versionEditedEntry(version, edit),
+  /** Keeps a version, and with it the Route when this is its first, and writes `entry` with it; once. */
+  async function keepVersion(version: RouteVersion, entry: () => RouteEntry): Promise<void> {
+    await kept(async () => {
+      const known = await database.getFirstAsync<{ version_id: string }>(
+        'SELECT version_id FROM route_version WHERE version_id = ?',
+        [version.versionId],
       );
+      if (known !== null) return false;
+      await database.runAsync(
+        `INSERT INTO route_version (version_id, route_id, parent_version_id, created_at, body)
+         VALUES (?, ?, ?, ?, ?)`,
+        [
+          version.versionId,
+          version.routeId,
+          version.parentVersionId,
+          version.createdAt,
+          JSON.stringify(version),
+        ],
+      );
+      const all = await versionsOf(version.routeId);
+      const current = currentRouteVersion(all) ?? version;
+      if ((await rowOf(version.routeId)) === null) {
+        await database.runAsync(
+          `INSERT INTO saved_route (route_id, name, renamed_at, saved_at, current_version_id, deleted_at)
+           VALUES (?, NULL, NULL, ?, ?, NULL)`,
+          [version.routeId, Math.min(...all.map((one) => one.createdAt)), current.versionId],
+        );
+      } else {
+        await database.runAsync(
+          'UPDATE saved_route SET current_version_id = ? WHERE route_id = ?',
+          [current.versionId, version.routeId],
+        );
+      }
+      return true;
+    }, entry);
+  }
+
+  return {
+    save(version, edit) {
+      return keepVersion(version, () =>
+        edit === undefined ? versionCreatedEntry(version) : versionEditedEntry(version, edit),
+      );
+    },
+
+    copy(version, from: CopySource) {
+      return keepVersion(version, () => copiedEntry(version, from));
     },
 
     async collection() {

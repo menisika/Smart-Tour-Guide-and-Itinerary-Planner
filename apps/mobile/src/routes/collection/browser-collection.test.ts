@@ -11,7 +11,7 @@ import {
   type RouteActionAnswer,
   type RouteActionSender,
 } from './browser-collection';
-import { collectionBehaves, routesFrom } from './testing/collection-behaviour';
+import { collectionBehaves, COPIED_FROM, routesFrom } from './testing/collection-behaviour';
 
 const memoryStorage = (): KeptStorage & { readonly values: Map<string, string> } => {
   const values = new Map<string, string>();
@@ -94,6 +94,28 @@ describe('saved Routes in the storage of the browser', () => {
       'route.deleted',
     ]);
     expect(collection.pendingCount()).toBe(0);
+  });
+
+  it('sends a copy straight to the server as the entry that names where it was taken from', async () => {
+    const server = serverDouble();
+    const collection = browserCollection({ storage: () => storage, send: server.send });
+    const copy = newRoute(33);
+    await collection.copy(copy, COPIED_FROM);
+    await settled();
+
+    expect(server.applied).toEqual([
+      {
+        type: 'route.copied',
+        version: 1,
+        payload: {
+          routeId: copy.routeId,
+          versionId: copy.versionId,
+          requestId: copy.requestId,
+          createdAt: copy.createdAt,
+          ...COPIED_FROM,
+        },
+      },
+    ]);
   });
 
   it('keeps what could not be sent and sends it once when the network returns', async () => {

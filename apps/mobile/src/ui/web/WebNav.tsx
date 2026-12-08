@@ -40,10 +40,16 @@ export function WebNav({ name, languages, action, onLanguage, onAction }: WebNav
       role="navigation"
       style={{
         flexDirection: 'row',
+        // At large text on a phone the way into the application takes a line of its own,
+        // rather than push the name of the product out of the window.
+        flexWrap: 'wrap',
         alignItems: 'center',
-        gap: space[16],
-        height: BAR_HEIGHT,
-        paddingLeft: space[20],
+        columnGap: space[10],
+        rowGap: space[4],
+        minHeight: BAR_HEIGHT,
+        paddingVertical: (BAR_HEIGHT - theme.size.target) / 2,
+        // Tight enough for the longest of both languages on a phone 375 wide.
+        paddingLeft: space[12],
         paddingRight: space[6],
       }}
     >
@@ -72,7 +78,7 @@ export function WebNav({ name, languages, action, onLanguage, onAction }: WebNav
           corner="full"
           style={{
             minHeight: theme.size.target,
-            paddingHorizontal: space[16],
+            paddingHorizontal: space[12],
             justifyContent: 'center',
           }}
         >

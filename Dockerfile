@@ -116,7 +116,8 @@ ENV NODE_ENV=production \
     PORT=8080 \
     PUBLIC_WEB_DIR=/app/public-web \
     RECORDINGS_DIR=/app/recordings \
-    DUCKDB_EXTENSION_DIR=/app/duckdb-extensions
+    DUCKDB_EXTENSION_DIR=/app/duckdb-extensions \
+    PREVIEW_FONT_DIR=/app/fonts/unbounded
 
 # The certificates of the authorities: `pmtiles` reads a published build over
 # HTTPS and, unlike Node.js, carries none of its own.
@@ -135,6 +136,8 @@ WORKDIR /app
 COPY --from=build --chown=node:node /out/api ./
 COPY --from=build --chown=node:node /repo/apps/mobile/dist ./public-web
 COPY --from=build --chown=node:node /out/duckdb-extensions ./duckdb-extensions
+# The face the numbers of a link preview's picture are set in (S1.2-04).
+COPY --from=build --chown=node:node /repo/design/assets/fonts/unbounded ./fonts/unbounded
 
 USER node
 EXPOSE 8080

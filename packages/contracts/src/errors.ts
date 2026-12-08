@@ -4,6 +4,7 @@ import { placesErrorCodes } from './city-version.ts';
 import { journalErrorCodes } from './journal.ts';
 import { planningErrorCodes } from './planning.ts';
 import { routeEditErrorCodes } from './planning-editing.ts';
+import { routePageErrorCodes } from './route-pages.ts';
 import { routeRunErrorCodes } from './route-runs.ts';
 import { savedRouteErrorCodes } from './saved-routes.ts';
 
@@ -89,6 +90,7 @@ export const errorCodes = [
   ...routeRunErrorCodes,
   ...savedRouteErrorCodes,
   ...routeEditErrorCodes,
+  ...routePageErrorCodes,
   ...journalErrorCodes,
 ] as const;
 

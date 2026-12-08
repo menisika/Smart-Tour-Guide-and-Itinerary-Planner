@@ -36,7 +36,8 @@
         {
           "locationWhenInUsePermission": "Promenade uses your position to start a Route near you. The position is coarsened on the phone before anything is sent."
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }

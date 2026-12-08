@@ -295,6 +295,7 @@ export const routeEntryTypes = [
   'route.version-edited',
   'route.renamed',
   'route.deleted',
+  'route.copied',
 ] as const;
 export type RouteEntryType = (typeof routeEntryTypes)[number];
 
@@ -386,6 +387,33 @@ export const routeDeletedV1Schema = z.strictObject({
 export type RouteDeletedV1 = z.infer<typeof routeDeletedV1Schema>;
 
 /**
+ * "Route copied", version 1 (`CAT-1`): the person took a copy of a Route
+ * someone shared by the link of its Route Page (`EDT-7`). The copy is a new
+ * Route of the person's collection with one version, made from the version
+ * the page showed (`sourceVersionId`) by `copiedVersionOf` of
+ * `route-pages.ts` — on the device that took it and, the same way, on the
+ * server. It shares nothing with the original after that: a later edit or the
+ * deletion of either leaves the other as it is.
+ *
+ * A version's request belongs to the person who asked for it, so the copy
+ * gets a request of its own, made of the Route alone and kept under
+ * `requestId`, an identifier the device chose. The same `versionId` applied
+ * again changes nothing. Like every entry it holds no coordinate.
+ */
+export const routeCopiedV1Schema = z.strictObject({
+  routeId: routeIdSchema,
+  versionId: routeVersionIdSchema,
+  /** The identifier the request of the copy is kept under. */
+  requestId: z.uuid(),
+  createdAt: instantSchema,
+  /** The Route Page the copy was taken from. */
+  pageId: z.uuid(),
+  /** The version of the shared Route the page showed. */
+  sourceVersionId: routeVersionIdSchema,
+});
+export type RouteCopiedV1 = z.infer<typeof routeCopiedV1Schema>;
+
+/**
  * An entry about saved Routes as a client writes it today: its type, its
  * version and its payload. A phone puts it in the envelope of the journal
  * (`journal.ts`) in {@link ROUTES_JOURNAL_STREAM}; the web build sends it as
@@ -414,6 +442,11 @@ export const routeEntrySchema = z.discriminatedUnion('type', [
     version: z.literal(1),
     payload: routeDeletedV1Schema,
   }),
+  z.strictObject({
+    type: z.literal('route.copied'),
+    version: z.literal(1),
+    payload: routeCopiedV1Schema,
+  }),
 ]);
 export type RouteEntry = z.infer<typeof routeEntrySchema>;
 
@@ -438,5 +471,10 @@ export const savedRouteErrorCodes = [
   'planning.route-version-unknown',
   /** The stored Route request a saved option names does not exist, or offered no option of that number. */
   'planning.route-request-unknown',
+  /**
+   * A copy names a Route Page or a version of it that does not exist, or an
+   * identifier for its request that is already taken (`CAT-1`).
+   */
+  'planning.route-copy-invalid',
 ] as const;
 export type SavedRouteErrorCode = (typeof savedRouteErrorCodes)[number];

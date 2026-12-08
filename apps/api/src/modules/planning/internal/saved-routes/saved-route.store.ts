@@ -6,6 +6,7 @@ import type {
   RouteRequest,
   RouteResponse,
   RouteVersion,
+  RouteVersionLineage,
   RouteVersionSummary,
   WalkingLine,
 } from '@promenade/contracts';
@@ -17,6 +18,15 @@ import type { CollectedRoute, CollectedVersion, OfferedOption } from './route-ve
 export interface StoredRoute {
   readonly routeId: string;
   readonly savedAt: number;
+  readonly deletedAt: number | null;
+}
+
+/** A Route as its Route Page finds it: whose it is, its name, and whether it was deleted. */
+export interface PagedRoute {
+  readonly pageId: string;
+  readonly personId: string;
+  readonly routeId: string;
+  readonly name: string | null;
   readonly deletedAt: number | null;
 }
 
@@ -60,7 +70,9 @@ interface CollectedVersionRow {
  * Saved Routes: the tables `planning.route`, `planning.route_version` and
  * `planning.saved_route` (specification §3.4 and §4.6), and the option of a
  * stored request a version is saved from. Every statement names the person:
- * a Route or a version of another person is one that does not exist.
+ * a Route or a version of another person is one that does not exist. The one
+ * exception is {@link routeOfPage}: a Route Page is found by its link alone
+ * (`EDT-7`), and the address is drawn at random, never chosen by a device.
  *
  * A method that writes takes the transaction of its unit of work; one that
  * reads takes whatever it should read through — that transaction, to see
@@ -260,5 +272,56 @@ export class SavedRouteStore {
         from planning.route_version
        where person_id = ${personId} and route_id = ${routeId} and version_id = ${versionId}`);
     return found.rows[0]?.version ?? null;
+  }
+
+  /**
+   * The address of the Route Page of a Route of the person that is not
+   * deleted, or `null` when the person has no such Route.
+   */
+  async pageOf(on: Queryable, personId: string, routeId: string): Promise<string | null> {
+    const found = await on.query<{ page_id: string }>(sql`
+      select page_id
+        from planning.route
+       where person_id = ${personId} and route_id = ${routeId} and deleted_at is null`);
+    return found.rows[0]?.page_id ?? null;
+  }
+
+  /** The Route of a Route Page, deleted or not, or `null` when no Route has that page. */
+  async routeOfPage(on: Queryable, pageId: string): Promise<PagedRoute | null> {
+    const found = await on.query<{
+      person_id: string;
+      route_id: string;
+      name: string | null;
+      deleted_at: string | null;
+    }>(sql`
+      select person_id, route_id, name, deleted_at
+        from planning.route
+       where page_id = ${pageId}`);
+    const [row] = found.rows;
+    if (row === undefined) return null;
+    return {
+      pageId,
+      personId: row.person_id,
+      routeId: row.route_id,
+      name: row.name,
+      deletedAt: row.deleted_at === null ? null : Number(row.deleted_at),
+    };
+  }
+
+  /** Where each version of a Route of the person stands among the others. */
+  async lineages(on: Queryable, personId: string, routeId: string): Promise<RouteVersionLineage[]> {
+    const found = await on.query<{
+      version_id: string;
+      parent_version_id: string | null;
+      created_at: string;
+    }>(sql`
+      select version_id, parent_version_id, created_at
+        from planning.route_version
+       where person_id = ${personId} and route_id = ${routeId}`);
+    return found.rows.map((row) => ({
+      versionId: row.version_id,
+      parentVersionId: row.parent_version_id,
+      createdAt: Number(row.created_at),
+    }));
   }
 }

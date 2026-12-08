@@ -27,6 +27,12 @@ export interface StoredRequest {
    * what its edits are computed with. Without them a script edits nothing.
    */
   readonly grounds?: readonly (OfferedGround | null)[];
+  /**
+   * The Route Page of a Route another person saved from its option 0, which
+   * a script takes copies of (`route.copied`, S1.2-04): its address and the
+   * version it shows.
+   */
+  readonly shared?: { readonly pageId: string; readonly versionId: string };
 }
 
 /** What a kind is told when it proposes an action. */

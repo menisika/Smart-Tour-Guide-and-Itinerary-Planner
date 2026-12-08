@@ -1,3 +1,4 @@
+import type { PlacePhoto } from '@promenade/contracts';
 import { messageKeys, type MessageKey } from '@promenade/i18n';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -105,6 +106,8 @@ export function Timeline({
   timeZone,
   startWord,
   finishWord,
+  ends = { start: true, finish: true },
+  photos,
 }: {
   /** What the list is, for a screen reader. */
   readonly label: string;
@@ -113,6 +116,14 @@ export function Timeline({
   /** What the rows of the start and the finish are called. */
   readonly startWord: string;
   readonly finishWord: string;
+  /**
+   * Which ends the list shows, with the leg that touches each. A Route Page
+   * leaves out an end taken from the person's position, and its leg
+   * (`RTE-19`; §4.6, rules).
+   */
+  readonly ends?: { readonly start: boolean; readonly finish: boolean };
+  /** A photograph of a stop's Place, by its identifier, shown with its author and licence (`NFR-19`). */
+  readonly photos?: ReadonlyMap<string, PlacePhoto>;
 }) {
   const { legs } = option;
   const translator = useTranslator();
@@ -199,6 +210,7 @@ export function Timeline({
 
   const stop = (shown: ShownStop) => {
     const why = whyText(t, shown);
+    const photo = shown.place === null ? undefined : photos?.get(shown.place.placeId);
     return (
       <View key={`stop-${shown.order}`} role="listitem" style={{ flexDirection: 'row' }}>
         {time(clock(shown.arriveAt))}
@@ -260,6 +272,16 @@ export function Timeline({
               {t('options.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
             </Txt>
           )}
+          {photo === undefined ? null : (
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
+              <View style={{ marginTop: space[2] }}>
+                <Icon name="camera" tone="ink2" size={SIGN} />
+              </View>
+              <Txt type="caption" tone="ink2" style={{ flex: 1 }}>
+                {t('routes.page.photo', { author: photo.author, licence: photo.licence })}
+              </Txt>
+            </View>
+          )}
           {shown.warnings.map((warning) => (
             <View
               key={warning}
@@ -275,6 +297,7 @@ export function Timeline({
           ))}
         </View>
         <Thumb
+          {...(photo === undefined ? {} : { photo: { uri: photo.url } })}
           kind={shown.type === 'break' ? 'cup' : (shown.place?.kindId ?? 'building')}
           size={THUMB}
           style={{ marginLeft: space[8], marginTop: space[2] }}
@@ -283,13 +306,15 @@ export function Timeline({
     );
   };
 
-  const rows: ReactNode[] = [end('start', option.startAt, startWord, 'pin')];
+  const rows: ReactNode[] = ends.start ? [end('start', option.startAt, startWord, 'pin')] : [];
   option.stops.forEach((shown, index) => {
-    rows.push(leg(`leg-${shown.order}`, legs[index]));
+    if (index > 0 || ends.start) rows.push(leg(`leg-${shown.order}`, legs[index]));
     rows.push(stop(shown));
   });
-  rows.push(leg('leg-back', legs[option.stops.length]));
-  rows.push(end('finish', option.finishAt, finishWord, 'flag'));
+  if (ends.finish) {
+    rows.push(leg('leg-back', legs[option.stops.length]));
+    rows.push(end('finish', option.finishAt, finishWord, 'flag'));
+  }
 
   const list = (
     <View role="list" aria-label={label}>

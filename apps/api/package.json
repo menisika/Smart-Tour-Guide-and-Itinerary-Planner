@@ -32,6 +32,7 @@
     "@promenade/planner": "workspace:*",
     "@promenade/routing": "workspace:*",
     "@promenade/verifier": "workspace:*",
+    "@resvg/resvg-js": "^2.6.2",
     "expo-server": "~58.1.0",
     "firebase-admin": "^14.5.1",
     "node-pg-migrate": "^9.0.0",
@@ -39,6 +40,7 @@
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "wawoff2": "^2.0.1",
     "zod": "catalog:"
   },
   "devDependencies": {

@@ -24,6 +24,13 @@ import type { PlanningSettings } from './internal/planning.settings.ts';
  */
 export const PLANNING_API = Symbol('PlanningApi');
 
+/**
+ * What a Route Page shows (`EDT-7`), for the public web rendered inside the
+ * API's process: the same as `GET /api/route-pages/:pageId`, read without a
+ * request over the network (`RoutePageReader` of `contracts`).
+ */
+export const ROUTE_PAGES_API = Symbol('RoutePagesApi');
+
 /** A Route as it was offered and stored. */
 export interface StoredOfferedRoute {
   readonly optionNumber: number;
