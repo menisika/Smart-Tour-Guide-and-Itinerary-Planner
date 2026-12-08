@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 111 todo · 0 in progress · 0 blocked · 35 done · 1 dropped.
+147 steps in 20 increments: 110 todo · 1 in progress · 0 blocked · 35 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -159,7 +159,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-03 | Editing screens and the collection | build | **dropped** | S1.2-01, S1.2-02 |
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | **done** | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
-| S1.2-06 | check: handed-over Routes on both phones | check | todo | S1.2-04 |
+| S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
@@ -2027,7 +2027,7 @@ flowchart LR
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::outside
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::done
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
-  S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
+  S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::progress
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -2539,7 +2539,7 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 ### S1.2-06 · check: handed-over Routes on both phones
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** check
 - **Depends on:** S1.2-04
 - **Requirements:** `EDT-9`
