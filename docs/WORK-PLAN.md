@@ -78,7 +78,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>4 of 7 done"]:::progress
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>5 of 7 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 111 todo · 1 in progress · 0 blocked · 34 done · 1 dropped.
+147 steps in 20 increments: 111 todo · 0 in progress · 0 blocked · 35 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -157,7 +157,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-01 | The journal, and a saved Route that reaches the server exactly once | build | **done** | S1.1-99, S1.1-01, S1.1-04, S1.1-07, S1.1-09, S1.0-03, S1.0-04, S1.0-09 |
 | S1.2-02 | Edit a saved Route, and open it from the collection | build | **done** | S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99 |
 | S1.2-03 | Editing screens and the collection | build | **dropped** | S1.2-01, S1.2-02 |
-| S1.2-04 | The Route Page, and handing a Route to other map applications | build | **in progress** | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
+| S1.2-04 | The Route Page, and handing a Route to other map applications | build | **done** | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | todo | S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05 |
@@ -2025,7 +2025,7 @@ flowchart LR
   S1_2_01["<b>S1.2-01</b><br/>The journal, and a saved Route that reaches the server exactly once"]:::done
   S1_2_02["<b>S1.2-02</b><br/>Edit a saved Route, and open it from the collection"]:::done
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::outside
-  S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::progress
+  S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::done
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
@@ -2369,12 +2369,12 @@ flowchart LR
 
 ### S1.2-04 · The Route Page, and handing a Route to other map applications
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.2-02, S1.1-09, S1.0-07, S0.1-99
 - **Requirements:** `EDT-7`, `EDT-9`, `CAT-1`, `NFR-27`, `I18N-2`, `NFR-14`, `NFR-19`, `NFR-23`, `RTE-19`
 - **Decisions:** ADR-0007 (points 1–3, 6), ADR-0008 (points 3, 5, 6), ADR-0032 (points 1–7)
-- **Review:** —
+- **Review:** covered by the next review (2 of 5) — #61
 - **Asked:** the link preview's image: drawn on the server as the walking line with numbered stops on the map's ground colour, with `@resvg/resvg-js` as a new dependency — the owner, 6 December 2026; this departs from the approved `design/approved/D-04/preview-route--usual`, which draws a street map, by the owner's choice. the new dependencies `expo-clipboard`, `expo-sharing` and `expo-file-system` for the actions (`expo-linking` is already there): yes — the owner, 7 December 2026; `resvg` silently skips a woff2 font, and a woff2 decompressed to TTF draws Cyrillic and Latin, so `wawoff2` is added to the API to decompress the repository's fonts at start: yes — the owner, 7 December 2026
 - **Was:** `S1-RTE-16`
 
@@ -2398,7 +2398,7 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 #### api · The public read of a Route, the copy, and the local environment on the network
 
-- **Owns:** `apps/api/src/modules/planning/**`, `apps/api/src/platform/public-web/**`, `infra/compose/**`
+- **Owns:** `apps/api/src/modules/planning/**`, `apps/api/src/platform/public-web/**`, `compose.lan.yaml` (as built: Compose reads an override beside `compose.yaml`)
 - **Was:** —
 - **Needs:** The versions of S1.2-01 and S1.2-02; the entry types of the journal.
 
@@ -2406,10 +2406,10 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Tasks**
 
-- [ ] Add an anonymous read endpoint of a Route's current version for the Route Page, exposing no request data and no leg that touches a start or finish taken from the person's position (`RTE-19`), and carrying the date of the version's edit.
-- [ ] Offer the Route Page's link only once the server holds the Route: a Route saved on a device and not yet delivered has none.
-- [ ] Make the server copy a version into the recipient's collection as a new Route, since a version's request belongs to another person: a new journal entry `route.copied` or an endpoint, whichever the step finds fits ADR-0017, with the copy independent of the original (`CAT-1`).
-- [ ] Add a documented way to open the local environment to a phone on the same network — a compose override that binds the API, the web and the object store to the machine's address instead of 127.0.0.1, off by default — and say in `docs/development.md` what it exposes. The device check (S1.3-11) and S1.2-06 use it too. (Moved from S1.2-06.)
+- [x] Add an anonymous read endpoint of a Route's current version for the Route Page, exposing no request data and no leg that touches a start or finish taken from the person's position (`RTE-19`), and carrying the date of the version's edit.
+- [x] Offer the Route Page's link only once the server holds the Route: a Route saved on a device and not yet delivered has none.
+- [x] Make the server copy a version into the recipient's collection as a new Route, since a version's request belongs to another person: a new journal entry `route.copied` or an endpoint, whichever the step finds fits ADR-0017, with the copy independent of the original (`CAT-1`).
+- [x] Add a documented way to open the local environment to a phone on the same network — a compose override that binds the API, the web and the object store to the machine's address instead of 127.0.0.1, off by default — and say in `docs/development.md` what it exposes. The device check (S1.3-11) and S1.2-06 use it too. (Moved from S1.2-06.)
 
 **Lane done when**
 
@@ -2431,15 +2431,15 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Tasks**
 
-- [ ] Add the Expo Router page for a Route by an unguessable link. Use `generateMetadata` for the title, description and Open Graph image or map preview, in the language of the request.
-- [ ] Draw the link preview's image on the server: the Route's walking line with its numbered stops on the map's ground colour, rasterised with `@resvg/resvg-js`, and name it as the page's Open Graph image. Record in the step that this departs from the approved `D-04/preview-route--usual` (a street map) by the owner's choice, and first check what `resvg` can load, since the repository's fonts are woff2 only.
-- [ ] Show the current version of the Route, read anonymously, with its edit date.
-- [ ] Render the map with the map component of S1.1-09 (MapLibre GL JS) from the public PMTiles, with the Route's stops in order and its walking line (`RTE-19`), and with OpenStreetMap attribution visible.
-- [ ] List the Places with their names in the reader's language, falling back to the local name or a transliteration (`I18N-2`), with photos and their attribution, timing and Travel Mode.
-- [ ] Make the page readable on a phone browser and keyboard and screen-reader accessible.
-- [ ] Show a Route that has been deleted or is unavailable with a specific message, not an error page.
-- [ ] Offer "take a copy": the server copies the version into the recipient's own collection, a Guest's included, and no later change to either Route touches the other (`CAT-1`).
-- [ ] Leave a place for the Listen button, which waits for S1.5-04.
+- [x] Add the Expo Router page for a Route by an unguessable link. Use `generateMetadata` for the title, description and Open Graph image or map preview, in the language of the request.
+- [x] Draw the link preview's image on the server: the Route's walking line with its numbered stops on the map's ground colour, rasterised with `@resvg/resvg-js`, and name it as the page's Open Graph image. Record in the step that this departs from the approved `D-04/preview-route--usual` (a street map) by the owner's choice, and first check what `resvg` can load, since the repository's fonts are woff2 only.
+- [x] Show the current version of the Route, read anonymously, with its edit date.
+- [x] Render the map with the map component of S1.1-09 (MapLibre GL JS) from the public PMTiles, with the Route's stops in order and its walking line (`RTE-19`), and with OpenStreetMap attribution visible.
+- [x] List the Places with their names in the reader's language, falling back to the local name or a transliteration (`I18N-2`), with photos and their attribution, timing and Travel Mode.
+- [x] Make the page readable on a phone browser and keyboard and screen-reader accessible.
+- [x] Show a Route that has been deleted or is unavailable with a specific message, not an error page.
+- [x] Offer "take a copy": the server copies the version into the recipient's own collection, a Guest's included, and no later change to either Route touches the other (`CAT-1`).
+- [x] Leave a place for the Listen button, which waits for S1.5-04.
 
 **Lane done when**
 
@@ -2458,12 +2458,12 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Tasks**
 
-- [ ] Write one interface for a link target and three targets behind it, each a small pure function: Yandex Maps (`rtext` with `rtt=pd`), Google Maps (the directions link with `travelmode=walking`) and Apple Maps (the format of Apple's own documentation, read when the step starts, since ADR-0032 could not read it). The travel mode of the link follows the Travel Mode of the Route; adding or removing a target touches nothing else (`NFR-23`).
-- [ ] Give each target, as data, how many stops one link holds — nine waypoints for Google Maps and three in a mobile browser by its documentation; starting values for Yandex Maps and Apple Maps until S1.2-06 sets them — and split a Route with more stops into consecutive parts, each beginning at the stop where the previous one ended. A stop is never dropped.
-- [ ] Hand over the stops of one Route version in order, each with its name in the person's language and the coordinates of the Place — of its Entrance where it is a Territory. A Break is handed over only when a Venue was chosen for it.
-- [ ] Never hand over a point taken from the person's position: when the start or the finish came from the position, the link begins at the first Place and ends at the last. A point the person picked on the map is Route data and is handed over.
-- [ ] Write the GPX 1.1 file — the stops as waypoints and as one route, the walking line as a track — and the KML file with the same content. Each carries the name of the Route, the address of its Route Page and the attribution to OpenStreetMap, and no Story text and nothing about the person.
-- [ ] Write property tests over generated Route versions: a file read back gives the stops in order; no output — link or file — holds a coordinate that is not a stop of the Route or a point of a leg between two stops, and a start or finish taken from the person's position is in none of them, nor is the leg that touches it; the parts of a split Route together give every stop once, in order, joined at their ends.
+- [x] Write one interface for a link target and three targets behind it, each a small pure function: Yandex Maps (`rtext` with `rtt=pd`), Google Maps (the directions link with `travelmode=walking`) and Apple Maps (the format of Apple's own documentation, read when the step starts, since ADR-0032 could not read it). The travel mode of the link follows the Travel Mode of the Route; adding or removing a target touches nothing else (`NFR-23`).
+- [x] Give each target, as data, how many stops one link holds — nine waypoints for Google Maps and three in a mobile browser by its documentation; starting values for Yandex Maps and Apple Maps until S1.2-06 sets them — and split a Route with more stops into consecutive parts, each beginning at the stop where the previous one ended. A stop is never dropped.
+- [x] Hand over the stops of one Route version in order, each with its name in the person's language and the coordinates of the Place — of its Entrance where it is a Territory. A Break is handed over only when a Venue was chosen for it.
+- [x] Never hand over a point taken from the person's position: when the start or the finish came from the position, the link begins at the first Place and ends at the last. A point the person picked on the map is Route data and is handed over.
+- [x] Write the GPX 1.1 file — the stops as waypoints and as one route, the walking line as a track — and the KML file with the same content. Each carries the name of the Route, the address of its Route Page and the attribution to OpenStreetMap, and no Story text and nothing about the person.
+- [x] Write property tests over generated Route versions: a file read back gives the stops in order; no output — link or file — holds a coordinate that is not a stop of the Route or a point of a leg between two stops, and a start or finish taken from the person's position is in none of them, nor is the leg that touches it; the parts of a split Route together give every stop once, in order, joined at their ends.
 
 **Lane done when**
 
@@ -2479,13 +2479,13 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Tasks**
 
-- [ ] Build the actions "Open in…" (Yandex Maps, Google Maps, Apple Maps) and "Save as a file" (GPX, KML) as one component for the Route screen of the app and the web and for the Route Page. Yandex Maps comes first in "Open in…".
-- [ ] Add the Expo modules the actions need and the application lacks — `expo-clipboard`, `expo-sharing`, `expo-file-system` (`expo-linking` is there) — once the owner has said yes under "Asked".
-- [ ] Share the Route Page's link (copy, and the system share sheet on the phone) from the Route screen.
-- [ ] Open a link through the operating system; pass a file to the system's share sheet on the phone and download it in the browser.
-- [ ] When a Route needs more than one link for a target, tell the person how many stops a link holds and in how many parts the Route goes before the first link opens, and offer the file instead.
-- [ ] Say once on the Route screen that the line and the time the other application shows are its own and may differ from ours.
-- [ ] Give every text of the actions in Russian and English through `i18n`.
+- [x] Build the actions "Open in…" (Yandex Maps, Google Maps, Apple Maps) and "Save as a file" (GPX, KML) as one component for the Route screen of the app and the web and for the Route Page. Yandex Maps comes first in "Open in…".
+- [x] Add the Expo modules the actions need and the application lacks — `expo-clipboard`, `expo-sharing`, `expo-file-system` (`expo-linking` is there) — once the owner has said yes under "Asked".
+- [x] Share the Route Page's link (copy, and the system share sheet on the phone) from the Route screen.
+- [x] Open a link through the operating system; pass a file to the system's share sheet on the phone and download it in the browser.
+- [x] When a Route needs more than one link for a target, tell the person how many stops a link holds and in how many parts the Route goes before the first link opens, and offer the file instead.
+- [x] Say once on the Route screen that the line and the time the other application shows are its own and may differ from ours.
+- [x] Give every text of the actions in Russian and English through `i18n`.
 
 **Lane done when**
 
@@ -8834,6 +8834,13 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.2-02 | The journal suite checks that a saved version equals the option it was offered as                                                                                                                                                                                                                                                                                                                 |
 | S1.2-02 | How far a Place found on the map is from the Route is measured to its walking line, not to its stops                                                                                                                                                                                                                                                                                              |
 | S1.2-02 | The web build loads its screens at once (`asyncRoutes.web: false`), so the Routes tab opens after the network drops; it costs about 350 KB more on the first load                                                                                                                                                                                                                                 |
+| S1.2-04 | Icons never shrink and the words of an action wrap instead, across the application                                                                                                                                                                                                                                                                                                                |
+| S1.2-04 | No control shows the browser's own focus ring over its neighbours, and a sheet's grabber draws its ring round its bar, above the heading                                                                                                                                                                                                                                                          |
+| S1.2-04 | The web bar no longer overflows at 200 % text and stays on one line at 100 %                                                                                                                                                                                                                                                                                                                      |
+| S1.2-04 | A copy taken from a Route Page reads as beginning at its first Place and ending at its last, and claims no fit to a budget the person never set                                                                                                                                                                                                                                                   |
+| S1.2-04 | The map of the Route screen and the Route Page keeps clear of the top bar                                                                                                                                                                                                                                                                                                                         |
+| S1.2-04 | The link preview fits the Route with a margin, so a short Route fills the picture                                                                                                                                                                                                                                                                                                                 |
+| S1.2-04 | The journal suite can be run again against the same environment                                                                                                                                                                                                                                                                                                                                   |
 
 ## Proposals for the owner
 
@@ -8915,6 +8922,9 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.2-02                                 | A service worker, so that the web build opens a saved Route after a cold reload with no network                                                                                                                                                        | Today a saved Route opens offline only within the session that loaded the page                                                                                                                                                                                                                                                                                                         |
 | S1.2-02                                 | Let the base map of a Route recover after the app started with no network                                                                                                                                                                              | It stays without streets until the Route is opened again                                                                                                                                                                                                                                                                                                                               |
 | S1.2-02                                 | Make the web export build the shared packages first                                                                                                                                                                                                    | The export reads them from `dist`; a stale build crashes the web on a missing text                                                                                                                                                                                                                                                                                                     |
+| S1.2-04                                 | Rate-limit the preview picture of a Route Page                                                                                                                                                                                                         | It is drawn again on every miss of a five-minute cache                                                                                                                                                                                                                                                                                                                                 |
+| S1.2-04                                 | Let the web walk refuse the owner's environment on port 8080 unless asked for it by name                                                                                                                                                               | It takes the API from `PROMENADE_API`, not from `PROMENADE_API_PORT`; one run of S1.2-04 reached the owner's API and stored one Route request there                                                                                                                                                                                                                                    |
+| S1.2-04                                 | Transliterate Place names in the handed-over links and files for a map application in another language                                                                                                                                                 | A file opened abroad shows names in the language of the request                                                                                                                                                                                                                                                                                                                        |
 
 ## Plan change log
 
