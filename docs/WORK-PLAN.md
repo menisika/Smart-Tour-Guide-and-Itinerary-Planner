@@ -78,7 +78,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>5 of 7 done"]:::progress
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>5 of 8 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 110 todo · 1 in progress · 0 blocked · 35 done · 1 dropped.
+148 steps in 20 increments: 111 todo · 1 in progress · 0 blocked · 35 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -160,7 +160,8 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | **done** | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
-| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05 |
+| S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | todo | S1.2-02, S1.2-04 |
+| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
 | S1.3-03 | Sources: the map, Wikidata, popularity, the heritage bank | build | todo | S1.3-02, S1.1-06, S1.0-06 |
@@ -2009,7 +2010,7 @@ The contract commit leaves nine expectations of the planner's own tests and the 
 
 This increment makes a Route a person's own. It starts with the journal and a saved Route, because everything a device does reaches the server through the journal exactly once, and a saved Route is the first thing the journal carries: the journal on the device and its intake on the API, Route versions and the personal collection, and the suite that gates them. Editing comes next, in one step with the screens: shared code re-times an edited Route and lists its violations, a saved version carries the problem data its edits need and the travel times among its stops, a few spare Places and its start and finish nodes, so that remove, move, pin and replace are computed on the device and in the browser, also without a network, an edit reaches the server as a journal entry that the server replays with the same code, and the server answers the rest; on top of it stand the Route screen, the collection with its history, and the edit sheets. Last comes the Route Page, which opens by a link without an account and from which a person takes a copy, together with handing a Route to another map application as a link or a file (`EDT-9`, ADR-0032), and the opening of the local environment to a phone on the same network; a check on both phones then sets how many stops each application's link really holds. Beside them stand the two yardsticks of Route quality — the planner against an exact solver, our walking times against a reference engine — measured on the first city as soon as it exists in the local environment. The Outing's state on the device and the Outings module on the server wait for the Outing screen (S1.6-03), where they are first used, and the Profile kept the same on every device waits for the account that makes a User (S1.8-07).
 
-At its end a person saves a Route, edits it and sees every violation, opens its Route Page by a link without an account, and opens the Route in Yandex Maps, Google Maps or Apple Maps or saves it as a GPX or KML file.
+At its end a person saves a Route, edits it and sees every violation, opens its Route Page by a link without an account, and opens the Route in Yandex Maps, Google Maps or Apple Maps or saves it as a GPX or KML file. Its critic found that a leg made by an edit on the device stayed drawn straight for good, that the server drew no line to a Custom Place, and that a copy holding one could not be edited, and a step was added at the gate to mend them (S1.2-07).
 
 **Outcome.** A person saves a Route, edits it and sees every violation, opens its Route Page by a link without an account, and opens the Route in another map application or saves it as a file.
 
@@ -2028,6 +2029,7 @@ flowchart LR
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::done
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::progress
+  S1_2_07["<b>S1.2-07</b><br/>Walking lines for edited Routes, and copies that can be edited"]:::todo
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -2072,10 +2074,13 @@ flowchart LR
   S1_1_07 --> S1_2_05
   S1_1_11 --> S1_2_05
   S1_2_04 --> S1_2_06
+  S1_2_02 --> S1_2_07
+  S1_2_04 --> S1_2_07
   S1_2_01 --> S1_2_99
   S1_2_02 --> S1_2_99
   S1_2_04 --> S1_2_99
   S1_2_05 --> S1_2_99
+  S1_2_07 --> S1_2_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
@@ -2564,11 +2569,51 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Owner only.** Open the Route by each link in Yandex Maps, Google Maps and Apple Maps on the iPhone and on the Android phone, pass the GPX and the KML file to each, and fill the table; then approve the change to ADR-0032.
 
+### S1.2-07 · Walking lines for edited Routes, and copies that can be edited
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.2-02, S1.2-04
+- **Requirements:** `RTE-19`, `EDT-5`, `EDT-8`, `CAT-1`
+- **Decisions:** ADR-0009 (point 5)
+- **Review:** —
+- **Asked:** —
+
+**Outcome.** A leg that an edit computed on the device makes has no walking line only until the server has applied the edit — with no network, until the network returns (ADR-0009, point 5): then the app and the web take into the stored version the line the server drew for it, and show it with its distance along the streets on the map, in the leg's row and in the GPX and KML files they hand over, as the Route Page shows the same version. The server draws both legs of a Custom Place it adds; a copy taken from a Route Page is edited like any Route, a copy that holds a Custom Place included; and the app, the web and the Route Page give the finish of one version the same word and show no leg of no time and no length. No contract and no decision record changes: the version endpoint, the lines a version carries, and the start and the finish of the Route Page's read already hold what the step needs.
+
+**Found at the gate of S1.2.** The critic of S1.2 found on 13 December 2026, and the session confirmed in the code (findings 1a, 1b, 2 and 13 of the gate's report, `docs/reviews/S1.2.md`):
+
+- An edit computed on the device — remove, move, pin, unpin, replace — gives every leg it makes no line (`carriedLegLines`, `packages/contracts/src/planning-editing.ts`), and the app draws such a leg straight (`linesOfVersion`, `apps/mobile/src/routes/saved/shown-version.ts`). Nothing brings the server's line back: the journal's acknowledgement carries sequence numbers only, the web's sender (`apps/mobile/src/routes/collection/route-action-sender.ts`) keeps nothing of its answer, and no code of the app reads a version (`routeVersionEndpoint` has no caller there). The app and the web keep the straight leg and its straight-line distance for good and hand over GPX and KML files whose track of that leg has two points, while the Route Page draws the same version on the streets with other kilometres. `RTE-19` held for unedited Routes only, against §4.7 of the specification and ADR-0009, point 5, by which the straight leg is replaced by its walking line when the network returns.
+- The server's Custom Place (`custom()` in `apps/api/src/modules/planning/internal/editing/route-editing.service.ts`) builds the context of the city before the new Place exists, so the two legs that touch it are stored with no line and the Route Page draws them straight too.
+- A copy taken from a Route Page carries no `travel`, so its every edit asks the server, which fills the ground in (`fillGround`) by preparing the stored request again without the copy's Custom Places, and then refuses the Route: a copy that holds a Custom Place cannot be edited at all (`planning.route-edit-invalid`), against `CAT-1` and `EDT-5`. `customNodesOf` already snaps Custom Places to the graph, and `rebuild` already passes them to the preparation as `pinnedCustomPlaces`.
+- The app says «Финиш» where the Route Page says «Возврат» for the same version, because the word is chosen by comparing the two ends of the drawn line (`endsWhereItStarts`, `apps/mobile/src/routes/request/offered.ts`), and a straight first leg begins at the point asked for while the server's last line ends at its node of the graph; and a leg row «0 мин · 0 м» stands before the return (`Timeline.tsx`, `endsOfVersion`).
+
+**Done when**
+
+- On the web build, a stop removed with the network off is drawn straight; once the network returns, the Route screen draws every leg with the line the server stored for that version, the distances of the legs and of the Route are measured along those lines, and a GPX and a KML file saved then carry the server's line as the track of that leg (end-to-end test against the compose environment).
+- On the phone, an edit made with the network off and delivered through the journal is read back once it is acknowledged, and the stored version then holds, for every leg it held without a line, the line the server stored for that version, which its distances and its GPX and KML files follow (integration test that drives the device's journal and collection from Node against the API, as the exactly-once suite does).
+- Taking the server's lines in makes no new version and no journal entry and changes nothing of the version but the lines it lacked; a read that fails leaves the legs straight and is made again (unit tests).
+- While a leg has no line, neither its row nor the Route's distance is the length of the straight segment drawn for it (component test).
+- A Custom Place added on the server has a walking line on both legs that touch it, in the answer of the edit, in the version that adopts it and in the Route Page's read (integration test).
+- A copy taken from a Route Page whose version holds a Custom Place is edited — a stop removed, a stop moved, a Place added from the map, the Custom Place pinned and the Route rebuilt around it — and each edit succeeds, keeping the Custom Place with both its legs drawn (integration test).
+- For the same version, the Route screen of the app and the web and its Route Page give the finish the same word — «Возврат» / "Return" exactly when the start and the finish of the request are one point — whether a leg is drawn straight or on the streets (component tests).
+- No leg of no time and no length is shown as a row of a Route (component test).
+
+**Tasks**
+
+- [ ] Give a Custom Place the server adds its node in the context its legs are drawn with, so that both legs that touch it get their walking line; the same wherever the server computes or replays an edit over a Custom Place whose node the context lacks.
+- [ ] Fill the ground of a version that carries none — a copy taken from a Route Page, or a version saved by S1.2-01 — with the version's Custom Places as candidates of their own, snapped as `customNodesOf` snaps them and passed to the preparation as `rebuild` passes its pinned ones, so that every edit of a copy that holds a Custom Place succeeds (`CAT-1`, `EDT-5`).
+- [ ] Once the server has applied an edit of the device — the entry `route.version-edited` acknowledged in the journal on the phone, the action answered as applied on the web — read that version back through the existing version endpoint (`GET /api/routes/:routeId/versions/:versionId`) and take into the stored version the server's line of every leg the device holds without one; a Route screen that shows the version redraws with them. The answer of `POST /api/routes/actions` carries the Route's summary, not its lines, so the web reads the version back as the phone does.
+- [ ] Take in nothing but those lines: the stops, the times, the violations, the parent, the change summary and the history stay as the device made them, no version and no journal entry is made (`EDT-8`), and a leg the device already holds with a line keeps it. A read that fails is made again when the Route is next opened with a network, which also brings the lines to a version made before this step.
+- [ ] While a leg has no line yet, show its walking time from the version's travel times, which are exact, and take its distance from them too, never from the length of the straight segment drawn, in the leg's row and in the Route's distance. The matrix holds seconds only, so the step says how it turns a time into a distance without a change of contract, or shows the time alone. Once the line is in, the distance is measured along it.
+- [ ] Choose the word of the finish from the ends of the request — «Возврат» / "Return" when the start and the finish are one point — on the app, on the web and on the Route Page (from the start and the finish its read carries), not from the ends of the drawn line.
+- [ ] Show no row for a leg of no time and no length.
+
 ### S1.2-99 · Gate: the critic's review of S1.2
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.2-01, S1.2-02, S1.2-04, S1.2-05
+- **Depends on:** S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07
 - **Requirements:** —
 - **Review:** —
 - **Asked:** —
@@ -8961,6 +9006,7 @@ Steps added, split, reordered or dropped, and why.
 | Before `S1.2`, at the owner's decision of 6 December 2026: `S1.2-01` became "The journal, and a saved Route that reaches the server exactly once" and took the saved Route, its versions and the collection from `S1.2-02`; the Outing's state, the track and the Outings module moved to `S1.6-03`; `S1.2-02` became the editing operations, computed on the device and the web from a saved version's own travel times, with the server answering adding from the map, the Custom Place and rebuilding; `S1.2-03` kept the editing screens and gained the collection's screens; the Profile on every device became `S1.8-07`, which `S1.8-02` waits for; `S1.2-04` gained sharing of the Route Page's link and the preview image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Nothing calls the device-side Outing state, the track or the Outings module until `S1.6-03`, so the journal's first user is a saved Route. A User exists only from `S1.8-01`. The device and the web hold no street graph, so editing needed the version's own matrix                                                                                                                                                                     | —             |
 | The process changed on 7 December 2026, at the owner's decision. One `step-worker` builds a whole step — what were its contract, its lanes and its integration — right the first time, checking its work against the step and running the checks before it returns, and decides how within the project's conventions; a second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A step still says well and in full what is to be done, its outcome and its "Done when"; its division into `####` parts and its file paths no longer bind. Before the first step of an increment the new `increment-critic` proposes a smaller, better increment, and the session applies what it accepts in a pull request of the plan alone; the gate leaves the reshaping of the next increment to that critic. The `step-reviewer` runs after every fifth closed build step, over everything merged since the last review; the steps between say which review covers them. `pnpm lint` no longer checks lanes — at most four to a step, no files shared, an "Owns" and a task in each, a "Contract first" for two or more — and the board and the maps no longer count them; it checks instead that a covering review is held by a step and that no more than four closed build steps wait for the next one. The steps themselves are unchanged: each increment's critic reshapes its own                                         | The owner's decision of 7 December 2026: four to eight agents a step are far too many; one agent a step, two at most where that clearly saves time; the lanes cut when the plan was written are not a foundation, and the orchestrator or the implementing agent decides how, keeping the project's conventions; before each increment a critic should make its steps fewer and better; a review after every fifth step saves tokens      | —             |
 | The increment critic reshaped the rest of `S1.2` before its second step, its proposals verified against the code at `bb2cac5`. `S1.2-02` and `S1.2-03` became one step, `S1.2-02` "Edit a saved Route, and open it from the collection" (`S1.2-03` is `dropped`; no requirement is lost), and gained what the code showed missing: the problem data and the complete matrix a saved version carries, the edit as the journal entry `route.version-edited` that the server replays and whose server-computed results it adopts by identifier, a change summary, the matrix filled in for versions of `S1.2-01`, and the standalone Route screen, the collection, the history and the edit sheets. `S1.2-04` gained the anonymous read of a Route, the server-made copy, the preview image departing from the approved street map, the new Expo modules awaiting the owner's word, and the compose override moved from `S1.2-06`; its messenger check moved to `S2.0-02`. The gate depends on `S1.2-01`, `-02`, `-04` and `-05` and walks the history, a Route saved offline then shared, the Route Page of a Route started from the position and the copy after the original is deleted                                                                                                                                                                                                                                                                                               | The increment critic's proposals of 7 December 2026, verified by the session: the merged screens and operations are one outcome for one agent; a saved version could not be edited without data the plan did not give it; a phone cannot reach the local environment without the override, which the Route Page's preview and `S1.2-06` both need, and a messenger cannot reach it at all                                                 | —             |
+| At the gate of `S1.2`, the step `S1.2-07` (walking lines for edited Routes, and copies that can be edited) was added to the increment, and its gate waits for it: once the server has applied an edit of the device, the app and the web read the version back through the version endpoint and take in the lines of the legs they hold without one, and no distance is measured along a straight leg; the server draws the legs of a Custom Place it adds and fills the ground of a copy with its Custom Places; the word of the finish comes from the ends of the request, and a leg of no time and no length is not shown                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Found by the critic at the gate of `S1.2` on 13 December 2026 (findings 1a, 1b, 2 and 13) and verified by the session against the code: a leg an edit made on the device stayed straight for good, against `RTE-19` and ADR-0009, point 5; a copy holding a Custom Place could not be edited, against `CAT-1` and `EDT-5`. The approach needs no change of contract or decision record                                                    | —             |
 
 ## Where the work packages of the first plan went
 
