@@ -18,7 +18,11 @@
 name: promenade
 
 x-app: &app
-  image: promenade-app:local
+  # `migrate` builds this image and the others run it. It is named after the
+  # project, which Compose fills in however the project is named (`name:`
+  # above, `-p`, COMPOSE_PROJECT_NAME), so that another copy of the
+  # environment builds its own and never takes this one's tag.
+  image: ${COMPOSE_PROJECT_NAME}-app:local
   environment: &app-environment
     PORT: '8080'
     # Locally the pooled and the direct address are the same server.
@@ -89,7 +93,8 @@ services:
   firebase-auth:
     build:
       context: docker/firebase-emulator
-    image: promenade-firebase-emulator:local
+    # Named after the project, as the application's image is.
+    image: ${COMPOSE_PROJECT_NAME}-firebase-emulator:local
     ports:
       - 127.0.0.1:${PROMENADE_FIREBASE_AUTH_PORT:-9099}:9099
       - 127.0.0.1:${PROMENADE_FIREBASE_UI_PORT:-4000}:4000
