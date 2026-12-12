@@ -727,6 +727,21 @@ importers:
         specifier: 'catalog:'
         version: 8.74.0(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
 
+  tools/handover-check:
+    devDependencies:
+      '@promenade/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@promenade/geo':
+        specifier: workspace:*
+        version: link:../../packages/geo
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   tools/journal-suite:
     devDependencies:
       '@promenade/contracts':

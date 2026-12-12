@@ -295,6 +295,24 @@ describe('the targets', () => {
     expect(linksOf({ ...two, travelMode: 'car' }, appleMaps)[0]).toContain('mode=driving');
   });
 
+  // The longest Route (5–20 stops): the split S1.2-06 checks on the phones follows each target's data.
+  it('split a Route of twenty stops by the number in their data, every part but the last full', () => {
+    const twenty: HandoverRoute = {
+      ...fixture,
+      points: Array.from({ length: 20 }, (_, index) =>
+        stop(`Stop ${String(index + 1)}`, 10 + index / 100, 20 + index / 100),
+      ),
+    };
+    for (const target of linkTargets) {
+      const parts = partsOf(twenty, target);
+      expect(parts, target.id).toHaveLength(Math.ceil(19 / (target.pointsPerLink - 1)));
+      for (const part of parts.slice(0, -1)) {
+        expect(part.points, target.id).toHaveLength(target.pointsPerLink);
+      }
+      expect(linksOf(twenty, target), target.id).toHaveLength(parts.length);
+    }
+  });
+
   it('split by their limit alone: changing it changes the parts, and not the link of a part', () => {
     const roomier: LinkTarget = { ...googleMaps, pointsPerLink: 7 };
     expect(linksOf(fixture, roomier)).toHaveLength(1);

@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 20 increments: 111 todo · 0 in progress · 0 blocked · 35 done · 1 dropped.
+147 steps in 20 increments: 110 todo · 1 in progress · 0 blocked · 35 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -159,7 +159,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-03 | Editing screens and the collection | build | **dropped** | S1.2-01, S1.2-02 |
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | **done** | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
-| S1.2-06 | check: handed-over Routes on both phones | check | todo | S1.2-04 |
+| S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
@@ -2027,7 +2027,7 @@ flowchart LR
   S1_2_03["<b>S1.2-03</b><br/>Editing screens and the collection"]:::outside
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::done
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
-  S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::todo
+  S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::progress
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -2539,13 +2539,13 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 ### S1.2-06 · check: handed-over Routes on both phones
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** check
 - **Depends on:** S1.2-04
 - **Requirements:** `EDT-9`
 - **Decisions:** ADR-0032 (points 3, 4, "Not verified")
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed asking: the step prepares the owner's check as written, with the starting limits already in the targets' data (Google 9 waypoints, 3 in a phone's browser; Apple 5; Yandex 10), and needs no account, money or new dependency
 - **Was:** —
 
 **Outcome.** It is known, on the iPhone and on the Android phone, how many stops one link holds in Yandex Maps, Google Maps and Apple Maps, whether the application or the browser opens the link, and which applications take a GPX or a KML file; the numbers are in the targets' data.
@@ -2557,9 +2557,9 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Tasks**
 
-- [ ] Prepare a test Route of twenty stops on the fixed town or on any area loaded as data, and publish it in the local environment opened to the phone by the compose override of S1.2-04.
-- [ ] Prepare a page listing, for that Route, each target's link with all twenty stops, the same links cut at several lengths, and the GPX and the KML file to download.
-- [ ] Prepare the table to fill: per phone and per application, the most stops a link opened with, whether the application or the browser opened, whether the stops came in order, and whether the file was taken from the share sheet.
+- [x] Prepare a test Route of twenty stops on the first city — the fixed town lies on made-up coordinates at sea and holds at most seven stops — and publish it in the local environment opened to the phone by the compose override of S1.2-04 (`pnpm check:handover`, `tools/handover-check`).
+- [x] Prepare a page listing, for that Route, each target's link with all twenty stops, the same links cut at every length from two, and the GPX and the KML file to download — a static page in the public bucket, every link and file read back before it is put there.
+- [x] Prepare the table to fill (`docs/checks/S1.2-06.md`, with the owner's procedure): per phone and per application, the most stops a link opened with, whether the application or the browser opened, whether the stops came in order, and whether the file was taken from the share sheet.
 - [ ] Write the owner's numbers into the targets' data, and hand the owner the text for "Not verified" of ADR-0032.
 
 **Owner only.** Open the Route by each link in Yandex Maps, Google Maps and Apple Maps on the iPhone and on the Android phone, pass the GPX and the KML file to each, and fill the table; then approve the change to ADR-0032.
@@ -8841,6 +8841,9 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.2-04 | The map of the Route screen and the Route Page keeps clear of the top bar                                                                                                                                                                                                                                                                                                                         |
 | S1.2-04 | The link preview fits the Route with a margin, so a short Route fills the picture                                                                                                                                                                                                                                                                                                                 |
 | S1.2-04 | The journal suite can be run again against the same environment                                                                                                                                                                                                                                                                                                                                   |
+| S1.2-06 | The check page reads every link and both files back before it reaches the phones, and refuses a target that reverses, drops or misorders a stop                                                                                                                                                                                                                                                   |
+| S1.2-06 | The check page offers every cut length from two, with the data's and the documentation's numbers marked, so the owner halves to the real limit instead of guessing between a few fixed lengths                                                                                                                                                                                                    |
+| S1.2-06 | The check covers the links of a Route started from the position, where Google and Apple are handed no start                                                                                                                                                                                                                                                                                       |
 
 ## Proposals for the owner
 
@@ -8924,6 +8927,7 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.2-02                                 | Make the web export build the shared packages first                                                                                                                                                                                                    | The export reads them from `dist`; a stale build crashes the web on a missing text                                                                                                                                                                                                                                                                                                     |
 | S1.2-04                                 | Rate-limit the preview picture of a Route Page                                                                                                                                                                                                         | It is drawn again on every miss of a five-minute cache                                                                                                                                                                                                                                                                                                                                 |
 | S1.2-04                                 | Let the web walk refuse the owner's environment on port 8080 unless asked for it by name                                                                                                                                                               | It takes the API from `PROMENADE_API`, not from `PROMENADE_API_PORT`; one run of S1.2-04 reached the owner's API and stored one Route request there                                                                                                                                                                                                                                    |
+| S1.2-06                                 | Turn the read-back of the check kit (`readLink`, `faultsOf` in `tools/handover-check`) into a contract test of every link target in the compatibility suites of S1.7-03                                                                                | It proves a target's link carries every stop in order without a phone, and would catch a target that changes its format                                                                                                                                                                                                                                                                |
 | S1.2-04                                 | Transliterate Place names in the handed-over links and files for a map application in another language                                                                                                                                                 | A file opened abroad shows names in the language of the request                                                                                                                                                                                                                                                                                                                        |
 
 ## Plan change log
