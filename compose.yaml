@@ -52,13 +52,16 @@ x-app: &app
     # What the build of a city version reads (S1.1-06). Paths are read from the
     # working directory, which is the application's folder in the image. The
     # fixed town comes with the image: `docker compose run --rm job fixed-city`
-    # loads its seed, gathers its map from the double of its map Source — the
-    # answers recorded in fixtures/sources, so nothing leaves the machine —
-    # builds its graph from the extract that keeps (S1.3-03) and publishes its
-    # version.
+    # loads its frame from its seed, gathers and matches its Places from the
+    # doubles of its Sources — the answers recorded in
+    # fixtures/small-fixed-city/sources, so nothing leaves the machine —, writes
+    # its Curator's decisions, builds its graph from the extract its map Source
+    # keeps and publishes its version (S1.3-04). `job places-gather` gathers the
+    # same town alone.
     FIXED_CITY_SEED_DIR: fixtures/small-fixed-city/seed
-    FIXED_CITY_FILE: fixtures/sources/fixed-town-extract/city.json
-    FIXED_CITY_SOURCES: fixtures/sources/recordings.json
+    FIXED_CITY_GATHERING: fixtures/small-fixed-city/sources/gathering.json
+    FIXED_CITY_SOURCES: fixtures/small-fixed-city/sources/recordings.json
+    FIXED_CITY_DECISIONS: fixtures/small-fixed-city/sources/curator-decisions.json
     CITY_MAP_SOURCE: fixtures/map-archives/small-fixed-city.pmtiles
     # A real city is built from the extract of its country (S1.1-10):
     # `docker compose run --rm job city-from-extract <city>`. What it fetches is

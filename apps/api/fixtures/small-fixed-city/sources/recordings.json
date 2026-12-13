@@ -1,0 +1,28 @@
+{
+  "about": "What the Source doubles of the fixed town answer in the local environment when its base is gathered (S1.3-04), which reaches no Source: the town's extract and its MD5 at the addresses of gathering.json, and the query service and the Action API of Wikidata by endpoint, whatever the query. Any other address is answered 404. Read by src/modules/places/internal/sources/source-recordings.ts when FIXED_CITY_SOURCES names this file.",
+  "answers": [
+    {
+      "address": "https://extracts.example.test/arkelia/arkelia-261213.osm.pbf",
+      "file": "town.osm.pbf",
+      "mediaType": "application/x-protobuf"
+    },
+    {
+      "address": "https://extracts.example.test/arkelia/arkelia-261213.osm.pbf.md5",
+      "md5Of": "town.osm.pbf"
+    },
+    {
+      "endpoint": "https://query-next.wikidata.org/sparql",
+      "parameters": {},
+      "file": "wikidata/query.json",
+      "mediaType": "application/sparql-results+json"
+    },
+    {
+      "endpoint": "https://www.wikidata.org/w/api.php",
+      "parameters": {
+        "action": "wbgetentities"
+      },
+      "file": "wikidata/entities.json",
+      "mediaType": "application/json"
+    }
+  ]
+}

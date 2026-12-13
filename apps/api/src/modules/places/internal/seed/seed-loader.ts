@@ -136,6 +136,17 @@ export class SeedLoader implements SeedApi {
     return { cityId: summary.cityId, loaded: true };
   }
 
+  async ensureFrameLoaded(
+    tx: Transaction,
+    source: SeedSource,
+  ): Promise<{ readonly cityId: string; readonly loaded: boolean }> {
+    const { seed, seedDir } = await seedOfSource(source);
+    return this.ensureSeedLoaded(tx, {
+      seed: { ...seed, places: [], entrances: [] },
+      origin: `the frame of ${seedDir}`,
+    });
+  }
+
   async loadSeed(tx: Transaction, source: SeedSource): Promise<SeedSummary> {
     const { seed, seedDir } = await seedOfSource(source);
     const [city] = seed.cities;

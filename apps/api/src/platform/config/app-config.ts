@@ -52,8 +52,9 @@ const environmentSchema = z.object({
     .max(256)
     .default('Promenade/0.0 (+https://github.com/menisika/Smart-Tour-Guide-and-Itinerary-Planner)'),
   WIKIDATA_QUERY_ENDPOINT: z.url().default('https://query-next.wikidata.org/sparql'),
-  FIXED_CITY_FILE: z.string().min(1).optional(),
   FIXED_CITY_SOURCES: z.string().min(1).optional(),
+  FIXED_CITY_GATHERING: z.string().min(1).optional(),
+  FIXED_CITY_DECISIONS: z.string().min(1).optional(),
   LOCAL_SERVICE_ENDPOINTS: z.enum(['true', 'false']).default('false'),
   PMTILES_BIN: z.string().min(1).optional(),
   PLANNER_POOL_SIZE: z.coerce.number().int().min(1).max(64).default(2),
@@ -169,14 +170,16 @@ export interface AppConfig {
     readonly streetsSource: string | null;
     /** The folder of the seed of the fixed town, which the job `fixed-city` loads. */
     readonly fixedCitySeedDir: string | null;
-    /**
-     * The city file of the fixed town (S1.3-03): the dated extract its map
-     * Source is read from. With `fixedCitySources`, the job `fixed-city`
-     * gathers the town's map from its double and builds its graph from it.
-     */
-    readonly fixedCityFile: string | null;
     /** The answers recorded for the Sources of the fixed town: the index its doubles serve. */
     readonly fixedCitySources: string | null;
+    /**
+     * The gathering file of the fixed town's invented country (S1.3-04): the
+     * job `fixed-city` gathers and matches the town's Places from the doubles
+     * of `fixedCitySources` with it, and so does `places-gather`.
+     */
+    readonly fixedCityGathering: string | null;
+    /** The decisions the fixed town's Curator made, written through the Curator's path after its gathering. */
+    readonly fixedCityDecisions: string | null;
     /**
      * The SPARQL endpoint of the query service of Wikidata (S1.3-03): the
      * second version of the service, `query-next`, until the first ends in
@@ -293,8 +296,9 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       mapTool: values.PMTILES_BIN ?? null,
       streetsSource: values.CITY_STREETS_SOURCE ?? null,
       fixedCitySeedDir: values.FIXED_CITY_SEED_DIR ?? null,
-      fixedCityFile: values.FIXED_CITY_FILE ?? null,
       fixedCitySources: values.FIXED_CITY_SOURCES ?? null,
+      fixedCityGathering: values.FIXED_CITY_GATHERING ?? null,
+      fixedCityDecisions: values.FIXED_CITY_DECISIONS ?? null,
       wikidataQueryEndpoint: values.WIKIDATA_QUERY_ENDPOINT,
       sourceCacheDir: values.SOURCE_CACHE_DIR ?? join(tmpdir(), 'promenade-sources'),
       duckdbExtensionDir:

@@ -4,7 +4,6 @@ import { APP_CONFIG, type AppConfig } from '../../../../platform/config/app-conf
 import { Database, UnitOfWork } from '../../../../platform/database/index.ts';
 import { OBJECT_STORE, type ObjectStore } from '../../../../ports/object-store/index.ts';
 import { SEED_API, type SeedApi } from '../../places.api.ts';
-import { PlacesBase } from '../base/places-base.ts';
 import {
   STREET_EXTRACT_SOURCE,
   type StreetExtractSource,
@@ -15,7 +14,6 @@ import { CITY_FROM_EXTRACT, CityFromExtract } from './city-from-extract.ts';
 import { CityFiles } from './city-files.ts';
 import type { ExtractDatabaseSettings } from './extract-database.ts';
 import { ExtractStreets } from './extract-streets.ts';
-import { FIXED_TOWN_SOURCES, FixedTownSources } from './fixed-town-sources.ts';
 import {
   SNAPSHOT_RETENTION,
   type SnapshotRetention,
@@ -29,7 +27,6 @@ import {
   type SourceFetch,
 } from './source-client.ts';
 import { SOURCE_LEDGER, type SourceLedger } from './source-ledger.ts';
-import { RecordedSourceAnswers } from './source-recordings.ts';
 import { SOURCE_RUNS, SourceRuns } from './source-runs.ts';
 import { SOURCE_SNAPSHOTS, type SourceSnapshots } from './source-snapshots.ts';
 import { type HttpGet, SourceSnapshotsStore } from './source-snapshots-store.ts';
@@ -165,61 +162,6 @@ export const sourcesProviders: Provider[] = [
   },
   { provide: CITY_FILES, useValue: new CityFiles() },
   {
-    provide: FIXED_TOWN_SOURCES,
-    inject: [
-      APP_CONFIG,
-      CITY_FILES,
-      Database,
-      OBJECT_STORE,
-      SNAPSHOT_CACHE,
-      SOURCE_LEDGER,
-      SNAPSHOT_RETENTION,
-      EXTRACT_DATABASE_SETTINGS,
-    ],
-    useFactory: (
-      config: AppConfig,
-      cityFiles: CityFiles,
-      database: Database,
-      objects: ObjectStore,
-      cache: SnapshotCache,
-      ledger: SourceLedger,
-      retention: SnapshotRetention,
-      extractDatabase: ExtractDatabaseOf,
-    ) =>
-      new FixedTownSources({
-        cityFile: () =>
-          cityFiles.readAt(requiredOf(config.cityData.fixedCityFile, 'FIXED_CITY_FILE')),
-        // The town's Sources are their doubles: a client of the recorded answers, never the network.
-        runs: async () => {
-          const answers = await RecordedSourceAnswers.read(
-            requiredOf(config.cityData.fixedCitySources, 'FIXED_CITY_SOURCES'),
-          );
-          const client = new SourceClient(answers.fetch, {
-            ...defaultSourceClientSettings,
-            userAgent: config.cityData.sourcesUserAgent,
-          });
-          const snapshots = new SourceSnapshotsStore(
-            database,
-            objects,
-            cache,
-            { userAgent: config.cityData.sourcesUserAgent },
-            httpGetOf(client),
-          );
-          return {
-            snapshots,
-            runs: new SourceRuns({
-              snapshots,
-              ledger,
-              retention,
-              tally: (sourceId) => client.tally(sourceId),
-            }),
-          };
-        },
-        extractDatabase,
-        base: new PlacesBase(database),
-      }),
-  },
-  {
     provide: CITY_FROM_EXTRACT,
     inject: [
       CITY_FILES,
@@ -251,32 +193,17 @@ export const sourcesProviders: Provider[] = [
   },
 ];
 
-/** What of these the module offers to code outside it: the runs the jobs `city-from-extract` and `fixed-city` start. */
-export const sourcesExports = [CITY_FROM_EXTRACT, FIXED_TOWN_SOURCES];
+/** What of these the module offers to code outside it: the run the job `city-from-extract` starts. */
+export const sourcesExports = [CITY_FROM_EXTRACT];
 
 /**
  * The fetch of the snapshots, through the client of every Source: an answer
  * must begin within the client's time, and a file then takes as long as it takes.
  */
-function httpGetOf(client: SourceClient): HttpGet {
+export function httpGetOf(client: SourceClient): HttpGet {
   return (address, init) =>
     client.send(init.sourceId, address, {
       headers: init.headers,
       ...(init.signal === undefined ? {} : { signal: init.signal }),
     });
-}
-
-/** The fixed town's Sources were asked for, and the configuration does not name a file they need. */
-export class FixedTownSourcesNotConfiguredError extends Error {
-  constructor(variable: string) {
-    super(
-      `${variable} is not set: the job fixed-city reads the Sources of the fixed town from it.`,
-    );
-    this.name = 'FixedTownSourcesNotConfiguredError';
-  }
-}
-
-function requiredOf(value: string | null, variable: string): string {
-  if (value === null) throw new FixedTownSourcesNotConfiguredError(variable);
-  return value;
 }

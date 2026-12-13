@@ -12,11 +12,11 @@ import { applyMigrations } from '../src/migrate.ts';
 import {
   CITY_BUILD_API,
   type CityBuildApi,
-  FIXED_TOWN_SOURCES,
-  type FixedTownSourcesApi,
   PLACES_API,
   type PlacesApi,
   PlacesModule,
+  PLACES_GATHERING_API,
+  type PlacesGatheringApi,
   POPULARITY_API,
   type PopularityApi,
   type PublishedCity,
@@ -25,6 +25,10 @@ import {
 } from '../src/modules/places/index.ts';
 import { CITY_MAP_CUTTER } from '../src/modules/places/internal/city-build/city-build.api.ts';
 import { mapCutterDouble } from '../src/modules/places/internal/city-version/testing/builders-double.ts';
+import {
+  townGatheringFile,
+  townRecordings,
+} from '../src/modules/places/internal/gathering/testing/town-sources.ts';
 import { APP_CONFIG, type AppConfig } from '../src/platform/config/app-config.ts';
 import { ConfigModule } from '../src/platform/config/config.module.ts';
 import { DatabaseModule } from '../src/platform/database/database.module.ts';
@@ -81,8 +85,9 @@ describe('the city version of the fixed town, built against the compose environm
       },
       cityData: {
         fixedCitySeedDir: join(fixtures, 'small-fixed-city/seed'),
-        fixedCityFile: join(fixtures, 'sources/fixed-town-extract/city.json'),
-        fixedCitySources: join(fixtures, 'sources/recordings.json'),
+        fixedCitySources: townRecordings,
+        fixedCityGathering: null,
+        fixedCityDecisions: null,
         wikidataQueryEndpoint: 'https://query-next.wikidata.org/sparql',
         streetsSource: join(fixtures, 'small-fixed-city/streets/streets.osm.json'),
         mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
@@ -199,15 +204,19 @@ describe('the city version of the fixed town, built against the compose environm
     expect(town.manifest.inputs).toEqual([]);
     const [before] = town.manifest.networks;
 
-    // The map Source of the town, from its double, as `job fixed-city` gathers it.
-    const gathered = await app.get<FixedTownSourcesApi>(FIXED_TOWN_SOURCES).gatherMap(cityId);
-    expect(gathered.line).toMatchObject({
+    // The Sources of the town, from their doubles, as `job fixed-city` gathers them (S1.3-04).
+    const gathered = await app.get<PlacesGatheringApi>(PLACES_GATHERING_API).gather({
+      gatheringFile: townGatheringFile,
+      recordings: townRecordings,
+      referrers: { referredPlaces: () => Promise.resolve(new Set()) },
+    });
+    const [line] = gathered.lines;
+    expect(line).toMatchObject({
       sourceId: 'invented-extracts',
-      areaId: cityId,
       state: 'succeeded',
       licence: { name: 'ODbL-1.0', class: 'open' },
     });
-    expect(gathered.line.fullCopies).toEqual([gathered.extractSnapshotId]);
+    expect(line?.fullCopies).toEqual([gathered.extractSnapshotId]);
 
     const rebuilt = await app.get<CityBuildApi>(CITY_BUILD_API).buildCity({
       cityId,
@@ -217,6 +226,8 @@ describe('the city version of the fixed town, built against the compose environm
     expect(rebuilt.manifest.inputs.map((one) => [one.role, one.snapshotId])).toEqual([
       ['extract', gathered.extractSnapshotId],
     ]);
+    // The base was loaded from the seed: the gathering adopted it, and made nothing anew.
+    expect(gathered).toMatchObject({ applied: true, created: 0 });
     const [after] = rebuilt.manifest.networks;
     // The same bytes: the blobs are named by the hash of their content.
     expect(after?.graph.sha256).toBe(before?.graph.sha256);

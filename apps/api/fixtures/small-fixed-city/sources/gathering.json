@@ -1,0 +1,56 @@
+{
+  "about": "The gathering file of the fixed town's invented country (S1.3-04), as a real country has one in apps/api/data: its regions, the ground its Sources are read over, its languages and currency, its map Source and Wikidata, how its Places are named and which classes of Wikidata fit which kinds. Read by the job fixed-city and by places-gather (FIXED_CITY_GATHERING), whose Sources are the doubles of recordings.json beside it.",
+  "regionId": "arkelia",
+  "regions": [
+    {
+      "regionId": "arkelia",
+      "parentRegionId": null
+    },
+    {
+      "regionId": "arkelia-north",
+      "parentRegionId": "arkelia"
+    }
+  ],
+  "boundary": {
+    "type": "MultiPolygon",
+    "coordinates": [
+      [
+        [
+          [2.0, 1.0],
+          [2.0125, 1.0],
+          [2.0125, 1.0165],
+          [2.0, 1.0165],
+          [2.0, 1.0]
+        ]
+      ]
+    ]
+  },
+  "languages": ["ru", "en"],
+  "currency": "XTS",
+  "embankmentWords": [],
+  "extract": {
+    "sourceId": "invented-extracts",
+    "address": "https://extracts.example.test/arkelia/arkelia-261213.osm.pbf",
+    "checksumAddress": "https://extracts.example.test/arkelia/arkelia-261213.osm.pbf.md5",
+    "upstreamDate": "2026-12-13"
+  },
+  "wikidata": {
+    "sourceId": "wikidata",
+    "heritageProperties": ["P1435", "P632"]
+  },
+  "names": {
+    "rank": ["invented-extracts", "wikidata"],
+    "transliteration": ["../../../data/transliteration/ru-by-national-conventions.json"]
+  },
+  "matching": {
+    "classKinds": {
+      "Q900000201": ["sight"],
+      "Q900000202": ["sight"],
+      "Q900000203": ["sight"],
+      "Q900000204": ["entertainment"],
+      "Q900000205": ["sight"]
+    },
+    "notPlaceClasses": ["Q900000208"]
+  },
+  "streetsFor": ["talverin"]
+}

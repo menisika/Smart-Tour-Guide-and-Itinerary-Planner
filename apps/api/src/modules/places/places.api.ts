@@ -16,10 +16,15 @@
  */
 import type {
   AccessRules,
+  AttributeValue,
+  ChangeRecord,
   CityVersionManifest,
   CityVersionPlace,
   HoursConfidence,
+  PlaceHistory,
+  PlaceName,
   Price,
+  ProposedChange,
   TravelMode,
 } from '@promenade/contracts';
 
@@ -210,10 +215,98 @@ export interface SeedApi {
     tx: Transaction,
     source: SeedSource,
   ): Promise<{ readonly cityId: string; readonly loaded: boolean }>;
+  /**
+   * Loads what a seed says of its city and nothing of its Places: the
+   * regions, the calendar, the city and its areas with their names — the
+   * frame a gathering puts the Places in (S1.3-04). A city the base holds
+   * already is left as it is, as {@link ensureSeedLoaded} leaves it.
+   */
+  ensureFrameLoaded(
+    tx: Transaction,
+    source: SeedSource,
+  ): Promise<{ readonly cityId: string; readonly loaded: boolean }>;
 }
 export const SEED_API = Symbol('SeedApi');
 
 export const PLACES_API = Symbol('PlacesApi');
+
+// ── Change records, history and undo (S1.3-04) ───────────────────────────────
+
+/** A Curator, as a change record names whoever decided; `null` for a decision written on one's behalf. */
+export interface CuratorRef {
+  readonly curatorId: string | null;
+  /** A note the Curator adds to an edit (ADR-0031, point 3). */
+  readonly note?: string | null;
+}
+
+/**
+ * Every change to the data of a Place after its first gathering is a change
+ * record (`PLC-12`, `PLC-13`; ADR-0031, points 1–7). This is what other code
+ * — the console of S1.3-05 and S1.3-08, Preparation of S1.4-05 — reads and
+ * decides through; the gathering writes through the same records.
+ *
+ * Each call that writes runs in a unit of work of its own.
+ */
+export interface PlaceChangesApi {
+  /** The history of a Place: its records in the order they were written; `null` when there is no such Place. */
+  history(placeId: string): Promise<PlaceHistory | null>;
+  /** The open Proposed Changes, of one Place or of all, oldest first, each with the current value beside it. */
+  proposedChanges(query?: { readonly placeId?: string }): Promise<readonly ProposedChange[]>;
+  /** A Curator's edit (`CUR-5`): a record accepted as it is made. */
+  recordCuratorEdit(
+    placeId: string,
+    attribute: string,
+    value: AttributeValue,
+    curator: CuratorRef,
+  ): Promise<ChangeRecord>;
+  /** Accepts a Proposed Change. */
+  acceptProposedChange(recordId: string, curator: CuratorRef): Promise<ChangeRecord>;
+  /** Rejects a Proposed Change; its origin does not propose the value again until it says another. */
+  rejectProposedChange(recordId: string, curator: CuratorRef): Promise<ChangeRecord>;
+  /** Accepts a Proposed Change with another value: the Curator's record, accepted. */
+  editAndAcceptProposedChange(
+    recordId: string,
+    value: AttributeValue,
+    curator: CuratorRef,
+  ): Promise<ChangeRecord>;
+  /**
+   * Undoes a change of an attribute or of status: a new record restoring the
+   * value before it. Throws `UndoRefusedError` when a later record changed
+   * the same attribute.
+   */
+  undoChange(recordId: string, curator: CuratorRef): Promise<ChangeRecord>;
+  /**
+   * The names of a Place, one per language, each with its mark: from a
+   * Source, transliterated, generated or set by a Curator (`I18N-2`;
+   * ADR-0030, point 19); `null` when there is no such Place.
+   */
+  namesOfPlace(placeId: string): Promise<readonly PlaceName[] | null>;
+  /**
+   * A name Preparation proposes in a language no Source names the Place in
+   * (ADR-0012, point 12): applied and marked as generated over a
+   * transliteration or no name; never over a Source's or a Curator's.
+   */
+  proposeGeneratedName(
+    placeId: string,
+    locale: string,
+    name: string,
+    dossierVersion: string | null,
+  ): Promise<'applied' | 'kept'>;
+  /** What an identifier stands for now: itself, the Place it was merged into, or `null`. */
+  resolvePlaceId(placeId: string): Promise<string | null>;
+}
+export const PLACE_CHANGES_API = Symbol('PlaceChangesApi');
+
+/**
+ * What refers to a Place from outside the module and so protects it from a
+ * job (ADR-0030, point 2): a saved Route version, a copy or a Route Page,
+ * which the planning module answers for; a Visit, which the outings module
+ * will (S1.6-03). A Dossier is the module's own (S1.4-03).
+ */
+export interface PlaceReferrers {
+  /** Of these Places, those something outside the module refers to. */
+  referredPlaces(placeIds: readonly string[]): Promise<ReadonlySet<string>>;
+}
 
 /** Identifies one immutable, published version of a city's data (ADR-0010, point 4). */
 export interface CityVersionRef {
