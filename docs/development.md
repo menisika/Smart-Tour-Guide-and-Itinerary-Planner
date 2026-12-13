@@ -312,20 +312,26 @@ A Place is known here by its index: the order of the Places in the city version,
 
 ## The trigger rules
 
-`packages/triggers` decides arrival at a Place from the stream of position fixes, as a pure function over plain data:
+`packages/triggers` decides what happens on an Outing from the stream of position fixes and from what the player reports, as pure functions over plain data:
 
 ```ts
 let state = startOuting({ travelMode, config: defaultTriggerConfig, places });
 const step = advance(state, fix); // → { state, events }
 ```
 
-- The numbers — radius bounds, confirmation, the uncertainty limit, the leave factor — are data, keyed by Travel Mode (`src/config.ts`); a Place may carry a radius of its own.
-- Places closer than two radii are grouped into scenes when the Outing starts. An `arrived` event names the scene, the Places whose Stories start by themselves (each at most once per Outing) and the manual Places to prompt for. With accuracy worse than the limit the event is `ask`, and `confirmArrival` takes the person's "yes".
-- The state is plain data, so the app can store it and resume an Outing after a restart.
+- The numbers — radius bounds, confirmation, the uncertainty limit, the leave factor, the passing factor, and those of the Visit rule — are data, keyed by Travel Mode (`src/config.ts`); a Place may carry a radius of its own and carries the visit the Route plans at it.
+- **Arrival** (T1–T4, T7, T10; `advance.ts`, `scenes.ts`). Places closer than two radii are grouped into scenes when the Outing starts. An `arrived` event names the scene, the Places whose automatic start falls now (each at most once per Outing) and the manual Places to prompt for. With accuracy worse than the limit the event is `ask`, and `confirmArrival` takes the person's "yes".
+- **Stories** (T6, `OUT-5`; `stories.ts`). The first Story whose automatic start falls plays (`story-start`); one that fires while another plays waits (`story-queued`) and is never dropped; when the Party leaves its scene before it played, it is offered as "tell me on the way" (`tell-me-on-the-way`). `storyEnded` starts the next that waits, `storyStartedByHand` plays one by hand and spends its automatic start, `setAutoPlay` switches automatic start off and on.
+- **The Route** (T8, T9; `route-order.ts`). The scene the Party heads for — the first after the furthest reached that it has neither reached nor passed — is `passed` when the Party came within its radius times the passing factor without arriving and then went beyond that distance times the leave factor; nothing that plays stops. An arrival beyond that scene is accepted, and `replanning-offered` names the Places left behind.
+- **The Visit rule** (`OUT-8`; `visits.ts`): a stay after the arrival of the smaller of a minute and 30 % of the planned visit, half the Story heard within two radii (`storyHeard`), or a mark by hand (`markVisited`). A `visit` event carries the Place, the time rounded to five minutes, the method and the share heard — never a position, which a property test holds to.
+- **Straying** (`OUT-12`, the half of S1): no input ever takes away a Visit, an automatic start, what was heard or where the Party stands on the Route, however far it strays; a property test inserts excursions of any length.
+- The state is plain data, so the app can store it and resume an Outing after a restart. It holds positions — the Places and the last fix — and stays on the device.
 
 A recorded track (`src/track.ts`) is a JSON object with a header — format, version, `origin`, a description, the Travel Mode — and the fixes. `origin` is `synthetic` or `test-walk`; there is no value for a person using the product, and `parseRecordedTrack` refuses a track without a known origin. `syntheticTrack` draws a track on a flat plan in metres from walks, stops, jumps, gaps and changes of accuracy, the same for the same seed. The plan lies at a point of open sea: tracks and fixtures belong to no city.
 
-The named fixtures are in `src/testing/fixtures.ts`, one or more per rule, and the generator of whole Outings for the property tests in `src/testing/track-arbitraries.ts`.
+The named fixtures are in `src/testing/fixtures.ts`, one or more per rule, each firing and not firing; `src/testing/script.ts` walks a fixture with the player's reports in between; the generator of whole Outings for the property tests is in `src/testing/track-arbitraries.ts`.
+
+`src/test-loop.ts` is the test area of the device check: Places evenly round a circle on a flat plan, laid round any point, and the walk round it as track segments — the same plan in the application and in the script that feeds an emulator.
 
 ## The planner
 
@@ -767,7 +773,15 @@ The result is `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`. I
 adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The same command runs in the pipeline, in the workflow **Android development build** ([`.github/workflows/android-dev-build.yml`](../.github/workflows/android-dev-build.yml)): on a pull request that changes the native configuration of the application, and by hand from the Actions page. It keeps the package for fourteen days as the artifact `promenade-android-development-build`, so a phone can be given a build without a toolchain on the desk.
+The release variant, signed with the debug key, is the **check build**: it carries its JavaScript, runs it in production mode and starts with no development server — what a walk away from the desk needs, and the only build whose timing of the planner says anything of `NFR-4`. It needs the shared packages built, since Metro reads them from `dist`:
+
+```bash
+pnpm build && pnpm --filter @promenade/mobile build:android:check
+```
+
+The result is `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`. Like the debug variant it reads plain HTTP (`apps/mobile/plugins/with-local-network.cjs`), because the local environment it talks to over the network speaks no HTTPS. A cold build of either variant takes about twenty-five minutes on the owner's machine; `-PreactNativeArchitectures=x86_64` (or `arm64-v8a` for a phone) after the Gradle command builds one architecture of the four.
+
+Both run in the pipeline, in the workflow **Android development build** ([`.github/workflows/android-dev-build.yml`](../.github/workflows/android-dev-build.yml)): on a pull request that changes the native configuration of the application — `app.json`, its `package.json`, the lockfile and the workspace's list of install scripts, the config plugins of `apps/mobile/plugins`, the map's files and their config plugin — and by hand from the Actions page. It builds the two architectures of phones and emulators, and keeps each package for fourteen days, as the artifacts `promenade-android-development-build` and `promenade-android-check-build`, so a phone can be given a build without a toolchain on the desk. The pipeline uses JDK 17, as this guide asks; the owner's machine has built with JDK 21.
 
 ### iOS, on the owner's Mac
 
@@ -778,6 +792,32 @@ pnpm --filter @promenade/mobile build:ios:dev
 ```
 
 It generates the Xcode project, signs the build with the Apple account chosen in Xcode — a free personal team is enough for one's own iPhone (ADR-0005, consequences) —, installs it and starts the development server. The first time, Xcode asks for the team: open `apps/mobile/ios/Promenade.xcworkspace`, choose it under _Signing & Capabilities_, and run the command again. A build signed by a free team stops opening after seven days and is installed again the same way.
+
+The check build of the iPhone is the Release configuration, built and installed the same way, with its JavaScript inside:
+
+```bash
+pnpm --filter @promenade/mobile build:ios:check
+```
+
+### The engine of an Outing and the device check
+
+`apps/mobile/src/outing` is the engine of an Outing (S1.3-10), built for the device check of S1.3-11 (ADR-0005, point 6) and behind interfaces a native module can replace if the check fails (point 7):
+
+- **The location session** (`location/`): `LocationSession` — start, stop, the stream of fixes. `createDeviceLocationSession` asks for the foreground permission at the Start and for nothing else, never "always"; on Android it runs the position watcher of `expo-location/next` with its location foreground service, on iOS live updates with a background activity session, which `expo-location` delivers to a task of `expo-task-manager`. The task is defined in the global scope of `expo-location-api.ts`, which the root layout reads at the start of the application, on both systems; only iOS starts it, since on Android the delivery to a task needs the "always" permission. Should the task not be defined, the session reads positions only in front and the log says why. `createSimulatedLocationSession` plays a recorded track instead, for tests and emulators. `device-location-session.test.ts` holds that nothing asks for the location before the Start, and that no source and no configuration asks for "always". When the application is killed during an Outing, Android brings the location foreground service back by itself at the next start and iOS keeps live updates registered: the root layout stops whatever such a session left (`leftover-session.ts`), since no Outing is under way until its Start.
+- **The playback engine** (`audio/`): `PlaybackEngine` — load, play, pause, seek, speed, the line of what waits, and events. `playback-machine.ts` is its state machine as a pure function, tested for calls, headphones, the audio of other applications and speed; `playlist-engine.ts` carries it to a playlist of `expo-audio`, whose lock screen and headset give play, pause, back ten seconds and the next Story. Whether other audio is lowered or paused while a Story plays is a setting (`audio-mode.ts`, `DEFAULT_OTHER_AUDIO`), not code. Every change of the audio from outside — lowered, restored, paused, resumed — is an event; `expo-audio` cannot tell a pause by another application from one by the person on the lock screen, nor a pause from the audio taken for good, and the log says which it saw.
+- **The engine** (`engine/outing-engine.ts`): fixes go to the trigger rules, their decisions to the player — a Story started, cued or offered — and the player's reports back to the rules. No timer drives it, so it runs on behind a locked screen as long as fixes come.
+
+**The check build** opens its page by address, as `/map-check` is opened: `promenade://outing-check`, which may carry the address of a map's archive (`?map=…`) so that it need not be typed on the phone. The page lays the test Outing — the number of Places and the circle are settings, and the circle is laid round where the person starts, or round a point chosen on the map: no city is in the code —, plays synthetic Narrations made on the phone (beeps that count the Place, then a tune: no voice, no model, nothing to pay), and writes **the log** of the check into a database file of its own, `outing-check.db`: the gaps between fixes and a line a minute, every trigger event and automatic start with whether the application was in the background, the player's events and every change of the audio from outside, the session's notices, the charge of the battery (`expo-battery`) at the first fix and every five minutes of fixes after, and the timings of the planner — never a position. The log stays on the phone until it is exported by hand (_Export the log_, a file of one JSON object a line, handed to the share sheet). It also goes to the console, which `adb logcat` shows.
+
+`/planner-timing` plans a fixed problem of 150 candidates five times on the phone's engine and shows the first, the median and the slowest run, whether that is within the two seconds of `NFR-4`, and whether the build is the production one. The problem is drawn by `tools/planner-suites` (`timing-fixture.ts`) and kept in `apps/mobile/src/outing/check/timing/fixture-problem.json`; a test of `tools/engine-parity` holds the file to the generator, and `pnpm --filter @promenade/engine-parity timing-fixture` writes it again.
+
+**In an emulator**, which has no fused location, the recorded walk inside the application runs on the timers of JavaScript, which stand still while the screen is locked. To judge the locked screen, `apps/mobile/scripts/outing-check/play-track.mjs` plays the walk of the test Outing into the emulator's own location with `adb emu geo fix`, and the check build reads it through the session of the platform (`pnpm build` first; the point is an argument, the middle of the map's test area for example):
+
+```bash
+node apps/mobile/scripts/outing-check/play-track.mjs \
+  --anchor "$(node -p "const b=require('./apps/mobile/scripts/map-test-area/fixture/test-area.json').bounds; [(b[1]+b[3])/2,(b[0]+b[2])/2].join(',')")" \
+  --places 3 --radius 100 --walk-speed 5
+```
 
 ### The data on the device
 
