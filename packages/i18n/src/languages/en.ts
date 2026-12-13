@@ -229,8 +229,13 @@ const messages = {
   'routes.handover.failed.note': 'Try again, or save the route as a file.',
 
   // The Route Page (`EDT-7`, `CAT-1`): a shared Route on the public web.
-  'routes.page.kicker': 'Route · checked at {time}',
+  // When the hours and the status of its Places were last checked (`RTE-12`): a date, which
+  // tells a reader on another day how fresh they are.
+  'routes.page.kicker': 'Opening hours checked {date}',
   'routes.page.edited': 'Changed {date}',
+  // A stop pinned by the person who made the Route, said to the reader of its page, who did not
+  // pin it. Not "author": an Author is a User who published a Route in the Catalog (glossary).
+  'routes.page.why.pinned': 'Chosen by whoever made the route',
   'routes.page.copy': 'Take a copy',
   'routes.page.copy.note': 'becomes your route',
   'routes.page.copying': 'Taking a copy',
@@ -246,7 +251,7 @@ const messages = {
   'routes.page.unknown': 'There is no route at this link',
   'routes.page.unknown.note': 'The link may have been cut short. Ask for a new one.',
   'routes.page.deleted': 'Route unavailable',
-  'routes.page.deleted.note': 'The author removed the route. Ask for a new link.',
+  'routes.page.deleted.note': 'Whoever made the route removed it. Ask for a new link.',
   'routes.page.offline': 'No connection',
   'routes.page.offline.note': 'The route opens once the network is back.',
   'routes.page.failed': 'The route did not open',

@@ -4,6 +4,7 @@ import {
   languageChoices,
   type Catalogue,
   type LanguageChoice,
+  type MessageKey,
   type Translator,
 } from '@promenade/i18n';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
@@ -44,6 +45,35 @@ export function LocaleProvider({
 }) {
   const spoken = useMemo(() => speak(catalogue, locale), [catalogue, locale]);
   return <LocaleContext value={spoken}>{children}</LocaleContext>;
+}
+
+/** Texts said in other words: each key, and the key of the catalogue said in its place. */
+export type Rewording = Readonly<Partial<Record<MessageKey, MessageKey>>>;
+
+/**
+ * Says some texts of the screens below it in other words of the catalogue, in
+ * the same language: where a part of the interface made for the person who
+ * owns a thing is shown to someone else. The Route Page shows the stops of a
+ * Route as the person's own screen does, and tells whoever reads it that the
+ * person who made the Route pinned a Place, not that they did. `words` is best a constant: a new
+ * object renders everything below again.
+ */
+export function Reworded({
+  words,
+  children,
+}: {
+  readonly words: Rewording;
+  readonly children: ReactNode;
+}) {
+  const spoken = useContext(LocaleContext);
+  const reworded = useMemo((): Spoken => {
+    const { translator } = spoken;
+    return {
+      ...spoken,
+      translator: { ...translator, t: (key, values) => translator.t(words[key] ?? key, values) },
+    };
+  }, [spoken, words]);
+  return <LocaleContext value={reworded}>{children}</LocaleContext>;
 }
 
 /**
