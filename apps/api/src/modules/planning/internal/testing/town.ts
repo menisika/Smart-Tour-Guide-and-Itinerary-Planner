@@ -136,7 +136,7 @@ function placeOf({ placeId, street, place }: TownPlace, index: number): CityVers
       latitude: STREET_LATITUDE - 0.000225,
       longitude: STREET_LONGITUDE + (street ?? index + 40) * HUNDRED_METERS,
     },
-    names: [{ locale: 'en', name: `The ${placeId}` }],
+    names: [{ locale: 'en', name: `The ${placeId}`, origin: 'source' }],
     hoursConfidence: 'unknown',
     intervals: null,
     flags: { ...noFlags, inside: experience === 'inside' },

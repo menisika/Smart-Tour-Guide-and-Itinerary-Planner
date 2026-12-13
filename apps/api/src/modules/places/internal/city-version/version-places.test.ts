@@ -207,7 +207,7 @@ describe('a version holds routable Places only', () => {
 });
 
 describe('what a version holds of a Place', () => {
-  it('its names by language, the local one first, and where it stands', () => {
+  it('its names by language, the local one first, each with its mark, and where it stands', () => {
     const place = only(
       placeOfBase('7', {
         location: { latitude: 0.1234567, longitude: 0.7654321 },
@@ -219,8 +219,8 @@ describe('what a version holds of a Place', () => {
     );
 
     expect(place.names).toEqual([
-      { locale: 'eo', name: 'Malnova ponto' },
-      { locale: 'en', name: 'Old bridge' },
+      { locale: 'eo', name: 'Malnova ponto', origin: 'source' },
+      { locale: 'en', name: 'Old bridge', origin: 'transliterated' },
     ]);
     expect(place.location).toEqual({ latitude: 0.1234567, longitude: 0.7654321 });
   });
