@@ -783,6 +783,7 @@ async function openPage(browser, origin, run, town) {
 
   return {
     say,
+    language: run.language,
     accessible,
     here,
     context,
@@ -1025,11 +1026,16 @@ async function toOptions(on, run, town, origin) {
   await button(say('options.open')).click();
   const rows = page.getByRole('list', { name: say('options.stops') }).getByRole('listitem');
   await rows.first().waitFor();
-  // The start, each stop, the finish, and between them the walk of each leg.
-  const listed = chosen.route.stops.length + 2 + chosen.route.legs.length;
+  // The start, each stop, the finish, and between them the walk of each leg — but a leg of no
+  // time and no length, which goes nowhere: a start in the cell of a stop's own node (S1.2-07).
+  const walked = chosen.route.legs.filter(
+    (/** @type {any} */ leg, /** @type {number} */ index) =>
+      leg.travelSeconds > 0 || lineMetres(chosen.legLines[index] ?? []) > 0,
+  ).length;
+  const listed = chosen.route.stops.length + 2 + walked;
   expect(
     (await rows.count()) === listed,
-    `${await rows.count()} rows are listed, the option has ${chosen.route.stops.length} stops and ${chosen.route.legs.length} legs between its start and its finish`,
+    `${await rows.count()} rows are listed, the option has ${chosen.route.stops.length} stops and ${walked} legs that walk between its start and its finish`,
   );
   const shownAlone = {
     stops: await page.getByTestId('map-stop').count(),
@@ -1040,6 +1046,8 @@ async function toOptions(on, run, town, origin) {
     `the opened option has ${chosen.route.stops.length} stops; the map shows ${shownAlone.stops}, and ${shownAlone.faint} of other options`,
   );
   await shot('opened');
+  await rows.last().scrollIntoViewIfNeeded();
+  await shot('opened-end');
   await accessible('an option opened');
 
   // 8. Back to the options, and back to the form.
@@ -1087,6 +1095,92 @@ async function onDatabase(text, values) {
 /** The claims of a token of the emulator, read without verifying it: it came from the emulator. @param {string} token */
 function claimsOf(token) {
   return JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+}
+
+/** The length of a walking line in metres, as the application measures it (haversine). @param {readonly (readonly [number, number])[]} line */
+function lineMetres(line) {
+  const radians = Math.PI / 180;
+  let length = 0;
+  for (let index = 1; index < line.length; index += 1) {
+    const [a, b] = [line[index - 1], line[index]];
+    const halfLatitude = ((b[1] - a[1]) * radians) / 2;
+    const halfLongitude = ((b[0] - a[0]) * radians) / 2;
+    const h =
+      Math.sin(halfLatitude) ** 2 +
+      Math.cos(a[1] * radians) * Math.cos(b[1] * radians) * Math.sin(halfLongitude) ** 2;
+    length += 2 * 6_371_008.8 * Math.asin(Math.sqrt(Math.min(1, h)));
+  }
+  return length;
+}
+
+/** A distance as the application says it. @param {(key: string, values?: object) => string} say @param {string} language @param {number} metres */
+function distanceSaid(say, language, metres) {
+  if (metres < 1000) return say('options.distance.m', { m: Math.round(metres / 10) * 10 });
+  const km = new Intl.NumberFormat(Intl.getCanonicalLocales(language)[0], {
+    maximumFractionDigits: 1,
+  }).format(metres / 1000);
+  return say('options.distance.km', { km });
+}
+
+/** A length of time as the application says it, to the minute. @param {(key: string, values?: object) => string} say @param {number} seconds */
+function durationSaid(say, seconds) {
+  const whole = Math.max(0, Math.round(seconds / 60));
+  const [hours, minutes] = [Math.floor(whole / 60), whole % 60];
+  if (hours === 0) return say('request.duration.minutes', { minutes });
+  if (minutes === 0) return say('request.duration.hours', { hours });
+  return say('request.duration.hoursMinutes', { hours, minutes });
+}
+
+/**
+ * What the rows of the legs of the Route on the screen say, in order: the walk
+ * of each, as a screen reader reads it. @param {import('playwright').Page} page
+ * @param {(key: string, values?: object) => string} say
+ */
+async function legsSaid(page, say) {
+  const prefix = say('options.leg', { leg: '' });
+  return page.evaluate(
+    ([name, start]) =>
+      [...globalThis.document.querySelectorAll(`[aria-label="${name}"] [role=listitem]`)]
+        .map((row) => row.getAttribute('aria-label') ?? '')
+        .filter((label) => label.startsWith(start))
+        .map((label) => label.slice(start.length)),
+    [say('options.stops'), prefix],
+  );
+}
+
+/** The value a measure of the Route's figures shows under its name. @param {import('playwright').Page} page @param {string} name */
+async function figureSaid(page, name) {
+  return page.evaluate((label) => {
+    const item = [...globalThis.document.querySelectorAll('div')].find(
+      (one) => one.childElementCount === 2 && one.firstElementChild?.textContent === label,
+    );
+    return item?.lastElementChild?.textContent ?? null;
+  }, name);
+}
+
+/**
+ * What the rows of the legs say of a version with every line, as the screen
+ * says it: a leg of no time and no length has no row (S1.2-07).
+ * @param {(key: string, values?: object) => string} say @param {string} language @param {any} version
+ */
+function legsOf(say, language, version) {
+  return version.route.legs.flatMap((/** @type {any} */ leg, /** @type {number} */ index) => {
+    const metres = lineMetres(version.legLines[index]);
+    if (leg.travelSeconds === 0 && metres === 0) return [];
+    const walk = leg.travelSeconds > 0 ? Math.max(leg.travelSeconds, 60) : 0;
+    return [`${durationSaid(say, walk)} · ${distanceSaid(say, language, metres)}`];
+  });
+}
+
+/** Whether `line` runs, point after point, inside a track read back from a file. @param {readonly (readonly [number, number])[]} track @param {readonly (readonly [number, number])[]} line */
+function runsAlong(track, line) {
+  const written = (/** @type {readonly [number, number]} */ [longitude, latitude]) =>
+    `${Number(longitude.toFixed(7))},${Number(latitude.toFixed(7))}`;
+  const own = line
+    .map(written)
+    .filter((point, index, points) => point !== points[index - 1])
+    .join(' ');
+  return track.map(written).join(' ').includes(own);
 }
 
 /**
@@ -1350,6 +1444,40 @@ async function toSaved(on) {
     );
     await picture('removed-offline');
     await accessible('a Place removed with the network off');
+
+    // The leg the removal made has no walking line yet (ADR-0009, point 5): the version the
+    // browser keeps holds none for it, and the map draws it straight between its two ends. Its
+    // row says its walking time alone, and the Route's walk is its time: a straight segment is
+    // no measure of a walk (S1.2-07).
+    const straight = removed.legLines.flatMap(
+      (/** @type {unknown} */ line, /** @type {number} */ leg) =>
+        line === null && removed.route.legs[leg].travelSeconds > 0 ? [leg] : [],
+    );
+    expect(straight.length > 0, 'removing a Place with the network off made no leg without a line');
+    await button(say('routes.edit.done')).first().click();
+    await page.getByRole('list', { name: say('options.stops') }).waitFor();
+    const offlineLegs = await legsSaid(page, say);
+    expect(
+      offlineLegs.filter((leg) => !leg.includes(' · ')).length === straight.length,
+      `with no line for ${straight.length} legs, the rows of the legs said ${JSON.stringify(offlineLegs)}`,
+    );
+    const offlineWalk = await figureSaid(page, say('options.walk'));
+    const walkSeconds = removed.route.legs.reduce(
+      (/** @type {number} */ sum, /** @type {any} */ leg) => sum + leg.travelSeconds,
+      0,
+    );
+    expect(
+      offlineWalk === durationSaid(say, walkSeconds),
+      `with a leg drawn straight, the Route's walk was said as "${offlineWalk}"`,
+    );
+    await picture('straight-offline');
+    await page
+      .getByRole('list', { name: say('options.stops') })
+      .getByRole('listitem')
+      .last()
+      .scrollIntoViewIfNeeded();
+    await picture('straight-offline-end');
+    await accessible('a leg drawn straight, with the network off');
   } finally {
     // With no network, the map of the city and the time zones of the cities were not to be had.
     const missed = on.problems.splice(offlineFrom);
@@ -1382,6 +1510,111 @@ async function toSaved(on) {
     'the server holds another version than the browser made',
   );
 
+  // 6a. The server's lines taken in (`RTE-19`; ADR-0009, point 5; S1.2-07): the browser reads the
+  //     version back and keeps, for each leg it held without a line, the line the server stored
+  //     for that version — nothing else of it changes, and no version or action is made. The
+  //     Route screen draws every leg with it, measures each leg and the Route along it, and the
+  //     GPX and KML files saved then trace it.
+  await page.waitForFunction(
+    ([key, versionId]) => {
+      const kept = JSON.parse(globalThis.localStorage.getItem(key) ?? '{"versions":[]}');
+      const version = kept.versions.find((/** @type {any} */ one) => one.versionId === versionId);
+      return (
+        version !== undefined &&
+        version.legLines.every((/** @type {unknown} */ line) => line !== null)
+      );
+    },
+    [ROUTES_STORAGE_KEY, removed.versionId],
+    { timeout: STEP_MS },
+  );
+  const takenIn = JSON.parse(
+    (await page.evaluate((key) => globalThis.localStorage.getItem(key), ROUTES_STORAGE_KEY)) ??
+      'null',
+  );
+  const withLines = takenIn.versions.find(
+    (/** @type {any} */ one) => one.versionId === removed.versionId,
+  );
+  expect(
+    same({ ...withLines, legLines: null }, { ...removed, legLines: null }) &&
+      same(
+        withLines.legLines,
+        removed.legLines.map(
+          (/** @type {unknown} */ line, /** @type {number} */ leg) =>
+            line ?? onServer.legLines[leg],
+        ),
+      ),
+    'taking the server’s lines in kept another version than the browser made, with the server’s lines',
+  );
+  expect(
+    takenIn.versions.filter((/** @type {any} */ one) => one.routeId === saved.routeId).length ===
+      2 &&
+      new Set(
+        actions
+          .filter((one) => one.body.type === 'route.version-edited')
+          .map((one) => one.body.payload.versionId),
+      ).size === 1,
+    'taking the server’s lines in made a version or an action',
+  );
+  await page.waitForFunction(
+    ([name, start]) =>
+      [...globalThis.document.querySelectorAll(`[aria-label="${name}"] [role=listitem]`)]
+        .map((row) => row.getAttribute('aria-label') ?? '')
+        .filter((label) => label.startsWith(start))
+        .every((label) => label.includes(' · ')),
+    [say('options.stops'), say('options.leg', { leg: '' })],
+    { timeout: STEP_MS },
+  );
+  const onlineLegs = await legsSaid(page, say);
+  const expectedLegs = legsOf(say, on.language, withLines);
+  expect(
+    same(onlineLegs, expectedLegs),
+    `the rows of the legs said ${JSON.stringify(onlineLegs)}, where the lines give ${JSON.stringify(expectedLegs)}`,
+  );
+  const alongLines = withLines.legLines.reduce(
+    (/** @type {number} */ sum, /** @type {any} */ line) => sum + lineMetres(line),
+    0,
+  );
+  const onlineWalk = await figureSaid(page, say('options.walk'));
+  expect(
+    onlineWalk === distanceSaid(say, on.language, alongLines),
+    `the Route's walk was said as "${onlineWalk}", where its lines are ${Math.round(alongLines)} m long`,
+  );
+  await picture('lines-taken-in');
+  await page
+    .getByRole('list', { name: say('options.stops') })
+    .getByRole('listitem')
+    .last()
+    .scrollIntoViewIfNeeded();
+  await picture('lines-taken-in-end');
+  await accessible('a Route whose leg took in the server’s line');
+  const { readGpx, readKml } = await import('@promenade/geo');
+  await button(say('routes.share.title')).click();
+  const sheet = page.getByRole('dialog', { name: say('routes.share.title') });
+  await sheet.waitFor();
+  /** @type {Record<string, any>} */
+  const files = {};
+  for (const format of ['gpx', 'kml']) {
+    const download = page.waitForEvent('download');
+    await sheet
+      .getByRole('button', { name: new RegExp(`^${escaped(say(`routes.file.${format}`))}`) })
+      .click();
+    const text = readFileSync((await (await download).path()) ?? '', 'utf8');
+    files[format] = format === 'gpx' ? readGpx(text) : readKml(text);
+  }
+  await sheet
+    .getByRole('button', { name: say('routes.close') })
+    .first()
+    .click();
+  for (const leg of removed.legLines.flatMap(
+    (/** @type {unknown} */ line, /** @type {number} */ index) => (line === null ? [index] : []),
+  )) {
+    const line = onServer.legLines[leg];
+    expect(
+      line.length > 2 && runsAlong(files.gpx.track, line) && runsAlong(files.kml.track, line),
+      `the files saved do not trace the server's line of leg ${leg} (${line.length} points)`,
+    );
+  }
+
   // 7. An own Place of three hours, which needs the server: the Route breaks the time, and the
   //    violation is listed with its size (`EDT-1`, `EDT-5`). The entry adopts the edit by its
   //    identifier and holds no point.
@@ -1393,7 +1626,6 @@ async function toSaved(on) {
   });
   // The map of the Route opened with no network has no streets to pick a point on: the
   // Route is opened again from the collection, now online, as a person comes back to it.
-  await button(say('routes.edit.done')).first().click();
   await button(say('options.back')).first().click();
   await page.waitForURL(/\/routes$/);
   await page
