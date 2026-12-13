@@ -1,4 +1,4 @@
-import type { PositionFix } from './advance.ts';
+import type { PositionFix } from './state.ts';
 import type { TravelMode } from './config.ts';
 
 /**

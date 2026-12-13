@@ -9,6 +9,8 @@ import { useTheme } from '../theme/theme';
 import { ruleAbove } from './ListTitle';
 
 export interface LogEntry {
+  /** What tells this line from the others, where the time and the words may repeat. */
+  readonly id?: string;
   /** The clock time it happened. */
   readonly at: string;
   /** What it was. */
@@ -21,6 +23,8 @@ export interface LogEntry {
   readonly media?: ReactNode;
   readonly is?: 'now' | 'ok' | 'warn' | 'off';
   readonly onPress?: () => void;
+  /** `false` for a line that opens nothing: it has no chevron (the design's `go: false`). */
+  readonly go?: boolean;
 }
 
 /**
@@ -36,7 +40,7 @@ export function Log({ entries }: { readonly entries: readonly LogEntry[] }) {
         const noteTone = entry.is === 'ok' ? 'accentInk' : entry.is === 'warn' ? 'warn' : 'ink2';
         return (
           <View
-            key={`${entry.at}-${entry.label}`}
+            key={entry.id ?? `${entry.at}-${entry.label}`}
             role="listitem"
             style={ruleAbove(theme, i === 0)}
           >
@@ -73,7 +77,7 @@ export function Log({ entries }: { readonly entries: readonly LogEntry[] }) {
                   </View>
                 )}
               </View>
-              <Icon name="chevronRight" tone="ink3" size={18} />
+              {entry.go === false ? null : <Icon name="chevronRight" tone="ink3" size={18} />}
             </Touch>
           </View>
         );

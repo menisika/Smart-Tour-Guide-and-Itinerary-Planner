@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 
-import type { TriggerPlace } from '../advance.ts';
+import type { TriggerPlace } from '../state.ts';
 import {
   planPlace,
   type PlanPoint,

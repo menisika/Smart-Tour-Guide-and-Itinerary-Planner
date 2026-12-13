@@ -79,7 +79,7 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>4 of 13 done"]:::progress
+    S1_3["<b>S1.3</b> · The base of Places<br/>5 of 13 done"]:::progress
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
     S1_6["<b>S1.6</b> · The guided Outing<br/>0 of 7 done"]:::todo
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 102 todo · 1 in progress · 0 blocked · 37 done · 7 dropped.
+147 steps in 19 increments: 101 todo · 1 in progress · 0 blocked · 38 done · 7 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
 | S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | **done** | S1.2-02, S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | **done** | S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07 |
-| S1.3-10 | The engine of an Outing, built for the device check | build | todo | S1.1-09, S1.1-04, S1.0-09, S1.0-10 |
+| S1.3-10 | The engine of an Outing, built for the device check | build | **done** | S1.1-09, S1.1-04, S1.0-09, S1.0-10 |
 | S1.3-11 | check: the device check on an iPhone and an Android phone | check | todo | S1.3-10 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | **dropped** | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | **dropped** | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
@@ -2655,7 +2655,7 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_3_10["<b>S1.3-10</b><br/>The engine of an Outing, built for the device check"]:::todo
+  S1_3_10["<b>S1.3-10</b><br/>The engine of an Outing, built for the device check"]:::done
   S1_3_11(["<b>S1.3-11</b><br/>check: the device check on an iPhone and an Android phone"]):::todo
   S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::outside
   S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::outside
@@ -2749,29 +2749,29 @@ flowchart LR
 
 ### S1.3-10 · The engine of an Outing, built for the device check
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.1-09, S1.1-04, S1.0-09, S1.0-10
 - **Requirements:** `OUT-8`, `OUT-3`, `OUT-12`, `OUT-1`, `OUT-5`, `OUT-7`, `NFR-25`
 - **Decisions:** ADR-0005 (points 3, 4, 6, 7), ADR-0027 (point 3), ADR-0014 (point 5), ADR-0006 (Not verified), ADR-0008 (point 3, Not verified)
-- **Review:** —
-- **Asked:** —
+- **Review:** covered by the next review (4 of 5) — #71
+- **Asked:** nothing needed asking: the packages are the ones ADR-0005 decided on (`expo-audio`, `expo-location`'s session and its background modes) and the two that session and the log need — `expo-task-manager`, through which `expo-location` delivers positions with the screen locked, and `expo-battery`, for the log's battery level — first-party and free, in the SDK ADR-0005 chose; whether the device check also plays a Story against another map application's directions (SC-10) waits in "Proposals for the owner", and the log records every change of audio focus either way
 - **Was:** `S1-OUT-04` (part), `S1-OUT-05`, `S1-OUT-06`, `S1-OUT-07`
 
 **Outcome.** The trigger rules queue and offer Stories, mark passed Places and decide Visits; location and audio sessions run with the screen locked behind interfaces a native module could replace; and one development build — the pipeline's Android artifact, and the owner's own build on the iPhone — exercises them with the map from the public bucket and the planner's timing, and logs what the device check reads, every change of audio focus included.
 
-Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still to come (T5 waits for S4.1-02), and `apps/mobile/src/outing` does not exist. Its packages are the ones ADR-0005 decided on — `expo-audio`, and Expo's location session (`expo-location`, already a dependency of the application) with what its documented background mode needs: the location and audio background modes on iOS, the location foreground service and its permissions on Android. They need no new question.
+Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still to come (T5 waits for S4.1-02), and `apps/mobile/src/outing` does not exist. Its packages are the ones ADR-0005 decided on — `expo-audio`, and Expo's location session (`expo-location`, already a dependency of the application) with what its documented background mode needs: the location and audio background modes on iOS, the location foreground service and its permissions on Android. They need no new question; nor do the two first-party packages the session and the log turned out to need, `expo-task-manager` (`expo-location` delivers positions with the screen locked through it) and `expo-battery`.
 
 **Contract first.** The session commits the location session's interface (start, stop, fix stream) and the playback engine's interface (load, play, pause, seek, speed, events — the changes of audio focus among them), the new events of the trigger function (queued Story, "tell me on the way", passed Place, "replanning offered", Visit) in `packages/triggers`' public types, and adds `expo-audio` and the background modes and permissions of the location and audio sessions to the application's configuration.
 
 **Integration.** One development build exercises location, triggers, automatic audio and the map read from the public bucket on a test area for an hour with the screen locked, and times the planner on the phone, so that the owner can run S1.3-11. The session assembles it from the three parts below and the map of S1.1-09:
 
-- [ ] Assemble a test Outing from a parameterised test area: a handful of synthetic Places with synthetic Narrations and a Route through them. No city is named in code.
-- [ ] Wire fixes → triggers → automatic playback, with the map showing position and stops.
-- [ ] Add a timing screen that runs the planner on a fixture problem of 150 candidates and shows the time.
-- [ ] Write a log on the device of fix gaps, trigger events, automatic starts, audio session errors, every change of audio focus — lowered, paused, resumed, taken by another application — and battery level, which the owner can export by hand. The log stays on the device unless exported. Whether the device check also plays a Story against another map application's spoken directions (SC-10) is the owner's open proposal; the log records audio focus either way, so neither answer needs a new build.
-- [ ] Make the check build for Android the artifact of the pipeline's development build (`.github/workflows/android-dev-build.yml`, an improvement of S1.0-09), not a cold local build: the S1.2 gate measured one at 24 min 41 s, built with JDK 21 where the guide asks for 17. Check that the workflow runs on the step's pull request, whose new native modules change `apps/mobile/package.json` and `app.json`, and add to its trigger any path of the native configuration it misses. The check build carries its JavaScript bundle and runs it in production mode — today's `assembleDebug` with the development client loads its code from a development server on the desk, which a walk of an hour does not have, and times the planner in development mode, which says nothing of `NFR-4` — so the pipeline also keeps a variant built that way (for example the release variant signed with the debug key), and the iPhone's build on the Mac is made in the same mode.
-- [ ] Write a one-page check sheet in the PR with the criteria of the device check (S1.3-11) — the conditions of ADR-0005 point 6 that S1 keeps, and whether MapLibre Native reads the PMTiles archive from the public bucket by range requests — and where each is read in the log.
+- [x] Assemble a test Outing from a parameterised test area: a handful of synthetic Places with synthetic Narrations and a Route through them. No city is named in code. The synthetic Narrations are 16-bit WAV files generated on the phone, beeps that count the Place and then a tune; real Narrations in AAC come later.
+- [x] Wire fixes → triggers → automatic playback, with the map showing position and stops.
+- [x] Add a timing screen that runs the planner on a fixture problem of 150 candidates and shows the time. The fixture's writer and its file test live in `tools/engine-parity`, the package with Node types.
+- [x] Write a log on the device of fix gaps, trigger events, automatic starts, audio session errors, every change of audio focus — lowered, paused, resumed, taken by another application — and battery level, which the owner can export by hand. The log stays on the device unless exported. Whether the device check also plays a Story against another map application's spoken directions (SC-10) is the owner's open proposal; the log records audio focus either way, so neither answer needs a new build.
+- [x] Make the check build for Android the artifact of the pipeline's development build (`.github/workflows/android-dev-build.yml`, an improvement of S1.0-09), not a cold local build: the S1.2 gate measured one at 24 min 41 s, built with JDK 21 where the guide asks for 17. Check that the workflow runs on the step's pull request, whose new native modules change `apps/mobile/package.json` and `app.json`, and add to its trigger any path of the native configuration it misses. The check build carries its JavaScript bundle and runs it in production mode — today's `assembleDebug` with the development client loads its code from a development server on the desk, which a walk of an hour does not have, and times the planner in development mode, which says nothing of `NFR-4` — so the pipeline also keeps a variant built that way (for example the release variant signed with the debug key), and the iPhone's build on the Mac is made in the same mode. The pipeline generates the native project once and builds both variants in it: a second `expo prebuild` recreates `android` and deleted the first package on the runner.
+- [x] Write a one-page check sheet in the PR with the criteria of the device check (S1.3-11) — the conditions of ADR-0005 point 6 that S1 keeps, and whether MapLibre Native reads the PMTiles archive from the public bucket by range requests — and where each is read in the log.
 
 **Done when**
 
@@ -2790,9 +2790,9 @@ Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still 
 
 **Tasks**
 
-- [ ] T6: when a trigger fires while a Story plays, queue the next Story. If the person has walked on, emit "tell me on the way".
-- [ ] T8: mark a passed Place "skipped — listen anyway?" without interrupting playback. T9: accept out-of-order arrival and emit "replanning offered".
-- [ ] Evaluate the Visit rule: a trigger plus a stay of the smaller of 60 s and 30 % of the planned visit; or half the Story heard within two radii; or marked by hand. Emit a Visit event with the time rounded to five minutes, the method and the share heard, and no coordinates.
+- [x] T6: when a trigger fires while a Story plays, queue the next Story. If the person has walked on, emit "tell me on the way".
+- [x] T8: mark a passed Place "skipped — listen anyway?" without interrupting playback. T9: accept out-of-order arrival and emit "replanning offered".
+- [x] Evaluate the Visit rule: a trigger plus a stay of the smaller of 60 s and 30 % of the planned visit; or half the Story heard within two radii; or marked by hand. Emit a Visit event with the time rounded to five minutes, the method and the share heard, and no coordinates.
 
 **Lane done when**
 
@@ -2810,11 +2810,11 @@ Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still 
 
 **Tasks**
 
-- [ ] Request the foreground ("while using") permission only, at Start. Never request "always".
-- [ ] Start the documented session (iOS live updates with a background activity session; Android foreground service) on the Start tap, and stop it at pause or finish.
-- [ ] Hide the session behind a small interface (start, stop, fix stream) so that a native module can replace it if the device check (S1.3-11) fails.
-- [ ] Feed each fix to `advance` and persist the resulting events. Log gaps between fixes for the device check.
-- [ ] Add a simulated source that plays a recorded track, for the emulator and for tests — the only source the emulator can judge, since it has no fused location.
+- [x] Request the foreground ("while using") permission only, at Start. Never request "always".
+- [x] Start the documented session (iOS live updates with a background activity session; Android foreground service) on the Start tap, and stop it at pause or finish.
+- [x] Hide the session behind a small interface (start, stop, fix stream) so that a native module can replace it if the device check (S1.3-11) fails.
+- [x] Feed each fix to `advance` and persist the resulting events. Log gaps between fixes for the device check.
+- [x] Add a simulated source that plays a recorded track, for the emulator and for tests — the only source the emulator can judge, since it has no fused location. React Native's timers stop while the host is paused, so with the screen locked the emulator's location is fed instead by a host script, `apps/mobile/scripts/outing-check/play-track.mjs`, through the phone's own session.
 
 **Lane done when**
 
@@ -2833,12 +2833,12 @@ Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still 
 
 **Tasks**
 
-- [ ] Add `expo-audio` with lock-screen metadata and the controls play, pause, replay and next, also from a headset.
-- [ ] Make "lower other audio" or "pause other audio" a configuration choice, so that the result of S1.3-11 is a setting, not a rewrite.
-- [ ] Report every change of audio focus — lowered by another application, paused, resumed, taken — as an event of the engine, which the log of the check build records.
-- [ ] Pause on a phone call and resume after it. Pause when headphones disconnect, never switching to the loudspeaker.
-- [ ] Add speed (slower and faster) and rewind by a fixed step.
-- [ ] Hide the engine behind an interface (load, play, pause, seek, speed, events) that a native module can replace.
+- [x] Add `expo-audio` with lock-screen metadata and the controls play, pause, replay and next, also from a headset.
+- [x] Make "lower other audio" or "pause other audio" a configuration choice, so that the result of S1.3-11 is a setting, not a rewrite.
+- [x] Report every change of audio focus — lowered by another application, paused, resumed, taken — as an event of the engine, which the log of the check build records.
+- [x] Pause on a phone call and resume after it. Pause when headphones disconnect, never switching to the loudspeaker.
+- [x] Add speed (slower and faster) and rewind by a fixed step.
+- [x] Hide the engine behind an interface (load, play, pause, seek, speed, events) that a native module can replace.
 
 **Lane done when**
 
@@ -8822,6 +8822,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.2-07 | One `customCandidate` replaces the Custom Place written out in the editing service, and one `samePoint` the comparisons of points copied across the screens                                                                                                                                                                                                                                       |
 | S1.2-07 | A failed read of the server's lines is made again when the Route is next opened, which also brings lines to versions stored before this step                                                                                                                                                                                                                                                      |
 | S1.2-07 | The opened option and the Route saved from it give the finish the same word                                                                                                                                                                                                                                                                                                                       |
+| S1.3-10 | The check build takes the lock screen at Start, while the app is in front, rather than at the first Story                                                                                                                                                                                                                                                                                         | #71          |
+| S1.3-10 | A location session left behind by a killed app is stopped when the app starts, so nothing tracks a person outside an Outing (`OUT-1`)                                                                                                                                                                                                                                                             | #71          |
+| S1.3-10 | Release builds read the local bucket over plain HTTP through a config plugin of our own, with no new dependency, and the pipeline's Android build also runs when a config plugin or the lock files change                                                                                                                                                                                         | #71          |
+| S1.3-10 | Log rows can drop their chevron when they open nothing, and carry their own key                                                                                                                                                                                                                                                                                                                   | #71          |
 
 ## Proposals for the owner
 
@@ -8921,6 +8925,8 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.2-99                                 | Say in the development guide to export the web with `--clear` after a dev server ran in the same tree; list every test suite in the README                                                                                                                                                                                                                                                                                                                | A stale bundler cache dropped the Route Page's loader from a local export; the README's "Test" names three of the six suites                                                                                                                                                                                                                                                           |
 | the increment critic of S1.3            | How a Curator signs in to the console before `S1.8-01` builds the e-mail one-time code that the approved `console-sign-in--usual` (D-05) leads with. Recommended by the session: Google through Firebase Authentication in `S1.3-05` (ADR-0019, point 3; the Auth emulator emulates it), the screen showing only the methods that exist until `S1.8-01` adds the code, and the one-off job that grants the first roles naming the person by their account | `S1.3-05` waits for this answer for its sign-in alone. It departs for a while from the approved screen; `identity.person` holds no e-mail address, so the job cannot name a person by one                                                                                                                                                                                              |
 | the increment critic of S1.3            | Photographs of Places come with `S1.4-02`, not with the gathering of `S1.3` as the answer recorded in `S1.1-13` says ("until the gathering of S1.3 brings photographs"). Recommended by the session: keep them in `S1.4-02`, and read that answer as `S1.4`; until then a stop with no photograph shows the square with the icon of its category                                                                                                          | Photographs come from a Place's linked Commons image with the other material of its Dossier. Moving the photo half of `S1.4-02` beside the Wikidata connector of `S1.3-03` would bring them a few steps earlier, into a step that already holds the base                                                                                                                               |
+| S1.3-10                                 | A small native module that reports audio focus exactly — lowered or paused, by a person or by another application, and "taken" for good — if the device check of S1.3-11 leaves that question open                                                                                                                                                                                                                                                        | `expo-audio` cannot tell a pause pressed on the lock screen from one caused by another application, and never reports that the audio was taken for good                                                                                                                                                                                                                                |
+| S1.3-10                                 | Let S1.6-03 take over the stop of a location session left by a killed app, resuming the Outing instead (`OUT-13`)                                                                                                                                                                                                                                                                                                                                         | The check build stops such a session at start; an Outing in progress should be resumed, not stopped                                                                                                                                                                                                                                                                                    |
 
 ## Plan change log
 

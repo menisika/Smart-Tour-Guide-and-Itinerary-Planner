@@ -1,19 +1,11 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import {
-  advance,
-  advanceAll,
-  confirmArrival,
-  groupIntoScenes,
-  startOuting,
-  triggerRadiusMeters,
-  type TriggerEvent,
-  type TriggerPlace,
-  type TriggerState,
-} from './advance.ts';
+import { advance, advanceAll, confirmArrival, startOuting } from './advance.ts';
 import { defaultTriggerConfig } from './config.ts';
 import { distanceMeters } from './geometry.ts';
+import { groupIntoScenes, triggerRadiusMeters } from './scenes.ts';
+import type { TriggerEvent, TriggerPlace, TriggerState } from './state.ts';
 import { fixtures, nth, type TriggerFixture } from './testing/fixtures.ts';
 import { outingArbitrary } from './testing/track-arbitraries.ts';
 
@@ -23,14 +15,19 @@ function start(places: readonly TriggerPlace[]): TriggerState {
   return startOuting({ travelMode: 'foot', config: defaultTriggerConfig, places });
 }
 
-function run(fixture: TriggerFixture): readonly TriggerEvent[] {
-  return advanceAll(start(fixture.places), fixture.track.fixes).events;
+/** The events of arrival — arrived, ask, left — which the rules of this file decide. */
+type ArrivalEvent = Extract<TriggerEvent, { type: 'arrived' | 'ask' | 'left' }>;
+const ARRIVAL = new Set<TriggerEvent['type']>(['arrived', 'ask', 'left']);
+const isArrival = (event: TriggerEvent): event is ArrivalEvent => ARRIVAL.has(event.type);
+
+function run(fixture: TriggerFixture): readonly ArrivalEvent[] {
+  return advanceAll(start(fixture.places), fixture.track.fixes).events.filter(isArrival);
 }
 
 const kinds = (events: readonly TriggerEvent[]): string[] => events.map((event) => event.type);
 
 /** Distance from the Place to the fix that produced the event, in metres. */
-function distanceAt(fixture: TriggerFixture, event: TriggerEvent, placeIndex = 0): number {
+function distanceAt(fixture: TriggerFixture, event: ArrivalEvent, placeIndex = 0): number {
   const fix = fixture.track.fixes.find((item) => item.timestampMs === event.atMs);
   const place = fixture.places[placeIndex];
   if (fix === undefined || place === undefined) throw new Error('No fix at the time of the event.');
@@ -69,7 +66,9 @@ describe('T1 — the rules are a pure function of the state and the fix', () => 
     const restored = JSON.parse(JSON.stringify(before.state)) as TriggerState;
     const after = advanceAll(restored, track.fixes.slice(half));
 
-    expect([...before.events, ...after.events]).toEqual(run(fixtures.leaveAndComeBack));
+    expect([...before.events, ...after.events]).toEqual(
+      advanceAll(start(places), track.fixes).events,
+    );
   });
 });
 
@@ -153,7 +152,7 @@ describe('T3 — arrival needs confirmation', () => {
     const asked = advanceAll(start(places), track.fixes).state;
 
     const answered = confirmArrival(asked, 'place-a', 1_795_000_100_000);
-    expect(answered.events).toEqual([
+    expect(answered.events.filter((event) => isArrival(event))).toEqual([
       {
         type: 'arrived',
         sceneId: 'place-a',
@@ -261,6 +260,10 @@ describe('the trigger numbers are data, keyed by Travel Mode', () => {
         maxRadiusMeters: 60,
         uncertaintyLimitMeters: 50,
         leaveFactor: 1.5,
+        visitStayMs: 60_000,
+        visitStayPercent: 30,
+        visitHeardPercent: 50,
+        visitHeardRadii: 2,
       });
     }
   });
@@ -274,10 +277,13 @@ describe('the trigger numbers are data, keyed by Travel Mode', () => {
     });
 
     // 40 m to the side is inside a radius of 45 m.
-    expect(kinds(advanceAll(state, fixtures.passAtFortyMetres.track.fixes).events)).toEqual([
-      'arrived',
-      'left',
-    ]);
+    expect(
+      kinds(
+        advanceAll(state, fixtures.passAtFortyMetres.track.fixes).events.filter((event) =>
+          isArrival(event),
+        ),
+      ),
+    ).toEqual(['arrived', 'left']);
   });
 });
 
@@ -363,7 +369,9 @@ describe('properties over synthetic tracks with noise, jumps and gaps', () => {
     fc.assert(
       fc.property(outingArbitrary, ({ places, track }) => {
         const present = new Set<string>();
-        const events = advanceAll(start(places), track.fixes).events;
+        const events = advanceAll(start(places), track.fixes).events.filter((event) =>
+          isArrival(event),
+        );
 
         for (const event of events) {
           if (event.type === 'arrived') {

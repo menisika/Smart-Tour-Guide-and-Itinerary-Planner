@@ -1,8 +1,12 @@
 # Builds the Android development build of the application on Linux, by the one
-# command of docs/development.md (step S1.0-09).
+# command of docs/development.md (step S1.0-09), and beside it the check build
+# of the device check (step S1.3-10): the release variant, signed with the
+# debug key, which carries its JavaScript and runs it in production mode, so
+# that it starts with no development server and times the planner as a phone
+# would run it.
 #
 # It is not one of the required checks: it runs when the native configuration
-# of the application changes, or by hand, and keeps the package as an artifact
+# of the application changes, or by hand, and keeps both packages as artifacts
 # so that a phone can be given a build without a toolchain on the desk.
 #
 # Actions are pinned to a commit; the comment names the release it belongs to.
@@ -15,7 +19,13 @@ on:
     paths:
       - apps/mobile/app.json
       - apps/mobile/package.json
-      # The glyph ranges of the map are copied into the native project.
+      # The versions of the native modules are fixed here, and which install
+      # scripts may run.
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      # Config plugins of our own, which write into the native project; the
+      # glyph ranges of the map are copied into it.
+      - apps/mobile/plugins/**
       - apps/mobile/assets/map/**
       - apps/mobile/src/map/shipping/**
       - .github/workflows/android-dev-build.yml
@@ -25,6 +35,9 @@ permissions:
 
 env:
   HUSKY: 0
+  # Phones (arm64) and the emulator of the device check (x86_64); the other
+  # two architectures of the default would double the time of the build.
+  ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a,x86_64
 
 concurrency:
   group: android-dev-build-${{ github.ref }}
@@ -34,7 +47,7 @@ jobs:
   build:
     name: Android development build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -47,12 +60,29 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: pnpm install --frozen-lockfile
+      # The release variant bundles the JavaScript, and Metro reads the shared
+      # packages from their `dist`.
+      - name: Build the shared packages
+        run: pnpm build
       # The runner's image carries the Android SDK and sets ANDROID_HOME.
       - name: Generate the native project and build the debug variant
         run: pnpm --filter @promenade/mobile build:android:dev
+      # Kept at once: the next step must not be able to take it away.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: promenade-android-development-build
           path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      # In the project the step before generated: `expo prebuild` of SDK 58
+      # recreates `android` unless told `--no-clean`, which on the runner
+      # deleted the debug package and built everything a second time.
+      - name: Build the check variant, with its JavaScript inside
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: promenade-android-check-build
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

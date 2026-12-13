@@ -7,7 +7,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "node src/check.ts",
-    "corpus": "node --conditions=@promenade/source scripts/generate-corpus.ts"
+    "corpus": "node --conditions=@promenade/source scripts/generate-corpus.ts",
+    "timing-fixture": "node --conditions=@promenade/source scripts/write-timing-fixture.ts"
   },
   "devDependencies": {
     "@promenade/contracts": "workspace:*",

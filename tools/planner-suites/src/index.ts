@@ -74,5 +74,11 @@ export {
   type SuiteCase,
   suiteCaseArbitrary,
 } from './scenarios.ts';
+export {
+  TIMING_FIXTURE_CANDIDATES,
+  TIMING_FIXTURE_FILE,
+  TIMING_FIXTURE_SEED,
+  timingFixtureProblem,
+} from './timing-fixture.ts';
 export { problemOf, townArbitrary, type TownKnobs, type TownSpec } from './town.ts';
 export { fitsAlone, placesThatFitAlone, routesThrough } from './witness.ts';
