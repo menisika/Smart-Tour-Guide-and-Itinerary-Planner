@@ -4,6 +4,7 @@
 |---|---|
 | **Status** | Accepted — confirmed by the product owner on 23 November 2026 |
 | **Amended** | 23 November 2026, confirmed by the owner — delivery happens inside the request and on the hourly trigger; e-mail in the cloud waits for a domain. See [what changed](README.md#changes-after-the-independent-review) |
+| **Amended** | 13 December 2026, by the owner's decision that the notifications of stage S1 move to S2 — push on Android comes in S2. See [what changed](README.md#changes-of-13-december-2026) |
 | **Fork** | #19 "Notifications" ([PRODUCT-SPEC §10.2](../PRODUCT-SPEC.md#102-decision-forks)) |
 | **Requirements** | `NTF-1…5`, `NFR-11`, `NFR-17`, `NFR-23`, `NFR-33`, `NFR-34` |
 
@@ -35,7 +36,7 @@ Option A.
 
 1. **The intent to notify is written to an outbox table in the same transaction as the change that causes it.** It is delivered inside the same request, right after the transaction commits; what fails, and what is due later, is picked up by the hourly trigger of [ADR-0024](0024-runtime-rules-under-scale-to-zero-and-the-spending-envelope.md). A reminder is therefore not lost when a provider is briefly down (`NFR-11`). There is no background handler: the platform gives a service no processor time after it has answered.
 2. **A `Notifier` port has three channels:**
-   - *push* — Firebase Cloud Messaging; Android from S1, iPhone once an Apple Developer Program membership exists ([ADR-0023](0023-distribution-stores-deferred.md));
+   - *push* — Firebase Cloud Messaging; Android from S2, iPhone once an Apple Developer Program membership exists ([ADR-0023](0023-distribution-stores-deferred.md));
    - *e-mail* — for sign-in codes from S1 ([ADR-0019](0019-identity-firebase-authentication-with-guest-upgrade.md)) and for Guest Participants from S2 (`NTF-3`); the provider sits behind the port and is switched on in the cloud when a domain is bought; locally a mail catcher receives everything (`NFR-33`);
    - *the page itself* — the Invitation page and the app read the current state from the API, so nothing depends on a notification having arrived (`NTF-4`).
 3. **Preferences per kind of notification** are stored per person and checked before delivery (`NTF-5`).
