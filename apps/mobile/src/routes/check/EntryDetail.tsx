@@ -11,7 +11,7 @@ import { Variant, Variants } from '../../ui/route/Variants';
 import { Banner } from '../../ui/states/Banner';
 import { useTheme } from '../../ui/theme/theme';
 import { relaxationText } from '../request/OptionsBody';
-import { distanceText, durationText, timeSpanText } from '../request/say';
+import { durationText, timeSpanText, walkText } from '../request/say';
 import { MeasureTable } from './MeasureTable';
 import {
   chosenOption,
@@ -302,7 +302,7 @@ export function EntryDetail({
                 times={timeSpanText(translator.locale, option.startAt, option.finishAt, timeZone)}
                 facts={t('options.facts', {
                   places: t('options.places', { count: option.stops.length }),
-                  distance: distanceText(translator, option.walkMeters),
+                  distance: walkText(translator, option),
                 })}
                 reserve={t('options.reserve', {
                   duration: durationText(

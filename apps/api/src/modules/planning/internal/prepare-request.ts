@@ -266,13 +266,16 @@ export function prepareRequest(input: {
   /** `walking-cut-off` when left out. */
   readonly ends?: EndsReach;
   /**
-   * Custom Places (`EDT-5`) a rebuild keeps (`EDT-3`): candidates of the
-   * problem that are no Places of the version, each at the node its point
-   * was snapped to, and each pinned. None when left out.
+   * Custom Places (`EDT-5`) the problem holds: candidates that are no Places
+   * of the version, each at the node its point was snapped to, and pinned
+   * where `pinned` says — every one a rebuild keeps (`EDT-3`), and those of a
+   * version whose ground is filled in as the version pins them. None when
+   * left out.
    */
-  readonly pinnedCustomPlaces?: readonly {
+  readonly customPlaces?: readonly {
     readonly candidate: PlaceCandidate;
     readonly node: number;
+    readonly pinned: boolean;
   }[];
 }): PreparedRequest {
   const { request, startAt, city, settings, config } = input;
@@ -391,7 +394,7 @@ export function prepareRequest(input: {
     }
   });
   // A Custom Place after the Places of the version: its times are searched for from its node.
-  const customPlaces = input.pinnedCustomPlaces ?? [];
+  const customPlaces = input.customPlaces ?? [];
   for (const { candidate, node } of customPlaces) {
     candidates.push(candidate);
     endpoints.push({ type: 'node', node });
@@ -439,7 +442,7 @@ export function prepareRequest(input: {
       excludeUnknownHours: request.excludeUnknownHours,
       pinnedPlaceIds: [
         ...pinnedPlaceIds,
-        ...customPlaces.map(({ candidate }) => candidate.placeId),
+        ...customPlaces.flatMap(({ candidate, pinned }) => (pinned ? [candidate.placeId] : [])),
       ],
       // The planner adds the Break of a long Outing itself (`RTE-5`).
       break: {

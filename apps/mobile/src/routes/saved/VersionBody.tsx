@@ -8,12 +8,12 @@ import { SheetHead } from '../../ui/layout/SheetHead';
 import { Figures } from '../../ui/route/Figures';
 import { Verdict } from '../../ui/sheets/Verdict';
 import { useTheme } from '../../ui/theme/theme';
-import { endsWhereItStarts, type ShownOption } from '../request/offered';
+import type { ShownOption } from '../request/offered';
 import { ReadingScroll } from '../request/ReadingScroll';
-import { distanceText, durationText, spareSeconds } from '../request/say';
+import { durationText, spareSeconds, walkText } from '../request/say';
 import { Timeline } from '../request/Timeline';
 import { violationText } from './say-version';
-import { endsOfVersion } from './shown-version';
+import { endsOfVersion, returnsToStart } from './shown-version';
 
 /**
  * Whether a version fits the time the person has, and by how much it does or
@@ -122,7 +122,8 @@ export function VersionBody({
   const translator = useTranslator();
   const { t } = translator;
   const { space } = useTheme();
-  const finishWord = t(endsWhereItStarts(shown) ? 'options.return' : 'options.finish');
+  // A round trip comes back; a walk to somewhere else ends there — by the request, not the line.
+  const finishWord = t(returnsToStart(version) ? 'options.return' : 'options.finish');
   const clock = (seconds: number) => translator.time(seconds * 1000, timeZone);
   return (
     <>
@@ -142,7 +143,7 @@ export function VersionBody({
           items={[
             { label: t('options.leave'), value: clock(shown.startAt) },
             { label: finishWord, value: clock(shown.finishAt) },
-            { label: t('options.walk'), value: distanceText(translator, shown.walkMeters) },
+            { label: t('options.walk'), value: walkText(translator, shown) },
           ]}
         />
         <FitVerdict version={version} />

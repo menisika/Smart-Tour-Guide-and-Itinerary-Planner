@@ -12,14 +12,15 @@ import {
 import type { MapPosition, MapRoute, MapStop } from '../../map';
 import { kindIcon } from '../../ui/route/kind-sign';
 import { distanceMeters, lineLengthMeters } from '../request/geometry';
-import { nameOf, type ShownOption, type ShownStop } from '../request/offered';
+import { nameOf, sameEnd, samePoint, type ShownOption, type ShownStop } from '../request/offered';
 
 /**
  * A saved version of a Route as its screen shows it (`EDT-1`, `EDT-8`): the
  * same option the request screen opens, from what the version holds and with
  * no network (`ACC-2`). A leg an edit made without the network has no
  * walking line yet: it is drawn straight between its two ends until the
- * server's line arrives (ADR-0009, point 5).
+ * server's line arrives (ADR-0009, point 5), and says its walking time, not
+ * the length of that segment.
  */
 
 /** Where an end of a request is: its point, or the middle of its cell. */
@@ -71,11 +72,7 @@ export function endsOfVersion(version: RouteVersion): {
   ) => {
     if (end.kind !== 'point' || stop === undefined) return false;
     const place = placeOfStop(version, places, stop);
-    return (
-      place !== null &&
-      Math.abs(place.location.latitude - end.latitude) < 1e-7 &&
-      Math.abs(place.location.longitude - end.longitude) < 1e-7
-    );
+    return place !== null && samePoint(place.location, end);
   };
   const noLeg = (index: number) => copied || (route.legs[index]?.travelSeconds ?? 0) === 0;
   return {
@@ -84,6 +81,17 @@ export function endsOfVersion(version: RouteVersion): {
       standsOn(request.finish, route.stops[route.stops.length - 1]) && noLeg(route.legs.length - 1)
     ),
   };
+}
+
+/**
+ * Whether the Route of a version comes back where it started, so that its
+ * finish is a return: the start and the finish of its request are one point.
+ * The Route screen of the application and of the web and the Route Page say
+ * the same word for one version, whether a leg is drawn straight or along
+ * the streets.
+ */
+export function returnsToStart(version: RouteVersion): boolean {
+  return sameEnd(version.request.start, version.request.finish);
 }
 
 /** The walking line of every leg, a straight one where the version has none yet. */
@@ -105,21 +113,34 @@ export function linesOfVersion(version: RouteVersion): readonly (readonly MapPos
   });
 }
 
-/** The version as the option the screen opens: its stops, legs and lines. */
+/**
+ * The version as the option the screen opens: its stops, legs and lines. A
+ * leg is as long as its walking line; one with no line yet has no length to
+ * tell — but for a leg of no time, which goes nowhere — and the Route then
+ * none either, until the server's lines are taken in.
+ */
 export function shownOfVersion(version: RouteVersion, locale: string): ShownOption {
   const { route } = version;
   const places = placesOfVersion(version);
   const lines = linesOfVersion(version);
+  const legs = route.legs.map((leg, index) => ({
+    seconds: leg.travelSeconds,
+    meters:
+      version.legLines[index] !== null
+        ? lineLengthMeters(lines[index] ?? [])
+        : leg.travelSeconds === 0
+          ? 0
+          : null,
+  }));
   return {
     optionNumber: route.optionNumber,
     character: route.character,
     startAt: route.startAt,
     finishAt: route.finishAt,
-    walkMeters: lines.reduce((sum, line) => sum + lineLengthMeters(line), 0),
-    legs: route.legs.map((leg, index) => ({
-      seconds: leg.travelSeconds,
-      meters: lineLengthMeters(lines[index] ?? []),
-    })),
+    walkMeters: legs.every((leg) => leg.meters !== null)
+      ? legs.reduce((sum, leg) => sum + (leg.meters ?? 0), 0)
+      : null,
+    legs,
     legLines: lines.map((line) => line.map(([lng, lat]) => [lng, lat] as [number, number])),
     stops: route.stops.map((stop, index): ShownStop => {
       const id = stop.type === 'place' ? stop.placeId : stop.breakId;

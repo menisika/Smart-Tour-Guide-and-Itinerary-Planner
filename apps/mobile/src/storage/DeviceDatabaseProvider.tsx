@@ -3,6 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { appendJournalEntry, startDeviceJournal } from '../journal';
 import { connectJournal } from '../routes/collection';
+import { deviceCollection } from '../routes/collection/device-collection';
+import { serverVersion } from '../routes/collection/server-version';
 import { DEVICE_DATABASE_NAME, type DeviceDatabaseState } from './device-database';
 import { DeviceDatabaseContext } from './DeviceDatabaseContext';
 import { migrate } from './migrate';
@@ -16,6 +18,8 @@ import { migrate } from './migrate';
  * and connects the journal to the saved Routes before any screen sees the
  * database, so that a Route saved on the first screen already has its entry.
  * The sender is nudged at once: what an earlier run left unsent goes first.
+ * Whenever the server acknowledges entries, the saved Routes take in the
+ * walking lines it drew for the versions they made (ADR-0009, point 5).
  */
 export function DeviceDatabaseProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<DeviceDatabaseState>({ status: 'opening' });
@@ -34,7 +38,15 @@ export function DeviceDatabaseProvider({ children }: { readonly children: ReactN
         await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
         const schemaVersion = await migrate(database);
         if (provider.mounted) {
-          const journal = startDeviceJournal(database);
+          // Only the lines are taken through this collection: it writes no entry.
+          const lines = deviceCollection({
+            database,
+            append: appendJournalEntry,
+            read: serverVersion,
+          });
+          const journal = startDeviceJournal(database, {
+            acknowledged: () => lines.takeLines(),
+          });
           provider.stopJournal = () => {
             journal.stop();
           };

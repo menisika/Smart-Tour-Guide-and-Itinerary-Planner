@@ -189,6 +189,7 @@ export async function publishFixedTown(): Promise<FixedTown> {
           const store = new RouteRequestStore(database);
           return {
             read: (requestId: string) => store.read(requestId),
+            exists: (...asked: Parameters<RouteRequestStore['exists']>) => store.exists(...asked),
             insert: async (...written: Parameters<RouteRequestStore['insert']>) => {
               await store.insert(...written);
               if (!failing) return;

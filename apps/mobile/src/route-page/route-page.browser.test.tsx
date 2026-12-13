@@ -98,6 +98,7 @@ const collection: RouteCollection = {
   versions: () => Promise.resolve([]),
   rename: () => Promise.resolve('renamed'),
   remove: () => Promise.resolve('unknown'),
+  takeLines: () => Promise.resolve([]),
 };
 
 let root: Root | undefined;

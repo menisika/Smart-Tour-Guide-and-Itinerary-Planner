@@ -6,7 +6,12 @@ import { migrate } from '../../storage/migrate';
 import type { SqlDatabase } from '../../storage/sql-database';
 import { openNodeDatabase } from '../../storage/testing/node-sqlite';
 import { deviceCollection } from './device-collection';
-import { collectionBehaves, COPIED_FROM, routesFrom } from './testing/collection-behaviour';
+import {
+  collectionBehaves,
+  COPIED_FROM,
+  routesFrom,
+  takesServerLines,
+} from './testing/collection-behaviour';
 import { appendToJournalTables } from './testing/journal-stand-in';
 
 const open: { close(): void }[] = [];
@@ -44,6 +49,26 @@ describe('saved Routes in the device database', () => {
       const database = await freshDatabase();
       const make = () => deviceCollection({ database, append: appendToJournalTables });
       return { collection: make(), reopen: () => Promise.resolve(make()) };
+    });
+  });
+
+  describe('taking in the walking lines the server drew', () => {
+    takesServerLines(routes, async (read) => {
+      const database = await freshDatabase();
+      return {
+        collection: deviceCollection({ database, append: appendToJournalTables, read }),
+        // The acknowledgement of the journal: the server holds every entry, and they leave it.
+        deliver: async () => {
+          await database.runAsync('DELETE FROM journal_entry', []);
+        },
+        actions: async () =>
+          (
+            await database.getFirstAsync<{ written: number }>(
+              'SELECT COALESCE(SUM(last_sequence), 0) AS written FROM journal_stream',
+              [],
+            )
+          )?.written ?? 0,
+      };
     });
   });
 

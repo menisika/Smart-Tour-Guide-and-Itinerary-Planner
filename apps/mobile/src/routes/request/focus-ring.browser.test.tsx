@@ -96,7 +96,9 @@ function Offered({ opened = false }: { readonly opened?: boolean }) {
   const [chosen, setChosen] = useState(0);
   const option = options.find((item) => item.optionNumber === chosen) ?? options[0];
   if (opened && option !== undefined) {
-    return <OpenedOption option={option} budgetSeconds={10_800} timeZone={TOWN_TIME_ZONE} />;
+    return (
+      <OpenedOption option={option} budgetSeconds={10_800} timeZone={TOWN_TIME_ZONE} returns />
+    );
   }
   return (
     <OptionsList

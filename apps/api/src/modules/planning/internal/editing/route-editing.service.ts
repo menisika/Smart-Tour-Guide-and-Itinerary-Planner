@@ -58,6 +58,7 @@ import { RouteRequestStore } from '../route-request.store.ts';
 import { RouteEditStore } from './route-edit.store.ts';
 import {
   completedTravel,
+  customCandidate,
   groundOfPrepared,
   nodesOfCandidates,
   routePlaceOf,
@@ -300,28 +301,7 @@ export class RouteEditingService {
       );
     }
     const placeId = `${CUSTOM_PLACE_PREFIX}${randomUUID()}`;
-    const candidate: PlaceCandidate = {
-      type: 'place',
-      placeId,
-      kind: CUSTOM_PLACE_KIND,
-      experience: 'outside',
-      status: 'open',
-      visitSeconds: edit.visitSeconds,
-      hours: { confidence: 'unknown' },
-      flags: {
-        alcohol: false,
-        inside: false,
-        stairs: false,
-        paidEntry: false,
-        religious: false,
-        cemeteryOrMemorial: false,
-      },
-      themeScores: [],
-      popularity: 0,
-      // A Custom Place has no Story to start (`EDT-5`).
-      manual: true,
-      excludedByDefault: false,
-    };
+    const candidate = customCandidate(placeId, edit.visitSeconds);
     const place: RoutePlace = {
       placeId,
       kindId: CUSTOM_PLACE_KIND,
@@ -338,7 +318,12 @@ export class RouteEditingService {
       atIndex: edit.atIndex,
     };
     const change: RouteChange = { change: 'custom-added', placeId, atIndex: edit.atIndex };
-    return this.applied(base, extended, insert, change, [place], context);
+    // Both its legs are drawn from the node its point was snapped to, as its times are searched for.
+    const withIt: CityContext = {
+      ...context,
+      customNodes: new Map([...context.customNodes, [placeId, snapped.node]]),
+    };
+    return this.applied(base, extended, insert, change, [place], withIt);
   }
 
   /**
@@ -357,13 +342,15 @@ export class RouteEditingService {
     const { problem } = ground;
     const pins = problem.pinnedPlaceIds;
     const customNodes = this.customNodesOf(city, base, ground);
-    const pinnedCustomPlaces = pins.flatMap((placeId) => {
+    const keptCustomPlaces = pins.flatMap((placeId) => {
       if (!isCustomPlace(placeId)) return [];
       const candidate = problem.candidates.find(
         (item): item is PlaceCandidate => item.type === 'place' && item.placeId === placeId,
       );
       const node = customNodes.get(placeId);
-      return candidate === undefined || node === undefined ? [] : [{ candidate, node }];
+      return candidate === undefined || node === undefined
+        ? []
+        : [{ candidate, node, pinned: true }];
     });
     const request = {
       ...stored.request,
@@ -378,7 +365,7 @@ export class RouteEditingService {
         settings: stored.settings,
         config,
         ends,
-        pinnedCustomPlaces,
+        customPlaces: keptCustomPlaces,
       });
 
     const sparesPerStop = this.settings.sparesPerStop ?? 0;
@@ -450,7 +437,7 @@ export class RouteEditingService {
       base.legLines === null
         ? done.route.legs.map(() => null)
         : carriedLegLines(base.route.stops, base.legLines, done.route.stops);
-    const context = known ?? (await this.contextOf(base, ground).catch(() => null));
+    const context = known ?? (await this.contextOf(base, ground, added).catch(() => null));
     const legLines = context === null ? carried : this.drawn(context, problem, done.route, carried);
     return {
       outcome: 'edited',
@@ -561,13 +548,19 @@ export class RouteEditingService {
     return city;
   }
 
+  /**
+   * The node each Custom Place the edit knows of stands at — those of the
+   * version, its spare ones and `more` — snapped as its point was when it
+   * was added, so that its times and both its legs are of that node.
+   */
   private customNodesOf(
     city: LoadedCity,
     base: Base,
     ground: RouteEditGround,
+    more: readonly RoutePlace[] = [],
   ): Map<string, number> {
     const nodes = new Map<string, number>();
-    for (const place of [...base.places, ...ground.spares]) {
+    for (const place of [...base.places, ...ground.spares, ...more]) {
       if (!isCustomPlace(place.placeId) || nodes.has(place.placeId)) continue;
       const snapped = snapToNode(
         city.graph,
@@ -580,7 +573,40 @@ export class RouteEditingService {
     return nodes;
   }
 
-  private async contextOf(base: Base, ground: RouteEditGround): Promise<CityContext> {
+  /**
+   * The Custom Places a version stops at, as candidates of a problem prepared
+   * again: each with the visit its stop takes, at the node its point snaps
+   * to, pinned where `pins` names it. One whose point is off the streets is
+   * left out, and the stop that names it is then missing from the problem.
+   */
+  private customStopsOf(
+    city: LoadedCity,
+    base: Base,
+    pins: ReadonlySet<string>,
+  ): { candidate: PlaceCandidate; node: number; pinned: boolean }[] {
+    return base.route.stops.flatMap((stop) => {
+      if (stop.type !== 'place' || !isCustomPlace(stop.placeId)) return [];
+      const place = base.places.find((one) => one.placeId === stop.placeId);
+      const snapped =
+        place === undefined
+          ? null
+          : snapToNode(city.graph, city.nodes, place.location, this.settings.snapLimitMeters);
+      if (snapped === null) return [];
+      return [
+        {
+          candidate: customCandidate(stop.placeId, stop.departAt - stop.visitStartAt),
+          node: snapped.node,
+          pinned: pins.has(stop.placeId),
+        },
+      ];
+    });
+  }
+
+  private async contextOf(
+    base: Base,
+    ground: RouteEditGround,
+    more: readonly RoutePlace[] = [],
+  ): Promise<CityContext> {
     const city = await this.cityOf(base);
     const snap = (endpoint: RouteEditBase['request']['start']): number => {
       const snapped = snapToNode(
@@ -600,15 +626,18 @@ export class RouteEditingService {
       avoidStairs: ground.problem.party.members.some((member) =>
         member.dealbreakers.includes('no-stairs'),
       ),
-      customNodes: this.customNodesOf(city, base, ground),
+      customNodes: this.customNodesOf(city, base, ground, more),
     };
   }
 
   /**
-   * What a version saved before versions carried their ground is edited with
-   * (S1.2-01): the problem of its option, prepared again from the stored
-   * request on the version of the city it was planned on, reduced to its
-   * stops and the spare Places chosen for it, its travel times made complete.
+   * What a version that carries no ground is edited with — one saved before
+   * versions carried it (S1.2-01), and a copy taken from a Route Page
+   * (`CAT-1`): the problem of its option, prepared again from the stored
+   * request on the version of the city it was planned on, with each Custom
+   * Place of its stops a candidate of its own at the node its point snaps to,
+   * pinned as the version pins it; reduced to its stops and the spare Places
+   * chosen for it, its travel times made complete.
    */
   private async fillGround(base: Base): Promise<RouteEditGround> {
     const stored = await this.requests.read(base.requestId);
@@ -617,13 +646,20 @@ export class RouteEditingService {
     const config = plannerConfigById(stored.versions.plannerConfigId);
     if (config === undefined) throw invalid('The planner configuration of the version is gone.');
 
+    const pins = new Set(stored.request.pinnedPlaceIds);
     const prepared = prepareRequest({
-      request: { ...stored.request, optionNumber: base.route.optionNumber },
+      request: {
+        ...stored.request,
+        optionNumber: base.route.optionNumber,
+        // A Custom Place is no Place of the city: it comes in as a candidate of its own.
+        pinnedPlaceIds: stored.request.pinnedPlaceIds.filter((placeId) => !isCustomPlace(placeId)),
+      },
       startAt: stored.startAt,
       city,
       settings: stored.settings,
       config,
       ends: 'time-budget',
+      customPlaces: this.customStopsOf(city, base, pins),
     });
     const missing = base.route.stops.some((stop) => {
       const id = stop.type === 'place' ? stop.placeId : stop.breakId;

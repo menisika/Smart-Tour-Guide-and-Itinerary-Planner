@@ -3,11 +3,21 @@ import {
   copiedVersionOf,
   type NearbyPlaces,
   type RouteEditRequest,
+  type RouteEndpoint,
   type RouteEntry,
+  type RoutePlace,
   type RouteVersion,
   sharedRouteOf,
+  type WalkingLine,
 } from '@promenade/contracts';
-import { supportedLocales, translate, type Locale, type MessageKey } from '@promenade/i18n';
+import {
+  createTranslator,
+  interfaceCatalogue,
+  supportedLocales,
+  translate,
+  type Locale,
+  type MessageKey,
+} from '@promenade/i18n';
 import {
   act,
   cleanup,
@@ -22,10 +32,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '../../i18n/LocaleProvider';
 import type { MapViewProps } from '../../map';
+import { RoutePageScreen } from '../../route-page/RoutePageScreen';
 import { browserCollection, type KeptStorage } from '../collection/browser-collection';
+import type { ServerVersionRead } from '../collection/server-lines';
 import type { EditTransport } from '../editing/engine';
 import type { ApiAnswer } from '../../api/endpoint';
 import type { RoutePagesApi } from '../../api/route-pages';
+import { lineLengthMeters } from '../request/geometry';
+import { distanceText, durationText } from '../request/say';
 import { ok, planningDouble } from '../request/testing/answers';
 import { CollectionScreen } from './CollectionScreen';
 import { RouteScreen } from './RouteScreen';
@@ -67,7 +81,7 @@ function memoryStorage(): KeptStorage {
 }
 
 /** The collection of a browser over a storage in memory, with a server that takes every action. */
-function collectionWithServer() {
+function collectionWithServer(read?: ServerVersionRead) {
   const sent: RouteEntry[] = [];
   const storage = memoryStorage();
   const collection = browserCollection({
@@ -76,6 +90,7 @@ function collectionWithServer() {
       sent.push(entry);
       return Promise.resolve('applied');
     },
+    ...(read === undefined ? {} : { read }),
   });
   return { collection, sent };
 }
@@ -628,5 +643,285 @@ describe.each(supportedLocales)('the collection, in "%s"', (locale) => {
     await screen.findByRole('heading', { name: say('routes.empty.title') });
     await press(say('routes.new'));
     expect(onPlan).toHaveBeenCalled();
+  });
+});
+
+// ── Walking lines, distances and the finish (S1.2-07) ──────────────────────
+
+/** Where the Places of the spread version stand: a square, about 1.1 km a side. */
+const CORNERS: Record<string, [number, number]> = {
+  'place-a': [1, 1],
+  'place-b': [1, 1.01],
+  'place-c': [1.01, 1.01],
+  'place-d': [1.01, 1],
+};
+
+/**
+ * The editable version with its Places apart and a line along every leg; the
+ * leg from the first stop to the second goes round three sides of the square,
+ * three times as long as the straight segment between them.
+ */
+function spreadVersion(): { version: RouteVersion; around: WalkingLine } {
+  const { version } = editableVersion(5);
+  const at = (place: RoutePlace): RoutePlace => {
+    const corner = CORNERS[place.placeId];
+    return corner === undefined
+      ? place
+      : { ...place, location: { longitude: corner[0], latitude: corner[1] } };
+  };
+  const places = version.places.map(at);
+  const point = (placeId: string) => CORNERS[placeId] ?? [0, 0];
+  const start: [number, number] = [
+    version.request.start.kind === 'point' ? version.request.start.longitude : 0,
+    version.request.start.kind === 'point' ? version.request.start.latitude : 0,
+  ];
+  const finish: [number, number] = [
+    version.request.finish.kind === 'point' ? version.request.finish.longitude : 0,
+    version.request.finish.kind === 'point' ? version.request.finish.latitude : 0,
+  ];
+  const around: WalkingLine = [point('place-a'), [1.01, 1], [1.01, 1.01], point('place-b')];
+  return {
+    around,
+    version: {
+      ...version,
+      places,
+      legLines: [
+        [start, point('place-a')],
+        around,
+        [point('place-b'), point('place-c')],
+        [point('place-c'), point('place-d')],
+        [point('place-d'), finish],
+      ],
+    },
+  };
+}
+
+const translatorOf = (locale: Locale) => createTranslator(interfaceCatalogue, locale);
+
+/** The rows of the list of stops that are legs, by what they say to a screen reader. */
+const legRows = (stops: HTMLElement, locale: Locale) => {
+  const prefix = translate(locale, 'options.leg', { leg: '' });
+  return within(stops)
+    .getAllByRole('listitem')
+    .flatMap((row) => {
+      const label = row.getAttribute('aria-label');
+      return label?.startsWith(prefix) === true ? [label.slice(prefix.length)] : [];
+    });
+};
+
+describe.each(supportedLocales)('a leg an edit made without the network, in "%s"', (locale) => {
+  it('says its time and no length until the line is in, and the Route its walk, not a straight distance', async () => {
+    const { version: spread, around } = spreadVersion();
+    // The second leg was made on this device: it has no line yet, and is drawn straight.
+    const straight: RouteVersion = {
+      ...spread,
+      legLines: spread.legLines.map((line, leg) => (leg === 1 ? null : line)),
+    };
+    const network = { up: false };
+    const read: ServerVersionRead = () => Promise.resolve(network.up ? spread : null);
+    const { collection } = collectionWithServer(read);
+    await collection.save(straight);
+    render(
+      <LocaleProvider locale={locale}>
+        <RouteScreen
+          routeId={straight.routeId}
+          onBack={() => undefined}
+          collection={collection}
+          api={planningDouble()}
+          pages={noPages}
+          transport={offline}
+          making={making}
+        />
+      </LocaleProvider>,
+    );
+    const say = (key: MessageKey) => translate(locale, key);
+    const translator = translatorOf(locale);
+    const stops = await screen.findByRole('list', { name: say('options.stops') });
+    const drawnLegs = () =>
+      map.props?.routes?.find((route) => route.id === 'version')?.legLines ?? [];
+
+    // Drawn straight between its two Places…
+    expect(drawnLegs()[1]).toEqual([CORNERS['place-a'], CORNERS['place-b']]);
+    const straightMeters = lineLengthMeters([
+      CORNERS['place-a'] ?? [0, 0],
+      CORNERS['place-b'] ?? [0, 0],
+    ]);
+    expect(straightMeters).toBeGreaterThan(1000);
+    // …it says how long its walk takes, and no length: the segment is no walk.
+    const minute = durationText(translator.t, 60);
+    expect(legRows(stops, locale)[1]).toBe(minute);
+    expect(legRows(stops, locale)[1]).not.toContain(distanceText(translator, straightMeters));
+    // The Route's walk is its time, not a distance made of the straight segment.
+    // A figure draws its unit apart from its number: it is found by the whole of its text.
+    const shownAlone = (text: string) =>
+      screen.queryAllByText((_, element) => element?.textContent === text).length > 0;
+    const seconds = straight.route.legs.reduce((sum, leg) => sum + leg.travelSeconds, 0);
+    const withStraight = spread.legLines.reduce(
+      (sum, line, leg) =>
+        sum +
+        lineLengthMeters(
+          leg === 1 ? [CORNERS['place-a'] ?? [0, 0], CORNERS['place-b'] ?? [0, 0]] : (line ?? []),
+        ),
+      0,
+    );
+    expect(shownAlone(durationText(translator.t, seconds))).toBe(true);
+    expect(shownAlone(distanceText(translator, withStraight))).toBe(false);
+
+    // The network is back, and the version is opened again: the server's line is taken in.
+    network.up = true;
+    await act(async () => {
+      await collection.takeLines(straight.routeId);
+    });
+    await waitFor(() => {
+      expect(drawnLegs()[1]).toEqual(around);
+    });
+    const aroundMeters = lineLengthMeters(around);
+    expect(legRows(stops, locale)[1]).toBe(`${minute} · ${distanceText(translator, aroundMeters)}`);
+    const total = spread.legLines.reduce((sum, line) => sum + lineLengthMeters(line ?? []), 0);
+    expect(shownAlone(distanceText(translator, total))).toBe(true);
+    expect(shownAlone(durationText(translator.t, seconds))).toBe(false);
+    // Taken into the version kept, which is the same version.
+    expect(await collection.open(straight.routeId)).toEqual(spread);
+    expect(await collection.versions(straight.routeId)).toHaveLength(1);
+  });
+
+  it('shows no row for a leg of no time and no length', async () => {
+    const { version } = spreadVersion();
+    const last = version.route.legs.length - 1;
+    const atTheFinish: RouteVersion = {
+      ...version,
+      // The finish stands a step from the last Place, at its node of the streets: the walk
+      // back goes nowhere.
+      request: {
+        ...version.request,
+        finish: { kind: 'point', latitude: 1.00001, longitude: 1.01 },
+      },
+      route: {
+        ...version.route,
+        legs: version.route.legs.map((leg, index) => (index === last ? { travelSeconds: 0 } : leg)),
+      },
+      legLines: version.legLines.map((line, index) =>
+        index === last ? [CORNERS['place-d'] ?? [0, 0], CORNERS['place-d'] ?? [0, 0]] : line,
+      ),
+    };
+    const { collection } = collectionWithServer();
+    await collection.save(atTheFinish);
+    render(
+      <LocaleProvider locale={locale}>
+        <RouteScreen
+          routeId={atTheFinish.routeId}
+          onBack={() => undefined}
+          collection={collection}
+          api={planningDouble()}
+          pages={noPages}
+          transport={offline}
+          making={making}
+        />
+      </LocaleProvider>,
+    );
+    const stops = await screen.findByRole('list', { name: translate(locale, 'options.stops') });
+    // A leg before each of the four stops, and none after the last.
+    const legs = legRows(stops, locale);
+    expect(legs).toHaveLength(4);
+    const translator = translatorOf(locale);
+    expect(legs.some((leg) => leg.startsWith(durationText(translator.t, 0)))).toBe(false);
+    // The finish is still there, after the last stop.
+    expect(within(stops).getAllByRole('listitem').at(-1)?.textContent).toContain(
+      translate(locale, 'options.finish'),
+    );
+  });
+});
+
+describe.each(supportedLocales)('the word of the finish, in "%s"', (locale) => {
+  const say = (key: MessageKey) => translate(locale, key);
+  const lodging: RouteEndpoint = { kind: 'point', latitude: 1.5, longitude: 2.5 };
+
+  /** The finish words the Route screen and the Route Page show for one version. */
+  async function wordsOf(version: RouteVersion): Promise<{ route: string[]; page: string[] }> {
+    const words = () =>
+      [say('options.return'), say('options.finish')].filter(
+        (word) => screen.queryAllByText(word).length > 0,
+      );
+    const { collection } = collectionWithServer();
+    await collection.save(version);
+    render(
+      <LocaleProvider locale={locale}>
+        <RouteScreen
+          routeId={version.routeId}
+          onBack={() => undefined}
+          collection={collection}
+          api={planningDouble()}
+          pages={noPages}
+          transport={offline}
+          making={making}
+        />
+      </LocaleProvider>,
+    );
+    await screen.findByRole('list', { name: say('options.stops') });
+    const route = words();
+    cleanup();
+    const shared = sharedRouteOf(version, {
+      pageId: '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f',
+      name: null,
+      timeZone: 'UTC',
+    });
+    render(
+      <LocaleProvider locale={locale}>
+        <RoutePageScreen
+          pageId={shared.pageId}
+          initial={{ ok: true, route: shared }}
+          onOpenRoute={() => undefined}
+          onStart={() => undefined}
+          onBack={() => undefined}
+          pages={noPages}
+          api={planningDouble()}
+          collection={collection}
+          making={making}
+        />
+      </LocaleProvider>,
+    );
+    await screen.findByRole('list', { name: say('options.stops') });
+    const page = words();
+    cleanup();
+    return { route, page };
+  }
+
+  it('is the return when the request starts and finishes at one point, with its first leg straight and its last on the streets', async () => {
+    const { version } = spreadVersion();
+    const last = version.legLines.length - 1;
+    const roundTrip: RouteVersion = {
+      ...version,
+      request: { ...version.request, start: lodging, finish: lodging },
+      // Straight from the point asked for; back along the streets to their nearest node.
+      legLines: version.legLines.map((line, leg) => {
+        if (leg === 0) return null;
+        if (leg === last) return [CORNERS['place-d'] ?? [0, 0], [2.5002, 1.5001]];
+        return line;
+      }),
+    };
+    expect(await wordsOf(roundTrip)).toEqual({
+      route: [say('options.return')],
+      page: [say('options.return')],
+    });
+  });
+
+  it('is the finish when the request ends elsewhere, even where the drawn line comes back to its start', async () => {
+    const { version } = spreadVersion();
+    const elsewhere: RouteEndpoint = { kind: 'point', latitude: 1.5003, longitude: 2.5003 };
+    const last = version.legLines.length - 1;
+    const oneWay: RouteVersion = {
+      ...version,
+      request: { ...version.request, start: lodging, finish: elsewhere },
+      // Both ends of the line on the one street node nearest to the two points.
+      legLines: version.legLines.map((line, leg) => {
+        if (leg === 0) return [[2.5001, 1.5001], CORNERS['place-a'] ?? [0, 0]];
+        if (leg === last) return [CORNERS['place-d'] ?? [0, 0], [2.5001, 1.5001]];
+        return line;
+      }),
+    };
+    expect(await wordsOf(oneWay)).toEqual({
+      route: [say('options.finish')],
+      page: [say('options.finish')],
+    });
   });
 });

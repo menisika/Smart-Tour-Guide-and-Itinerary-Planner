@@ -26,6 +26,23 @@ export interface JournalScheduler {
 }
 
 /**
+ * A pass of the sender followed, when it removed entries an acknowledgement
+ * covered, by `then`: what waits for the server to hold what the entries did
+ * — the walking lines of the versions they made are read back (ADR-0009,
+ * point 5). The report is the pass's own; `then` failing changes nothing of it.
+ */
+export function thenWhenAcknowledged(
+  pass: () => Promise<JournalSendReport>,
+  then: () => Promise<unknown>,
+): () => Promise<JournalSendReport> {
+  return async () => {
+    const report = await pass();
+    if (report.removed > 0) await then().catch(() => undefined);
+    return report;
+  };
+}
+
+/**
  * The delay before retry number `attempt` (0 for the first): doubling from
  * `first`, never above `longest`, then spread by up to a quarter either way.
  */

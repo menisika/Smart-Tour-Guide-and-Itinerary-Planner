@@ -17,11 +17,11 @@ import { Steps } from '../../ui/states/Steps';
 import { useTheme } from '../../ui/theme/theme';
 import { SECONDS_PER_MINUTE } from './city-clock';
 import type { More, OutsideEnd } from './flow';
-import { endsWhereItStarts, nameOf, type ShownOption, type ShownStop } from './offered';
+import { nameOf, type ShownOption, type ShownStop } from './offered';
 import { relaxedDuration } from './request-form';
 import { QuietAction } from './QuietAction';
 import { ReadingScroll } from './ReadingScroll';
-import { distanceText, durationText, spareSeconds, timeSpanText } from './say';
+import { durationText, spareSeconds, timeSpanText, walkText } from './say';
 import { Timeline } from './Timeline';
 
 /**
@@ -115,7 +115,7 @@ export function OptionsList({
               times={timesText(translator, option, timeZone)}
               facts={t('options.facts', {
                 places: t('options.places', { count: option.stops.length }),
-                distance: distanceText(translator, option.walkMeters),
+                distance: walkText(translator, option),
               })}
               reserve={reserveText(t, option, budgetSeconds)}
               places={option.stops.map((stop) => ({ kind: kindOf(stop) }))}
@@ -200,16 +200,19 @@ export function OpenedOption({
   option,
   budgetSeconds,
   timeZone,
+  returns,
 }: {
   readonly option: ShownOption;
   readonly budgetSeconds: number;
   readonly timeZone: string;
+  /** Whether the start and the finish of the request are one point (`sameEnd`). */
+  readonly returns: boolean;
 }) {
   const translator = useTranslator();
   const { t } = translator;
   const { space } = useTheme();
   // A round trip comes back; a walk to somewhere else ends there.
-  const finishWord = t(endsWhereItStarts(option) ? 'options.return' : 'options.finish');
+  const finishWord = t(returns ? 'options.return' : 'options.finish');
 
   return (
     <>
@@ -225,7 +228,7 @@ export function OpenedOption({
           items={[
             { label: t('options.leave'), value: clock(translator, option.startAt, timeZone) },
             { label: finishWord, value: clock(translator, option.finishAt, timeZone) },
-            { label: t('options.walk'), value: distanceText(translator, option.walkMeters) },
+            { label: t('options.walk'), value: walkText(translator, option) },
           ]}
         />
         <Verdict

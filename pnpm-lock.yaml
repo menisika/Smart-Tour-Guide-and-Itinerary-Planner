@@ -747,6 +747,9 @@ importers:
       '@promenade/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@promenade/geo':
+        specifier: workspace:*
+        version: link:../../packages/geo
       '@promenade/planner':
         specifier: workspace:*
         version: link:../../packages/planner

@@ -1,6 +1,7 @@
 import type {
   OfferedRoute,
   RouteCharacter,
+  RouteEndpoint,
   RoutePlace,
   PlanningVersions,
   RouteResponse,
@@ -151,7 +152,12 @@ export function sharedTheme(
 /** A leg of a Route: how long the walk takes and how long its line is. */
 export interface ShownLeg {
   readonly seconds: number;
-  readonly meters: number;
+  /**
+   * The length of its walking line, in metres; `null` while the leg has none
+   * yet and is drawn straight (ADR-0009, point 5): the straight segment is no
+   * measure of the walk.
+   */
+  readonly meters: number | null;
 }
 
 /** An option, with its measures. */
@@ -160,8 +166,8 @@ export interface ShownOption {
   readonly character: RouteCharacter;
   readonly startAt: number;
   readonly finishAt: number;
-  /** The length of the walking lines of all its legs, in metres. */
-  readonly walkMeters: number;
+  /** The length of the walking lines of all its legs, in metres; `null` while a leg has no line yet. */
+  readonly walkMeters: number | null;
   readonly stops: readonly ShownStop[];
   /** The leg to each stop, then the one to the finish: one more than the stops. */
   readonly legs: readonly ShownLeg[];
@@ -247,15 +253,37 @@ export function mapRoutesOf(
   );
 }
 
-/** Whether an option ends where it starts: a round trip. */
-export function endsWhereItStarts(option: ShownOption): boolean {
-  const { start, finish } = endsOf(option);
+/** How near two coordinates are taken to be one point: about a centimetre. */
+const SAME_POINT_DEGREES = 1e-7;
+
+/** Whether two points are one. */
+export function samePoint(
+  a: { readonly latitude: number; readonly longitude: number },
+  b: { readonly latitude: number; readonly longitude: number },
+): boolean {
   return (
-    start !== null &&
-    finish !== null &&
-    Math.abs(start[0] - finish[0]) < 1e-7 &&
-    Math.abs(start[1] - finish[1]) < 1e-7
+    Math.abs(a.latitude - b.latitude) < SAME_POINT_DEGREES &&
+    Math.abs(a.longitude - b.longitude) < SAME_POINT_DEGREES
   );
+}
+
+/**
+ * Whether the start and the finish of a request are one point — the same
+ * point picked on the map, or the same cell of the person's position — so
+ * that the Route comes back where it started and its finish is a return.
+ * Told from the request, never from the ends of the line drawn: a leg drawn
+ * straight begins at the point asked for, a leg the server drew at the
+ * street node nearest to it.
+ */
+export function sameEnd(start: RouteEndpoint, finish: RouteEndpoint): boolean {
+  if (start.kind === 'point' && finish.kind === 'point') return samePoint(start, finish);
+  if (start.kind === 'cell' && finish.kind === 'cell') {
+    return samePoint(
+      { latitude: start.centerLatitude, longitude: start.centerLongitude },
+      { latitude: finish.centerLatitude, longitude: finish.centerLongitude },
+    );
+  }
+  return false;
 }
 
 /** Where an option starts and where it ends: the two ends of its walking line. */

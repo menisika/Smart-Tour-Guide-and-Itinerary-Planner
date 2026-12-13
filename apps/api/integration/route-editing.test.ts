@@ -5,10 +5,12 @@ import {
   carriedLegLines,
   CLIENT_VERSION_HEADER,
   changeOfEdit,
+  copiedVersionOf,
   editedRouteOf,
   editedVersionOf,
   editResultOf,
   type EntryEdit,
+  isCustomPlace,
   journalAcknowledgementSchema,
   latestFinishAt,
   nearbyPlacesSchema,
@@ -20,9 +22,13 @@ import {
   type RouteEntry,
   ROUTES_JOURNAL_STREAM,
   routeActionAnswerSchema,
+  routePageAddressSchema,
   type RouteVersion,
   routeVersionSchema,
+  type SharedRoute,
+  sharedRouteSchema,
   stopRefOf,
+  type WalkingLine,
 } from '@promenade/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -708,3 +714,261 @@ describe('editing a saved Route through the whole API', () => {
     expect(kept.change).toEqual({ change: 'removed', stop: stopRefOf(second) });
   });
 });
+
+// ── Custom Places and copies (S1.2-07) ─────────────────────────────────────
+
+/** The Route Page of a Route of the person, read as anyone with its link reads it. */
+async function pageOf(person: Person, routeId: string): Promise<SharedRoute> {
+  const address = await fetch(`${api.baseUrl}/api/routes/${routeId}/page`, {
+    headers: headersOf(person.token, WEB),
+  });
+  expect(address.status, await address.clone().text()).toBe(200);
+  const { pageId } = routePageAddressSchema.parse(await address.json());
+  const read = await fetch(`${api.baseUrl}/api/route-pages/${pageId}`, { headers: WEB });
+  expect(read.status, await read.clone().text()).toBe(200);
+  return sharedRouteSchema.parse(await read.json());
+}
+
+/** Takes a copy of what a Route Page shows into the collection of `person`, as a device does. */
+async function copyOf(channel: Channel, person: Person, shared: SharedRoute) {
+  const ids = { routeId: randomUUID(), versionId: randomUUID(), requestId: randomUUID() };
+  const made = copiedVersionOf(shared, { ...ids, createdAt: SAVED_AT + 100 });
+  if (made === null) throw new Error('The shared Route has a point to begin at.');
+  await channel({
+    type: 'route.copied',
+    version: 1,
+    payload: {
+      ...ids,
+      createdAt: made.createdAt,
+      pageId: shared.pageId,
+      sourceVersionId: shared.versionId,
+    },
+  });
+  return versionOf(person, ids.routeId, ids.versionId);
+}
+
+/** Where a Custom Place stands among the stops of a Route. */
+const customAt = (version: { route: RouteVersion['route'] }) =>
+  version.route.stops.findIndex((stop) => stop.type === 'place' && isCustomPlace(stop.placeId));
+
+/**
+ * The two legs that touch the stop at `at`: each a walking line along the
+ * streets, the one into the stop ending where the one out of it begins.
+ */
+function expectBothLegsDrawn(lines: readonly (WalkingLine | null)[], at: number): void {
+  const into = lines[at] ?? null;
+  const out = lines[at + 1] ?? null;
+  expect(into, `the leg to stop ${at} has a line`).not.toBeNull();
+  expect(out, `the leg from stop ${at} has a line`).not.toBeNull();
+  if (into === null || out === null) return;
+  expect(into.length).toBeGreaterThanOrEqual(2);
+  expect(out.length).toBeGreaterThanOrEqual(2);
+  expect(into.at(-1)).toEqual(out[0]);
+}
+
+/** A point of the town where no stop of the Route stands: a Place a Route may stop at and this one does not. */
+function pointOffTheRoute(version: RouteVersion) {
+  const on = new Set(placeIdsOf(version));
+  const place = placeThat(
+    fixed.town,
+    (one) => one.role === 'stop' && !one.breakOnly && !on.has(one.placeId),
+  );
+  return { latitude: place.location.latitude, longitude: place.location.longitude };
+}
+
+describe('Custom Places and copies of Routes (S1.2-07)', () => {
+  it('draws both legs of a Custom Place it adds: in the answer, in the version that adopts it and on the Route Page', async () => {
+    const guest = await device.signInAnonymously();
+    const phone = phoneOf(guest);
+    const { requestId } = await offered();
+    const first = await save(phone, guest, requestId);
+    const custom = await fromServer(
+      first,
+      {
+        op: 'custom',
+        name: 'Where we met',
+        locale: 'en',
+        point: pointOffTheRoute(first),
+        visitSeconds: 15 * 60,
+        atIndex: 1,
+      },
+      SAVED_AT + 1,
+    );
+    const at = customAt(custom.version);
+    expect(at).toBe(1);
+    expectBothLegsDrawn(custom.answer.edited.legLines, at);
+    // No leg of the edit is left without its line.
+    expect(custom.answer.edited.legLines.every((line) => line !== null)).toBe(true);
+    // No Source knows a Custom Place: it ranks with the Places of unknown popularity.
+    const candidate = custom.version.travel?.problem.candidates.find(
+      (one) => one.type === 'place' && isCustomPlace(one.placeId),
+    );
+    expect(candidate).toMatchObject({ unknownPopularity: true });
+
+    await edited(phone, custom.version, custom.entry);
+    const kept = await versionOf(guest, custom.version.routeId, custom.version.versionId);
+    expectBothLegsDrawn(kept.legLines, at);
+    expect(kept.legLines).toEqual(custom.answer.edited.legLines);
+
+    const page = await pageOf(guest, custom.version.routeId);
+    expect(page.versionId).toBe(custom.version.versionId);
+    expectBothLegsDrawn(page.legLines, at);
+  });
+
+  it('edits a copy that holds a Custom Place: removed, moved, added from the map, the Custom Place pinned and the Route rebuilt around it', async () => {
+    const owner = await device.signInAnonymously();
+    const { requestId } = await offered();
+    const original = await save(phoneOf(owner), owner, requestId);
+    const custom = await fromServer(
+      original,
+      {
+        op: 'custom',
+        name: 'A bench by the water',
+        locale: 'en',
+        point: pointOffTheRoute(original),
+        visitSeconds: 10 * 60,
+        atIndex: 1,
+      },
+      SAVED_AT + 1,
+    );
+    await edited(phoneOf(owner), custom.version, custom.entry);
+
+    const copier = await signUpUser();
+    const web = browserOf(copier);
+    const copy = await copyOf(web, copier, await pageOf(owner, original.routeId));
+    // A copy carries nothing its edits are computed with: the server fills it in.
+    expect(copy.travel).toBeUndefined();
+    const customId = copy.route.stops[customAt(copy)];
+    if (customId?.type !== 'place') throw new Error('The copy stops at the Custom Place.');
+
+    /** The version the server keeps, with the Custom Place and both its legs drawn. */
+    const keptWithCustom = async (version: RouteVersion) => {
+      const kept = await versionOf(copier, version.routeId, version.versionId);
+      const at = customAt(kept);
+      expect(
+        at,
+        `${version.change?.change ?? 'the copy'} kept the Custom Place`,
+      ).toBeGreaterThanOrEqual(0);
+      expectBothLegsDrawn(kept.legLines, at);
+      return kept;
+    };
+    const other = (version: RouteVersion) =>
+      version.route.stops.find((stop) => stop.type === 'place' && !isCustomPlace(stop.placeId));
+
+    // Every first edit of the copy is asked of the server, which fills its ground in first. A
+    // rebuild keeps the pinned Places only: it comes first in the next test, once pinned.
+    const firstStop = other(copy);
+    if (firstStop === undefined) throw new Error('The copy stops at a Place of the town.');
+    const firsts: RouteEdit[] = [
+      { op: 'remove', stop: stopRefOf(firstStop) },
+      { op: 'move', stop: stopRefOf(customId), toIndex: 0 },
+      { op: 'add', placeId: placeOffTheRoute(copy), atIndex: 1 },
+      { op: 'pin', placeId: customId.placeId },
+    ];
+    for (const edit of firsts) {
+      const answer = await askServer(copy, edit);
+      expect(answer.outcome, `${edit.op} as the first edit of the copy`).toBe('edited');
+      if (answer.outcome !== 'edited') continue;
+      const at = customAt(answer.edited);
+      expect(at, `${edit.op} kept the Custom Place`).toBeGreaterThanOrEqual(0);
+      expectBothLegsDrawn(answer.edited.legLines, at);
+    }
+
+    // One after the other, as a person edits it: each edit is a version of the copy.
+    let current = copy;
+    let at = SAVED_AT + 200;
+    const removedEdit: RouteEdit = { op: 'remove', stop: stopRefOf(firstStop) };
+    const removed = await fromServer(current, removedEdit, (at += 1));
+    await edited(web, removed.version, removed.entry);
+    current = await keptWithCustom(removed.version);
+
+    const moving = other(current);
+    if (moving === undefined) throw new Error('The copy still stops at a Place of the town.');
+    const move: LocalEdit = { op: 'move', stop: stopRefOf(moving), toIndex: 0 };
+    const moved = await onDevice(current, move, (at += 1));
+    await edited(web, moved, move);
+    current = await keptWithCustom(moved);
+
+    const added = await fromServer(
+      current,
+      { op: 'add', placeId: placeOffTheRoute(current), atIndex: 1 },
+      (at += 1),
+    );
+    await edited(web, added.version, added.entry);
+    current = await keptWithCustom(added.version);
+
+    const pin: LocalEdit = { op: 'pin', placeId: customId.placeId };
+    const pinned = await onDevice(current, pin, (at += 1));
+    await edited(web, pinned, pin);
+    current = await keptWithCustom(pinned);
+
+    const rebuilt = await fromServer(current, { op: 'rebuild' }, at + 1);
+    await edited(web, rebuilt.version, rebuilt.entry);
+    current = await keptWithCustom(rebuilt.version);
+    expect(current.travel?.problem.pinnedPlaceIds).toContain(customId.placeId);
+    expect(current.change).toEqual({ change: 'rebuilt' });
+  });
+
+  it('rebuilds a copy whose Custom Place came pinned, as its first edit', async () => {
+    const owner = await device.signInAnonymously();
+    const phone = phoneOf(owner);
+    const { requestId } = await offered();
+    const original = await save(phone, owner, requestId);
+    const custom = await fromServer(
+      original,
+      {
+        op: 'custom',
+        name: 'Our corner',
+        locale: 'en',
+        point: pointOffTheRoute(original),
+        visitSeconds: 10 * 60,
+        atIndex: 0,
+      },
+      SAVED_AT + 1,
+    );
+    await edited(phone, custom.version, custom.entry);
+    const placeId = custom.version.route.stops[customAt(custom.version)];
+    if (placeId?.type !== 'place') throw new Error('The Route stops at the Custom Place.');
+    const pin: LocalEdit = { op: 'pin', placeId: placeId.placeId };
+    const pinned = await onDevice(custom.version, pin, SAVED_AT + 2);
+    await edited(phone, pinned, pin);
+
+    const copier = await device.signInAnonymously();
+    const copy = await copyOf(phoneOf(copier), copier, await pageOf(owner, original.routeId));
+    // The page tells the pin, and the copy's own request keeps it.
+    expect(copy.request.pinnedPlaceIds).toContain(placeId.placeId);
+
+    const rebuilt = await askServer(copy, { op: 'rebuild' });
+    expect(rebuilt.outcome).toBe('edited');
+    if (rebuilt.outcome !== 'edited') return;
+    const at = customAt(rebuilt.edited);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expectBothLegsDrawn(rebuilt.edited.legLines, at);
+    expect(rebuilt.edited.travel.problem.pinnedPlaceIds).toContain(placeId.placeId);
+  });
+});
+
+/**
+ * A Place of the town a Route may stop at that `version` does not visit: one
+ * it does not carry either where the town has one, so that the server adds it
+ * with its travel times.
+ */
+function placeOffTheRoute(version: RouteVersion): string {
+  const on = new Set(placeIdsOf(version));
+  const carried = new Set([
+    ...on,
+    ...(version.travel?.problem.candidates ?? []).flatMap((candidate) =>
+      candidate.type === 'place' ? [candidate.placeId] : [],
+    ),
+  ]);
+  const addable = fixed.town.places.filter(
+    (place) =>
+      place.role === 'stop' &&
+      !place.breakOnly &&
+      place.status === 'open' &&
+      !on.has(place.placeId),
+  );
+  const place = addable.find((one) => !carried.has(one.placeId)) ?? addable[0];
+  if (place === undefined) throw new Error('The town has a Place off the Route.');
+  return place.placeId;
+}
