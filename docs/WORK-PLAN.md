@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-148 steps in 20 increments: 111 todo · 1 in progress · 0 blocked · 35 done · 1 dropped.
+148 steps in 20 increments: 110 todo · 2 in progress · 0 blocked · 35 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -160,7 +160,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | **done** | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
-| S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | todo | S1.2-02, S1.2-04 |
+| S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | **in progress** | S1.2-02, S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
@@ -2029,7 +2029,7 @@ flowchart LR
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::done
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::progress
-  S1_2_07["<b>S1.2-07</b><br/>Walking lines for edited Routes, and copies that can be edited"]:::todo
+  S1_2_07["<b>S1.2-07</b><br/>Walking lines for edited Routes, and copies that can be edited"]:::progress
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -2571,13 +2571,13 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 ### S1.2-07 · Walking lines for edited Routes, and copies that can be edited
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.2-02, S1.2-04
 - **Requirements:** `RTE-19`, `EDT-5`, `EDT-8`, `CAT-1`
 - **Decisions:** ADR-0009 (point 5)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed asking: the step builds what the specification (§4.7) and ADR-0009 point 5 already say, with no change of contract, decision record or glossary, and the owner had handed the night over on 12 December 2026
 
 **Outcome.** A leg that an edit computed on the device makes has no walking line only until the server has applied the edit — with no network, until the network returns (ADR-0009, point 5): then the app and the web take into the stored version the line the server drew for it, and show it with its distance along the streets on the map, in the leg's row and in the GPX and KML files they hand over, as the Route Page shows the same version. The server draws both legs of a Custom Place it adds; a copy taken from a Route Page is edited like any Route, a copy that holds a Custom Place included; and the app, the web and the Route Page give the finish of one version the same word and show no leg of no time and no length. No contract and no decision record changes: the version endpoint, the lines a version carries, and the start and the finish of the Route Page's read already hold what the step needs.
 
