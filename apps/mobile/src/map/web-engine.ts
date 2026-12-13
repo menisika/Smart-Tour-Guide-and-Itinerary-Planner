@@ -95,6 +95,14 @@ export const DRAWN_ATTRIBUTE = 'data-map-drawn';
  */
 export const BASE_ATTRIBUTE = 'data-map-base';
 
+/**
+ * How far the zoom in sight may be from the zoom the marks were arranged for,
+ * and their arrangement still hold: half the step the component arranges
+ * them at (`MapView.web.tsx`), whose rounding the room between marks allows
+ * for (`spread.ts`).
+ */
+const ARRANGED_WITHIN = 1 / 32;
+
 /** Where a mark stands on the map, and how far from there it is drawn on the screen. */
 interface Placed {
   position: MapPosition;
@@ -119,6 +127,10 @@ export class WebMap {
   private readonly measurer: ResizeObserver;
   /** Points are picked from the map now: Enter and Space are the map's. */
   private picking = false;
+  /** The camera is moving: the marks stand where the arrangement of another zoom put them. */
+  private moving = false;
+  /** The zoom the marks are arranged for (`arrangedFor`); `null` until they are. */
+  private arrangedAt: number | null = null;
 
   constructor({
     container,
@@ -182,9 +194,17 @@ export class WebMap {
       onZoom(this.map.getZoom());
     });
     onZoom(this.map.getZoom());
+    // While the camera moves, no mark is reached: the marks are arranged for
+    // the zoom it left, and stand on one another or under what covers the
+    // map until they are arranged for the zoom it comes to.
+    this.map.on('movestart', () => {
+      this.moving = true;
+      this.reachAll();
+    });
     // Once the camera stops, and once what it shows is drawn.
     for (const settled of ['moveend', 'idle'] as const) {
       this.map.on(settled, () => {
+        if (settled === 'moveend') this.moving = false;
         this.reachAll();
       });
     }
@@ -330,6 +350,17 @@ export class WebMap {
     this.reachAll();
   }
 
+  /**
+   * Says which zoom the marks now stand arranged for — apart from one another
+   * as far as a target needs (`spread.ts`) —, once they stand where that
+   * arrangement puts them. A mark is reached only while the zoom in sight is
+   * that one.
+   */
+  arrangedFor(zoom: number | null): void {
+    this.arrangedAt = zoom;
+    this.reachAll();
+  }
+
   setLabel(label: string): void {
     this.map.getCanvas().setAttribute('aria-label', label);
   }
@@ -372,18 +403,23 @@ export class WebMap {
     };
   }
 
-  /** Lets a mark be reached when the whole of it is in sight, and keeps it out of reach when not. */
+  /**
+   * Lets a mark be reached when the whole of it is in sight and the camera
+   * stands where the marks were arranged for, and keeps it out of reach when not.
+   */
   private reach(element: HTMLElement): void {
     const placed = this.marks.get(element);
     if (placed === undefined) return;
     const point = this.map.project([placed.position[0], placed.position[1]]);
     const whole =
+      this.arranged() &&
       wholeInSight(
         { x: point.x + placed.offset[0], y: point.y + placed.offset[1] },
         { width: element.offsetWidth, height: element.offsetHeight },
         this.size,
         this.covered,
-      ) && this.nothingOver(element);
+      ) &&
+      this.nothingOver(element);
     if (element.inert === whole) element.inert = !whole;
   }
 
@@ -407,6 +443,15 @@ export class WebMap {
           .find((found) => found === container || !container.contains(found));
         return first?.contains(container) === true;
       }),
+    );
+  }
+
+  /** Whether the marks stand as their arrangement for the zoom in sight puts them. */
+  private arranged(): boolean {
+    return (
+      !this.moving &&
+      this.arrangedAt !== null &&
+      Math.abs(this.map.getZoom() - this.arrangedAt) <= ARRANGED_WITHIN + 1e-9
     );
   }
 

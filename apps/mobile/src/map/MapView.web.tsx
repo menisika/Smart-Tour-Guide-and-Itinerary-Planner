@@ -151,6 +151,11 @@ export function MapView({
     [marks, termini, zoom, theme.size.target],
   );
   const route = useRouteCollection({ routes, area, zoom, stops: marks, arranged, termini, me });
+  // Once every mark stands where the arrangement puts it — the marks' own effects run first —,
+  // the renderer is told which zoom it holds for: no mark is reached at another (`web-engine.ts`).
+  useEffect(() => {
+    map?.arrangedFor(zoom);
+  }, [map, zoom, arranged]);
   const archiveUrl = source?.archiveUrl ?? null;
   const style = useMemo(
     () =>

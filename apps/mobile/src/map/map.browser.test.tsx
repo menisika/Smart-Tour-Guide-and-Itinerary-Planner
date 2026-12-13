@@ -695,6 +695,44 @@ describe('the map of the web, drawn by MapLibre GL JS from an archive read by ra
     expect(errors).toEqual([]);
   });
 
+  it('reaches no stop while the camera moves, nor while the stops stand arranged for another zoom', async () => {
+    const onStopPress = vi.fn();
+    const { map, frame } = await show({ language: 'en', routes: [chosen], onStopPress });
+    const stops = () => [...frame.querySelectorAll<HTMLElement>('[data-testid="map-stop"]')];
+    const reached = (element: HTMLElement) => element.closest('[inert]') === null;
+    await expect
+      .poll(() => stops().length === 3 && stops().every(reached), { timeout: 30_000 })
+      .toBe(true);
+
+    // The map is asked to show the area and as much around it: the camera glides out, and the
+    // stops stand where the zoom it left put them until it stops — out of reach meanwhile.
+    const around: MapBounds = [
+      WEST - (EAST - WEST),
+      SOUTH - (NORTH - SOUTH),
+      EAST + (EAST - WEST),
+      NORTH + (NORTH - SOUTH),
+    ];
+    root?.render(view({ language: 'en', routes: [chosen], onStopPress, bounds: around }));
+    await expect
+      .poll(() => stops().every((stop) => !reached(stop)), { timeout: 5_000, interval: 5 })
+      .toBe(true);
+    await map.settled();
+    await expect.poll(() => stops().every(reached), { timeout: 30_000 }).toBe(true);
+
+    // Said to stand arranged for another zoom than the one in sight, none is reached; arranged
+    // anew — what the Route is drawn with changes —, each is reached again.
+    map.arrangedFor(-1);
+    expect(stops().some(reached)).toBe(false);
+    root?.render(view({ language: 'en', routes: [chosen], onStopPress, bounds: around }));
+    await expect.poll(() => stops().every(reached), { timeout: 30_000 }).toBe(true);
+    const results = await axe.run(frame, {
+      runOnly: { type: 'rule', values: ['target-size'] },
+      resultTypes: ['violations'],
+    });
+    expect(results.violations).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   it('draws the streets of a small city in the strip of map over a form on a phone, and again when the map takes the screen', async () => {
     // A city a kilometre or so across in the frame of a phone: the inner half
     // of the test area, or a published city named by the settings of the run.
