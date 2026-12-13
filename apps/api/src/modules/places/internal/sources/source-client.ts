@@ -13,12 +13,17 @@
  *   one limit — the interfaces of Wikimedia — share a group, and so a spacing.
  * - An answer of 429 or 503, or a success its caller reads as "wait" — the
  *   `maxlag` of the Action API — is sent again after the `Retry-After` it
- *   gives, a few times at most; then the Source counts as unavailable.
+ *   gives, a few times at most; then the Source counts as unavailable. A
+ *   Source that asks for a longer wait than a run waits is not asked again
+ *   before that wait is over — by this request or any other of its limit —
+ *   and the request fails at once: {@link SourceAskedToWaitError}.
  * - It counts, per Source, the requests sent, throttled and failed: the
  *   ledger of runs writes them.
  *
- * It holds no timer of its own: waits are the `sleep` of the clock it is
- * given, and it runs in a batch job only (ADR-0024).
+ * Its waits and its time limits are timers — the `sleep` of the clock it is
+ * given, and the limit on an answer's start — so it is used only by the batch
+ * jobs, never on a request to the API (ADR-0024; `docs/development.md`, "The
+ * Sources on one connector framework"). Making one starts nothing.
  */
 
 /** A Source could not be read: it answered with an error, too often asked to wait, or was not reached. */
@@ -30,6 +35,24 @@ export class SourceUnavailableError extends Error {
   ) {
     super(`The Source "${sourceId}" could not be read: ${detail}`, options);
     this.name = 'SourceUnavailableError';
+  }
+}
+
+/**
+ * A Source asked for a wait longer than a run waits: it is not asked again
+ * before `until`, and what asked it fails now, so that the run ends and the
+ * snapshot in force stays (`NFR-11`).
+ */
+export class SourceAskedToWaitError extends SourceUnavailableError {
+  constructor(
+    sourceId: string,
+    readonly host: string,
+    /** When the Source may be asked again, in the milliseconds of the client's clock. */
+    readonly until: number,
+    detail: string,
+  ) {
+    super(sourceId, detail);
+    this.name = 'SourceAskedToWaitError';
   }
 }
 
@@ -70,7 +93,10 @@ export interface SourceClientSettings {
   readonly attempts: number;
   /** The wait when an answer asks to wait and says not how long, in seconds. */
   readonly defaultRetrySeconds: number;
-  /** The longest wait the client accepts, in seconds; a longer `Retry-After` is cut to it. */
+  /**
+   * The longest wait a run waits for, in seconds. A Source that asks for a
+   * longer one is not asked again before it is over, and the request fails.
+   */
   readonly longestRetrySeconds: number;
   /**
    * How long an answer may take to begin — its status and headers — before
@@ -153,6 +179,8 @@ export class SourceClient {
   /** Requests are chained so that one is sent only when the one before has its answer. */
   private queue: Promise<unknown> = Promise.resolve();
   private readonly lastStart = new Map<string, number>();
+  /** Until when each limit's Sources asked not to be asked again, in the milliseconds of the clock. */
+  private readonly waitUntil = new Map<string, number>();
   private readonly tallies = new Map<string, { sent: number; throttled: number; failed: number }>();
 
   constructor(
@@ -200,9 +228,25 @@ export class SourceClient {
     return tally;
   }
 
+  /** The group of the limit a request falls under: whose spacing and whose "retry after" it shares. */
+  private groupOf(sourceId: string, request: SourceRequest): string {
+    const limitName = request.limit ?? sourceId;
+    return this.limitOf(limitName).group ?? limitName;
+  }
+
   private async attempts(sourceId: string, url: string, request: SourceRequest): Promise<Response> {
     const tally = this.counted(sourceId);
     const host = hostOf(url);
+    const group = this.groupOf(sourceId, request);
+    const until = this.waitUntil.get(group);
+    if (until !== undefined && this.clock.now() < until) {
+      throw new SourceAskedToWaitError(
+        sourceId,
+        host,
+        until,
+        `${host} asked not to be asked again before ${new Date(until).toISOString()}; nothing was sent`,
+      );
+    }
     for (let attempt = 1; ; attempt += 1) {
       const answer = await this.once(sourceId, url, request);
       const waits =
@@ -212,11 +256,25 @@ export class SourceClient {
       if (waits) {
         await answer.body?.cancel();
         tally.throttled += 1;
+        const wait = this.waitOf(answer);
+        if (wait > this.settings.longestRetrySeconds) {
+          // Waiting less than asked would ask again too soon; waiting as long
+          // would hold the run for longer than a run waits. The run ends here.
+          const resumes = this.clock.now() + wait * 1000;
+          this.waitUntil.set(group, resumes);
+          tally.failed += 1;
+          throw new SourceAskedToWaitError(
+            sourceId,
+            host,
+            resumes,
+            `${host} asked to wait ${String(wait)} s, longer than the ${String(this.settings.longestRetrySeconds)} s a run waits; it is not asked again before ${new Date(resumes).toISOString()}`,
+          );
+        }
         if (attempt >= this.settings.attempts) {
           tally.failed += 1;
           throw new SourceUnavailableError(sourceId, `${host} asked to wait ${attempt} times`);
         }
-        await this.clock.sleep(this.waitOf(answer) * 1000);
+        await this.clock.sleep(wait * 1000);
         continue;
       }
       if (!answer.ok) {
@@ -230,10 +288,8 @@ export class SourceClient {
 
   /** One request, after the spacing its Source's limit asks for. */
   private async once(sourceId: string, url: string, request: SourceRequest): Promise<Response> {
-    const limitName = request.limit ?? sourceId;
-    const limit = this.limitOf(limitName);
-    const group = limit.group ?? limitName;
-    const spacing = Math.ceil(60_000 / limit.requestsPerMinute);
+    const group = this.groupOf(sourceId, request);
+    const spacing = Math.ceil(60_000 / this.limitOf(request.limit ?? sourceId).requestsPerMinute);
     const last = this.lastStart.get(group);
     if (last !== undefined) {
       const wait = last + spacing - this.clock.now();
@@ -283,7 +339,7 @@ export class SourceClient {
     }
   }
 
-  /** The wait an answer asks for, in seconds: its `Retry-After`, within the limits. */
+  /** The wait an answer asks for, in seconds: its `Retry-After`, or the default when it says none. */
   private waitOf(answer: Response): number {
     const header = answer.headers.get('retry-after');
     let seconds = header === null ? Number.NaN : Number(header);
@@ -292,9 +348,7 @@ export class SourceClient {
       const at = Date.parse(header);
       if (!Number.isNaN(at)) seconds = Math.max(0, Math.ceil((at - this.clock.now()) / 1000));
     }
-    const wait =
-      Number.isFinite(seconds) && seconds >= 0 ? seconds : this.settings.defaultRetrySeconds;
-    return Math.min(wait, this.settings.longestRetrySeconds);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds : this.settings.defaultRetrySeconds;
   }
 }
 

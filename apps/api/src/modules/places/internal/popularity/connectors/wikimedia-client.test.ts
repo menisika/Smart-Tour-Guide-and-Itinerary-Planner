@@ -74,15 +74,22 @@ describe('the interfaces of Wikimedia through the client of the Sources (ADR-003
     expect(fake.requests).toHaveLength(5);
   });
 
-  it('cuts a long wait to the longest it accepts', async () => {
+  it('gives up at once on a wait longer than a run waits, and asks nothing before it is over', async () => {
     const fake = new FakeWikimedia().on(
       actionOf('wiki.invalid', {}),
       { status: 429, headers: { 'Retry-After': '86400' } },
       { body: { ok: true } },
     );
     const waits: number[] = [];
-    await clientOf(fake, waits).action('a-source', 'wiki.invalid', {}, answerSchema);
-    expect(waits).toEqual([120_000]);
+    const client = clientOf(fake, waits);
+    await expect(client.action('a-source', 'wiki.invalid', {}, answerSchema)).rejects.toThrow(
+      'asked to wait 86400 s',
+    );
+    await expect(client.action('a-source', 'wiki.invalid', {}, answerSchema)).rejects.toThrow(
+      'nothing was sent',
+    );
+    expect(waits).toEqual([]);
+    expect(fake.requests).toHaveLength(1);
   });
 
   it('gives up after a few attempts, and the Source is unavailable', async () => {

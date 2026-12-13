@@ -276,6 +276,26 @@ describe('the connector of Wikidata (ADR-0011, point 2; ADR-0030, point 14)', ()
     expect(client.limitOf('wikidata').requestsPerMinute).toBeLessThanOrEqual(200);
   });
 
+  it('ends the run when the Source asks for a wait longer than a run waits, and keeps the snapshot in force', async () => {
+    const first = await run();
+    fake = new FakeSources().on(toQueryService, {
+      status: 429,
+      headers: { 'Retry-After': '3600' },
+    });
+    client = sourceClientOf(fake, {}, clock);
+    runs = new SourceRuns({ snapshots, ledger, tally: (sourceId) => client.tally(sourceId) });
+    connector = new WikidataConnector(TOWN_WIKIDATA_SETTINGS, new WikimediaClient(client));
+    const outcome = await runs.run(connector, area);
+    expect(outcome.state).toBe('failed');
+    expect(outcome.line.failure).toMatch(/asked to wait 3600 s/);
+    expect(outcome.line.requests).toEqual({ sent: 1, throttled: 1, failed: 1 });
+    expect(clock.waits).toEqual([]);
+    expect(fake.requests).toHaveLength(1);
+    expect((await runs.inForce('wikidata', 'the-town'))?.snapshot.snapshotId).toBe(
+      first.snapshot.snapshotId,
+    );
+  });
+
   it('spaces its requests by the limit of each interface', async () => {
     const twoTiles: Boundary = {
       type: 'MultiPolygon',

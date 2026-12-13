@@ -1,17 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   defaultSourceClientSettings,
+  SourceAskedToWaitError,
   SourceClient,
   type SourceClientSettings,
   SourceUnavailableError,
 } from './source-client.ts';
+import { SourceRuns } from './source-runs.ts';
 import {
   FakeSources,
   ManualClock,
   sourceClientOf,
   TEST_USER_AGENT,
 } from './testing/fake-sources.ts';
+import { InMemorySourceLedger } from './testing/in-memory-source-ledger.ts';
+import { InMemorySourceSnapshots } from './testing/in-memory-source-snapshots.ts';
 
 /** A client of the fake that notes when, by the clock, each request starts. */
 function timedClientOf(
@@ -100,6 +104,54 @@ describe('the client of every Source (ADR-0030, point 6; ADR-0011, point 11)', (
     expect(client.tally('a-source')).toEqual({ sent: 4, throttled: 3, failed: 0 });
   });
 
+  it('does not ask again within the run a Source that asks for a wait longer than a run waits', async () => {
+    const clock = new ManualClock();
+    const fake = new FakeSources().on(
+      () => true,
+      { status: 429, headers: { 'Retry-After': '3600' } },
+      { body: 'ok' },
+    );
+    const client = sourceClientOf(
+      fake,
+      {
+        longestRetrySeconds: 120,
+        limits: {
+          one: { requestsPerMinute: 600, group: 'shared' },
+          two: { requestsPerMinute: 600, group: 'shared' },
+        },
+      },
+      clock,
+    );
+
+    const asked = client.send('one', 'https://source.invalid/a');
+    await expect(asked).rejects.toBeInstanceOf(SourceAskedToWaitError);
+    await expect(asked).rejects.toThrow('asked to wait 3600 s, longer than the 120 s a run waits');
+    // Not waited for, and not asked again: by this Source or another of its limit.
+    expect(clock.waits).toEqual([]);
+    await expect(client.send('two', 'https://source.invalid/b')).rejects.toThrow(
+      'nothing was sent',
+    );
+    expect(fake.requests).toHaveLength(1);
+    expect(client.tally('one')).toEqual({ sent: 1, throttled: 1, failed: 1 });
+
+    // An hour later the Source is asked again.
+    clock.pass(3_600_000);
+    expect(await (await client.send('one', 'https://source.invalid/a')).text()).toBe('ok');
+  });
+
+  it('treats a date in "retry after" beyond the longest wait the same way', async () => {
+    const clock = new ManualClock();
+    const fake = new FakeSources().on(() => true, {
+      status: 503,
+      headers: { 'Retry-After': new Date(clock.now() + 86_400_000).toUTCString() },
+    });
+    const client = sourceClientOf(fake, {}, clock);
+    await expect(client.send('a-source', 'https://source.invalid/a')).rejects.toThrow(
+      'asked to wait 86400 s',
+    );
+    expect(clock.waits).toEqual([]);
+  });
+
   it('asks again a success that its caller reads as "wait"', async () => {
     const fake = new FakeSources().on(
       () => true,
@@ -181,6 +233,24 @@ describe('the client of every Source (ADR-0030, point 6; ADR-0011, point 11)', (
       '/4',
       '/5',
     ]);
+  });
+
+  it('starts no timer when it is built, nor do the runs: the API, which builds them too, holds none', () => {
+    vi.useFakeTimers();
+    try {
+      const client = new SourceClient(new FakeSources().fetch, {
+        ...defaultSourceClientSettings,
+        userAgent: TEST_USER_AGENT,
+      });
+      new SourceRuns({
+        snapshots: new InMemorySourceSnapshots('/nonexistent/cache'),
+        ledger: new InMemorySourceLedger(),
+        tally: (sourceId) => client.tally(sourceId),
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refuses a limit that would never let a request through', () => {
