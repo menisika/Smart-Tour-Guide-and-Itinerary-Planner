@@ -44,7 +44,10 @@
 // It needs Chrome on the machine (`CHROME_CHANNEL` names another channel
 // Playwright knows). `--shots <folder>` keeps a picture of every step, and
 // `--only <walk>` runs one walk. Nothing here names a city: the script asks
-// the API which city is published.
+// the API which city is published. Because the walks write — Guests, saved
+// Routes, Route requests — they do not start against an API that publishes any
+// city but the fixed town of the fixtures (`scripts/fixed-town.mjs`): set
+// `PROMENADE_API` to your own environment.
 //
 // The walks do not depend on the hour or the day they are run at. Those that
 // expect two or three options state when through the form — «Date and time»,
@@ -82,6 +85,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { chromium } from 'playwright';
+
+import { refuseUnlessFixedTown } from '../../../../../../scripts/fixed-town.mjs';
 
 const require = createRequire(import.meta.url);
 const { formatDate, formatTime, translate } = await import('@promenade/i18n');
@@ -2744,6 +2749,8 @@ async function walk(browser, origin, run, town, at) {
 }
 
 // ── Run ─────────────────────────────────────────────────────────────────────
+
+await refuseUnlessFixedTown(api, 'Guests, saved Routes and Route requests', 'web/0.0.0');
 
 const list = await (
   await fetch(`${api}/api/cities`, { headers: { 'x-promenade-client': 'web/0.0.0' } })
