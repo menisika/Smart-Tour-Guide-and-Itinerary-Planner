@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 102 todo · 1 in progress · 0 blocked · 37 done · 7 dropped.
+147 steps in 19 increments: 101 todo · 2 in progress · 0 blocked · 37 done · 7 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
 | S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | **done** | S1.2-02, S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | **done** | S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07 |
-| S1.3-10 | The engine of an Outing, built for the device check | build | todo | S1.1-09, S1.1-04, S1.0-09, S1.0-10 |
+| S1.3-10 | The engine of an Outing, built for the device check | build | **in progress** | S1.1-09, S1.1-04, S1.0-09, S1.0-10 |
 | S1.3-11 | check: the device check on an iPhone and an Android phone | check | todo | S1.3-10 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | **dropped** | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | **dropped** | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
@@ -2655,7 +2655,7 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_3_10["<b>S1.3-10</b><br/>The engine of an Outing, built for the device check"]:::todo
+  S1_3_10["<b>S1.3-10</b><br/>The engine of an Outing, built for the device check"]:::progress
   S1_3_11(["<b>S1.3-11</b><br/>check: the device check on an iPhone and an Android phone"]):::todo
   S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::outside
   S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::outside
@@ -2749,13 +2749,13 @@ flowchart LR
 
 ### S1.3-10 · The engine of an Outing, built for the device check
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.1-09, S1.1-04, S1.0-09, S1.0-10
 - **Requirements:** `OUT-8`, `OUT-3`, `OUT-12`, `OUT-1`, `OUT-5`, `OUT-7`, `NFR-25`
 - **Decisions:** ADR-0005 (points 3, 4, 6, 7), ADR-0027 (point 3), ADR-0014 (point 5), ADR-0006 (Not verified), ADR-0008 (point 3, Not verified)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed asking: the packages are the ones ADR-0005 decided on (`expo-audio`, `expo-location`'s session and its background modes); whether the device check also plays a Story against another map application's directions (SC-10) waits in "Proposals for the owner", and the log records every change of audio focus either way
 - **Was:** `S1-OUT-04` (part), `S1-OUT-05`, `S1-OUT-06`, `S1-OUT-07`
 
 **Outcome.** The trigger rules queue and offer Stories, mark passed Places and decide Visits; location and audio sessions run with the screen locked behind interfaces a native module could replace; and one development build — the pipeline's Android artifact, and the owner's own build on the iPhone — exercises them with the map from the public bucket and the planner's timing, and logs what the device check reads, every change of audio focus included.
