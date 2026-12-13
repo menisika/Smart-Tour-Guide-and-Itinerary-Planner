@@ -351,6 +351,10 @@ const known = (opensAt: number, closesAt: number) =>
 // ── What the lane is done by ────────────────────────────────────────────────
 
 describe('every Route the planner builds', () => {
+  // Four hundred whole searches, each parsed and verified: CPU time that no
+  // wait shortens. About 15 s with the machine half busy and 47 s of the old
+  // 60 s at a load average of 38 on 14 cores; three times the slowest
+  // measured run is the budget, the same as the suites of `tools`.
   it('is accepted by the verifier, over the problems of a town too', () => {
     fc.assert(
       fc.property(townProblems, (problem) => {
@@ -361,7 +365,7 @@ describe('every Route the planner builds', () => {
       }),
       { numRuns: 400 },
     );
-  }, 60_000);
+  }, 150_000);
 
   it('builds Routes of many stops out of those problems, so the property above tests the search', () => {
     const problemsOfTowns = fc.sample(townProblems, { seed: 2, numRuns: 100 });
