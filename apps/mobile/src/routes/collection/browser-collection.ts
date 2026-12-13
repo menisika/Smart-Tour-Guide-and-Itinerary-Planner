@@ -8,6 +8,13 @@ import {
 
 import type { RouteCollection } from './collection-type';
 import {
+  announceLinesTaken,
+  lacksLines,
+  linesFromServer,
+  type ServerVersionRead,
+  withServerLines,
+} from './server-lines';
+import {
   copiedEntry,
   deletedEntry,
   lastSavedFirst,
@@ -105,6 +112,8 @@ export interface BrowserCollectionParts {
   readonly send: RouteActionSender;
   /** Whole seconds since the Unix epoch. */
   readonly now?: () => number;
+  /** Where a version is read from the server, to take in its walking lines; without it none is taken. */
+  readonly read?: ServerVersionRead;
 }
 
 const secondsNow = () => Math.floor(Date.now() / 1000);
@@ -118,12 +127,15 @@ const secondsNow = () => Math.floor(Date.now() / 1000);
  * Each action is kept first, and then sent straight to the server. What could
  * not be sent stays in a list beside the collection and goes again when the
  * collection is read — the server applies the same action once however often
- * it arrives. Nothing is dropped without the server's word.
+ * it arrives. Nothing is dropped without the server's word. Once the server
+ * has applied a version an edit made here, the version is read back and takes
+ * in the walking lines the server drew for its legs (ADR-0009, point 5).
  */
 export function browserCollection({
   storage,
   send,
   now = secondsNow,
+  read: fromServer,
 }: BrowserCollectionParts): RouteCollection & {
   /** Sends what has not reached the server, in order. Never throws. */
   readonly flush: () => Promise<void>;
@@ -163,7 +175,9 @@ export function browserCollection({
 
   let sending: Promise<void> | null = null;
 
-  async function drain(): Promise<void> {
+  /** Sends what waits, in order, until the network fails or nothing is left; whether the server applied any. */
+  async function drain(): Promise<boolean> {
+    let applied = false;
     for (;;) {
       const waiting = readPending();
       // A Route the server refused for good keeps its later actions behind it.
@@ -171,14 +185,15 @@ export function browserCollection({
         waiting.filter((item) => item.held === true).map((item) => item.entry.payload.routeId),
       );
       const next = waiting.find((item) => !held.has(item.entry.payload.routeId));
-      if (next === undefined) return;
+      if (next === undefined) return applied;
       let answer: RouteActionAnswer;
       try {
         answer = await send(next.entry);
       } catch {
         answer = 'later';
       }
-      if (answer === 'later') return;
+      if (answer === 'later') return applied;
+      if (answer === 'applied') applied = true;
       const rest = readPending();
       write(
         read(),
@@ -200,14 +215,60 @@ export function browserCollection({
       return sending;
     }
     sending = (async () => {
+      let applied = false;
       do {
         again = false;
-        await drain().catch(() => undefined);
+        if (await drain().catch(() => false)) applied = true;
       } while (asked());
+      // The server holds a version it did not hold: its lines may now be had.
+      if (applied) await takeLines();
     })().finally(() => {
       sending = null;
     });
     return sending;
+  }
+
+  /** The versions whose action waits to be sent, or was refused for good: the server does not hold them. */
+  function waitingVersions(): ReadonlySet<string> {
+    return new Set(
+      readPending().flatMap((item) =>
+        'versionId' in item.entry.payload ? [item.entry.payload.versionId] : [],
+      ),
+    );
+  }
+
+  async function takeLines(routeId?: string): Promise<readonly RouteVersion[]> {
+    if (fromServer === undefined) return [];
+    try {
+      const kept = read();
+      const waiting = waitingVersions();
+      const lacking = kept.versions.filter(
+        (version) =>
+          (routeId === undefined || version.routeId === routeId) &&
+          kept.routes[version.routeId]?.deletedAt === null &&
+          lacksLines(version) &&
+          !waiting.has(version.versionId),
+      );
+      if (lacking.length === 0) return [];
+      const drawn = await linesFromServer(lacking, fromServer);
+      // Kept over what the storage holds now: an action kept meanwhile stays.
+      const now = read();
+      const taken: RouteVersion[] = [];
+      const versions = now.versions.map((version) => {
+        const lines = drawn.find((one) => one.versionId === version.versionId);
+        const merged = lines === undefined ? null : withServerLines(version, lines);
+        if (merged === null) return version;
+        taken.push(merged);
+        return merged;
+      });
+      if (taken.length === 0) return [];
+      storage().setItem(ROUTES_STORAGE_KEY, JSON.stringify({ ...now, versions }));
+      announceLinesTaken(taken);
+      return taken;
+    } catch {
+      // A storage the browser refuses takes nothing in now; the next call asks again.
+      return [];
+    }
   }
 
   /** Keeps a change and its action; the sending is not waited for. */
@@ -315,6 +376,7 @@ export function browserCollection({
       });
     },
 
+    takeLines,
     flush,
     pendingCount: () => readPending().length,
   };

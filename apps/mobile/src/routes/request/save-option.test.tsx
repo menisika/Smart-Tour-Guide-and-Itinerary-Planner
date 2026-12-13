@@ -231,5 +231,6 @@ function stub(save: RouteCollection['save']): RouteCollection {
     versions: () => Promise.resolve([]),
     rename: () => Promise.resolve('unknown'),
     remove: () => Promise.resolve('unknown'),
+    takeLines: () => Promise.resolve([]),
   };
 }

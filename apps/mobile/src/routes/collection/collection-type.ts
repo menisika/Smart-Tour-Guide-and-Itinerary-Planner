@@ -42,4 +42,15 @@ export interface RouteCollection {
    * Route that is not in the collection.
    */
   remove(routeId: string): Promise<'deleted' | 'unknown'>;
+  /**
+   * Takes in the walking lines the server drew (`RTE-19`; ADR-0009, point 5):
+   * every version of the Route — of every Route of the collection when left
+   * out — that holds a leg without its line, and that the server holds — its
+   * action no longer waits to be sent —, is read from the server, and keeps
+   * the server's line of each leg it lacked. Nothing else of it changes, and
+   * no version and no action is made (`EDT-8`). A read that fails changes
+   * nothing, and the next call asks again. Gives the versions that changed,
+   * and tells them to `onLinesTaken`. Never throws.
+   */
+  takeLines(routeId?: string): Promise<readonly RouteVersion[]>;
 }

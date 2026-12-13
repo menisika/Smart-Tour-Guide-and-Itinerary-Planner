@@ -1,7 +1,13 @@
-import { currentRouteVersion, type RouteVersion } from '@promenade/contracts';
-import { expect, it } from 'vitest';
+import {
+  currentRouteVersion,
+  type EntryEdit,
+  type RouteVersion,
+  type WalkingLine,
+} from '@promenade/contracts';
+import { afterEach, expect, it } from 'vitest';
 
 import type { RouteCollection } from '../collection-type';
+import { onLinesTaken, type ServerVersionRead } from '../server-lines';
 
 /** The page and the version a copy in these tests was taken from. */
 export const COPIED_FROM = {
@@ -153,5 +159,164 @@ export function collectionBehaves(
     expect((await collection.collection()).routes[0]?.currentVersion.versionId).toBe(
       there.versionId,
     );
+  });
+}
+
+/** A collection made to read versions from a server, with the way its actions reach the server. */
+export interface LinesCollection {
+  readonly collection: RouteCollection;
+  /** The server applies every action that waits, and says so: the journal is acknowledged, the actions answered. */
+  readonly deliver: () => Promise<void>;
+  /** How many actions the collection has made so far, sent or not. */
+  readonly actions: () => Promise<number>;
+}
+
+/** A line of a leg as the server draws it: three points, apart from any line the device made. */
+const drawn = (leg: number): WalkingLine => [
+  [10 + leg, 20],
+  [10 + leg, 20.001],
+  [10.001 + leg, 20.001],
+];
+
+/**
+ * What every place that keeps saved Routes does the same with the walking
+ * lines the server draws (ADR-0009, point 5): a version an edit made here,
+ * whose legs it made have no line, takes the server's line of each — and
+ * nothing else — once the server holds it.
+ */
+export function takesServerLines(
+  { newRoute, childOf }: Routes,
+  make: (read: ServerVersionRead) => Promise<LinesCollection>,
+): void {
+  const heard: RouteVersion[][] = [];
+  let stop: (() => void) | null = null;
+  afterEach(() => {
+    stop?.();
+    stop = null;
+    heard.length = 0;
+  });
+
+  /** The first sampled pair of a Route and a version made of it with a stop, so two legs at least. */
+  function sampled(): { first: RouteVersion; child: RouteVersion } {
+    for (let seed = 31; seed < 231; seed += 2) {
+      const first = newRoute(seed);
+      const child = childOf(first, seed + 1, first.createdAt + 60);
+      if (child.legLines.length >= 2) return { first, child };
+    }
+    throw new Error('No sampled version has a stop.');
+  }
+
+  /** A saved Route, and a version an edit made of it with no line for its second leg. */
+  function edited() {
+    const { first, child } = sampled();
+    const kept: WalkingLine = [
+      [1, 1],
+      [1, 1.001],
+    ];
+    const version: RouteVersion = {
+      ...child,
+      legLines: child.legLines.map((line, leg) => (leg === 1 ? null : (line ?? kept))),
+    };
+    // The server's own version of it: the same Route, with a line of its own for every leg.
+    const onServer: RouteVersion = {
+      ...version,
+      legLines: version.legLines.map((_, leg) => drawn(leg)),
+    };
+    const edit: EntryEdit = { op: 'unpin', placeId: 'place-a' };
+    return { first, version, onServer, edit };
+  }
+
+  /** A server that answers its version of each version it knows, or nothing while `down`. */
+  function serverOf(versions: readonly RouteVersion[]) {
+    const asked: string[] = [];
+    const down = { value: false };
+    const read: ServerVersionRead = (routeId, versionId) => {
+      asked.push(versionId);
+      if (down.value) return Promise.resolve(null);
+      return Promise.resolve(
+        versions.find((one) => one.routeId === routeId && one.versionId === versionId) ?? null,
+      );
+    };
+    return { read, asked, down };
+  }
+
+  it('takes in the line of each leg it lacks once the server holds the version, and changes nothing else', async () => {
+    const { first, version, onServer, edit } = edited();
+    const server = serverOf([onServer]);
+    const { collection, deliver, actions } = await make(server.read);
+    stop = onLinesTaken((versions) => heard.push([...versions]));
+    await collection.save(first);
+    await collection.save(version, edit);
+    const made = await actions();
+
+    // While its action waits, the server does not hold the version: nothing is asked.
+    expect(await collection.takeLines(version.routeId)).toEqual([]);
+    expect(server.asked).toEqual([]);
+
+    await deliver();
+    await collection.takeLines(version.routeId);
+
+    const taken = { ...version, legLines: version.legLines.map((line, leg) => line ?? drawn(leg)) };
+    expect(await collection.open(version.routeId)).toEqual(taken);
+    // A leg the device held with a line keeps its own.
+    expect(taken.legLines[0]).toEqual(version.legLines[0]);
+    expect(taken.legLines[1]).toEqual(drawn(1));
+    // No version and no action is made: the version is changed in place.
+    expect(await collection.versions(version.routeId)).toEqual([first, taken]);
+    expect(await actions()).toBe(made);
+    expect(heard.flat()).toEqual([taken]);
+    // Read once: a version with every line is asked for no more.
+    expect(await collection.takeLines(version.routeId)).toEqual([]);
+    expect(server.asked).toEqual([version.versionId]);
+  });
+
+  it('leaves the legs straight when the read fails, and reads again the next time', async () => {
+    const { first, version, onServer, edit } = edited();
+    const server = serverOf([onServer]);
+    server.down.value = true;
+    const { collection, deliver } = await make(server.read);
+    await collection.save(first);
+    await collection.save(version, edit);
+    await deliver();
+
+    expect(await collection.takeLines()).toEqual([]);
+    expect(await collection.open(version.routeId)).toEqual(version);
+    expect(server.asked.length).toBeGreaterThan(0);
+
+    server.down.value = false;
+    const [again] = await collection.takeLines();
+    expect(again?.legLines[1]).toEqual(drawn(1));
+    expect((await collection.open(version.routeId))?.legLines[1]).toEqual(drawn(1));
+  });
+
+  it('takes nothing from a server whose version is another Route', async () => {
+    const { first, version, onServer, edit } = edited();
+    const [, ...rest] = onServer.route.stops;
+    const other: RouteVersion = {
+      ...onServer,
+      route: { ...onServer.route, stops: rest, legs: onServer.route.legs.slice(1) },
+      legLines: onServer.legLines.slice(1),
+    };
+    const server = serverOf([other]);
+    const { collection, deliver } = await make(server.read);
+    await collection.save(first);
+    await collection.save(version, edit);
+    await deliver();
+
+    expect(await collection.takeLines()).toEqual([]);
+    expect(await collection.open(version.routeId)).toEqual(version);
+  });
+
+  it('takes nothing for a deleted Route', async () => {
+    const { first, version, onServer, edit } = edited();
+    const server = serverOf([onServer]);
+    const { collection, deliver } = await make(server.read);
+    await collection.save(first);
+    await collection.save(version, edit);
+    await collection.remove(version.routeId);
+    await deliver();
+
+    expect(await collection.takeLines()).toEqual([]);
+    expect(server.asked).toEqual([]);
   });
 }

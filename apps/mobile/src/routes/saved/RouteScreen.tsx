@@ -17,7 +17,7 @@ import { Page } from '../../ui/layout/Page';
 import { StateView } from '../../ui/states/StateView';
 import { Skeleton } from '../../ui/states/Skeleton';
 import { useTheme } from '../../ui/theme/theme';
-import { useRouteCollection, type RouteCollection } from '../collection';
+import { onLinesTaken, useRouteCollection, type RouteCollection } from '../collection';
 import { deviceSeconds, randomUuid } from '../collection/ids';
 import type { Making } from '../collection/saved-route';
 import {
@@ -241,6 +241,24 @@ export function RouteScreen({
       abort.abort();
     };
   }, [opened, pages, routeId]);
+
+  // A leg an edit made here is drawn straight until the server's line is taken in (ADR-0009,
+  // point 5): asked for when the Route opens with a network, and heard of wherever it is taken.
+  useEffect(
+    () =>
+      onLinesTaken((versions) => {
+        setLoaded((held) => {
+          if (held.state !== 'ready') return held;
+          const drawn = versions.find((one) => one.versionId === held.version.versionId);
+          return drawn === undefined ? held : { ...held, version: drawn };
+        });
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!opened || kept === null) return;
+    void kept.takeLines(routeId);
+  }, [opened, kept, routeId]);
 
   const cityId = version?.request.cityId ?? null;
   useEffect(() => {

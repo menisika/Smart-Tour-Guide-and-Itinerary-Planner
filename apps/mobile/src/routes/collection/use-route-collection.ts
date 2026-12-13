@@ -4,6 +4,7 @@ import { useDeviceDatabase } from '../../storage/DeviceDatabaseContext';
 import type { RouteCollection } from './collection-type';
 import { deviceCollection } from './device-collection';
 import { connectedJournal } from './journal-link';
+import { serverVersion } from './server-version';
 
 /**
  * The saved Routes of this device: in the device database on a phone, with
@@ -17,6 +18,11 @@ export function useRouteCollection(): RouteCollection | null {
   return useMemo(() => {
     const journal = connectedJournal();
     if (database === null || journal === null) return null;
-    return deviceCollection({ database, append: journal.append, written: journal.written });
+    return deviceCollection({
+      database,
+      append: journal.append,
+      written: journal.written,
+      read: serverVersion,
+    });
   }, [database]);
 }

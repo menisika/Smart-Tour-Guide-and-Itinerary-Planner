@@ -8,6 +8,7 @@ import {
   type JournalBatch,
   type JournalSqlDatabase,
   type JournalTransport,
+  type JournalSendReport,
   type JournalTransportAnswer,
 } from '@promenade/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -17,7 +18,7 @@ import { migrations } from '../storage/migrations';
 import { openNodeDatabase } from '../storage/testing/node-sqlite';
 
 import { appendJournalEntry, JournalEntryRefusedError } from './append';
-import { backoffDelay, startJournalScheduler } from './scheduler';
+import { backoffDelay, startJournalScheduler, thenWhenAcknowledged } from './scheduler';
 import { sendJournal } from './send';
 import { createJournalTransport } from './transport';
 
@@ -549,5 +550,40 @@ describe('the scheduler', () => {
     expect(backoffDelay(0, 1000, 8000, () => 0)).toBe(750);
     expect(backoffDelay(2, 1000, 8000, () => 1)).toBe(5000);
     expect(backoffDelay(30, 1000, 8000, () => 0.5)).toBe(8000);
+  });
+});
+
+describe('what follows an acknowledgement', () => {
+  const report = (removed: number): JournalSendReport => ({
+    outcome: 'empty',
+    batches: removed === 0 ? 0 : 1,
+    removed,
+    remaining: 0,
+    held: [],
+    refusal: null,
+  });
+
+  it('runs once a pass removed entries the server acknowledged, and not after a pass that removed none', async () => {
+    const runs: number[] = [];
+    let removed = 0;
+    const pass = thenWhenAcknowledged(
+      () => Promise.resolve(report(removed)),
+      () => {
+        runs.push(removed);
+        return Promise.resolve();
+      },
+    );
+    expect(await pass()).toEqual(report(0));
+    removed = 2;
+    expect(await pass()).toEqual(report(2));
+    expect(runs).toEqual([2]);
+  });
+
+  it('leaves the report of the pass as it was when it fails', async () => {
+    const pass = thenWhenAcknowledged(
+      () => Promise.resolve(report(1)),
+      () => Promise.reject(new Error('no network')),
+    );
+    expect(await pass()).toEqual(report(1));
   });
 });

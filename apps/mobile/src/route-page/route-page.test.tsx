@@ -113,6 +113,7 @@ function collectionDouble(): RouteCollection & {
       return Promise.resolve('renamed');
     },
     remove: () => Promise.resolve('unknown'),
+    takeLines: () => Promise.resolve([]),
   };
 }
 

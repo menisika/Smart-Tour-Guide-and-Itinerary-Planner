@@ -11,7 +11,12 @@ import {
   type RouteActionAnswer,
   type RouteActionSender,
 } from './browser-collection';
-import { collectionBehaves, COPIED_FROM, routesFrom } from './testing/collection-behaviour';
+import {
+  collectionBehaves,
+  COPIED_FROM,
+  routesFrom,
+  takesServerLines,
+} from './testing/collection-behaviour';
 
 const memoryStorage = (): KeptStorage & { readonly values: Map<string, string> } => {
   const values = new Map<string, string>();
@@ -59,6 +64,46 @@ describe('saved Routes in the storage of the browser', () => {
       const make = () => browserCollection({ storage: () => storage, send: serverDouble().send });
       return Promise.resolve({ collection: make(), reopen: () => Promise.resolve(make()) });
     });
+  });
+
+  describe('taking in the walking lines the server drew', () => {
+    takesServerLines(routes, (read) => {
+      // The network is off until the actions are delivered.
+      const server = serverDouble();
+      server.down.value = true;
+      const collection = browserCollection({ storage: () => storage, send: server.send, read });
+      return Promise.resolve({
+        collection,
+        deliver: async () => {
+          server.down.value = false;
+          await collection.flush();
+        },
+        actions: () => Promise.resolve(server.applied.length + collection.pendingCount()),
+      });
+    });
+  });
+
+  it('reads back a version the server applied, and takes in its lines without being asked', async () => {
+    const first = newRoute(41);
+    const child = childOf(first, 42, first.createdAt + 60);
+    const straight = { ...child, legLines: child.legLines.map(() => null) };
+    const line: [number, number][] = [
+      [3, 4],
+      [3, 4.001],
+    ];
+    const read = vi.fn(() =>
+      Promise.resolve({ ...straight, legLines: straight.legLines.map(() => line) }),
+    );
+    const server = serverDouble();
+    const collection = browserCollection({ storage: () => storage, send: server.send, read });
+    await collection.save(first);
+    await collection.save(straight, { op: 'unpin', placeId: 'place-a' });
+    await collection.flush();
+
+    expect(read).toHaveBeenCalledWith(straight.routeId, straight.versionId);
+    expect((await collection.open(straight.routeId))?.legLines.every((one) => one !== null)).toBe(
+      true,
+    );
   });
 
   it('opens a saved Route with the network off: the server is never asked', async () => {
