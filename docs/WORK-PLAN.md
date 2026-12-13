@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 100 todo · 1 in progress · 0 blocked · 39 done · 7 dropped.
+147 steps in 19 increments: 99 todo · 2 in progress · 0 blocked · 39 done · 7 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -166,7 +166,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-01 | Jobs on a schedule, and internal roles | build | **dropped** | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | **dropped** | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
 | S1.3-03 | Sources: the map, Wikidata and popularity on one connector framework | build | **done** | S1.2-99, S1.1-06, S1.1-10, S1.0-06 |
-| S1.3-04 | The base gathered and matched through change records | build | todo | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
+| S1.3-04 | The base gathered and matched through change records | build | **in progress** | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | todo | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
 | S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | todo | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
@@ -2660,7 +2660,7 @@ flowchart LR
   S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::outside
   S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::outside
   S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata and popularity on one connector framework"]:::done
-  S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::todo
+  S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::progress
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::todo
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
   S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::todo
@@ -2983,13 +2983,13 @@ Much of it was built in S1.1-10 and is reused, not written again: the fixed town
 
 ### S1.3-04 · The base gathered and matched through change records
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.3-03, S1.1-01, S1.1-02, S1.1-06
 - **Requirements:** `PLC-1`, `PLC-2`, `PLC-5`, `PLC-8`, `PLC-11`, `PLC-12`, `PLC-13`, `NFR-2`, `NFR-11`, `NFR-21`, `NFR-26`, `I18N-2`
 - **Decisions:** ADR-0030 (points 1–4, 7, 8, 13, 15, 19), ADR-0031 (points 1–7, 11), ADR-0027 (points 6, 11, 12), ADR-0012 (point 12), ADR-0010 (point 1), ADR-0029 (point 2), ADR-0003 (point 1)
 - **Review:** —
-- **Asked:** —
+- **Asked:** how a name with no English in any Source is transliterated (ADR-0030 point 19 names no scheme): the owner chose the official Belarusian romanisation, the one on the city's street signs, over plain BGN/PCGN — a setting of the country in data, not code (13 December 2026); the labels of the doubtful pairs of the labelled set are the owner's to confirm, as the step says
 - **Was:** `S1-PLC-02`, `S1-PLC-03` (part), `S1-PLC-06`, `S1-PLC-07`, `S1-PLC-18` (part)
 
 **Outcome.** One job, `places-gather`, gathers every Source and matches its records to Places of our own, writing each Place it creates and each change it finds as an append-only change record — the one path every writer of the base uses, with a history and undo; every Place is named in each output language; and `job fixed-city` gathers the fixed town from its Source doubles, the path a real city takes, keeping the identifiers of a base that was loaded from a seed.
