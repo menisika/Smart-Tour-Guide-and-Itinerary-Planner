@@ -78,7 +78,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>5 of 8 done"]:::progress
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>6 of 8 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-148 steps in 20 increments: 110 todo · 2 in progress · 0 blocked · 35 done · 1 dropped.
+148 steps in 20 increments: 110 todo · 1 in progress · 0 blocked · 36 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -160,7 +160,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-04 | The Route Page, and handing a Route to other map applications | build | **done** | S1.2-02, S1.1-09, S1.0-07, S0.1-99 |
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
-| S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | **in progress** | S1.2-02, S1.2-04 |
+| S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | **done** | S1.2-02, S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
@@ -2029,7 +2029,7 @@ flowchart LR
   S1_2_04["<b>S1.2-04</b><br/>The Route Page, and handing a Route to other map applications"]:::done
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::progress
-  S1_2_07["<b>S1.2-07</b><br/>Walking lines for edited Routes, and copies that can be edited"]:::progress
+  S1_2_07["<b>S1.2-07</b><br/>Walking lines for edited Routes, and copies that can be edited"]:::done
   S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
@@ -2571,12 +2571,12 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 ### S1.2-07 · Walking lines for edited Routes, and copies that can be edited
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.2-02, S1.2-04
 - **Requirements:** `RTE-19`, `EDT-5`, `EDT-8`, `CAT-1`
 - **Decisions:** ADR-0009 (point 5)
-- **Review:** —
+- **Review:** covered by the next review (3 of 5) — #68
 - **Asked:** nothing needed asking: the step builds what the specification (§4.7) and ADR-0009 point 5 already say, with no change of contract, decision record or glossary, and the owner had handed the night over on 12 December 2026
 
 **Outcome.** A leg that an edit computed on the device makes has no walking line only until the server has applied the edit — with no network, until the network returns (ADR-0009, point 5): then the app and the web take into the stored version the line the server drew for it, and show it with its distance along the streets on the map, in the leg's row and in the GPX and KML files they hand over, as the Route Page shows the same version. The server draws both legs of a Custom Place it adds; a copy taken from a Route Page is edited like any Route, a copy that holds a Custom Place included; and the app, the web and the Route Page give the finish of one version the same word and show no leg of no time and no length. No contract and no decision record changes: the version endpoint, the lines a version carries, and the start and the finish of the Route Page's read already hold what the step needs.
@@ -2596,18 +2596,18 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 - While a leg has no line, neither its row nor the Route's distance is the length of the straight segment drawn for it (component test).
 - A Custom Place added on the server has a walking line on both legs that touch it, in the answer of the edit, in the version that adopts it and in the Route Page's read (integration test).
 - A copy taken from a Route Page whose version holds a Custom Place is edited — a stop removed, a stop moved, a Place added from the map, the Custom Place pinned and the Route rebuilt around it — and each edit succeeds, keeping the Custom Place with both its legs drawn (integration test).
-- For the same version, the Route screen of the app and the web and its Route Page give the finish the same word — «Возврат» / "Return" exactly when the start and the finish of the request are one point — whether a leg is drawn straight or on the streets (component tests).
+- For the same version, the Route screen of the app and the web and its Route Page give the finish the same word — «Возврат» / "Return" exactly when the start and the finish of the request are one point — whether a leg is drawn straight or on the streets (component tests). A Route Page of a Route started from the person's position carries no start and no finish (`NFR-14`) and says «Финиш» / "Finish", since the time it shows is the departure from the last stop.
 - No leg of no time and no length is shown as a row of a Route (component test).
 
 **Tasks**
 
-- [ ] Give a Custom Place the server adds its node in the context its legs are drawn with, so that both legs that touch it get their walking line; the same wherever the server computes or replays an edit over a Custom Place whose node the context lacks.
-- [ ] Fill the ground of a version that carries none — a copy taken from a Route Page, or a version saved by S1.2-01 — with the version's Custom Places as candidates of their own, snapped as `customNodesOf` snaps them and passed to the preparation as `rebuild` passes its pinned ones, so that every edit of a copy that holds a Custom Place succeeds (`CAT-1`, `EDT-5`).
-- [ ] Once the server has applied an edit of the device — the entry `route.version-edited` acknowledged in the journal on the phone, the action answered as applied on the web — read that version back through the existing version endpoint (`GET /api/routes/:routeId/versions/:versionId`) and take into the stored version the server's line of every leg the device holds without one; a Route screen that shows the version redraws with them. The answer of `POST /api/routes/actions` carries the Route's summary, not its lines, so the web reads the version back as the phone does.
-- [ ] Take in nothing but those lines: the stops, the times, the violations, the parent, the change summary and the history stay as the device made them, no version and no journal entry is made (`EDT-8`), and a leg the device already holds with a line keeps it. A read that fails is made again when the Route is next opened with a network, which also brings the lines to a version made before this step.
-- [ ] While a leg has no line yet, show its walking time from the version's travel times, which are exact, and take its distance from them too, never from the length of the straight segment drawn, in the leg's row and in the Route's distance. The matrix holds seconds only, so the step says how it turns a time into a distance without a change of contract, or shows the time alone. Once the line is in, the distance is measured along it.
-- [ ] Choose the word of the finish from the ends of the request — «Возврат» / "Return" when the start and the finish are one point — on the app, on the web and on the Route Page (from the start and the finish its read carries), not from the ends of the drawn line.
-- [ ] Show no row for a leg of no time and no length.
+- [x] Give a Custom Place the server adds its node in the context its legs are drawn with, so that both legs that touch it get their walking line; the same wherever the server computes or replays an edit over a Custom Place whose node the context lacks.
+- [x] Fill the ground of a version that carries none — a copy taken from a Route Page, or a version saved by S1.2-01 — with the version's Custom Places as candidates of their own, snapped as `customNodesOf` snaps them and passed to the preparation as `rebuild` passes its pinned ones, so that every edit of a copy that holds a Custom Place succeeds (`CAT-1`, `EDT-5`).
+- [x] Once the server has applied an edit of the device — the entry `route.version-edited` acknowledged in the journal on the phone, the action answered as applied on the web — read that version back through the existing version endpoint (`GET /api/routes/:routeId/versions/:versionId`) and take into the stored version the server's line of every leg the device holds without one; a Route screen that shows the version redraws with them. The answer of `POST /api/routes/actions` carries the Route's summary, not its lines, so the web reads the version back as the phone does.
+- [x] Take in nothing but those lines: the stops, the times, the violations, the parent, the change summary and the history stay as the device made them, no version and no journal entry is made (`EDT-8`), and a leg the device already holds with a line keeps it. A read that fails is made again when the Route is next opened with a network, which also brings the lines to a version made before this step.
+- [x] While a leg has no line yet, show its walking time from the version's travel times, which are exact, and take its distance from them too, never from the length of the straight segment drawn, in the leg's row and in the Route's distance. The matrix holds seconds only, so the step says how it turns a time into a distance without a change of contract, or shows the time alone. Once the line is in, the distance is measured along it. Built as the time alone: the walking speed the times are made with is a setting of the server's city build that no version carries, so the row and the Route's figure say the walking time until every line is in.
+- [x] Choose the word of the finish from the ends of the request — «Возврат» / "Return" when the start and the finish are one point — on the app, on the web and on the Route Page (from the start and the finish its read carries), not from the ends of the drawn line.
+- [x] Show no row for a leg of no time and no length.
 
 ### S1.2-99 · Gate: the critic's review of S1.2
 
@@ -8889,6 +8889,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.2-06 | The check page reads every link and both files back before it reaches the phones, and refuses a target that reverses, drops or misorders a stop                                                                                                                                                                                                                                                   |
 | S1.2-06 | The check page offers every cut length from two, with the data's and the documentation's numbers marked, so the owner halves to the real limit instead of guessing between a few fixed lengths                                                                                                                                                                                                    |
 | S1.2-06 | The check covers the links of a Route started from the position, where Google and Apple are handed no start                                                                                                                                                                                                                                                                                       |
+| S1.2-07 | A Custom Place's candidate is of unknown popularity, so a rebuild no longer ranks it as the least-known Place                                                                                                                                                                                                                                                                                     |
+| S1.2-07 | One `customCandidate` replaces the Custom Place written out in the editing service, and one `samePoint` the comparisons of points copied across the screens                                                                                                                                                                                                                                       |
+| S1.2-07 | A failed read of the server's lines is made again when the Route is next opened, which also brings lines to versions stored before this step                                                                                                                                                                                                                                                      |
+| S1.2-07 | The opened option and the Route saved from it give the finish the same word                                                                                                                                                                                                                                                                                                                       |
 
 ## Proposals for the owner
 
@@ -8973,6 +8977,8 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.2-04                                 | Rate-limit the preview picture of a Route Page                                                                                                                                                                                                         | It is drawn again on every miss of a five-minute cache                                                                                                                                                                                                                                                                                                                                 |
 | S1.2-04                                 | Let the web walk refuse the owner's environment on port 8080 unless asked for it by name                                                                                                                                                               | It takes the API from `PROMENADE_API`, not from `PROMENADE_API_PORT`; one run of S1.2-04 reached the owner's API and stored one Route request there                                                                                                                                                                                                                                    |
 | S1.2-06                                 | Turn the read-back of the check kit (`readLink`, `faultsOf` in `tools/handover-check`) into a contract test of every link target in the compatibility suites of S1.7-03                                                                                | It proves a target's link carries every stop in order without a phone, and would catch a target that changes its format                                                                                                                                                                                                                                                                |
+| S1.2-07                                 | Word a copy's inherited pins for the copier, as the Route Page words them for its reader                                                                                                                                                               | A pinned stop of a copy still tells the copier they put it there; once the copier pins their own, the two cannot be told apart without a mark of who pinned                                                                                                                                                                                                                            |
+| S1.2-07                                 | Stop reading a version again on every opening when the server has no line for a leg of it                                                                                                                                                              | A leg with no path within the budget is read again each time the Route opens or the journal is acknowledged                                                                                                                                                                                                                                                                            |
 | S1.2-04                                 | Transliterate Place names in the handed-over links and files for a map application in another language                                                                                                                                                 | A file opened abroad shows names in the language of the request                                                                                                                                                                                                                                                                                                                        |
 
 ## Plan change log
