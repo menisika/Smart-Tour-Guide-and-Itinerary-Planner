@@ -193,6 +193,32 @@ describe('the stops of the Routes as marks on the map', () => {
     expect(stopMarks()).toEqual([]);
     expect(stopMarks([])).toEqual([]);
   });
+
+  it('stands the Places that can be chosen beside the Route in full, under its stops', () => {
+    const choices: MapRoute = {
+      id: 'choices',
+      emphasis: 'choices',
+      legLines: [],
+      stops: [
+        {
+          id: 'pond',
+          order: 1,
+          position: [2.005, 1.005],
+          kind: 'place',
+          sign: 'park',
+          label: 'The Pond',
+        },
+      ],
+    };
+    const marks = stopMarks([chosen, choices, other]);
+
+    expect(marks.map((mark) => [mark.routeId, mark.stop.id, mark.faint])).toEqual([
+      ['second', 'mill', true],
+      ['choices', 'pond', false],
+      ['first', 'gate', false],
+      ['first', 'tea', false],
+    ]);
+  });
 });
 
 describe('what the camera is fitted to', () => {

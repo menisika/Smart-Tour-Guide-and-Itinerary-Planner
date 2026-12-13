@@ -193,6 +193,53 @@ describe('the map of the phone', () => {
     expect(onStopPress).toHaveBeenCalledWith('first', 'tea');
   });
 
+  it('stands the Places that can be chosen with their sign and no number, named for a screen reader, and takes a press on them', () => {
+    const onStopPress = vi.fn();
+    const choices: MapRoute = {
+      id: 'choices',
+      emphasis: 'choices',
+      legLines: [],
+      stops: [
+        {
+          id: 'pond',
+          order: 1,
+          position: [2.006, 1.006],
+          kind: 'place',
+          sign: 'park',
+          label: 'The Pond',
+        },
+        {
+          id: 'well',
+          order: 2,
+          position: [2.008, 1.002],
+          kind: 'place',
+          state: 'current',
+          sign: 'check',
+          label: 'The Well',
+        },
+      ],
+    };
+    show(<MapView {...props({ routes: [first, choices], onStopPress })} />);
+
+    // Under the stops of the Route, in full: each is named and pressed.
+    expect(given.markers.map((marker) => [marker.id, marker.accessibilityLabel])).toEqual([
+      ['choices/pond/1', 'The Pond'],
+      ['choices/well/2', translate('en', 'map.chosen', { name: 'The Well' })],
+      ['first/gate/1', translate('en', 'map.stop', { order: 1, name: 'The Gate' })],
+      ['first/tea/2', translate('en', 'map.stop', { order: 2, name: 'Tea Room' })],
+    ]);
+    expect(given.markers.slice(0, 2).map((marker) => marker.accessibilityRole)).toEqual([
+      'button',
+      'button',
+    ]);
+    // No number: a number on the map is a stop's.
+    expect(
+      [...document.querySelectorAll('[data-double="marker"]')].map((mark) => mark.textContent),
+    ).toEqual(['', '', '1', '2']);
+    (given.markers[0]?.onPress as () => void)();
+    expect(onStopPress).toHaveBeenCalledWith('choices', 'pond');
+  });
+
   it('tells the screen the point picked on the map', () => {
     const onPick = vi.fn();
     show(<MapView {...props({ onPick })} />);
@@ -202,6 +249,31 @@ describe('the map of the phone', () => {
     });
 
     expect(onPick).toHaveBeenCalledWith([2.005, 1.006]);
+  });
+
+  it('takes a press on a mark for the mark alone, as the web does, and a press beside it for a point', () => {
+    const onPick = vi.fn();
+    const onStopPress = vi.fn();
+    show(<MapView {...props({ routes: [first, second], onPick, onStopPress })} />);
+    act(() => {
+      (last(given.map).onRegionDidChange as (event: unknown) => void)({
+        nativeEvent: { zoom: 16 },
+      });
+    });
+    const press = (lngLat: readonly [number, number]) => {
+      (last(given.map).onPress as (event: unknown) => void)({
+        nativeEvent: { lngLat, point: [0, 0] },
+      });
+    };
+
+    // MapLibre Native tells the map of a press on the marker of the gate too.
+    press([2.002, 1.002]);
+    expect(onPick).not.toHaveBeenCalled();
+    // The faint mark of an option only offered takes no press: the point under it is picked.
+    press([2.003, 1.004]);
+    // Clear of every mark.
+    press([2.01, 1.01]);
+    expect(onPick.mock.calls).toEqual([[[2.003, 1.004]], [[2.01, 1.01]]]);
   });
 
   it('starts on what it is asked to show and is told where to look next', () => {

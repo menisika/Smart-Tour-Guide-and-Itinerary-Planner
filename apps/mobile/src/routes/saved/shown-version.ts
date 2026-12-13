@@ -10,6 +10,7 @@ import {
 } from '@promenade/contracts';
 
 import type { MapPosition, MapRoute, MapStop } from '../../map';
+import { kindIcon } from '../../ui/route/kind-sign';
 import { distanceMeters, lineLengthMeters } from '../request/geometry';
 import { nameOf, type ShownOption, type ShownStop } from '../request/offered';
 
@@ -172,9 +173,10 @@ export function mapRouteOfVersion(
 }
 
 /**
- * The Places that can be added from the map, as marks drawn faint beside the
- * Route: the spare Places the version carries that are not on it, and the
- * Place chosen — a spare, or one a tap on the map found — drawn as current.
+ * The Places that can be added from the map, as marks beside the Route: the
+ * spare Places the version carries that are not on it, each with the sign of
+ * its kind and no number — a number is a stop's —, and the Place chosen — a
+ * spare, or one a tap on the map found — with the check its row has.
  */
 export function sparesOnMap(
   version: RouteVersion,
@@ -193,15 +195,19 @@ export function sparesOnMap(
   return {
     id: SPARES_ROUTE,
     legLines: [],
-    emphasis: 'other',
-    stops: spares.map((place, index) => ({
-      id: place.placeId,
-      order: index + 1,
-      position: at(place),
-      kind: 'place',
-      state: place.placeId === chosen?.placeId ? 'current' : 'skipped',
-      label: nameOf(place, locale).name,
-    })),
+    emphasis: 'choices',
+    stops: spares.map((place, index): MapStop => {
+      const isChosen = place.placeId === chosen?.placeId;
+      return {
+        id: place.placeId,
+        order: index + 1,
+        position: at(place),
+        kind: 'place',
+        state: isChosen ? 'current' : 'next',
+        sign: isChosen ? 'check' : kindIcon(place.kindId),
+        label: nameOf(place, locale).name,
+      };
+    }),
   };
 }
 

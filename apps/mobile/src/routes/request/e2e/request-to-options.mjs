@@ -1656,7 +1656,7 @@ async function toSaved(on) {
   );
   await picture('added-from-map');
 
-  // 9. Its versions, each with its parent and what it changed (`EDT-8`).
+  // 9. Its versions, each with what it changed in the one it was made from (`EDT-8`).
   await button(say('routes.edit.done')).first().click();
   await button(say('routes.route.history')).click();
   const history = page.getByRole('list', { name: say('routes.versions.title') });
@@ -1691,9 +1691,15 @@ async function toSaved(on) {
     `the server holds the Route as named "${named.routes?.[0]?.name}"`,
   );
 
-  // 11. Deleted: it leaves the collection, here and on the server, and its versions stay.
+  // 11. Deleted: it leaves the collection, here and on the server, and its versions stay. The
+  //     sheet asks first, for a deletion cannot be undone.
   await button(say('routes.route.manage')).click();
   await button(say('routes.delete')).click();
+  const question = page.getByRole('dialog', { name: say('routes.delete.ask') });
+  await question.waitFor();
+  await picture('delete-ask');
+  await accessible('the question before a Route is deleted');
+  await question.getByRole('button', { name: say('routes.delete') }).click();
   await page.waitForURL(/\/routes$/);
   await on.heading(say('routes.empty.title')).waitFor();
   await picture('deleted');

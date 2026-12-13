@@ -30,6 +30,8 @@ interface EngineDouble {
   readonly standing: Map<HTMLElement, readonly number[]>;
   /** How far from its place each mark was last moved on the screen. */
   readonly offsets: Map<HTMLElement, readonly number[]>;
+  /** What the renderer was told, in order: each move of a mark, and each zoom the marks were arranged for. */
+  readonly told: string[];
   removed: boolean;
 }
 const engines: EngineDouble[] = [];
@@ -52,6 +54,7 @@ vi.mock('./web-engine', () => ({
         picking: [],
         standing: new Map(),
         offsets: new Map(),
+        told: [],
         removed: false,
       };
       engines.push(this.double);
@@ -78,13 +81,19 @@ vi.mock('./web-engine', () => ({
       this.double.standing.set(element, position);
       return {
         moveTo: (next: readonly number[]) => this.double.standing.set(element, next),
-        offsetBy: (offset: readonly number[]) => this.double.offsets.set(element, offset),
+        offsetBy: (offset: readonly number[]) => {
+          this.double.offsets.set(element, offset);
+          this.double.told.push(`offset ${offset.join(',')}`);
+        },
         remove: () => {
           this.double.standing.delete(element);
           this.double.offsets.delete(element);
           element.remove();
         },
       };
+    }
+    arrangedFor(zoom: number | null) {
+      this.double.told.push(`arranged for ${String(zoom)}`);
     }
     remove() {
       this.double.removed = true;
@@ -120,6 +129,33 @@ const second: MapRoute = {
     ],
   ],
   stops: [{ id: 'mill', order: 1, position: [2.003, 1.004], kind: 'place', label: 'The Mill' }],
+};
+
+/** Places beside the first Route that can be chosen: one of them is. */
+const choices: MapRoute = {
+  id: 'choices',
+  emphasis: 'choices',
+  legLines: [],
+  stops: [
+    {
+      id: 'pond',
+      order: 1,
+      position: [2.006, 1.006],
+      kind: 'place',
+      state: 'next',
+      sign: 'park',
+      label: 'The Pond',
+    },
+    {
+      id: 'well',
+      order: 2,
+      position: [2.008, 1.002],
+      kind: 'place',
+      state: 'current',
+      sign: 'check',
+      label: 'The Well',
+    },
+  ],
 };
 
 const props = (over: Partial<MapViewProps> = {}): MapViewProps => ({
@@ -269,6 +305,26 @@ describe('the map of the web', () => {
     ).toBeNull();
 
     expect(onStopPress.mock.calls).toEqual([['first', 'tea']]);
+  });
+
+  it('stands the Places that can be chosen with their sign and no number, named for a screen reader, and takes a press on them', async () => {
+    const onStopPress = vi.fn();
+    await started(<MapView {...props({ routes: [first, choices], onStopPress })} />);
+
+    const pond = screen.getByRole('button', { name: 'The Pond' });
+    const well = screen.getByRole('button', {
+      name: translate('en', 'map.chosen', { name: 'The Well' }),
+    });
+    // No number: a number on the map is a stop's.
+    expect([pond.textContent, well.textContent]).toEqual(['', '']);
+    expect(screen.getAllByTestId('map-stop').map((stop) => stop.textContent)).toEqual([
+      '',
+      '',
+      '1',
+      '2',
+    ]);
+    fireEvent.click(pond);
+    expect(onStopPress.mock.calls).toEqual([['choices', 'pond']]);
   });
 
   it('tells the screen the point picked on the map, to whoever listens now', async () => {
@@ -539,6 +595,26 @@ describe('stops of the web map that stand a few metres apart', () => {
     expect(mill).toEqual([0, 0]);
     // Where they truly are is not touched: the line runs there.
     expect([...engine.standing.values()]).toEqual(crowded.stops.map((stop) => stop.position));
+  });
+
+  it('tells the renderer which zoom the marks are arranged for, once each stands where that arrangement puts it', async () => {
+    const { engine } = await started(
+      <MapView {...props({ routes: [crowded], onStopPress: () => undefined })} />,
+    );
+    act(() => {
+      engine.options.onZoom(16);
+    });
+    const told = engine.told.slice(engine.told.lastIndexOf('arranged for null') + 1);
+    // The moves of the café and the hall, then the zoom they hold for: no mark is reached before.
+    expect(told.filter((one) => one.startsWith('offset')).length).toBeGreaterThanOrEqual(2);
+    expect(told.at(-1)).toBe('arranged for 16');
+    expect(told.indexOf('arranged for 16')).toBe(told.length - 1);
+
+    act(() => {
+      engine.options.onZoom(17.02);
+    });
+    // The arrangement is made for the zoom to a sixteenth, and told for that.
+    expect(engine.told.at(-1)).toBe('arranged for 17');
   });
 
   it('gives each a target of its own, as large as there is room for and never under 24 points', async () => {

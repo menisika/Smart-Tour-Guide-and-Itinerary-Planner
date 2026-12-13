@@ -115,10 +115,18 @@ export function EditList({
             kind="plain"
             icon="tack"
             label={t('routes.edit.rebuild')}
-            disabled={busy}
+            // With nothing pinned a rebuild would plan the whole Route anew and drop
+            // every Custom Place (`EDT-3`): it waits for a pin.
+            disabled={busy || pinned.size === 0}
             onPress={onRebuild}
           />
         </View>
+        {pinned.size === 0 ? (
+          // Said under the rebuild it is about, closer to it than to the stops below.
+          <Txt type="caption" tone="ink2" style={{ marginTop: -space[8] }}>
+            {t('routes.edit.rebuild.none')}
+          </Txt>
+        ) : null}
         <View role="list" aria-label={t('options.stops')}>
           {shown.stops.map((stop, index) => {
             const isPinned = stop.type === 'place' && pinned.has(stop.id);

@@ -5,6 +5,8 @@ import { useTranslator, type Translator } from '../i18n/LocaleProvider';
 import { Touch } from '../ui/base/Touch';
 import { MeDot } from '../ui/map/MeDot';
 import {
+  CHOSEN_DISC,
+  ChoiceDisc,
   STOP_DISC,
   StopDisc,
   TERMINUS_SQUARE,
@@ -29,9 +31,19 @@ import { nameSide, type Arranged, type Room, type Square } from './spread';
  * Both renderers stand the same marks on the map, each centred on its point.
  */
 
-/** What a screen reader says for a stop: its number on the Route, and its Place. */
+/**
+ * What a screen reader says for a stop: its number on the Route, and its
+ * Place. A Place that can be chosen beside the Route has no number: its name,
+ * and whether it is the one chosen.
+ */
 export function stopLabel(t: Translator['t'], stop: MapStop): string {
-  return t('map.stop', { order: stop.order, name: stop.label });
+  if (stop.sign === undefined) return t('map.stop', { order: stop.order, name: stop.label });
+  return stop.state === 'current' ? t('map.chosen', { name: stop.label }) : stop.label;
+}
+
+/** The side of the disc a stop is drawn with, in points. */
+function discSide(stop: MapStop): number {
+  return stop.sign !== undefined && stop.state === 'current' ? CHOSEN_DISC : STOP_DISC;
 }
 
 /**
@@ -50,8 +62,12 @@ export function StopFace({ mark, side }: { readonly mark: StopMark; readonly sid
         justifyContent: 'center',
       }}
     >
-      {/* A stop of an option only offered is faint by its disc: its number is read as clearly. */}
-      <StopDisc order={mark.stop.order} state={mark.stop.state ?? 'next'} faint={mark.faint} />
+      {mark.stop.sign === undefined ? (
+        // A stop of an option only offered is faint by its disc: its number is read as clearly.
+        <StopDisc order={mark.stop.order} state={mark.stop.state ?? 'next'} faint={mark.faint} />
+      ) : (
+        <ChoiceDisc sign={mark.stop.sign} chosen={mark.stop.state === 'current'} />
+      )}
     </View>
   );
 }
@@ -162,8 +178,8 @@ export function markObstacles({
     ...stops.map((mark, index) => ({
       position: mark.stop.position,
       offset: arranged[index]?.offset,
-      halfWidth: STOP_DISC / 2,
-      halfHeight: STOP_DISC / 2,
+      halfWidth: discSide(mark.stop) / 2,
+      halfHeight: discSide(mark.stop) / 2,
     })),
     ...termini.map((end) => ({
       position: end.position,

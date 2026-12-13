@@ -1,4 +1,9 @@
-import type { RouteEdit, RoutePlace, RouteVersion } from '@promenade/contracts';
+import {
+  CUSTOM_PLACE_KIND,
+  type RouteEdit,
+  type RoutePlace,
+  type RouteVersion,
+} from '@promenade/contracts';
 import { messageKeys, type MessageKey } from '@promenade/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -9,7 +14,7 @@ import { handoverRouteOf, pageAddressOf, sharedOfVersion } from '../../handover/
 import { HandoverSheet, type PageLink } from '../../handover/HandoverSheet';
 import type { HandoverSystem } from '../../handover/system-type';
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
-import { creditReach, MapView, type MapPosition, type MapSource } from '../../map';
+import { creditReach, MapView, type MapPosition, type MapRoute, type MapSource } from '../../map';
 import { Action } from '../../ui/controls/Action';
 import { RoundGroup } from '../../ui/controls/RoundGroup';
 import { Bar, barReach, leadReach } from '../../ui/layout/Bar';
@@ -58,6 +63,9 @@ import { VersionBody } from './VersionBody';
 
 /** The share of the height a phone leaves to the map above the sheet. */
 const MAP_SHARE = { view: 0.36, edit: 0.26, pick: 0.5, expanded: 0.08 } as const;
+
+/** The identifier of the point of a Custom Place on the map, while it is picked. */
+const PICKED_ROUTE = 'picked';
 
 /** How many similar Places a stop offers to be replaced with (`EDT-4`). */
 const SIMILAR = 5;
@@ -324,6 +332,15 @@ export function RouteScreen({
     }
   };
 
+  /**
+   * Goes to another mode of the screen. What the last edit or tap said
+   * belonged to the mode it was made in, and is not carried into the next.
+   */
+  const toMode = (next: Mode) => {
+    setNotice(null);
+    setMode(next);
+  };
+
   const openVersions = async () => {
     if (kept === null) return;
     const versions = await kept.versions(routeId).catch(() => []);
@@ -365,8 +382,29 @@ export function RouteScreen({
   const spares = addablePlaces(version);
   const ends = endsOfVersion(version);
   const lastLeg = shown.legs.length - 1;
+  // The point of a Custom Place is marked once it is picked, with the pin its stop will have.
+  const picked: MapRoute | null =
+    mode === 'custom' && customPoint !== null
+      ? {
+          id: PICKED_ROUTE,
+          legLines: [],
+          emphasis: 'choices',
+          stops: [
+            {
+              id: PICKED_ROUTE,
+              order: 1,
+              position: customPoint,
+              kind: 'place',
+              state: 'current',
+              sign: 'pin',
+              label: customName.trim() || t('routes.custom.point'),
+            },
+          ],
+        }
+      : null;
   const routes = [
     ...(mode === 'add' ? [sparesOnMap(version, translator.locale, chosenToAdd)] : []),
+    picked,
     {
       ...mapRouteOfVersion(shown, (seconds) => legTimeText(t, { seconds, meters: 0 })),
       // The leg to an end the screen does not show says nothing either.
@@ -389,7 +427,13 @@ export function RouteScreen({
       start={ends.start ? positionOfEnd(version.request.start) : null}
       finish={ends.finish ? positionOfEnd(version.request.finish) : null}
       {...(mode === 'custom'
-        ? { onPick: setCustomPoint, pickKeys: t('routes.custom.pickKeys') }
+        ? {
+            onPick: (point: MapPosition) => {
+              setNotice(null);
+              setCustomPoint(point);
+            },
+            pickKeys: t('routes.custom.pickKeys'),
+          }
         : {})}
       {...(mode === 'add'
         ? {
@@ -397,20 +441,27 @@ export function RouteScreen({
             pickKeys: t('routes.add.pickKeys'),
           }
         : {})}
-      onStopPress={(mapRoute, stopId) => {
-        if (mode === 'add' && mapRoute === SPARES_ROUTE) {
-          // The mark of a Place a tap found keeps it chosen; a spare's mark chooses the spare.
-          setChosenToAdd(
-            spares.find((one) => one.placeId === stopId) ??
-              (chosenToAdd?.placeId === stopId ? chosenToAdd : null),
-          );
-          return;
-        }
-        if (mode === 'edit') {
-          const index = shown.stops.findIndex((stop) => stop.id === stopId);
-          if (index >= 0) setSheet({ kind: 'stop', index });
-        }
-      }}
+      // A mark takes a press only where the press does something: a stop opens what can be
+      // done with it while the Route is edited, and a Place beside it is chosen to be added.
+      {...(mode === 'edit' || mode === 'add'
+        ? {
+            onStopPress: (mapRoute: string, stopId: string) => {
+              if (mode === 'add' && mapRoute === SPARES_ROUTE) {
+                // The mark of a Place a tap found keeps it chosen; a spare's mark chooses the spare.
+                setNotice(null);
+                setChosenToAdd(
+                  spares.find((one) => one.placeId === stopId) ??
+                    (chosenToAdd?.placeId === stopId ? chosenToAdd : null),
+                );
+                return;
+              }
+              if (mode === 'edit') {
+                const index = shown.stops.findIndex((stop) => stop.id === stopId);
+                if (index >= 0) setSheet({ kind: 'stop', index });
+              }
+            },
+          }
+        : {})}
       accessibilityLabel={t('map.label')}
     />
   );
@@ -440,8 +491,7 @@ export function RouteScreen({
                 icon: 'edit',
                 label: t('routes.route.edit'),
                 onPress: () => {
-                  setNotice(null);
-                  setMode('edit');
+                  toMode('edit');
                 },
               },
               {
@@ -473,7 +523,7 @@ export function RouteScreen({
         lead="back"
         leadLabel={t('routes.edit.done')}
         onLead={() => {
-          setMode('view');
+          toMode('view');
         }}
         overPhoto={overMap}
         trailing={<RoundGroup items={[history]} />}
@@ -513,17 +563,15 @@ export function RouteScreen({
           setSheet({ kind: 'stop', index });
         }}
         onAdd={() => {
-          setNotice(null);
           setChosenToAdd(null);
           setFound({ state: 'none-asked' });
-          setMode('add');
+          toMode('add');
         }}
         onCustom={() => {
-          setNotice(null);
           setCustomName('');
           setCustomPoint(null);
           setCustomMinutes(CUSTOM_VISIT.first);
-          setMode('custom');
+          toMode('custom');
         }}
         onRebuild={() => void edit({ op: 'rebuild' })}
       />
@@ -533,7 +581,7 @@ export function RouteScreen({
         icon="check"
         label={t('routes.edit.done')}
         onPress={() => {
-          setMode('view');
+          toMode('view');
         }}
       />
     );
@@ -541,7 +589,7 @@ export function RouteScreen({
     mapShare = MAP_SHARE.pick;
     const back = () => {
       looking.current?.abort();
-      setMode('edit');
+      toMode('edit');
     };
     controls = <Bar lead="close" leadLabel={t('routes.close')} onLead={back} overPhoto={overMap} />;
     if (mode === 'add') {
@@ -552,7 +600,10 @@ export function RouteScreen({
           spares={spares}
           chosen={place?.placeId ?? null}
           notice={notice}
-          onChoose={setChosenToAdd}
+          onChoose={(chosen) => {
+            setNotice(null);
+            setChosenToAdd(chosen);
+          }}
         />
       );
       foot = (
@@ -594,7 +645,7 @@ export function RouteScreen({
             const [longitude, latitude] = customPoint;
             const atIndex = insertionIndex(version, {
               placeId: 'custom',
-              kindId: 'custom-place',
+              kindId: CUSTOM_PLACE_KIND,
               role: 'stop',
               experience: 'outside',
               status: 'open',

@@ -13,6 +13,9 @@ import { changeText } from './say-version';
  * The versions of a Route (`EDT-8`; the approved screen `versions--usual`):
  * each edit made a new one and the earlier ones stay; the newest first, each
  * with its time, its Places and what it changed in the one it was made from.
+ * That one is the version listed under it, unless the Route was edited from
+ * an earlier one — on two devices at once —; then it is named, by what it
+ * changed itself: several versions may share a minute, never their changes.
  */
 export function VersionsSheet({
   versions,
@@ -32,6 +35,20 @@ export function VersionsSheet({
   const newestFirst = [...versions].sort(
     (a, b) => b.createdAt - a.createdAt || (a.versionId < b.versionId ? 1 : -1),
   );
+  /** What a version changed in the one it was made from: its line in the list. */
+  const why = (version: RouteVersion) => {
+    if (version.change === undefined) {
+      return t('routes.versions.option', {
+        character: t(`planning.character.${version.route.character}`),
+      });
+    }
+    const parent = version.parentVersionId === null ? undefined : byId.get(version.parentVersionId);
+    return changeText(
+      translator,
+      version.change,
+      parent === undefined ? [version] : [version, parent],
+    );
+  };
   return (
     <Over
       label={t('routes.versions.title')}
@@ -41,7 +58,7 @@ export function VersionsSheet({
       onClose={onClose}
     >
       <View role="list" aria-label={t('routes.versions.title')} style={{ gap: space[2] }}>
-        {newestFirst.map((version) => {
+        {newestFirst.map((version, index) => {
           const places = t('options.places', {
             count: version.route.stops.filter((stop) => stop.type === 'place').length,
           });
@@ -53,22 +70,14 @@ export function VersionsSheet({
               : version.parentVersionId === null
                 ? t('routes.versions.offered', { places })
                 : t('routes.versions.edited', { places });
-          const why =
-            version.change === undefined
-              ? t('routes.versions.option', {
-                  character: t(`planning.character.${version.route.character}`),
-                })
-              : changeText(
-                  translator,
-                  version.change,
-                  parent === undefined ? [version] : [version, parent],
-                );
+          const changed = why(version);
+          // The version it was made from is named only where it is not the one listed under it.
           const from =
-            parent === undefined
+            parent === undefined || parent.versionId === newestFirst[index + 1]?.versionId
               ? null
-              : t('routes.versions.from', {
-                  time: translator.time(parent.createdAt * 1000, timeZone),
-                });
+              : parent.parentVersionId === null
+                ? t('routes.versions.fromOffered')
+                : t('routes.versions.from', { change: why(parent) });
           return (
             <View
               key={version.versionId}
@@ -85,7 +94,7 @@ export function VersionsSheet({
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt type="row">{what}</Txt>
                 <Txt type="caption" tone="ink2">
-                  {from === null ? why : `${why} · ${from}`}
+                  {from === null ? changed : `${changed} · ${from}`}
                 </Txt>
               </View>
             </View>
