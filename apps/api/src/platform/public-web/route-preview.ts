@@ -1,5 +1,5 @@
 import { locationOfSharedStop, type SharedRoute } from '@promenade/contracts';
-import { handoverOf, type LinePosition } from '@promenade/geo';
+import { handoverOf, type LinePosition, spreadApart } from '@promenade/geo';
 
 /**
  * The picture of a Route that a messenger shows beside the link of its Route
@@ -40,6 +40,12 @@ const SIZE = {
 
 /** How far a stop's disc reaches from its point, its edge with it. */
 export const PREVIEW_DISC_REACH = SIZE.disc + SIZE.discEdge / 2;
+
+/**
+ * How far apart the centres of two marks are kept: two discs and a sliver of
+ * the ground between their edges, so that each number is read on its own.
+ */
+const MARKS_APART = Math.ceil(2 * PREVIEW_DISC_REACH) + 2;
 
 /** The family the numbers are set in: the design system's face for what is a number. */
 export const PREVIEW_NUMBER_FAMILY = 'Unbounded';
@@ -129,11 +135,48 @@ export function projectionOf(drawing: PreviewDrawing): PictureProjection {
   };
 }
 
+/** A mark as the picture draws it, with where its centre stands, in pixels. */
+export interface PlacedMark extends PreviewMark {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Where the picture draws its marks: at their points, but for stops that
+ * would cover one another or an end — a café and the gallery above it —,
+ * which are moved apart as little as needed, as the map of the application
+ * moves them (`spreadApart`). An end the person picked keeps its point, and
+ * every disc stays whole inside the picture. The line runs where it runs.
+ */
+export function placedMarks(
+  drawing: PreviewDrawing,
+  toPicture: PictureProjection = projectionOf(drawing),
+): PlacedMark[] {
+  const points = drawing.marks.map((mark) => {
+    const [x, y] = toPicture(mark.longitude, mark.latitude);
+    return { x, y };
+  });
+  const placed = spreadApart(points, MARKS_APART, {
+    fixed: drawing.marks.map((mark) => mark.kind === 'end'),
+    within: {
+      left: PREVIEW_DISC_REACH,
+      top: PREVIEW_DISC_REACH,
+      right: PREVIEW_WIDTH - PREVIEW_DISC_REACH,
+      bottom: PREVIEW_HEIGHT - PREVIEW_DISC_REACH,
+    },
+  });
+  return drawing.marks.map((mark, index) => {
+    const { x, y } = placed[index] ?? { x: 0, y: 0 };
+    return { ...mark, x, y };
+  });
+}
+
 /** The SVG of a shared Route's picture. */
 export function previewSvg(shared: SharedRoute): string {
   const drawing = drawingOf(shared);
-  const { line, marks } = drawing;
+  const { line } = drawing;
   const toPicture = projectionOf(drawing);
+  const marks = placedMarks(drawing, toPicture);
 
   const paths = line
     .filter((leg) => leg.length > 0)
@@ -149,22 +192,19 @@ export function previewSvg(shared: SharedRoute): string {
 
   const ends = marks
     .filter((mark) => mark.kind === 'end')
-    .map((mark) => {
-      const [x, y] = toPicture(mark.longitude, mark.latitude);
+    .map(({ x, y }) => {
       const half = SIZE.end / 2;
       return `<rect x="${fixed(x - half)}" y="${fixed(y - half)}" width="${String(SIZE.end)}" height="${String(SIZE.end)}" rx="4" fill="${COLOURS.marker}" stroke="${COLOURS.line}" stroke-width="${String(SIZE.discEdge)}"/>`;
     });
-  // The first stop is drawn last, so that it lies over any stop beside it.
+  // The first stop is drawn last, so that it lies over any stop a crowd left beside it.
   const stops = marks
     .filter((mark) => mark.kind === 'stop')
     .reverse()
-    .map((mark) => {
-      const [x, y] = toPicture(mark.longitude, mark.latitude);
-      return (
+    .map(
+      ({ x, y, order }) =>
         `<circle cx="${fixed(x)}" cy="${fixed(y)}" r="${String(SIZE.disc)}" fill="${COLOURS.marker}" stroke="${COLOURS.line}" stroke-width="${String(SIZE.discEdge)}"/>` +
-        `<text x="${fixed(x)}" y="${fixed(y + SIZE.number * 0.36)}" text-anchor="middle" font-family="${PREVIEW_NUMBER_FAMILY}" font-size="${String(SIZE.number)}" font-weight="600" fill="${COLOURS.onMarker}">${String(mark.order)}</text>`
-      );
-    });
+        `<text x="${fixed(x)}" y="${fixed(y + SIZE.number * 0.36)}" text-anchor="middle" font-family="${PREVIEW_NUMBER_FAMILY}" font-size="${String(SIZE.number)}" font-weight="600" fill="${COLOURS.onMarker}">${String(order)}</text>`,
+    );
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${String(PREVIEW_WIDTH)}" height="${String(PREVIEW_HEIGHT)}" viewBox="0 0 ${String(PREVIEW_WIDTH)} ${String(PREVIEW_HEIGHT)}">`,

@@ -11,6 +11,7 @@ import {
   type PreviewDrawing,
   PREVIEW_HEIGHT,
   PREVIEW_WIDTH,
+  placedMarks,
   previewSvg,
   projectionOf,
 } from './route-preview.ts';
@@ -169,22 +170,104 @@ describe('the frame of the picture', () => {
   });
 });
 
+/** The least distance between the centres of two marks as the picture draws them, in pixels. */
+function closestOf(drawing: PreviewDrawing): number {
+  const marks = placedMarks(drawing);
+  let least = Infinity;
+  for (const [index, one] of marks.entries()) {
+    for (const other of marks.slice(index + 1)) {
+      least = Math.min(least, Math.hypot(one.x - other.x, one.y - other.y));
+    }
+  }
+  return least;
+}
+
+/** `drawing` with a stop at the end of its line, `metres` north of its last stop. */
+function withNeighbour(drawing: PreviewDrawing, metres: number): PreviewDrawing {
+  const last = drawing.marks.at(-1);
+  if (last === undefined) throw new Error('No stop.');
+  const neighbour = {
+    kind: 'stop' as const,
+    order: last.order + 1,
+    longitude: last.longitude,
+    latitude: last.latitude + metres / METRES_PER_DEGREE,
+  };
+  return { line: drawing.line, marks: [...drawing.marks, neighbour] };
+}
+
+describe('marks of stops that stand close', () => {
+  it('moves them off one another, so that every number is on its own disc', () => {
+    const crowds = [
+      rowOf(2, 5, 'north'),
+      rowOf(5, 8, 'east'),
+      rowOf(3, 0, 'east'),
+      // Two stops a few metres apart at the edge of a Route that fills the picture.
+      withNeighbour(rowOf(4, 150, 'north'), 6),
+      withNeighbour(rowOf(4, 150, 'east'), 4),
+    ];
+    for (const drawing of crowds) {
+      expect(closestOf(drawing)).toBeGreaterThanOrEqual(2 * PREVIEW_DISC_REACH);
+    }
+  });
+
+  it('keeps every disc whole inside the picture once moved', () => {
+    const crowds = [
+      withNeighbour(rowOf(4, 150, 'north'), 6),
+      withNeighbour(rowOf(4, 150, 'east'), 4),
+      ...versions.slice(0, 50).map((version) => drawingOf(shared(version))),
+    ];
+    for (const drawing of crowds) {
+      for (const mark of placedMarks(drawing)) {
+        expect(mark.x).toBeGreaterThanOrEqual(PREVIEW_DISC_REACH);
+        expect(mark.x).toBeLessThanOrEqual(PREVIEW_WIDTH - PREVIEW_DISC_REACH);
+        expect(mark.y).toBeGreaterThanOrEqual(PREVIEW_DISC_REACH);
+        expect(mark.y).toBeLessThanOrEqual(PREVIEW_HEIGHT - PREVIEW_DISC_REACH);
+      }
+    }
+  });
+
+  it('keeps an end the person picked where it is, and moves a stop off it', () => {
+    const drawing = rowOf(3, 150, 'east');
+    const [first] = drawing.marks;
+    if (first === undefined) throw new Error('No stop.');
+    const end = { ...first, kind: 'end' as const, order: 0 };
+    const withEnd = { line: drawing.line, marks: [end, ...drawing.marks] };
+    const [placedEnd, placedFirst] = placedMarks(withEnd);
+    const [x, y] = projectionOf(withEnd)(end.longitude, end.latitude);
+    expect(placedEnd).toMatchObject({ kind: 'end', x, y });
+    expect(Math.hypot((placedFirst?.x ?? x) - x, (placedFirst?.y ?? y) - y)).toBeGreaterThan(
+      PREVIEW_DISC_REACH,
+    );
+  });
+
+  it('leaves marks with room between them at their points', () => {
+    const drawing = rowOf(4, 150, 'east');
+    const project = projectionOf(drawing);
+    for (const mark of placedMarks(drawing)) {
+      const [x, y] = project(mark.longitude, mark.latitude);
+      expect([mark.x, mark.y]).toEqual([x, y]);
+    }
+  });
+});
+
 describe('the PNG', () => {
+  /** One renderer for the pictures of the repository's fonts: it decompresses them once. */
+  const drawn = new RoutePreviewImages(FONT_DIR);
+
   it('is drawn from the WOFF2 fonts of the repository: every disc holds its number', async () => {
     if (fromPosition === undefined) throw new Error('No sample.');
     const page = shared(fromPosition);
-    const images = new RoutePreviewImages(FONT_DIR);
-
-    const image = await images.render(page);
-    const png = await images.png(page);
+    const image = await drawn.render(page);
+    const png = await drawn.png(page);
 
     expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
     expect([image.width, image.height]).toEqual([PREVIEW_WIDTH, PREVIEW_HEIGHT]);
     const drawing = drawingOf(page);
     const project = projectionOf(drawing);
+    const { pixels } = image;
     const dark = (x: number, y: number) => {
       const at = (Math.round(y) * image.width + Math.round(x)) * 4;
-      const [r = 255, g = 255, b = 255] = image.pixels.subarray(at, at + 3);
+      const [r = 255, g = 255, b = 255] = pixels.subarray(at, at + 3);
       return r + g + b < 200;
     };
     // The first stop lies over the others; its number is ink on the white of its disc.
@@ -196,6 +279,59 @@ describe('the PNG', () => {
       for (let dy = -12; dy <= 12; dy += 1) if (dark(cx + dx, cy + dy)) ink += 1;
     }
     expect(ink).toBeGreaterThan(20);
+  });
+
+  it('draws the number of each of two stops a few metres apart on a disc of its own', async () => {
+    if (fromPosition === undefined) throw new Error('No sample.');
+    const page = shared(fromPosition);
+    // The Place of the second stop stands five metres north of the Place of the first.
+    const [one, two] = page.stops.filter((stop) => stop.type === 'place');
+    if (one?.type !== 'place' || two?.type !== 'place') throw new Error('No Places.');
+    const near = page.places.find((place) => place.placeId === one.placeId);
+    if (near === undefined) throw new Error('No Place.');
+    const close: SharedRoute = {
+      ...page,
+      places: page.places.map((place) =>
+        place.placeId === two.placeId
+          ? {
+              ...place,
+              location: {
+                latitude: near.location.latitude + 5 / METRES_PER_DEGREE,
+                longitude: near.location.longitude,
+              },
+            }
+          : place,
+      ),
+    };
+    const image = await drawn.render(close);
+    // Read once: each read of `pixels` copies the whole picture.
+    const { pixels, width } = image;
+    const pixel = (x: number, y: number) => {
+      const at = (Math.round(y) * width + Math.round(x)) * 4;
+      const [r = 0, g = 0, b = 0] = pixels.subarray(at, at + 3);
+      return r + g + b;
+    };
+    const placed = placedMarks(drawingOf(close));
+    const both = [one, two].map((stop) => {
+      const mark = placed.find((each) => each.order === page.stops.indexOf(stop) + 1);
+      if (mark === undefined) throw new Error('No mark.');
+      return mark;
+    });
+    const [first, second] = both;
+    if (first === undefined || second === undefined) throw new Error('No marks.');
+    expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThanOrEqual(
+      2 * PREVIEW_DISC_REACH,
+    );
+    for (const mark of both) {
+      // Ink of the number at the centre, the white of its own disc around it.
+      let ink = 0;
+      for (let dx = -12; dx <= 12; dx += 1) {
+        for (let dy = -12; dy <= 12; dy += 1) if (pixel(mark.x + dx, mark.y + dy) < 200) ink += 1;
+      }
+      expect(ink).toBeGreaterThan(20);
+      expect(pixel(mark.x - 20, mark.y)).toBeGreaterThan(700);
+      expect(pixel(mark.x + 20, mark.y)).toBeGreaterThan(700);
+    }
   });
 
   it('refuses a folder without WOFF2 fonts, and tries again at the next picture', async () => {
