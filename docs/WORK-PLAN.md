@@ -79,7 +79,7 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
+    S1_3["<b>S1.3</b> · The base of Places<br/>4 of 13 done"]:::progress
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
     S1_6["<b>S1.6</b> · The guided Outing<br/>0 of 7 done"]:::todo
@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-148 steps in 20 increments: 109 todo · 1 in progress · 0 blocked · 37 done · 1 dropped.
+148 steps in 20 increments: 105 todo · 1 in progress · 0 blocked · 37 done · 5 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -162,30 +162,30 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
 | S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | **done** | S1.2-02, S1.2-04 |
 | S1.2-99 | Gate: the critic's review of S1.2 | gate | **done** | S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07 |
-| S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
-| S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
-| S1.3-03 | Sources: the map, Wikidata, popularity, the heritage bank | build | todo | S1.3-02, S1.1-06, S1.0-06 |
-| S1.3-04 | Matching, the gathering job and names per language; the console's foundation | build | todo | S1.3-03, S1.3-02, S1.3-01, S1.1-02, S1.1-06, S0.1-99, S1.0-03, S1.0-07 |
-| S1.3-05 | Curator operations and the Place editor | build | todo | S1.3-04, S1.3-02, S1.3-01, S1.1-02, S0.1-99, S1.0-07 |
-| S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | todo | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
-| S1.3-07 | Durable workflows and Freshness Checks | build | todo | S1.3-06, S1.3-04, S1.3-01, S1.0-04 |
-| S1.3-08 | The website Freshness Check and the Sources tab | build | todo | S1.3-07, S1.3-04, S0.1-99, S1.0-07 |
-| S1.3-09 | City versions from the base, refreshed daily | build | todo | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
 | S1.3-10 | The engine of an Outing, built for the device check | build | todo | S1.1-09, S1.1-04, S1.0-09, S1.0-10 |
 | S1.3-11 | check: the device check on an iPhone and an Android phone | check | todo | S1.3-10 |
-| S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-09, S1.2-05 |
-| S1.3-99 | Gate: the critic's review of S1.3 | gate | todo | S1.3-01, S1.3-02, S1.3-03, S1.3-04, S1.3-05, S1.3-06, S1.3-07, S1.3-08, S1.3-09, S1.3-10, S1.3-12 |
-| S1.4-01 | The cost ledger, and Plans with open access | build | todo | S1.3-99, S1.3-01, S1.3-06, S1.3-07 |
-| S1.4-02 | Model adapters, sources of facts and photos | build | todo | S1.4-01, S1.3-03, S1.3-07, S1.0-06, S1.2-04 |
-| S1.4-03 | The Dossier of atomic facts, and the verification queue | build | todo | S1.4-02, S1.3-04, S1.3-09, S0.1-99, S1.0-07 |
+| S1.3-01 | Jobs on a schedule, and internal roles | build | **dropped** | S1.2-99, S1.1-07 |
+| S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | **dropped** | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
+| S1.3-03 | Sources: the map, Wikidata and popularity on one connector framework | build | todo | S1.2-99, S1.1-06, S1.1-10, S1.0-06 |
+| S1.3-04 | The base gathered and matched through change records | build | todo | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
+| S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | todo | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
+| S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
+| S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | todo | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
+| S1.3-08 | The Curator's queues | build | todo | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
+| S1.3-09 | City versions from the base, refreshed daily | build | **dropped** | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
+| S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-07, S1.2-05 |
+| S1.3-99 | Gate: the critic's review of S1.3 | gate | todo | S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12 |
+| S1.4-01 | The cost ledger, and Plans with open access | build | todo | S1.3-99, S1.3-05, S1.3-08 |
+| S1.4-02 | Model adapters, sources of facts and photos | build | todo | S1.4-01, S1.3-03, S1.3-07, S1.3-08, S1.0-06, S1.2-04 |
+| S1.4-03 | The Dossier of atomic facts, and the verification queue | build | todo | S1.4-02, S1.3-04, S1.3-05, S0.1-99, S1.0-07 |
 | S1.4-04 | Stories in their forms, and the statement check | build | todo | S1.4-03, S1.4-02 |
-| S1.4-05 | Theme scores, names, and Preparation of a Place end to end | build | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.3-04, S1.3-09 |
+| S1.4-05 | Theme scores, names, and Preparation of a Place end to end | build | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.3-04, S1.3-07 |
 | S1.4-06 | The harness for comparing models, and the labelled sample | build | todo | S1.4-02, S1.4-03, S1.4-04 |
 | S1.4-07 | check: comparison of language models on ten Places | check | todo | S1.4-06 |
 | S1.4-08 | check: the labelled sample of sentence–fact pairs | check | todo | S1.4-06, S1.4-07 |
-| S1.4-09 | What clients read of a Story; the Dossier editor; Preparation control; dashboards | build | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.3-04, S1.3-09, S1.0-03, S0.1-99, S1.0-07 |
+| S1.4-09 | What clients read of a Story; the Dossier editor; Preparation control; dashboards | build | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.3-04, S1.3-05, S1.3-07, S1.0-03, S0.1-99, S1.0-07 |
 | S1.4-10 | The Wish | build | todo | S1.4-01, S1.4-02, S1.1-07, S1.1-09, S1.0-08 |
-| S1.4-11 | Venues, and stale Dossiers | build | todo | S1.4-05, S1.3-04, S1.3-05, S1.3-07, S0.1-99, S1.0-07 |
+| S1.4-11 | Venues, and stale Dossiers | build | todo | S1.4-05, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S0.1-99, S1.0-07 |
 | S1.4-12 | The chosen model and thresholds applied | build | todo | S1.4-05, S1.4-06, S1.4-07, S1.4-08 |
 | S1.4-13 | The first city prepared as text | build | todo | S1.4-02, S1.4-05, S1.4-09, S1.4-11, S1.4-12, S1.3-12 |
 | S1.4-99 | Gate: the critic's review of S1.4 | gate | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.4-06, S1.4-09, S1.4-10, S1.4-11, S1.4-12, S1.4-13 |
@@ -201,24 +201,24 @@ Generated from the steps; change a status in its step, never here.
 | S1.6-03 | The Outing screen and its lifecycle | build | todo | S1.6-02, S1.3-10, S1.3-11, S1.2-01, S1.1-09, S1.0-07, S0.1-99 |
 | S1.6-04 | Guided Mode, Quiet Mode and Story playback; the battery | build | todo | S1.6-03, S1.3-10, S1.3-11, S1.5-04, S1.4-09, S1.0-07, S0.1-99 |
 | S1.6-05 | Bridges, the introduction and the finale; replanning on the device | build | todo | S1.6-03, S1.6-04, S1.5-05, S1.3-11, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99 |
-| S1.6-06 | When the network drops | build | todo | S1.6-02, S1.6-04, S1.6-05, S1.3-02, S1.0-07, S0.1-99 |
+| S1.6-06 | When the network drops | build | todo | S1.6-02, S1.6-04, S1.6-05, S1.0-07, S0.1-99 |
 | S1.6-99 | Gate: the critic's review of S1.6 | gate | todo | S1.6-01, S1.6-02, S1.6-03, S1.6-04, S1.6-05, S1.6-06 |
-| S1.7-01 | Configuration, secrets and telemetry, as the cloud will mount them | build | todo | S1.6-99, S1.3-01, S1.0-03 |
+| S1.7-01 | Configuration, secrets and telemetry, as the cloud will mount them | build | todo | S1.6-99, S1.3-07, S1.0-03 |
 | S1.7-02 | Release and rollback by digest on this machine, and the reachability page | build | todo | S1.7-01, S1.2-04, S1.0-03 |
 | S1.7-03 | Compatibility suites and the load harness | build | todo | S1.7-02, S1.1-04, S1.1-07, S1.2-01, S1.2-04, S1.0-03, S1.0-04 |
-| S1.7-04 | What else the cloud does, imitated | build | todo | S1.7-01, S1.7-03, S1.3-01, S1.3-06 |
+| S1.7-04 | What else the cloud does, imitated | build | todo | S1.7-01, S1.7-03, S1.3-07, S1.3-08 |
 | S1.7-05 | Field protocol and calibration | build | todo | S1.7-02, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06 |
 | S1.7-99 | Gate: the critic's review of S1.7 | gate | todo | S1.7-01, S1.7-02, S1.7-03, S1.7-04, S1.7-05 |
-| S1.8-01 | Registration, and sign-in by code | build | todo | S1.7-99, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99 |
+| S1.8-01 | Registration, and sign-in by code | build | todo | S1.7-99, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99 |
 | S1.8-07 | The Profile on every device | build | todo | S1.8-01, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
 | S1.8-02 | A person's data on every device | build | todo | S1.8-01, S1.8-07, S1.6-03, S1.2-01, S1.2-02, S1.0-07, S0.1-99 |
 | S1.8-03 | Product events and ratings | build | todo | S1.8-01, S1.6-04, S1.2-01, S1.1-07, S1.0-04, S1.0-07, S0.1-99 |
-| S1.8-04 | Corrections, their outcome and their inbox | build | todo | S1.8-03, S1.5-04, S1.4-03, S1.4-09, S1.3-06, S1.0-07, S0.1-99 |
-| S1.8-05 | Notifications, the daily export, and measures in the console | build | todo | S1.8-03, S1.8-04, S1.5-05, S1.4-01, S1.4-09, S1.7-04, S1.3-01, S1.2-02, S1.0-06, S1.0-07, S0.1-99 |
-| S1.8-06 | Backups, administration and account deletion | build | todo | S1.8-02, S1.8-03, S1.8-04, S1.4-01, S1.3-01, S1.3-02, S1.3-04, S1.3-07, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99 |
+| S1.8-04 | Corrections, their outcome and their inbox | build | todo | S1.8-03, S1.5-04, S1.4-03, S1.4-09, S1.3-07, S1.3-08, S1.0-07, S0.1-99 |
+| S1.8-05 | Notifications, the daily export, and measures in the console | build | todo | S1.8-03, S1.8-04, S1.5-05, S1.4-01, S1.4-09, S1.7-04, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.0-06, S1.0-07, S0.1-99 |
+| S1.8-06 | Backups, administration and account deletion | build | todo | S1.8-02, S1.8-03, S1.8-04, S1.4-01, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99 |
 | S1.8-99 | Gate: the critic's review of S1.8 | gate | todo | S1.8-01, S1.8-02, S1.8-03, S1.8-04, S1.8-05, S1.8-06 |
-| S1.9-01 | Budgets and alerts; privacy tests | build | todo | S1.8-99, S1.8-03, S1.8-06, S1.4-01, S1.4-09, S1.4-10, S1.7-01, S1.3-01, S1.3-06, S1.2-04, S1.0-07, S0.1-99 |
-| S1.9-02 | SC-5 and SC-6 through the console; accessibility of the web | build | todo | S1.8-99, S1.8-04, S1.8-06, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.7-02, S1.3-05, S1.3-06, S1.3-07, S1.3-09, S1.2-04, S1.1-06, S1.1-09 |
+| S1.9-01 | Budgets and alerts; privacy tests | build | todo | S1.8-99, S1.8-03, S1.8-06, S1.4-01, S1.4-09, S1.4-10, S1.7-01, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.0-07, S0.1-99 |
+| S1.9-02 | SC-5 and SC-6 through the console; accessibility of the web | build | todo | S1.8-99, S1.8-04, S1.8-06, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.7-02, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09 |
 | S1.9-03 | Sizing from the measurements | build | todo | S1.9-01, S1.7-03, S1.7-04 |
 | S1.9-04 | The scenarios of S1 automated, and the record of the stage | build | todo | S1.9-01, S1.9-02, S1.9-03 |
 | S1.9-99 | Closing stage S1 | gate | todo | S1.9-01, S1.9-02, S1.9-03, S1.9-04 |
@@ -238,11 +238,11 @@ Generated from the steps; change a status in its step, never here.
 | S2.1-99 | Gate: the critic's review of S2.1 | gate | todo | S2.1-01, S2.1-02, S2.1-03, S2.1-04, S2.1-05 |
 | S2.2-01 | Real-time gateway | build | todo | S2.1-99, S2.1-02, S2.0-04 |
 | S2.2-02 | Chat | build | todo | S2.2-01, S2.1-01 |
-| S2.2-03 | Complaints and the Moderator | build | todo | S2.2-02, S1.3-01, S2.1-01 |
+| S2.2-03 | Complaints and the Moderator | build | todo | S2.2-02, S1.3-05, S2.1-01 |
 | S2.2-04 | Meeting Point and position sharing | build | todo | S2.2-01, S2.1-01 |
 | S2.2-05 | The shared Outing | build | todo | S2.2-01, S2.1-01 |
 | S2.2-99 | Gate: the critic's review of S2.2 | gate | todo | S2.2-01, S2.2-02, S2.2-03, S2.2-04, S2.2-05 |
-| S2.3-01 | Party notifications | build | todo | S2.2-99, S2.1-05, S1.3-06, S2.1-01 |
+| S2.3-01 | Party notifications | build | todo | S2.2-99, S2.1-05, S1.3-08, S2.1-01 |
 | S2.3-02 | Organizer's cover, ratings and inviting again | build | todo | S2.2-05, S1.4-01, S2.1-01 |
 | S2.3-03 | Party measures | build | todo | S2.1-05, S1.8-05, S2.1-01 |
 | S2.3-99 | Closing stage S2 | gate | todo | S2.2-03, S2.2-04, S2.3-01, S2.3-02, S2.3-03 |
@@ -2638,11 +2638,15 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 ## S1.3 — The base of Places
 
-This increment turns the seeded fixed town of S1.1 into a base of Places that is gathered from the Sources, kept current and corrected through one path, and published as city versions the same way a real city will be. It goes in the order the base needs: jobs on a schedule and the internal roles first, because gathering, Freshness Checks and every console action hang on them; then change records, the one path every writer uses, with the fault-injecting doubles beside them; then the connectors to the Sources, matching and names; then the Curator's operations with the console screens over them, the outbox with the status rules and the queue of Proposed Changes, and Freshness Checks on durable workflows (the website one comes after both, in a step of its own). The increment ends by rebuilding the fixed town's city version from the base, refreshed daily, with Key Places, Coverage and freshness by area.
+This increment turns the seeded fixed town of S1.1 into a base of Places that is gathered from the Sources, kept current and corrected through one path, and published as city versions the same way a real city will be.
 
-One step sits here away from its theme, on purpose: S1.3-10 builds the engine of an Outing — the trigger rules for queueing, passing and Visits, the location session, the audio session — and one build for the device check. While the data steps run, the client side is free; and the verdict of the device check (S1.3-11) takes a walk by the owner and decides how S1.6 is built, so it should come early. It depends on the map and the planner of S1.1, not on the other steps of this increment. At the end a Curator, in the console, sees where every attribute of a Place came from, edits it, merges and splits Places, answers Proposed Changes and runs Freshness Checks; the fixed town is published from its Sources; and the base of Places of the whole country is gathered and the first city published the same way, in the local environment — the cloud comes after the guided Outing (S1.7).
+It opens, on purpose, with the engine of an Outing and the device check (S1.3-10, S1.3-11), away from its theme. ADR-0005, point 6, puts the device check before S1 is built out; its verdict decides how S1.6-01, S1.6-03, S1.6-04 and S1.6-05 are built; and it takes the owner's walks with two phones, which can run while the data steps are built. The engine depends on the map and the planner of S1.1, not on the rest of this increment, and its Android build is the artifact of the pipeline.
 
-**Outcome.** In the local environment the fixed town's city version is built by gathering and matching its Source doubles, and a Curator in the console can trace, edit, merge, split, hide and undo Places, answer Proposed Changes and run Freshness Checks, with each change reaching the next city version.
+Then the base, in the order it needs: the Sources on one connector framework (S1.3-03); the base gathered and matched through change records, with the fixed town gathered from its Source doubles (S1.3-04); the console, where a Curator signs in, finds, traces and edits Places (S1.3-05); the base re-read on the hour by Freshness Checks, and a change reaching Routes within a day while Routes saved on an earlier version stay editable (S1.3-07); the Curator's queues — held runs and their alert, Proposed Changes, the website Freshness Check on durable workflows, the Sources tab (S1.3-08); and last, the country gathered and the first city published from the base in the local environment (S1.3-12). The cloud comes after the guided Outing (S1.7).
+
+The increment critic reshaped it on 13 December 2026 ([change log](#plan-change-log)): S1.3-01, S1.3-02, S1.3-06 and S1.3-09 are `dropped`, each saying where its work went, and the steps that stayed kept their numbers.
+
+**Outcome.** In the local environment the fixed town's city version is built by gathering and matching its Source doubles; a Curator in the console finds, traces, edits, merges, splits, hides and undoes Places, answers Proposed Changes and held runs, and runs Freshness Checks; each change reaches the next city version within a day, and a Route saved on an earlier version stays editable; the first city is published from the base; and the build for the device check is in the owner's hands.
 
 <!-- generated:increment S1.3 -->
 <!-- prettier-ignore-start -->
@@ -2653,17 +2657,17 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::todo
-  S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::todo
-  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata, popularity, the heritage bank"]:::todo
-  S1_3_04["<b>S1.3-04</b><br/>Matching, the gathering job and names per language; the console's foundation"]:::todo
-  S1_3_05["<b>S1.3-05</b><br/>Curator operations and the Place editor"]:::todo
-  S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::todo
-  S1_3_07["<b>S1.3-07</b><br/>Durable workflows and Freshness Checks"]:::todo
-  S1_3_08["<b>S1.3-08</b><br/>The website Freshness Check and the Sources tab"]:::todo
-  S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::todo
   S1_3_10["<b>S1.3-10</b><br/>The engine of an Outing, built for the device check"]:::todo
   S1_3_11(["<b>S1.3-11</b><br/>check: the device check on an iPhone and an Android phone"]):::todo
+  S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::outside
+  S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::outside
+  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata and popularity on one connector framework"]:::todo
+  S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::todo
+  S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::todo
+  S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
+  S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::todo
+  S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::todo
+  S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::outside
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
   S1_3_99{{"<b>S1.3-99</b><br/>Gate: the critic's review of S1.3"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
@@ -2679,31 +2683,35 @@ flowchart LR
   S1_1_06(["S1.1-06"]):::outside
   S1_1_07(["S1.1-07"]):::outside
   S1_1_09(["S1.1-09"]):::outside
+  S1_1_10(["S1.1-10"]):::outside
+  S1_2_02(["S1.2-02"]):::outside
   S1_2_05(["S1.2-05"]):::outside
+  S1_2_07(["S1.2-07"]):::outside
   S1_2_99(["S1.2-99"]):::outside
+  S1_1_09 --> S1_3_10
+  S1_1_04 --> S1_3_10
+  S1_0_09 --> S1_3_10
+  S1_0_10 --> S1_3_10
+  S1_3_10 --> S1_3_11
   S1_2_99 --> S1_3_01
   S1_1_07 --> S1_3_01
   S1_3_01 --> S1_3_02
   S1_1_01 --> S1_3_02
   S1_1_02 --> S1_3_02
   S1_0_06 --> S1_3_02
-  S1_3_02 --> S1_3_03
+  S1_2_99 --> S1_3_03
   S1_1_06 --> S1_3_03
+  S1_1_10 --> S1_3_03
   S1_0_06 --> S1_3_03
   S1_3_03 --> S1_3_04
-  S1_3_02 --> S1_3_04
-  S1_3_01 --> S1_3_04
+  S1_1_01 --> S1_3_04
   S1_1_02 --> S1_3_04
   S1_1_06 --> S1_3_04
-  S0_1_99 --> S1_3_04
-  S1_0_03 --> S1_3_04
-  S1_0_07 --> S1_3_04
   S1_3_04 --> S1_3_05
-  S1_3_02 --> S1_3_05
-  S1_3_01 --> S1_3_05
-  S1_1_02 --> S1_3_05
-  S0_1_99 --> S1_3_05
+  S1_1_07 --> S1_3_05
+  S1_0_03 --> S1_3_05
   S1_0_07 --> S1_3_05
+  S0_1_99 --> S1_3_05
   S1_3_04 --> S1_3_06
   S1_3_02 --> S1_3_06
   S1_3_01 --> S1_3_06
@@ -2711,712 +2719,35 @@ flowchart LR
   S1_0_04 --> S1_3_06
   S0_1_99 --> S1_3_06
   S1_0_07 --> S1_3_06
-  S1_3_06 --> S1_3_07
   S1_3_04 --> S1_3_07
-  S1_3_01 --> S1_3_07
+  S1_3_03 --> S1_3_07
+  S1_2_02 --> S1_3_07
+  S1_2_07 --> S1_3_07
   S1_0_04 --> S1_3_07
   S1_3_07 --> S1_3_08
-  S1_3_04 --> S1_3_08
-  S0_1_99 --> S1_3_08
+  S1_3_05 --> S1_3_08
+  S1_0_04 --> S1_3_08
   S1_0_07 --> S1_3_08
+  S0_1_99 --> S1_3_08
   S1_3_07 --> S1_3_09
   S1_3_05 --> S1_3_09
   S1_3_04 --> S1_3_09
   S1_3_03 --> S1_3_09
   S1_3_01 --> S1_3_09
   S1_1_06 --> S1_3_09
-  S1_1_09 --> S1_3_10
-  S1_1_04 --> S1_3_10
-  S1_0_09 --> S1_3_10
-  S1_0_10 --> S1_3_10
-  S1_3_10 --> S1_3_11
   S1_3_08 --> S1_3_12
-  S1_3_09 --> S1_3_12
+  S1_3_07 --> S1_3_12
   S1_2_05 --> S1_3_12
-  S1_3_01 --> S1_3_99
-  S1_3_02 --> S1_3_99
   S1_3_03 --> S1_3_99
   S1_3_04 --> S1_3_99
   S1_3_05 --> S1_3_99
-  S1_3_06 --> S1_3_99
   S1_3_07 --> S1_3_99
   S1_3_08 --> S1_3_99
-  S1_3_09 --> S1_3_99
   S1_3_10 --> S1_3_99
   S1_3_12 --> S1_3_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
-
-### S1.3-01 · Jobs on a schedule, and internal roles
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.2-99, S1.1-07
-- **Requirements:** `NFR-33`, `NFR-34`, `ACC-7`, `ACC-8`, `ACC-9`, `NFR-31`
-- **Decisions:** ADR-0003 (points 2, 3), ADR-0012 (point 3), ADR-0024 (rules 1–3), ADR-0031 (point 15), ADR-0019 (points 6, 7), ADR-0007 (point 5), ADR-0028 (point 7), ADR-0022 (point 2)
-- **Review:** —
-- **Asked:** —
-- **Was:** `F-05`, `S1-OPS-01`, `S1-ACC-03`
-
-**Outcome.** The API starts the worker or a named batch job through one port and never waits for it; one hourly tick dispatches whatever is due; and every console endpoint requires an internal role and writes an append-only audit entry for every action.
-
-**Contract first.** The session commits the `JobLauncher` port's interface in `apps/api/src/ports/job-launcher/` (start `worker` or `job <name>` with a small argument set and an idempotency key) so that the dispatcher codes against it; the registry interface through which a module registers a task with its interval or a table of rows; the declaration an endpoint uses to name the internal role it needs, and the audit writer's call signature; the migrations of the new tables (roles, audit log, the tick's row keyed by the hour), so each lane codes against fixed tables.
-
-**Integration.** The session merges the lane's cron container into `compose.yaml` (root configuration), registers the one-off Administrator job in `apps/api/src/jobs/registry.ts`, documents in `docs/development.md` how the local adapter starts the image, and runs the smoke test with a tick fired by hand.
-
-**Done when**
-
-- In the compose environment, a tick fired by hand launches the `environment-report` job through the port once, and a second tick in the same hour launches nothing (integration test).
-- A probe endpoint marked internal is refused to a person without its role, with the refusal logged, and a call by a person with the role writes one audit entry in the same transaction as its change.
-
-#### api · Job launcher port
-
-- **Owns:** `apps/api/src/ports/job-launcher/**`, `apps/api/src/jobs/**`, `scripts/smoke.mjs`
-- **Was:** `F-05`
-
-**Goal.** The API can start the worker or a named batch job of the same image through one `JobLauncher` port, the same way locally and in the cloud, and never waits for it.
-
-**Tasks**
-
-- [ ] Define the `JobLauncher` port in `apps/api/src/ports/`: start `worker` or `job <name>` with a small argument set; idempotent per key so that two starts within a short window launch one execution.
-- [ ] Write the local adapter, which starts the same image's entry point in the compose environment (through the container engine or as a child process of the API container — chosen at implementation, documented in `docs/development.md`).
-- [ ] Write the cloud adapter, which starts the Cloud Run job execution by name through the platform's API with the service's own identity.
-- [ ] Add a fault-injecting double (fails, times out) and a test that a failed launch is recorded and retried by the next hourly trigger rather than lost.
-- [ ] Register the existing `environment-report` job and the worker with the launcher and add a smoke step that launches each through the API in the compose environment.
-
-**Lane done when**
-
-- In the compose environment a call through the port starts the worker and the `environment-report` job, each exits by itself, and the smoke test checks their exit status.
-- Two launches with the same key within the window produce one execution (test).
-
-#### api · The hourly trigger and its dispatcher
-
-- **Owns:** `apps/api/src/platform/scheduler/**`, `docker/cron/**`, `tools/architecture-tests/**`
-- **Was:** `S1-OPS-01`
-
-**Goal.** One endpoint of the API, called once an hour, dispatches everything that is due from a registry — outbox retries, daily, weekly and monthly jobs, and the rows of the Freshness Checks — locally from a cron container and in the cloud from one scheduler job.
-
-**Tasks**
-
-- [ ] Add the internal endpoint for the tick, accepting only the scheduler's identity in the cloud and a shared local secret in compose.
-- [ ] Write the dispatcher registry: a module registers a task with its interval (hourly, daily, weekly, monthly) or as a table of rows with next-run times; the tick runs due in-request tasks and launches due jobs through the `JobLauncher` port.
-- [ ] Make the tick idempotent per hour (a row keyed by the hour) so that a repeated or late call does nothing twice, and so that a missed hour is caught up once.
-- [ ] Add a cron container to `compose.yaml` that calls the endpoint hourly, and a command to fire one tick by hand for tests.
-- [ ] Add a test that the tick on an idle system issues only the queries needed to find due work, and an architecture test that no module starts a timer or interval in the API process.
-
-**Lane done when**
-
-- In the compose environment a tick fired by hand runs a registered test task once; firing it twice in the same hour runs it once (integration test).
-- The architecture test fails on a deliberate `setInterval` in a module.
-
-#### api · Internal roles, console guard and audit log
-
-- **Owns:** `apps/api/src/modules/identity/**`
-- **Was:** `S1-ACC-03`
-- **Needs:** The console application's shell and navigation (built with the console track); the list of console endpoints as they appear, so each is marked internal with its role.
-
-**Goal.** Curator, Moderator and Administrator roles are granted per person in our database and mirrored into the token, every console endpoint requires its role and refuses and logs anything else, and every action taken with a role is written to an append-only audit log in the same transaction.
-
-**Tasks**
-
-- [ ] Add roles to the `identity` schema (person, role, granted by, granted at, revoked at); several roles per person; Moderator exists from S1 with no powers until S2.
-- [ ] Mirror roles into Firebase custom claims on change; the guard always checks the database, the claim only shapes the console's interface.
-- [ ] Add the internal guard: an endpoint declares the role it needs; a request without it is refused with the envelope's code and logged with the hashed identifier, the endpoint and the time.
-- [ ] Write the audit writer on the unit of work of S1.0-04: who, what (action code), when, on what (entity type and identifier), with the before and after of changed fields where small; the audit table accepts inserts only (no update or delete grants; a test proves it).
-- [ ] Expose the endpoints that the console's Administration (S1.8-06) uses: granting and revoking roles, and reading the audit log filtered by person, action, entity and period.
-- [ ] Add a one-off job, run by the owner, that grants the first Administrator role to a named person.
-
-**Lane done when**
-
-- A test walks every route marked internal and shows that a Guest, a User and a person with the wrong role are each refused and that each refusal is logged.
-- Every console action added in S1 appears in the audit log (a test per action that performs it and reads the log; later packages add their own).
-- Attempting to update or delete an audit row from the application's database role fails (test).
-
-**Owner only.** Running the job that grants the first Administrator role, locally and in the cloud.
-
-### S1.3-02 · Change records, history and undo; doubles that fail on purpose
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-01, S1.1-01, S1.1-02, S1.0-06
-- **Requirements:** `PLC-12`, `PLC-13`, `PLC-1`, `PLC-2`, `NFR-11`
-- **Decisions:** ADR-0031 (points 1–7), ADR-0030 (points 3, 4), ADR-0027 (points 6, 11, 12), ADR-0010 (point 1), ADR-0029 (point 2)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-PLC-02`, `S1-PLC-03` (part), `F-10`
-
-**Outcome.** Every change to a Place goes through append-only change records with history and undo, including a change of parent when a Territory's boundary moves; and every port to the outside has a double that times out, fails and answers slowly, with the degraded behaviour tested.
-
-**Contract first.** The session commits the change-record types (subject, origin, evidence, state) and the history and Proposed Change calls of `places/index.ts` as signatures, and the shared harness's interface (wrap a port with failure, timeout and delay, per call or by pattern), so the two lanes need nothing of each other.
-
-**Integration.** The session wraps the `JobLauncher` port of S1.3-01 and the identity port of S1.1-07 in the harness if a lane left them, runs `pnpm test` and the architecture tests, and checks that no degraded test calls a paid service.
-
-**Done when**
-
-- A change record written by a Curator's edit, then undone, leaves the Place as it was, both entries are in its history, and each wrote an audit entry.
-- The "every port has a double" check lists every port of `apps/api/src/ports/` as covered.
-
-#### api · Change records, history and undo
-
-- **Owns:** `apps/api/src/modules/places/**`
-- **Was:** `S1-PLC-02`, `S1-PLC-03` (part)
-- **Needs:** The account-deletion workflow of the identity track calls a hook of this module (`ACC-6`); the audit-log interface for Curator actions.
-
-**Goal.** Every change to the data of a Place is an append-only change record that starts as a Proposed Change and ends as applied, accepted, rejected or superseded. The records form the Place's history, and a recent change can be undone.
-
-**Tasks**
-
-- [ ] Extend the change-record table — `places.change_record` exists since S1.1-01 with its identifier alone, because every attribute of a Place already refers to it; add its columns with `ADD COLUMN IF NOT EXISTS`, each nullable or with a default. A record holds the subject (an attribute from one value to another, or a Place created, closed, reopened, merged or split), its origin (Source, Freshness Check, Correction, Curator), its evidence, its time and its state. Records are only ever added.
-- [ ] Check that the evidence matches the origin. A Source gives its record and revision or date. A Freshness Check gives the address, time, hash and fragment, never a copy of the page. A Correction is referred to by identifier only, with no text and no author. A Curator may add a note.
-- [ ] Implement applying a record. It updates the Place, sets the attribute's "set by" reference, and renews "last confirmed" only when the confirming origin's value equals the current one.
-- [ ] Keep at most one open Proposed Change per Place, attribute and origin; a newer one supersedes it. Remember a rejection by Place, attribute, origin and value, and propose the value again only when that origin's value changes.
-- [ ] Implement undo as a new record that restores the earlier value. Refuse undo when a later record changed the same thing.
-- [ ] Expose through `places/index.ts`: read the history of a Place; list, accept, reject, and edit-and-accept Proposed Changes; and record a Curator's edit, accepted as it is made.
-- [ ] Implement the account-deletion hook: records whose origin was a Correction keep only that fact.
-- [ ] Recompute parents when a boundary changes, and write each change of parent as a change record.
-
-**Lane done when**
-
-- The change-record tests of ADR-0027 point 11 pass. A Place's state equals its snapshot plus its applied records (property test over generated sequences). Undo restores the earlier value and is refused after a later change. A rejected value is not proposed again after an unrelated change at its origin. No text or author of a Correction survives account deletion in any record.
-- Every accept, reject, edit or undo made by a Curator writes one entry to the audit log.
-
-#### tools · Fault-injecting doubles for every external adapter
-
-- **Owns:** `apps/api/src/testing/**`, `apps/api/src/ports/object-store/testing/**`, `tools/architecture-tests/**`
-- **Was:** `F-10`
-
-**Goal.** Every port to the outside — language model, speech synthesis, speech recognition, object storage, push, e-mail, identity provider, job launcher — has a test double built on one shared harness that can time out, fail and answer slowly, and a test asserting the degraded behaviour the specification names for each.
-
-**Tasks**
-
-- [ ] Write the shared harness in the API's test utilities: wrap any port implementation with configurable failure, timeout and delay, per call or by pattern.
-- [ ] Provide doubles for the three model and speech ports by wrapping the replay adapters.
-- [ ] Provide doubles for `ObjectStore` (reuse S1.0-06), `JobLauncher` (reuse S1.3-01) and the identity port (S1.1-07); the push and e-mail ports take the harness when they are introduced (S1.3-06).
-- [ ] Add a check that fails when a port in `apps/api/src/ports/` has no registered double.
-- [ ] Write the first degraded-behaviour tests for ports that exist now: a model port that fails or times out surfaces as the port's own error with a stable code and never as an unhandled one (the degraded test of Wish interpretation itself is in S1.4-10); a failing object store answers with a stable code and the system keeps serving what does not need it.
-
-**Lane done when**
-
-- The check "every port has a double" passes and fails when a port without one is added (architecture test).
-- Each degraded-behaviour test passes in `pnpm test`; none calls a paid service.
-
-### S1.3-03 · Sources: the map, Wikidata, popularity, the heritage bank
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-02, S1.1-06, S1.0-06
-- **Requirements:** `PLC-1`, `PLC-5`, `PLC-7`, `NFR-19`, `NFR-37`
-- **Decisions:** ADR-0030 (points 5, 6, 10, 14, 16, 17), ADR-0011 (points 1, 2, 8, 9, 10, 11), ADR-0031 (points 15, 16), ADR-0027 (points 6, 11), ADR-0009 (points 1–4)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-PLC-04`, `S1-PLC-05`, `S1-PLC-13` (part)
-
-**Outcome.** Every Source of S1 has a connector with a double, every run writes a ledger line and a snapshot, and the city build's pedestrian graph is read from the map Source's snapshot.
-
-**Contract first.** The session commits the connector interface (fetch for an area; typed source records with Source, licence and retrieval reference), the shape of a ledger line, and the interface of the shared HTTP client for Sources (stated limit, "retry after"), with a stub that the Wikidata, popularity and heritage-bank lane uses until the map lane's client is in; and adds DuckDB to the API's dependencies.
-
-**Integration.** The session runs the rate and "retry after" tests of every connector against the real shared client, runs the city build of the fixed town from the map snapshot, and checks that the image builds with DuckDB.
-
-**Done when**
-
-- A run of all four connectors against their doubles writes one ledger line each, every source record carries its Source, licence and retrieval reference, and with every double failing the base is unchanged.
-
-#### data · Source connector framework and the map
-
-- **Owns:** `apps/api/src/modules/places/internal/sources/connector/**`, `apps/api/src/modules/places/internal/sources/map/**`, `apps/api/src/modules/places/internal/city-build/**`, `apps/api/fixtures/sources/map/**`
-- **Was:** `S1-PLC-04`, `S1-PLC-13` (part)
-- **Needs:** The `ObjectStore` port (private bucket) for snapshots; the batch-job entry point of the image exists.
-
-**Goal.** A Source connector interface exists, with a ledger of runs, snapshots in object storage, and a test double for every Source. The first connector reads the OpenStreetMap extract of the country with DuckDB.
-
-**Tasks**
-
-- [ ] Define the connector interface. It fetches for an area, returns typed source records with the reference needed to fetch them again (dated extract, revision), and states the Source's licence.
-- [ ] Write fetched records as a filtered snapshot in the private bucket, and keep a full copy only of what cannot be fetched again identically. Add a retention rule for old snapshots.
-- [ ] Add the ledger of runs: Source, area, records fetched and changed, matched and unmatched, throttled or failed requests, and the snapshot produced.
-- [ ] Add a shared HTTP client for Sources. It identifies the client by the repository address and no personal data, keeps each Source's stated limit, and obeys "retry after".
-- [ ] Write the map connector: download the dated extract of the country and read it with DuckDB into source records of the kinds the base keeps, memorial plaques included as their own kind. Carry the lifecycle prefixes (`disused:`, `was:` and the others) and the `opening_hours` "closed" or "off" values as signals.
-- [ ] Write a test double for the connector interface that can serve fixtures, time out, fail and answer slowly.
-- [ ] Add a small fixture extract of an invented town (a few dozen objects, among them a garden Territory with a greenhouse, a café, a hotel, a cinema, a plaque and an unnamed artwork) — extending the fixture extract the city build of S1.1-06 reads, so that there is one.
-- [ ] Feed the city build's pedestrian graph and travel-time matrix (S1.1-06) from the snapshot of the map Source instead of the fixture extract it read directly.
-
-**Lane done when**
-
-- The map connector, run against the fixture extract, writes a snapshot and one ledger line whose counts match the fixture.
-- With the double failing or timing out, the run records the failure in the ledger and leaves the last snapshot in force (`NFR-11` fault test).
-- Every source record carries its Source, licence and retrieval reference.
-- The fixed town's graph and matrix built from the map snapshot are byte-identical to those built from the fixture extract it replaced.
-
-#### data · Wikidata, popularity and heritage bank connectors
-
-- **Owns:** `apps/api/src/modules/places/internal/sources/wikidata/**`, `apps/api/src/modules/places/internal/popularity/connectors/**`, `apps/api/src/modules/places/internal/sources/heritage-bank/**`, `apps/api/fixtures/sources/wikidata/**`, `apps/api/fixtures/popularity/**`, `apps/api/fixtures/sources/heritage-bank/**`
-- **Was:** `S1-PLC-05`
-
-**Goal.** Connectors exist for Wikidata items in an area, the last revision of linked items and the state heritage bank, and the Sources of popularity built by S1.1-10 run on the same framework. Each has a test double.
-
-**Tasks**
-
-- [ ] Write the Wikidata connector: items with coordinates in an area, labels per language, class, heritage identifiers, article links, and the closure properties (P576, P3999, P5817). Fetch 50 items per request.
-- [ ] Put the Sources of popularity built by S1.1-10 — QRank and the significance markers — on the connector framework: what they fetch becomes snapshots and ledger lines like every Source's.
-- [ ] Write the heritage bank connector: dating and description of listed objects, each as a citable record. Mark the description "material for facts, not published as text".
-- [ ] Record the licence of each Source (CC0, CC BY-SA, heritage bank "terms not stated") on every record.
-- [ ] Write a test double for each with recorded answers, plus failure, timeout and slow-answer modes.
-
-**Lane done when**
-
-- Each connector, run against its double, produces source records with Source, revision or date, and licence.
-- A test shows that each connector stays within its configured request rate and waits on "retry after".
-- With each Source failing, a run changes nothing in the base (`NFR-11`).
-
-**Owner only.** Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it.
-
-### S1.3-04 · Matching, the gathering job and names per language; the console's foundation
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-03, S1.3-02, S1.3-01, S1.1-02, S1.1-06, S0.1-99, S1.0-03, S1.0-07
-- **Requirements:** `PLC-11`, `PLC-8`, `PLC-1`, `NFR-26`, `I18N-2`, `CUR-9`
-- **Decisions:** ADR-0030 (points 1–4, 7, 8, 13, 15, 19), ADR-0031 (points 1, 11), ADR-0027 (point 11), ADR-0012 (point 12), ADR-0007 (console separate), ADR-0003 (point 1), ADR-0008 (point 2), ADR-0025
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-PLC-06`, `S1-PLC-07`, `S1-CUR-01`
-
-**Outcome.** One job gathers and matches every Source into Places that are named in each output language, and a Curator signs in to the console, which shows only what the role allows, on a map of the city version.
-
-**Contract first.** The session commits the console's API conventions in `packages/contracts` (the console endpoint group, its error envelope, the shape of a Place as the console reads it, with names and their marks per language) and the interface text keys in `packages/i18n` in both languages, so the console lane builds against them while the data lane fills them.
-
-**Integration.** The session runs `places-gather` on the fixture in the compose environment, opens the console against it, and checks that the console's map shows the fixed town's Places with their names in both languages.
-
-**Done when**
-
-- After `docker compose run --rm job places-gather` on the fixture, a Curator signed in to the console sees the gathered Places of the fixed town on the map, each with a name in the interface language.
-- A person without an internal role signed in to the console sees nothing of the base.
-
-#### data · Matching, the gathering job and names per language
-
-- **Owns:** `apps/api/src/modules/places/**`, `apps/api/src/jobs/**`, `apps/api/fixtures/matching/**`
-- **Was:** `S1-PLC-06`, `S1-PLC-07`
-- **Needs:** The planning and Outing tracks answer, through an interface they expose, whether a Route or a Visit refers to a Place (to know which Places are protected).
-
-**Goal.** One batch job gathers every Source for the country and matches records to Places of our own. It creates Places only for named records of a kept kind, and never overrides a Curator or touches a protected Place. Then every Place has a name in each output language. The name is taken from the Sources by a fixed rank, or else transliterated and marked, until a generated or Curator-set name replaces it.
-
-**Tasks**
-
-- [ ] Add the table linking source records to Places, kept between runs.
-- [ ] Implement matching in three steps. First, explicit links, accepted only when the linked item's class fits the Place's kind. Second, position and name, accepted above a strict threshold. Third, pairs between the two thresholds go to the doubtful-match queue in areas opened to a Curator, and stay unmatched records elsewhere.
-- [ ] Create a new Place only for a record of a kind the base keeps that has a name in at least one Source. Write one creation record per Place that refers to the snapshot it came from.
-- [ ] Fill only what no Curator has set. Everything else becomes a Proposed Change through the change records of S1.3-02.
-- [ ] Never merge, split or remove a protected Place (one with a Dossier, a decision of a Curator, or a Route or Visit referring to it) by the job; propose instead. Leave a marker on a merged or removed Place so that old identifiers resolve.
-- [ ] Build a labelled set of match decisions from the fixture and from a sample of real pairs, with thresholds set on it.
-- [ ] Register the job `places-gather` in the job registry: gather for the country, match, then recompute the tree.
-- [ ] Implement the rank of Sources per language as configuration, and the choice of name from it.
-- [ ] Implement a deterministic transliteration from the local name, marked as transliterated, for a language with no name.
-- [ ] Accept a name proposed by Preparation as a change record that is applied and marked as generated. Never let it replace a name set by a Curator.
-- [ ] Expose the name and its mark per language through `places/index.ts`.
-
-**Lane done when**
-
-- The Base of Places suite of ADR-0027 point 11 passes for matching. Matching agrees with the labelled set at the set thresholds. The order of input does not matter, a second run changes nothing, a Curator's decisions survive a run, and identifiers stay put when a source record is renamed, moved or deleted (property tests).
-- A protected Place is never merged, split or removed by the job (property test).
-- `docker compose run --rm job places-gather` on the fixture creates the expected Places and no Place for the unnamed artwork.
-- A test over the fixture gives every named Place a name in each configured language, each with the right mark.
-- A generated name never overwrites a Curator's name, and a Source's name replaces a transliteration but not a Curator's name.
-
-**Owner only.** Confirm the labels of the doubtful pairs in the labelled set of match decisions.
-
-#### console · Console foundation
-
-- **Owns:** `apps/console/src/**`, `apps/api/src/modules/console/**`
-- **Was:** `S1-CUR-01`
-- **Needs:** Sign-in and internal roles (Curator, Administrator) with a guard for console endpoints; the audit-log write interface; the error envelope and the API contract conventions; the console application shell (stub exists); a module `console` in the API is allowed by the module rules.
-
-**Goal.** The console signs a person in, shows only what their internal roles allow, calls the API through typed clients generated from the shared contracts, renders a MapLibre map from the city's PMTiles, and writes an audit entry for every action.
-
-**Tasks**
-
-- [ ] Add routing, layout and navigation by role, and the role guard on the API's console endpoints.
-- [ ] Add a typed API client validated against `packages/contracts`, with the error envelope handled.
-- [ ] Add a map component with MapLibre GL JS reading the city version's PMTiles and showing OpenStreetMap attribution.
-- [ ] Add a server-side check that fails any console endpoint without an audit-log write (a test that enumerates the routes).
-- [ ] Add interface texts to `packages/i18n` in both languages.
-
-**Lane done when**
-
-- A person without an internal role is refused by every console endpoint.
-- The route-enumeration test finds no console action without an audit entry.
-
-### S1.3-05 · Curator operations and the Place editor
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-04, S1.3-02, S1.3-01, S1.1-02, S0.1-99, S1.0-07
-- **Requirements:** `PLC-6`, `PLC-11`, `PLC-12`, `PLC-9`, `PLC-1`, `CUR-5`, `CUR-12`
-- **Decisions:** ADR-0030 (points 2, 3, 4), ADR-0031 (points 2, 5, 10, 21, 22), ADR-0010 (point 1), ADR-0029 (point 8)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-PLC-09`, `S1-CUR-02`, `S1-CUR-03`
-
-**Outcome.** A Curator edits every attribute of a Place on the map, merges, splits, hides and undoes, sees the history and where each value came from, and each operation is a change record with an audit entry.
-
-**Contract first.** The session commits the Curator operations of `places/index.ts` as signatures (edit an attribute, merge, split, hide and unhide, select and deselect a Venue, move with a re-linked Dossier, preview resolved intervals), the console endpoints and their payloads in `packages/contracts`, and the knowledge module's interface for re-linking a Dossier, declared with an implementation that has nothing to re-link until S1.4-03.
-
-**Integration.** The session runs the console's integration tests against the real places operations in the compose environment and walks one edit, one merge and split, and one undo through the console in a browser.
-
-**Done when**
-
-- In the console on the fixed town, a Curator edits a Place's hours, sees the resolved intervals change, undoes the edit, merges two Places and splits them back, and the Place's history shows each step with an audit entry.
-
-#### api · Curator operations on Places
-
-- **Owns:** `apps/api/src/modules/places/**`
-- **Was:** `S1-PLC-09`
-- **Needs:** The planning and Outing tracks resolve references to merged or split Places through the markers this module exposes.
-
-**Goal.** The places module offers, as change records, every Place operation the console needs: edit attributes, merge, split, hide, select or deselect a Venue, and move with a re-linked Dossier.
-
-**Tasks**
-
-- [ ] Implement merge and split. They carry Routes, Visits and Dossiers through markers and are reversible by the opposite operation.
-- [ ] Implement hide and unhide. A hidden Place is never in a city version.
-- [ ] Implement Venue selection: a Venue enters city versions as a Place only while it is selected, and lodging and entertainment are never Venues.
-- [ ] Implement edits of every Curator-editable attribute: boundary, Entrances, Access Rules, kind, outside or inside, manual flag, trigger radius, parking points and names. Each edit is recorded as an accepted change record and outranks every Source.
-- [ ] Re-link the Dossier of a moved Place to the new Place through the knowledge module's interface.
-
-**Lane done when**
-
-- Merge then split restores the original Places, and old identifiers resolve to the right Place after a merge.
-- A Venue that is not selected appears in no city version, and a selected one does.
-- After any Curator edit, a gathering run on the fixture leaves the edited attribute unchanged (part of the Base of Places suite).
-
-#### console · Place editor; merge, split, hide and history
-
-- **Owns:** `apps/console/src/screens/places/**`, `apps/api/src/modules/console/internal/places/**`
-- **Was:** `S1-CUR-02`, `S1-CUR-03`
-
-**Goal.** A Curator edits a Place on a map: Territory boundary, Entrances, Access Rules with confidence, kind, outside or inside, manual flag, trigger radius, parking points, and names per language. The Curator sees each attribute's source, licence and last-checked date, and the resolved intervals. Then the Place page shows the Place's history with undo, and the Curator can merge two Places, split one, and hide or unhide a Place.
-
-**Tasks**
-
-- [ ] Add the Place page with all attributes, each showing provenance, licence and last confirmation.
-- [ ] Add drawing and editing of Territory boundaries and Entrances on the map.
-- [ ] Add the Access Rules editor with a preview of the resolved intervals for the next two weeks.
-- [ ] Add edits for kind, outside or inside, manual flag, trigger radius, the parking points per Travel Mode, and names with their marks.
-- [ ] Save each edit through the Curator operations of this step's api lane as an accepted change record.
-- [ ] Show the history of a Place: change records in order, with origin, evidence and state.
-- [ ] Add undo where allowed, with the reason shown where it is refused.
-- [ ] Add merge (pick a duplicate on the map), split, and hide or unhide, each with a confirmation.
-
-**Lane done when**
-
-- An integration test edits each attribute through the console API and finds an accepted change record and an audit entry for each.
-- Every attribute shown can be traced to its source in the console (acceptance of §4.3).
-- An integration test merges, splits, hides and undoes through the console API, and the history shows each step.
-
-### S1.3-06 · The outbox, status rules and the queue of Proposed Changes
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07
-- **Requirements:** `NTF-1`, `NFR-11`, `NFR-17`, `NFR-23`, `PLC-13`, `PLC-7`, `CUR-12`
-- **Decisions:** ADR-0020 (points 1, 2, 4, 5), ADR-0024 (rules 2, 3), ADR-0031 (points 6, 8–14, 21), ADR-0030 (point 2), ADR-0027 (point 11)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-FBK-01`, `S1-PLC-08`, `S1-CUR-04`
-
-**Outcome.** Signals from the Sources become status proposals by a table kept as data, a run that would change too much is held and raises an alert through the notification outbox, and a Curator works through the queue of Proposed Changes in the console.
-
-**Contract first.** The session commits the `notifications` module's interface (enqueue an intent inside a transaction) and the notification kinds and payload schemas in `packages/contracts`, among them the alert of a held run; the push-token registration endpoint; the places calls the queue reads and acts on (list grouped Proposed Changes, accept, reject, edit-and-accept, batch-accept, release or discard a held run) and their console endpoints in `packages/contracts`; and the intake call through which a Correction reaches the places module.
-
-**Integration.** The session registers the outbox task with the hourly dispatcher, fires a tick by hand, generates a run on the fixed town that exceeds the limit, and follows it from the alert in the mail catcher to its release in the console.
-
-**Done when**
-
-- A generated run on the fixed town that exceeds the limit is held, one alert reaches the local mail catcher through the outbox, and a Curator releasing it in the console applies its changes with the expected change records and audit entries.
-
-**Owner only.** Creating the Firebase project's messaging configuration and the Android application's registration in it.
-
-#### api · Notification outbox and Notifier port
-
-- **Owns:** `apps/api/src/modules/notifications/**`, `apps/api/src/ports/notifier/**`
-- **Was:** `S1-FBK-01`
-
-**Goal.** An intent to notify is written to an outbox in the same transaction as the change that causes it, delivered right after commit within the same request through a `Notifier` port with push and e-mail channels, and retried or delivered when due by the hourly trigger.
-
-**Tasks**
-
-- [ ] Create the `notifications` module and schema: outbox (kind, recipient, payload by schema, due time, attempts, delivered time), device push tokens per person.
-- [ ] Define notification kinds and payload schemas in `contracts`; payloads carry what happened and where to look, never a position or free text from another person.
-- [ ] Define the `Notifier` port with push (Firebase Cloud Messaging through the Admin SDK) and e-mail (SMTP to the mail catcher locally; a provider adapter switched on by configuration) channels, each with a double on the harness of S1.3-02; a local push stand-in records messages for tests.
-- [ ] Deliver after commit inside the request; register an outbox task with the hourly dispatcher (S1.3-01) that delivers what failed and what is due.
-- [ ] Tests: a rolled-back change sends nothing; a failing channel leaves the entry for the next tick, which delivers it once; a due entry is not sent before its time.
-
-**Lane done when**
-
-- The three tests above pass against the compose environment, with the hourly tick fired by hand.
-- An architecture test fails if any module sends through a channel adapter instead of the outbox.
-
-#### client · The device's push token
-
-- **Owns:** `apps/mobile/src/notifications/**`
-- **Was:** `S1-FBK-01`
-
-**Goal.** The Android build registers its push token with the outbox's module, so that push reaches the person's device.
-
-**Tasks**
-
-- [ ] Register the device's push token from the Android build and remove it on sign-out and deletion.
-
-**Lane done when**
-
-- The Android build in the emulator registers its token with the local API, and signing out removes it (test against the contract).
-
-#### api · Status rules, automatic application and run limits
-
-- **Owns:** `apps/api/src/modules/places/**`
-- **Was:** `S1-PLC-08`
-- **Needs:** The notification outbox to send an alert; the feedback track's Correction, delivered to this module through an intake call with its identifier and the claimed change.
-
-**Goal.** Signals from Sources become status proposals through a table kept as data. The table of ADR-0031 point 11 decides, row by row, what is applied without a person, and a run that would apply too much applies nothing.
-
-**Tasks**
-
-- [ ] Keep the signal-to-status table as data, with the starting values of ADR-0031 point 8. This includes "gone from the extract": temporarily closed, then permanently closed after 30 days still absent.
-- [ ] Implement the routing table of ADR-0031 point 11, with its distances and limits as settings. It covers Correction, protected Place, Place in an opened area or elsewhere, disagreeing origins, website evidence, plain fill-ins and generated names.
-- [ ] Count origins that disagree in areas no Curator looks at, for the freshness of the area.
-- [ ] Treat a move beyond the set distance as the old Place closed and a new one created. Leave re-linking the Dossier to the Curator.
-- [ ] Hold a run that would close more than the set number of Places, or change more than the set share of an area. Apply nothing from it, and raise an alert through the outbox.
-- [ ] Turn a Correction about the data of a Place into a Proposed Change, and report the Curator's decision as the Correction's outcome through an interface the feedback track reads.
-
-**Lane done when**
-
-- The table of ADR-0031 point 11 is exercised row by row by tests, and a protected Place is never closed without a Curator.
-- A generated run that exceeds the limit applies nothing, leaves its changes held, and emits one alert.
-- A Correction about a Place produces one Proposed Change, and accepting it marks the Correction's outcome.
-
-#### console · Queue of Proposed Changes
-
-- **Owns:** `apps/console/src/screens/proposed-changes/**`, `apps/api/src/modules/console/internal/proposed-changes/**`
-- **Was:** `S1-CUR-04`
-
-**Goal.** The Curator works through Proposed Changes grouped by Place and by run and ordered by Key Place, popularity and age. Evidence is shown beside the current value, and the Curator can accept, reject, edit and accept, batch-accept a group of one low-risk sort, or release a held run.
-
-**Tasks**
-
-- [ ] Add the queue view with grouping, ordering and filters (area, origin, kind).
-- [ ] Show evidence beside the current value, with origins that disagree side by side.
-- [ ] Add accept, reject, edit-and-accept, batch-accept of a low-risk group, and release or discard of a held run.
-
-**Lane done when**
-
-- An integration test on the fixed town accepts, rejects, edits and batch-accepts through the console API, with the expected change records and audit entries.
-
-### S1.3-07 · Durable workflows and Freshness Checks
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-06, S1.3-04, S1.3-01, S1.0-04
-- **Requirements:** `KNW-2`, `KNW-3`, `NFR-12`, `NFR-6`, `PLC-7`, `PLC-13`
-- **Decisions:** ADR-0012 (points 1–4, 7, 8), ADR-0024 (rules 1–3), ADR-0003 (point 2), ADR-0027 (point 7), ADR-0031 (points 7, 15, 16), ADR-0011 (point 6), ADR-0030 (point 8)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-01`, `S1-PLC-10`
-
-**Outcome.** The worker drains durable workflows and exits, started by the API through the job launcher; and the map, Wikidata, the Sources of popularity and the heritage bank are re-read by Freshness Checks that the hourly tick dispatches, their findings becoming change records or confirmations.
-
-**Contract first.** The session pins the DBOS library in the API's dependencies and commits the enqueue-and-start call's signature (module, workflow, workflow identifier) and the Freshness Check table's migration, so the places lane does not wait for the worker.
-
-**Integration.** The session fires the hourly tick by hand in the compose environment until a Freshness Check is due, sees it launched as a job, and runs `docker compose run --rm worker` against an empty queue.
-
-**Done when**
-
-- In the compose environment a tick fired by hand dispatches the due map Freshness Check as a job, which writes the expected change records against a changed fixture extract, and the worker started on an empty queue exits with code 0.
-
-#### api · Durable workflow runtime and the worker job
-
-- **Owns:** `apps/api/src/worker.ts`, `apps/api/src/worker.module.ts`, `apps/api/src/platform/workflows/**`
-- **Was:** `S1-KNW-01`
-- **Needs:** A port that starts the worker job (Cloud Run job execution in the cloud, `docker compose run` locally) from the API; the direct database connection for the worker.
-
-**Goal.** The worker runs DBOS durable workflows from a Postgres queue until the queue is empty, then exits. The API enqueues a workflow and starts the worker, a workflow identifier de-duplicates concurrent starts, and nothing polls while idle.
-
-**Tasks**
-
-- [ ] Add the DBOS TypeScript library pinned to a version, with its tables owned by the worker's module and migrated by the library.
-- [ ] Replace the placeholder in `worker.ts`: launch, drain the queues, shut down, exit. Use the direct connection.
-- [ ] Add an enqueue-and-start call for modules. It enqueues with a given workflow identifier and starts the worker through the job-start port.
-- [ ] Write a test workflow with five steps, each writing content-hashed output, and a harness that kills the worker process at each step and restarts it.
-- [ ] Add a harness that starts the same workflow ten times concurrently.
-- [ ] Assert that an idle worker process makes no database query after it has exited, and that the API holds no queue connection.
-
-**Lane done when**
-
-- Ten concurrent starts with one identifier produce one execution (Preparation suite of ADR-0027 point 7, on the test workflow).
-- Killing the worker at each step and restarting it finishes the workflow with no duplicated or corrupted output.
-- `docker compose run --rm worker` with an empty queue exits with code 0.
-
-#### data · Freshness Checks table and Source re-reads
-
-- **Owns:** `apps/api/src/modules/places/**`, `apps/api/src/jobs/**`, `apps/api/fixtures/sources/freshness/**`
-- **Was:** `S1-PLC-10`
-- **Needs:** The single hourly trigger endpoint, with a way for a module to register work that is due by a stated interval; starting a batch job from the API in the cloud and locally.
-
-**Goal.** Freshness Checks are rows of a table that the hourly trigger dispatches as jobs. The map, Wikidata, the Sources of popularity and the heritage bank are re-read at their intervals, and what they find becomes change records or confirmations.
-
-**Tasks**
-
-- [ ] Add the Freshness Check table: what, how often, last run, next run, on or off. Seed it with the map weekly, Wikidata weekly, the Sources of popularity monthly and the heritage bank quarterly.
-- [ ] Register with the hourly trigger: start as a job whatever is due, and allow a Curator to start a check by hand.
-- [ ] Compare the new map extract with the previous snapshot by the content of the attributes kept, not by version. A missed run loses nothing.
-- [ ] Re-read the last revision of every linked Wikidata item and its closure properties.
-- [ ] Write confirmations only when evidence was read. A Place found unchanged writes nothing, and the ledger line says what was read.
-
-**Lane done when**
-
-- A test with a fake clock shows each check dispatched at its interval and never twice in one period. Nothing runs between trigger calls.
-- Two fixture extracts that differ in one café's hours, one deletion and one lifecycle prefix produce exactly the expected change records.
-- A Source double that does not answer changes nothing (`NFR-11`).
-
-### S1.3-08 · The website Freshness Check and the Sources tab
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-07, S1.3-04, S0.1-99, S1.0-07
-- **Requirements:** `PLC-7`, `PLC-13`, `CUR-12`
-- **Decisions:** ADR-0031 (points 3, 15, 17, 18, 19, 21), ADR-0012, ADR-0027 (point 11), ADR-0030 (points 10, 11)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-PLC-11`, `S1-CUR-05`
-
-**Outcome.** In areas opened to a Curator, a durable workflow reads the website of a Place and turns it into a confirmation, a Proposed Change or evidence; and the console's Sources tab shows every Source, the doubtful matches, the Freshness Checks with their switches, the website fragments and the Places to check in person.
-
-**Contract first.** The session commits the console endpoints and payloads of the Sources tab in `packages/contracts` (ledger of runs, doubtful matches, Freshness Checks with switch, interval and manual start, website fragments, Places to check in person) and the places calls behind them as signatures.
-
-**Integration.** The session runs the website Freshness Check on the recorded pages in the compose environment and confirms in the console that its fragments and the Places to check in person appear in the Sources tab.
-
-**Done when**
-
-- A Curator starts the website Freshness Check by hand in the console, and its fragments appear beside the current hours with "enter hours" and "dismiss"; a vanished host puts its Place on the in-person list.
-
-#### data · Website Freshness Check
-
-- **Owns:** `apps/api/src/modules/places/**`, `apps/api/fixtures/websites/**`
-- **Was:** `S1-PLC-11`
-
-**Goal.** In areas opened to a Curator, a durable workflow reads once a quarter the website that belongs to one Place alone. It turns markup into a confirmation or a Proposed Change, and a text fragment into evidence for the Curator. No language model is used.
-
-**Tasks**
-
-- [ ] Select eligible Places: an address that belongs to that Place alone, not a social network, map, listing service, chain or directory.
-- [ ] Fetch with one request that obeys the robots file and identifies the client, and accept a refusal. Keep the address, time, hash and fragment, never the page.
-- [ ] Treat a page that names neither the Place nor its street as no evidence, and propose removing the address.
-- [ ] Read schema.org opening hours with a program. Otherwise find a time range beside a word about working time in Russian, Belarusian and English, and take the fragment around it.
-- [ ] Confirm hours equal to the base, propose different hours from markup, and attach a fragment as evidence beside the current value.
-- [ ] Mark the step between "find the fragment" and "propose" as the place for a later model step, with no model called.
-- [ ] Add recorded pages as fixtures, covering markup, text only, a refusal, a vanished host and a page about something else.
-
-**Lane done when**
-
-- The website Freshness Check runs against recorded pages and produces the expected confirmation, Proposed Change or evidence for each (Base of Places suite).
-- No stored record contains page text beyond the fragment.
-- A website that no longer exists puts the Place on the list of Places to check in person and does not change its status.
-
-#### console · Sources, doubtful matches and Freshness Checks
-
-- **Owns:** `apps/console/src/screens/sources/**`, `apps/api/src/modules/console/internal/sources/**`
-- **Was:** `S1-CUR-05`
-
-**Goal.** A Sources tab shows each Source with its licence, last run, records, share matched and errors. It also holds the queue of doubtful matches, the table of Freshness Checks with their switches, intervals, manual start and ledger, the website fragments to read, and the list of Places to check in person.
-
-**Tasks**
-
-- [ ] Add the Sources view from the ledger of runs.
-- [ ] Add the doubtful-match queue: two records on a map, with match or keep-apart.
-- [ ] Add the Freshness Check table: switch on or off, change interval, start now, and see the runs.
-- [ ] Add the fragments from websites beside current hours, with "enter hours" and "dismiss".
-- [ ] Add the list of Places to check in person, with confirm or correct.
-
-**Lane done when**
-
-- An integration test switches a Freshness Check, starts it by hand, decides a doubtful match and confirms a Place from the in-person list through the console API.
-
-### S1.3-09 · City versions from the base, refreshed daily
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06
-- **Requirements:** `PLC-8`, `PLC-5`, `NFR-21`, `PLC-7`, `PLC-10`, `PLC-14`
-- **Decisions:** ADR-0010 (points 4, 5), ADR-0015 (points 1, 2, 7), ADR-0006 (point 12), ADR-0029 (points 2, 4, 7), ADR-0009 (point 9), ADR-0031 (points 4, 9, 19, 21), ADR-0024 (rule 3), ADR-0030 (points 11, 13, 17, 20), ADR-0027 (points 5, 11), ADR-0002
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-PLC-15` (part), `S1-PLC-16`, `S1-PLC-18` (part), `S1-PLC-17`
-
-**Outcome.** The fixed town's city version is built by gathering, matching and city-build from its Source doubles — the same path a real city takes — with names by the fixed rank and the Curator's decisions in force; it is refreshed daily, and Key Places, Coverage and freshness by area are computed for the console.
-
-**Contract first.** The session commits, in `places/index.ts`, the calls of Key Places, Coverage and freshness by area as signatures; the knowledge module's interface for "the share of Key Places with a verified Dossier", declared with an implementation that answers "none" until S1.4-03; and the daily task's registration with the hourly dispatcher.
-
-**Integration.** The session runs `docker compose run --rm job fixed-city` in the pipeline's compose environment, then the smoke test; hides a Place in the console, fires the daily refresh by hand, and checks that exactly one new version without that Place is published.
-
-**Done when**
-
-- In the pipeline's compose environment, `docker compose run --rm job fixed-city` gathers and matches the Source doubles and publishes a version; the smoke test passes; and building it twice gives the same version identifier.
-- A Place hidden by a Curator is absent from the version published by the next daily refresh, and a Route asked for on the fixed town no longer includes it.
-
-#### data · The city version from the base, refreshed daily
-
-- **Owns:** `apps/api/src/modules/places/internal/city-build/**`, `apps/api/src/modules/places/internal/refresh/**`
-- **Was:** `S1-PLC-15` (part), `S1-PLC-16`
-- **Needs:** The hourly trigger (daily dispatch).
-
-**Goal.** The city version of S1.1-06 is assembled from the base of Places instead of the seed. Once a day each city's horizon is refreshed. A new version is published only when intervals changed or when an applied change touched anything the planner reads, so a closure reaches Routes within a day.
-
-**Tasks**
-
-- [ ] Assemble the version from the base of Places instead of the seed: names per language by the fixed rank of Sources (S1.3-04), and hidden Places and unselected Venues left out through the Curator operations (S1.3-05). The seed supplied names and these roles until now.
-- [ ] Register the daily refresh with the trigger.
-- [ ] Compare the would-be version with the current one and publish only on a difference in intervals, status or another planner-read attribute.
-- [ ] Keep earlier versions readable so that Routes built on them stay reproducible, and apply a retention rule to versions that nothing refers to.
-
-**Lane done when**
-
-- Each kept kind lands in the version built from the base with its stated role, a hidden Place and an unselected Venue are absent, and every Place has a name in each configured language with its mark (a test, kind by kind).
-- A test with a fake clock and an unchanged base publishes nothing, and one applied closure publishes exactly one new version on the next daily run.
-
-#### data · The fixed town through its Sources
-
-- **Owns:** `apps/api/src/jobs/**`, `apps/api/fixtures/small-fixed-city/**`
-- **Was:** `S1-PLC-18` (part)
-
-**Goal.** The job `fixed-city` builds the invented fixed town from the Source doubles, replacing the seed, so that every other step plans, prepares and walks against a town gathered the way a real city is.
-
-**Tasks**
-
-- [ ] Bundle the fixtures of every Source double as the fixed town's data. It has the garden Territory, Venues, lodging, a plaque, a sensitive memorial and a Place without facts — the Places of the seed of S1.1-02, now as source records.
-- [ ] Re-point the job `fixed-city` so that it runs gather, match and city-build against the doubles with no network, replacing the seed loader of S1.1-06.
-
-**Lane done when**
-
-- The job sends no request outside the compose network.
-- The fixed town gathered from the doubles has the same Places, Territories and hours as the seed it replaces (test).
-
-#### data · Key Places, Coverage and freshness by area
-
-- **Owns:** `apps/api/src/modules/places/internal/coverage/**`
-- **Was:** `S1-PLC-17`
-
-**Goal.** Each city has a Key Place list seeded from page views and heritage category, and its Coverage is computed. Freshness by area and kind is computed, and the list of Places to check in person exists. All of it is read by the console.
-
-**Tasks**
-
-- [ ] Seed the Key Place list of a city from page views and the highest heritage categories, and let a Curator add and remove entries as change records.
-- [ ] Compute Coverage: the share of Key Places with a verified Dossier (read through the knowledge module's interface, which answers "none" until S1.4-03 implements it) and the share with known hours over Venues and Places visited inside.
-- [ ] Compute freshness by area and kind: the share confirmed within the period, open Proposed Changes, how much was applied without review, and disagreements counted.
-- [ ] Build the list of Places to check in person, ordered by age of confirmation and importance.
-- [ ] Show areas not opened to a Curator as reviewed by nobody.
-
-**Lane done when**
-
-- On the fixture, Coverage and the freshness table match values computed by hand, and changing one confirmation changes exactly one cell.
 
 ### S1.3-10 · The engine of an Outing, built for the device check
 
@@ -3429,24 +2760,28 @@ flowchart LR
 - **Asked:** —
 - **Was:** `S1-OUT-04` (part), `S1-OUT-05`, `S1-OUT-06`, `S1-OUT-07`
 
-**Outcome.** The trigger rules queue and offer Stories, mark passed Places and decide Visits; location and audio sessions run with the screen locked behind interfaces a native module could replace; and one development build exercises them with the map from the public bucket and the planner's timing, ready for the owner's device check.
+**Outcome.** The trigger rules queue and offer Stories, mark passed Places and decide Visits; location and audio sessions run with the screen locked behind interfaces a native module could replace; and one development build — the pipeline's Android artifact, and the owner's own build on the iPhone — exercises them with the map from the public bucket and the planner's timing, and logs what the device check reads, every change of audio focus included.
 
-**Contract first.** The session commits the location session's interface (start, stop, fix stream) and the playback engine's interface (load, play, pause, seek, speed, events), the new events of the trigger function (queued Story, "tell me on the way", passed Place, "replanning offered", Visit) in `packages/triggers`' public types, and adds `expo-audio` and the location and background-session packages with their permissions to the application's configuration.
+Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still to come (T5 waits for S4.1-02), and `apps/mobile/src/outing` does not exist. Its packages are the ones ADR-0005 decided on — `expo-audio`, and Expo's location session (`expo-location`, already a dependency of the application) with what its documented background mode needs: the location and audio background modes on iOS, the location foreground service and its permissions on Android. They need no new question.
 
-**Integration.** One development build exercises location, triggers, automatic audio and the map read from the public bucket on a test area for an hour with the screen locked, and times the planner on the phone, so that the owner can run S1.3-11. The session assembles it from the three lanes and the map of S1.1-09:
+**Contract first.** The session commits the location session's interface (start, stop, fix stream) and the playback engine's interface (load, play, pause, seek, speed, events — the changes of audio focus among them), the new events of the trigger function (queued Story, "tell me on the way", passed Place, "replanning offered", Visit) in `packages/triggers`' public types, and adds `expo-audio` and the background modes and permissions of the location and audio sessions to the application's configuration.
+
+**Integration.** One development build exercises location, triggers, automatic audio and the map read from the public bucket on a test area for an hour with the screen locked, and times the planner on the phone, so that the owner can run S1.3-11. The session assembles it from the three parts below and the map of S1.1-09:
 
 - [ ] Assemble a test Outing from a parameterised test area: a handful of synthetic Places with synthetic Narrations and a Route through them. No city is named in code.
 - [ ] Wire fixes → triggers → automatic playback, with the map showing position and stops.
 - [ ] Add a timing screen that runs the planner on a fixture problem of 150 candidates and shows the time.
-- [ ] Write a log on the device of fix gaps, trigger events, automatic starts, audio session errors and battery level, which the owner can export by hand. The log stays on the device unless exported.
+- [ ] Write a log on the device of fix gaps, trigger events, automatic starts, audio session errors, every change of audio focus — lowered, paused, resumed, taken by another application — and battery level, which the owner can export by hand. The log stays on the device unless exported. Whether the device check also plays a Story against another map application's spoken directions (SC-10) is the owner's open proposal; the log records audio focus either way, so neither answer needs a new build.
+- [ ] Make the check build for Android the artifact of the pipeline's development build (`.github/workflows/android-dev-build.yml`, an improvement of S1.0-09), not a cold local build: the S1.2 gate measured one at 24 min 41 s, built with JDK 21 where the guide asks for 17. Check that the workflow runs on the step's pull request, whose new native modules change `apps/mobile/package.json` and `app.json`, and add to its trigger any path of the native configuration it misses. The check build carries its JavaScript bundle and runs it in production mode — today's `assembleDebug` with the development client loads its code from a development server on the desk, which a walk of an hour does not have, and times the planner in development mode, which says nothing of `NFR-4` — so the pipeline also keeps a variant built that way (for example the release variant signed with the debug key), and the iPhone's build on the Mac is made in the same mode.
 - [ ] Write a one-page check sheet in the PR with the criteria of the device check (S1.3-11) — the conditions of ADR-0005 point 6 that S1 keeps, and whether MapLibre Native reads the PMTiles archive from the public bucket by range requests — and where each is read in the log.
 
 **Done when**
 
-- The build runs in the Android emulator with a played-back track, auto-starts Stories at the test Places and fills the log.
+- The build runs in the Android emulator with a played-back track, auto-starts Stories at the test Places and fills the log, with an entry of audio focus when another application takes the audio. The emulator has no fused location (recorded in S1.1 and again at the gate of S1.2), so it judges the simulated source only; real fixes are judged on the phones in S1.3-11.
 - The planner timing screen shows a result for the fixture problem.
+- The pipeline's Android build ran on the step's pull request, and its artifact is the build the owner installs (the run is named in the pull request): it starts, plays and logs in the emulator with no development server running, and its timing screen reports a production-mode run.
 
-**Owner only.** Build for the iPhone on the Mac, install on both phones, walk an hour with the screen locked on a test area, and record the outcome of S1.3-11.
+**Owner only.** Build for the iPhone on the Mac, install on both phones — on the Android phone, the pipeline's artifact — walk an hour with the screen locked on a test area, and record the outcome of S1.3-11.
 
 #### core · Queueing, passing and the Visit rule
 
@@ -3481,7 +2816,7 @@ flowchart LR
 - [ ] Start the documented session (iOS live updates with a background activity session; Android foreground service) on the Start tap, and stop it at pause or finish.
 - [ ] Hide the session behind a small interface (start, stop, fix stream) so that a native module can replace it if the device check (S1.3-11) fails.
 - [ ] Feed each fix to `advance` and persist the resulting events. Log gaps between fixes for the device check.
-- [ ] Add a simulated source that plays a recorded track, for the emulator and for tests.
+- [ ] Add a simulated source that plays a recorded track, for the emulator and for tests — the only source the emulator can judge, since it has no fused location.
 
 **Lane done when**
 
@@ -3502,6 +2837,7 @@ flowchart LR
 
 - [ ] Add `expo-audio` with lock-screen metadata and the controls play, pause, replay and next, also from a headset.
 - [ ] Make "lower other audio" or "pause other audio" a configuration choice, so that the result of S1.3-11 is a setting, not a rewrite.
+- [ ] Report every change of audio focus — lowered by another application, paused, resumed, taken — as an event of the engine, which the log of the check build records.
 - [ ] Pause on a phone call and resume after it. Pause when headphones disconnect, never switching to the loudspeaker.
 - [ ] Add speed (slower and faster) and rewind by a fixed step.
 - [ ] Hide the engine behind an interface (load, play, pause, seek, speed, events) that a native module can replace.
@@ -3509,7 +2845,7 @@ flowchart LR
 **Lane done when**
 
 - In the Android emulator, a Narration plays from a local file and the media notification controls it (recorded in the PR).
-- Unit tests of the engine's state machine cover the call, headphones and speed transitions.
+- Unit tests of the engine's state machine cover the call, headphones, audio focus and speed transitions.
 
 **Owner only.** Confirm on both phones that a Story starts by itself from the background with working lock-screen controls, and whether other audio is lowered or must be paused (part of S1.3-11).
 
@@ -3531,38 +2867,655 @@ flowchart LR
 - Each condition of the protocol is marked passed or failed for the iPhone and for the Android phone, with evidence from the log.
 - The verdict is in the plan's change log, and every step that depended on this check points at the path the verdict chose.
 
-**Owner only.** Installing the check build — on the iPhone through the owner's Mac — and walking for an hour with each phone, screen locked.
+**Owner only.** Installing the check build — on the iPhone through the owner's Mac, on the Android phone from the pipeline's artifact — and walking for an hour with each phone, screen locked.
 
 **Tasks**
 
 - [ ] Write the protocol of the walk in `docs/checks/S1.3-11-device-check.md`: the conditions of ADR-0005, point 6 — except "the map renders from a local file with no network", which waits for S4 (S4.1-01) — and whether MapLibre Native reads the PMTiles archive from the public bucket by range requests (ADR-0008, "Not verified"); what to note for each, and how to hand over the log of the check build.
+- [ ] If the owner has accepted the open proposal of scenario SC-10 (Proposals for the owner), add it to the protocol: a Story of Promenade playing while another map application speaks its directions — which of the two is lowered, and whether either stops — read from the entries of audio focus in the log of S1.3-10.
 - [ ] Have the map condition checked before the walk, at home: the check build reads the PMTiles archive from the object store of the local environment over the local network, on each phone. The walk itself needs no map, and the cloud bucket does not exist yet.
 - [ ] After the walks, read both logs and fill in the result for each condition on each phone, with the evidence.
 - [ ] State the verdict. If lock-screen controls forced exclusive audio, write the proposed change to the rule of specification §4.7 for the owner.
 - [ ] If the verdict is "TypeScript", set S1.6-01 to `dropped`. If it is "native module", point the steps that waited for this check at S1.6-01.
 
+### S1.3-01 · Jobs on a schedule, and internal roles
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.2-99, S1.1-07
+- **Requirements:** —
+- **Decisions:** ADR-0003 (points 2, 3), ADR-0012 (point 3), ADR-0024 (rules 1–3), ADR-0031 (point 15), ADR-0019 (points 6, 7), ADR-0007 (point 5), ADR-0028 (point 7), ADR-0022 (point 2)
+- **Review:** —
+- **Asked:** —
+- **Dropped:** merged by outcome on 13 December 2026, by the increment critic of S1.3: it delivered infrastructure with nothing to use it — its own "Done when" launched only `environment-report` and guarded "a probe endpoint". The job launcher and the hourly tick went to S1.3-07, whose Freshness Checks and daily refresh are their first real users; the internal roles, the console's guard, the audit log and the job that grants the first roles went to S1.3-05, the first step with console endpoints to guard; the cloud adapter of the job launcher and the scheduler's identity went to S1.7-04, which runs them against stand-ins (local first); the endpoints of Administration went to S1.8-06, the first to call them. Its requirements went to S1.3-05 (`ACC-7`, `ACC-8`, `ACC-9`, `NFR-31`) and S1.3-07 (`NFR-33`, `NFR-34`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.3-07 and S1.3-05; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.3-05 and S1.3-07.
+
+- [ ] Nothing to do: see S1.3-05 and S1.3-07.
+
+### S1.3-02 · Change records, history and undo; doubles that fail on purpose
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.3-01, S1.1-01, S1.1-02, S1.0-06
+- **Requirements:** —
+- **Decisions:** ADR-0031 (points 1–7), ADR-0030 (points 3, 4), ADR-0027 (points 6, 11, 12), ADR-0010 (point 1), ADR-0029 (point 2)
+- **Review:** —
+- **Asked:** —
+- **Dropped:** merged by outcome on 13 December 2026, by the increment critic of S1.3: change records, history and undo went to S1.3-04, because matching writes its creation records and Proposed Changes through them and "a Curator's decisions survive a run" needs both; the console's history with undo is S1.3-05's. Of the fault-injecting doubles, the object store's and the identity provider's exist already, the model and speech ports' are tasks of S1.4-02 and S1.5-01, the job launcher's is S1.3-07's and the Notifier's S1.3-08's; the check that every port has a double went to S1.3-07, and the degraded test of the object store to S1.3-03. The account-deletion hook went to S1.8-06, whose workflow already holds the places module's handler: a change record keeps only a Correction's identifier. Its requirements went to S1.3-04 (`PLC-1`, `PLC-2`, `PLC-12`, `PLC-13`, `NFR-11`) and S1.3-05 (`PLC-12`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.3-04; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.3-04, S1.3-05 and S1.3-07.
+
+- [ ] Nothing to do: see S1.3-04.
+
+### S1.3-03 · Sources: the map, Wikidata and popularity on one connector framework
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.2-99, S1.1-06, S1.1-10, S1.0-06
+- **Requirements:** `PLC-1`, `PLC-5`, `PLC-7`, `NFR-11`, `NFR-19`, `NFR-37`
+- **Decisions:** ADR-0030 (points 5, 6, 10, 14, 17), ADR-0011 (points 1, 2, 8, 10, 11), ADR-0031 (points 15, 16), ADR-0027 (points 6, 11), ADR-0009 (points 1–4)
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-PLC-04`, `S1-PLC-05` (part), `S1-PLC-13` (part)
+
+**Outcome.** The map, Wikidata and the Sources of popularity run on one connector framework: every run writes typed source records with their Source, licence and retrieval reference, a snapshot, and a line in the ledger of runs; and a Source that fails, or an object store that fails during a run, leaves the last snapshot in force.
+
+Much of it was built in S1.1-10 and is reused, not written again: the fixed town's fixture extract with its unnamed mosaic (`apps/api/fixtures/sources/fixed-town-extract`, joined with its streets in `places/internal/sources/testing/fixed-town-extract.ts`); snapshots in the private bucket (`places/internal/sources/source-snapshots.ts`); DuckDB reading the extract; the polite Wikimedia client with `Retry-After` and `maxlag` (`places/internal/popularity/connectors/wikimedia-client.ts`); and the first city's graph read from the snapshot of its extract. What remains is below. The state heritage bank is a source of facts for a Dossier (ADR-0011, point 9; ADR-0030, point 16), and nothing in S1.3 reads it — heritage categories come from Wikidata — so its connector is built where Dossiers are compiled, in S1.4-02.
+
+**Contract first.** The session commits the connector interface (fetch for an area; typed source records with Source, licence and retrieval reference), the shape of a ledger line, and the interface of the shared HTTP client for Sources — the Wikimedia client of S1.1-10, generalised (stated limit, "retry after").
+
+**Done when**
+
+- A run of every connector — the map, Wikidata and each Source of popularity — against its double writes a snapshot and one ledger line, and every source record carries its Source, licence and retrieval reference.
+- With a connector's double failing or timing out, and again with the object store failing during the run, the ledger records the failure and the last snapshot stays in force (`NFR-11`, fault tests).
+- The fixed town's graph and matrix built from the map Source's snapshot are byte-identical to those built from the fixture extract the city build read before.
+
+#### data · The connector framework and the map
+
+- **Owns:** `apps/api/src/modules/places/internal/sources/**`, `apps/api/src/modules/places/internal/city-build/**`, `apps/api/fixtures/sources/**`
+- **Was:** `S1-PLC-04`, `S1-PLC-13` (part)
+
+**Goal.** A Source connector interface exists, with a ledger of runs, snapshots in object storage and a test double for every Source; the map connector reads the extract of the country with DuckDB, as S1.1-10 already does, through it.
+
+**Tasks**
+
+- [ ] Define the connector interface. It fetches for an area, returns typed source records with the reference needed to fetch them again (dated extract, revision), and states the Source's licence.
+- [ ] Make the snapshots of S1.1-10 each connector's output: a filtered snapshot in the private bucket, and a full copy only of what cannot be fetched again identically. Add a retention rule for old snapshots that never removes one a kept city version names.
+- [ ] Add the ledger of runs: Source, area, records fetched and changed, matched and unmatched, throttled or failed requests, and the snapshot produced. Matching fills its columns from S1.3-04 on.
+- [ ] Generalise the Wikimedia client of S1.1-10 into the shared HTTP client for Sources: it identifies the client by the repository address and no personal data, keeps each Source's stated limit, and obeys "retry after".
+- [ ] Write the map connector over the DuckDB reading of S1.1-10: source records of the kinds the base keeps, memorial plaques included as their own kind, with the lifecycle prefixes (`disused:`, `was:` and the others) and the `opening_hours` "closed" or "off" values carried as signals.
+- [ ] Add variants of the fixed town's fixture extract — a lifecycle prefix, a "closed" value, a deleted object, a café with other hours — for the status rules and the map Freshness Check of S1.3-07, beside the extract S1.1-10 built with its garden Territory, greenhouse, café, hotel, cinema, plaque and unnamed artwork.
+- [ ] Write a test double for the connector interface that serves fixtures, times out, fails and answers slowly.
+- [ ] Feed the city build's pedestrian graph and travel-time matrix (S1.1-06) from the snapshot of the map Source.
+- [ ] Test that an object store failing during a run leaves the failure in the ledger and the last snapshot in force, and that the system keeps serving what does not need the store (moved from S1.3-02).
+
+**Lane done when**
+
+- The map connector, run against the fixture extract, writes a snapshot and one ledger line whose counts match the fixture.
+
+#### data · Wikidata and the Sources of popularity
+
+- **Owns:** `apps/api/src/modules/places/internal/sources/wikidata/**`, `apps/api/src/modules/places/internal/popularity/connectors/**`, `apps/api/fixtures/sources/wikidata/**`, `apps/api/fixtures/popularity/**`
+- **Was:** `S1-PLC-05` (part)
+
+**Goal.** Connectors exist for Wikidata items in an area and the last revision of linked items, and the Sources of popularity built by S1.1-10 run on the same framework. Each has a test double.
+
+**Tasks**
+
+- [ ] Write the Wikidata connector: items with coordinates in an area, labels per language, class, heritage identifiers, article links, and the closure properties (P576, P3999, P5817); fetch the items 50 per request. Items in an area go through the query service, whose limits ADR-0011 and ADR-0030 did not measure — they measured `wbgetentities`: measure them, keep within them, and say in the pull request how the country is cut into requests.
+- [ ] Put the Sources of popularity built by S1.1-10 — QRank and the significance markers — on the connector framework: what they fetch becomes snapshots and ledger lines like every Source's.
+- [ ] Record the licence of each Source on every record (ODbL for the map, CC0 for Wikidata, and those of the Sources of popularity).
+- [ ] Write a test double for each with recorded answers, plus failure, timeout and slow-answer modes.
+
+**Lane done when**
+
+- Each connector, run against its double, produces source records with Source, revision or date, and licence.
+- A test shows that each connector stays within its configured request rate and waits on "retry after".
+
+### S1.3-04 · The base gathered and matched through change records
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.3-03, S1.1-01, S1.1-02, S1.1-06
+- **Requirements:** `PLC-1`, `PLC-2`, `PLC-5`, `PLC-8`, `PLC-11`, `PLC-12`, `PLC-13`, `NFR-2`, `NFR-11`, `NFR-21`, `NFR-26`, `I18N-2`
+- **Decisions:** ADR-0030 (points 1–4, 7, 8, 13, 15, 19), ADR-0031 (points 1–7, 11), ADR-0027 (points 6, 11, 12), ADR-0012 (point 12), ADR-0010 (point 1), ADR-0029 (point 2), ADR-0003 (point 1)
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-PLC-02`, `S1-PLC-03` (part), `S1-PLC-06`, `S1-PLC-07`, `S1-PLC-18` (part)
+
+**Outcome.** One job, `places-gather`, gathers every Source and matches its records to Places of our own, writing each Place it creates and each change it finds as an append-only change record — the one path every writer of the base uses, with a history and undo; every Place is named in each output language; and `job fixed-city` gathers the fixed town from its Source doubles, the path a real city takes, keeping the identifiers of a base that was loaded from a seed.
+
+The city version already reads the base: it leaves out hidden, permanently closed and unnamed Places, and makes a Venue no Curator selected the place of a Break only (`places/internal/city-version/version-places.ts`); of building it from the base only the names by rank remain, and they are here. A change record keeps no text and no author of a Correction, only its identifier, which the account-deletion workflow of S1.8-06 clears.
+
+**Contract first.** The session commits the change-record types (subject, origin, evidence, state) and the history and Proposed Change calls of `places/index.ts` as signatures; the migrations of the change records' columns and of the table that links source records to Places; and the planning module's interface that says whether a saved Route version, a copy or a Route Page refers to a Place.
+
+**Done when**
+
+- A change record written as a Curator's edit through `places/index.ts`, then undone, leaves the Place as it was, and both entries are in its history.
+- The Base of Places suite of ADR-0027 point 11 passes for change records and matching: a Place's state equals its snapshot plus its applied records (property test over generated sequences); undo is refused after a later change; a rejected value is not proposed again after an unrelated change at its origin; the order of input does not matter, a second run changes nothing, a Curator's decisions survive a run, and identifiers stay put when a source record is renamed, moved or deleted; a protected Place is never merged, split or removed by the job.
+- In the pipeline's compose environment, `docker compose run --rm job fixed-city` gathers and matches the Source doubles with no request outside the compose network and publishes a version with the Places, Territories and hours of the seed it replaces — no Place for the unnamed artwork, every Place named in each configured language with its mark; the smoke test passes; and building it twice gives the same version identifier.
+- Gathering over a base that holds the fixed town loaded from its seed keeps every Place's identifier, and a Route saved on the seeded town still resolves and plans the same afterwards (integration test; `PLC-11`, `NFR-2`). Neither the fixed town nor the first city keeps its seed's keys in the base — `seed/seed-loader.ts` holds them in memory, and `places.place` has no source key — so this is matching's work, not a lookup.
+- With a Source double failing, a gathering run changes nothing in the base and leaves the last snapshot in force (`NFR-11`).
+
+#### data · Change records, history and undo
+
+- **Owns:** `apps/api/src/modules/places/**`
+- **Was:** `S1-PLC-02`, `S1-PLC-03` (part)
+
+**Goal.** Every change to the data of a Place is an append-only change record that starts as a Proposed Change and ends as applied, accepted, rejected or superseded. The records form the Place's history, and a recent change can be undone.
+
+**Tasks**
+
+- [ ] Extend the change-record table — `places.change_record` exists since S1.1-01 with its identifier alone, because every attribute of a Place already refers to it; add its columns with `ADD COLUMN IF NOT EXISTS`, each nullable or with a default. A record holds the subject (an attribute from one value to another, or a Place created, closed, reopened, merged or split), its origin (Source, Freshness Check, Correction, Curator), its evidence, its time and its state. Records are only ever added.
+- [ ] Check that the evidence matches the origin. A Source gives its record and revision or date. A Freshness Check gives the address, time, hash and fragment, never a copy of the page. A Correction is referred to by its identifier only, with no text and no author. A Curator may add a note.
+- [ ] Implement applying a record. It updates the Place, sets the attribute's "set by" reference, and renews "last confirmed" only when the confirming origin's value equals the current one.
+- [ ] Keep at most one open Proposed Change per Place, attribute and origin; a newer one supersedes it. Remember a rejection by Place, attribute, origin and value, and propose the value again only when that origin's value changes.
+- [ ] Implement undo as a new record that restores the earlier value. Refuse undo when a later record changed the same thing.
+- [ ] Expose through `places/index.ts`: read the history of a Place; list, accept, reject, and edit-and-accept Proposed Changes; and record a Curator's edit, accepted as it is made. The console shows the history with undo in S1.3-05 and the queue in S1.3-08.
+- [ ] Recompute parents when a boundary changes, and write each change of parent as a change record.
+
+#### data · Matching and the gathering job
+
+- **Owns:** `apps/api/src/modules/places/**`, `apps/api/src/jobs/**`, `apps/api/fixtures/matching/**`
+- **Was:** `S1-PLC-06`
+- **Needs:** The planning module answers, through an interface it exposes, whether a saved Route version, a copy or a Route Page refers to a Place; the Outings module answers for Visits once it records them (S1.6-03).
+
+**Goal.** One batch job gathers every Source for the country and matches records to Places of our own. It creates Places only for named records of a kept kind, and never overrides a Curator or touches a protected Place.
+
+**Tasks**
+
+- [ ] Add the table linking source records to Places, kept between runs.
+- [ ] Implement matching in three steps. First, explicit links, accepted only when the linked item's class fits the Place's kind. Second, position and name, accepted above a strict threshold. Third, pairs between the two thresholds go to the queue of doubtful matches in areas opened to a Curator (shown in the Sources tab of S1.3-08), and stay unmatched records elsewhere.
+- [ ] Create a new Place only for a record of a kind the base keeps that has a name in at least one Source. Write one creation record per Place that refers to the snapshot it came from.
+- [ ] Fill only what no Curator has set. Everything else becomes a Proposed Change through the change records above.
+- [ ] Never merge, split or remove a protected Place by the job; propose instead. A Place is protected (ADR-0030, point 2) when it has a Dossier, a decision of a Curator, a Visit, or a Route referring to it — and a Route that refers to it is a saved Route version, a copy or a Route Page, not every offered Route kept with its request in `planning.route_request`: those name nearly every Place of the first city, which a job could then never close, merge or split. Leave a marker on a merged or removed Place so that old identifiers resolve.
+- [ ] Adopt a base loaded from a seed: the first gathering over the fixed town or the first city matches their source records to the Places already there, so that no Place is created twice and every identifier stays.
+- [ ] Build a labelled set of match decisions from the fixture and from a sample of real pairs, with thresholds set on it.
+- [ ] Register the job `places-gather` in the job registry: gather for the country, match, then recompute the tree.
+
+**Lane done when**
+
+- Matching agrees with the labelled set at the set thresholds.
+- `docker compose run --rm job places-gather` on the fixture creates the expected Places and no Place for the unnamed artwork.
+
+**Owner only.** Confirm the labels of the doubtful pairs in the labelled set of match decisions.
+
+#### data · Names per language
+
+- **Owns:** `apps/api/src/modules/places/**`
+- **Was:** `S1-PLC-07`
+
+**Goal.** Every Place has a name in each output language: taken from the Sources by a fixed rank, or else transliterated and marked, until a generated or Curator-set name replaces it; and the city version takes its names from here instead of the seed.
+
+**Tasks**
+
+- [ ] Implement the rank of Sources per language as configuration, and the choice of name from it.
+- [ ] Implement a deterministic transliteration from the local name, marked as transliterated, for a language with no name.
+- [ ] Accept a name proposed by Preparation as a change record that is applied and marked as generated. Never let it replace a name set by a Curator.
+- [ ] Expose the name and its mark per language through `places/index.ts`, and build the city version's names from them in place of the seed's.
+
+**Lane done when**
+
+- A test over the fixture gives every named Place a name in each configured language, each with the right mark.
+- A generated name never overwrites a Curator's name, and a Source's name replaces a transliteration but not a Curator's name.
+- Each kept kind lands in the version built from the base with its stated role; a hidden Place, a permanently closed one and a Venue no Curator selected are no stop in it; and every Place has a name in each configured language with its mark (a test, kind by kind).
+
+#### data · The fixed town through its Sources
+
+- **Owns:** `apps/api/src/jobs/**`, `apps/api/fixtures/small-fixed-city/**`
+- **Was:** `S1-PLC-18` (part)
+
+**Goal.** The job `fixed-city` builds the invented fixed town from the Source doubles, replacing the seed, so that every other step plans, prepares and walks against a town gathered the way a real city is — the gathering's first real run.
+
+**Tasks**
+
+- [ ] Bundle the fixtures of every Source double as the fixed town's data. It has the garden Territory, Venues, lodging, a plaque, a sensitive memorial and a Place without facts — the Places of the seed of S1.1-02, now as source records.
+- [ ] Re-point the job `fixed-city` so that it runs gather, match and city-build against the doubles with no network, replacing the seed loader of S1.1-06.
+
+### S1.3-05 · The console: a Curator signs in, finds, traces and edits Places
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99
+- **Requirements:** `ACC-7`, `ACC-8`, `ACC-9`, `NFR-31`, `CUR-5`, `CUR-9`, `CUR-12`, `PLC-1`, `PLC-2`, `PLC-6`, `PLC-9`, `PLC-11`, `PLC-12`
+- **Decisions:** ADR-0019 (points 3, 6, 7), ADR-0007 (point 5), ADR-0028 (point 7), ADR-0030 (points 2, 3, 4, 17, 20), ADR-0031 (points 2, 4, 5, 10, 21, 22), ADR-0029 (point 8), ADR-0010 (point 1), ADR-0008 (point 2), ADR-0025
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-ACC-03`, `S1-CUR-01`, `S1-CUR-02`, `S1-CUR-03`, `S1-PLC-09`, `S1-PLC-17` (part)
+
+**Outcome.** A Curator signs in to the console, finds a Place in the list of Places or on the map, sees where each of its attributes came from and its history with undo, edits every attribute, merges, splits and hides Places and selects Venues, and keeps the city's list of Key Places; every console endpoint requires its internal role, refuses and logs anyone else, and writes an append-only audit entry in the same transaction as its change.
+
+**How a Curator signs in before S1.8-01** is the owner's open question (Proposals for the owner). The approved `console-sign-in--usual` (D-05) leads with an e-mail one-time code, which S1.8-01 builds. Recommended: Google through Firebase Authentication (ADR-0019, point 3), which the Auth emulator emulates; the screen shows only the methods that exist until S1.8-01 adds the code; and the one-off job that grants the first roles names the person by their account, since `identity.person` holds no e-mail address. The step waits for that answer for its sign-in alone.
+
+The console is a placeholder today (`apps/console/src/App.tsx`). Drawing boundaries and Entrances on the map may need a drawing library: a new dependency, put to the owner before the step is built.
+
+**Contract first.** The session commits the console's API conventions in `packages/contracts` — the console endpoint group, its error envelope, a Place as the console reads it with names and their marks per language, and the endpoints of the list of Places, the Place page and the Curator operations; the declaration an endpoint uses to name the internal role it needs, and the audit writer's call signature; the migrations of roles and of the audit log; the Curator operations of `places/index.ts` as signatures (edit an attribute, merge, split, hide and unhide, select and deselect a Venue, move with a re-linked Dossier, preview resolved intervals, add and remove a Key Place); the knowledge module's interface for re-linking a Dossier, declared with an implementation that has nothing to re-link until S1.4-03; and the interface texts in `packages/i18n` in both languages.
+
+**Done when**
+
+- A person signed in to the console without an internal role sees nothing of the base and is told so (`console-sign-in--refused`), a person with another role is refused at the section (`console-sign-in--wrongrole`), and a test walks every route marked internal and finds every refusal logged.
+- In the console on the fixed town gathered by `job fixed-city` (S1.3-04), a Curator finds a Place by its name in the list of Places, opens it, traces every attribute to its Source with its licence and last-checked date, edits its hours and sees the resolved intervals change, undoes the edit, merges two Places and splits them back; the Place's history shows each step, and each wrote one audit entry in the transaction of its change (end-to-end test in a browser against the compose environment).
+- The list of Key Places of the fixed town is the one seeded from its page views and heritage categories, and a Curator's addition shows in it and in the Place's history.
+- Updating or deleting an audit row from the application's database role fails (test), and the route-enumeration test finds no console action without an audit entry.
+
+#### api · Internal roles, the console's guard and the audit log
+
+- **Owns:** `apps/api/src/modules/identity/**`, `apps/api/src/platform/auth/**`
+- **Was:** `S1-ACC-03`
+
+**Goal.** Curator, Moderator and Administrator roles are granted per person in our database and mirrored into the token, every console endpoint requires its role and refuses and logs anything else, and every action taken with a role is written to an append-only audit log in the same transaction.
+
+**Tasks**
+
+- [ ] Add roles to the `identity` schema (person, role, granted by, granted at, revoked at); several roles per person; Moderator exists from S1 with no powers until S2.
+- [ ] Mirror roles into Firebase custom claims on change; the guard always checks the database, the claim only shapes the console's interface.
+- [ ] Add the internal guard in place of today's refusal of everyone: an endpoint declares the role it needs; a request without it is refused with the envelope's code and logged with the hashed identifier, the endpoint and the time.
+- [ ] Write the audit writer on the unit of work of S1.0-04: who, what (action code), when, on what (entity type and identifier), with the before and after of changed fields where small; the audit table accepts inserts only (no update or delete grants).
+- [ ] Add a check that fails any console endpoint without an audit-log write (a test that enumerates the routes).
+- [ ] Add a one-off job, run by the owner, that grants the first Administrator and Curator roles to a person named by their account. The endpoints that grant and revoke roles and read the audit log come with Administration, the first to call them (S1.8-06).
+
+**Lane done when**
+
+- Every console action added in S1 appears in the audit log (a test per action that performs it and reads the log; later steps add their own).
+
+**Owner only.** Running the job that grants the first Administrator and Curator roles, locally, and in the cloud once it exists.
+
+#### api · Curator operations on Places, and the Key Places
+
+- **Owns:** `apps/api/src/modules/places/**`
+- **Was:** `S1-PLC-09`, `S1-PLC-17` (part)
+- **Needs:** The planning and Outing modules resolve references to merged or split Places through the markers this module exposes.
+
+**Goal.** The places module offers, as change records, every Place operation the console needs — edit attributes, merge, split, hide, select or deselect a Venue, move with a re-linked Dossier — and keeps each city's list of Key Places.
+
+**Tasks**
+
+- [ ] Implement merge and split. They carry Routes, Visits and Dossiers through markers and are reversible by the opposite operation. A Place protected in the sense of S1.3-04 is shown as such, and its merge or split is the Curator's decision.
+- [ ] Implement hide and unhide. A hidden Place is never in a city version.
+- [ ] Implement Venue selection: a Venue is a stop in city versions only while it is selected, and lodging and entertainment are never Venues.
+- [ ] Implement edits of every Curator-editable attribute: boundary, Entrances, Access Rules, kind, outside or inside, manual flag, trigger radius, parking points per Travel Mode and names. Each edit is recorded as an accepted change record and outranks every Source.
+- [ ] Preview the resolved intervals of an edited Place for the next two weeks before it is saved.
+- [ ] Re-link the Dossier of a moved Place to the new Place through the knowledge module's interface.
+- [ ] Seed each city's list of Key Places from page views and the highest heritage categories — the Sources of popularity of S1.1-10 and the heritage identifiers of Wikidata — and let a Curator add and remove entries as change records (moved from S1.3-09). The queue of Proposed Changes of S1.3-08 orders by it.
+
+**Lane done when**
+
+- Merge then split restores the original Places, and old identifiers resolve to the right Place after a merge.
+- A Venue no Curator selected is no stop in any city version — only the place of a Break (S1.1-10) — and a selected one is.
+- After any Curator edit, a gathering run on the fixture leaves the edited attribute unchanged (part of the Base of Places suite).
+
+#### console · Sign-in, the list of Places and the map
+
+- **Owns:** `apps/console/src/**`, `apps/api/src/modules/console/**`
+- **Was:** `S1-CUR-01`
+
+**Goal.** The console signs a person in, shows only what their internal roles allow, calls the API through typed clients generated from the shared contracts, renders a MapLibre map from the city's PMTiles, and lets a Curator find one Place among a city's thousands — by name in the list of Places, among the Key Places, or on the map.
+
+**Tasks**
+
+- [ ] Add sign-in as the owner decides (above), and the two refusals of `console-sign-in` (D-05).
+- [ ] Add routing, layout and navigation by role.
+- [ ] Add a typed API client validated against `packages/contracts`, with the error envelope handled.
+- [ ] Add a map component with MapLibre GL JS reading the city version's PMTiles and showing OpenStreetMap attribution.
+- [ ] Add the list of Places as the approved `console-places` draws it (D-05): a search by name in either language, filters by kind, area and status (`usual`), the list of Key Places with how each got on it (`keys`), the Territories with no tagged Entrance flagged (`flagged`), and nothing found (`empty`).
+- [ ] Add interface texts to `packages/i18n` in both languages.
+
+**Lane done when**
+
+- A search finds a Place of the fixed town by a part of its name in either language, and each filter narrows the list as the same query of the base does (integration test through the console API).
+
+#### console · The Place page and the Place editor
+
+- **Owns:** `apps/console/src/screens/places/**`, `apps/api/src/modules/console/internal/places/**`
+- **Was:** `S1-CUR-02`, `S1-CUR-03`
+
+**Goal.** A Curator edits a Place on a map: Territory boundary, Entrances, Access Rules with confidence, kind, outside or inside, manual flag, trigger radius, parking points, and names per language. The Curator sees each attribute's source, licence and last-checked date, and the resolved intervals. The Place page shows the Place's history with undo, and the Curator can merge two Places, split one, and hide or unhide a Place — as `console-place` (D-04: `usual`, `access`, `merge`, `split`, `hidden`) and the history of `console-changes` draw them.
+
+**Tasks**
+
+- [ ] Add the Place page with all attributes, each showing provenance, licence and last confirmation.
+- [ ] Add drawing and editing of Territory boundaries and Entrances on the map.
+- [ ] Add the Access Rules editor with a preview of the resolved intervals for the next two weeks.
+- [ ] Add edits for kind, outside or inside, manual flag, trigger radius, the parking points per Travel Mode, and names with their marks.
+- [ ] Save each edit through the Curator operations above as an accepted change record.
+- [ ] Show the history of a Place: change records in order, with origin, evidence and state.
+- [ ] Add undo where allowed, with the reason shown where it is refused.
+- [ ] Add merge (pick a duplicate on the map or in the list), split, and hide or unhide, each with a confirmation.
+
+**Lane done when**
+
+- An integration test edits each attribute through the console API and finds an accepted change record and an audit entry for each.
+- Every attribute shown can be traced to its source in the console (acceptance of §4.3).
+- An integration test merges, splits, hides and undoes through the console API, and the history shows each step.
+
+### S1.3-06 · The outbox, status rules and the queue of Proposed Changes
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07
+- **Requirements:** —
+- **Decisions:** ADR-0020 (points 1, 2, 4, 5), ADR-0024 (rules 2, 3), ADR-0031 (points 6, 8–14, 21), ADR-0030 (point 2), ADR-0027 (point 11)
+- **Review:** —
+- **Asked:** —
+- **Dropped:** merged by outcome on 13 December 2026, by the increment critic of S1.3. The outbox with its e-mail channel, held runs with their alert, and the queue of Proposed Changes went to S1.3-08, the Curator's queues; the table of signals and the rules of what is applied without a person went to S1.3-07, where the Freshness Checks first produce what they decide. Nothing in S1.3 sends a push — the alert of a held run goes by e-mail to the mail catcher — so the channel of Firebase Cloud Messaging went to S1.7-04, which runs it against a catcher, and the device's push token and the owner's set-up of Firebase messaging went to S1.8-05, the first push. The intake of a Correction went to S1.8-04, whose contract already holds it. Its requirements went to S1.3-07 (`PLC-7`, `PLC-13`) and S1.3-08 (`NTF-1`, `NFR-11`, `NFR-17`, `NFR-23`, `PLC-13`, `CUR-12`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.3-08 and S1.3-07; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.3-07 and S1.3-08.
+
+- [ ] Nothing to do: see S1.3-07 and S1.3-08.
+
+### S1.3-07 · The base re-read on the hour, and a change reaching Routes within a day
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04
+- **Requirements:** `NFR-33`, `NFR-34`, `NFR-11`, `NFR-21`, `PLC-7`, `PLC-8`, `PLC-13`, `EDT-1`, `EDT-5`, `CAT-1`
+- **Decisions:** ADR-0003 (points 2, 3), ADR-0024 (rules 1–3), ADR-0031 (points 7–11, 15, 16), ADR-0030 (points 2, 8), ADR-0011 (point 6), ADR-0029 (points 2, 4, 7), ADR-0010 (points 4, 5), ADR-0006 (point 12), ADR-0009 (point 9), ADR-0027 (points 5, 6, 11)
+- **Review:** —
+- **Asked:** —
+- **Was:** `F-05`, `F-10` (part), `S1-OPS-01`, `S1-PLC-08`, `S1-PLC-10`, `S1-PLC-15` (part), `S1-PLC-16`
+
+**Outcome.** The API starts a batch job or the worker through one port and never waits for it, and one hourly tick dispatches whatever is due; the map, Wikidata and the Sources of popularity are re-read by Freshness Checks whose findings become change records or confirmations, by the table of signals and the rules of what is applied without a person; once a day each city's horizon is refreshed and a new version published only when something the planner reads has changed, reusing the map, the graph and the matrix it did not change; and a Route saved or copied on an earlier version stays editable.
+
+It is two halves that touch different files, if the session wants two workers: the platform and the places module (the launcher, the tick, the Freshness Checks, the status rules, the refresh and its reuse of blobs), and the planning module (Routes of an earlier version, and what refers to a version).
+
+**Contract first.** The session commits the `JobLauncher` port's interface in `apps/api/src/ports/job-launcher/` (start `worker` or `job <name>` with a small argument set and an idempotency key); the registry interface through which a module registers a task with its interval or a table of rows; the migrations of the tick's row keyed by the hour and of the table of Freshness Checks; and, in `places/index.ts`, loading a city version by its identifier — not only the published one — and the question of what refers to a version, which the planning module answers.
+
+**Done when**
+
+- In the compose environment, a tick fired by hand launches the due map Freshness Check as a job through the port; against a changed fixture extract — one café's hours, one deletion, one lifecycle prefix — it writes exactly the expected change records, applied or proposed to the Curator by the rules of ADR-0031, point 11; and a second tick in the same hour launches nothing (integration test).
+- A Source double that does not answer changes nothing in the base and leaves the last snapshot in force (`NFR-11`).
+- A Place closed by an applied change is absent from the version the next daily refresh publishes, and a Route asked for on the fixed town no longer includes it; with nothing changed, the refresh publishes nothing; and a refresh after a change of hours alone publishes a version whose map, graph and matrix are those of the version it follows, with no request to the map's source (tests with a fake clock).
+- After a second version of the fixed town is published, a saved Route and a copy, each once with and once without a Custom Place, can still be edited — a Place added from the map, a Custom Place added, a rebuild — and a stop whose Place is no longer in the published version is named as a violation, not dropped (integration test).
+- Retention keeps every city version that a saved Route version, a copy, a `planning.route_edit` row or the stored request of a Route Page names, and removes one that nothing names and that is not published (test).
+
+#### api · The job launcher and the hourly tick
+
+- **Owns:** `apps/api/src/ports/job-launcher/**`, `apps/api/src/platform/scheduler/**`, `apps/api/src/jobs/**`, `docker/cron/**`, `scripts/smoke.mjs`, `tools/architecture-tests/**`
+- **Was:** `F-05`, `F-10` (part), `S1-OPS-01`
+
+**Goal.** The API can start the worker or a named batch job of the same image through one `JobLauncher` port and never waits for it; one endpoint of the API, called once an hour, dispatches everything that is due from a registry — locally from a cron container. The port's cloud adapter and the tick's check of the scheduler's identity are S1.7-04's, which runs them against stand-ins of the platform.
+
+**Tasks**
+
+- [ ] Define the `JobLauncher` port: start `worker` or `job <name>` with a small argument set; idempotent per key, so that two starts within a short window launch one execution.
+- [ ] Write the local adapter, which starts the same image's entry point in the compose environment (through the container engine or as a child process of the API container — chosen at implementation, documented in `docs/development.md`).
+- [ ] Add a fault-injecting double (fails, times out) and a test that a failed launch is recorded and retried by the next tick rather than lost.
+- [ ] Register the existing `environment-report` job and the worker with the launcher, and add a smoke step that launches each through the API in the compose environment and checks its exit status.
+- [ ] Add the internal endpoint for the tick, accepting a shared local secret in compose; S1.7-04 replaces the secret with the scheduler's identity token.
+- [ ] Write the dispatcher registry: a module registers a task with its interval (hourly, daily, weekly, monthly) or as a table of rows with next-run times; the tick runs due in-request tasks and launches due jobs through the port.
+- [ ] Make the tick idempotent per hour (a row keyed by the hour), so that a repeated or late call does nothing twice and a missed hour is caught up once.
+- [ ] Add a cron container to `compose.yaml` that calls the endpoint hourly, and a command to fire one tick by hand for tests.
+- [ ] Add a test that the tick on an idle system issues only the queries needed to find due work, and an architecture test that no module starts a timer or interval in the API process.
+- [ ] Add the check that every port in `apps/api/src/ports/` has a registered fault double, failing when a port without one is added (moved from S1.3-02). The object store's and the identity provider's doubles exist, the launcher's is above, the Notifier's comes with S1.3-08, and those of the model and speech ports with S1.4-02 and S1.5-01.
+
+**Lane done when**
+
+- A tick fired by hand runs a registered test task once; firing it twice in the same hour runs it once (integration test).
+- Two launches with the same key within the window produce one execution (test).
+- The architecture test fails on a deliberate `setInterval` in a module, and the check of doubles fails on a port added without one.
+
+#### data · Freshness Checks, and the rules of what applies
+
+- **Owns:** `apps/api/src/modules/places/**`, `apps/api/fixtures/sources/freshness/**`
+- **Was:** `S1-PLC-08`, `S1-PLC-10`
+
+**Goal.** Freshness Checks are rows of a table that the hourly tick dispatches as jobs. The map, Wikidata and the Sources of popularity are re-read at their intervals, and what they find becomes change records or confirmations; the signals of the Sources become proposals of status by a table kept as data, applied or left to the Curator by the rules of ADR-0031, point 11.
+
+**Tasks**
+
+- [ ] Add the Freshness Check table: what, how often, last run, next run, on or off. Seed it with the map weekly, Wikidata weekly and the Sources of popularity monthly; the heritage bank's quarterly row comes with its connector (S1.4-02), and the website's with its check (S1.3-08).
+- [ ] Register with the hourly tick: start as a job whatever is due, and let a Curator start a check by hand through `places/index.ts` (the console's switch is S1.3-08's).
+- [ ] Compare the new map extract with the previous snapshot by the content of the attributes kept, not by version. A missed run loses nothing.
+- [ ] Re-read the last revision of every linked Wikidata item and its closure properties.
+- [ ] Write confirmations only when evidence was read. A Place found unchanged writes nothing, and the ledger line says what was read.
+- [ ] Keep the signal-to-status table as data, with the starting values of ADR-0031 point 8. This includes "gone from the extract": temporarily closed, then permanently closed after 30 days still absent.
+- [ ] Implement the routing table of ADR-0031 point 11, with its distances and limits as settings. It covers Correction, protected Place, Place in an opened area or elsewhere, disagreeing origins, website evidence, plain fill-ins and generated names; Corrections reach it through the intake of S1.8-04.
+- [ ] Count origins that disagree in areas no Curator looks at, for the freshness of the area that S1.4-09 shows.
+- [ ] Treat a move beyond the set distance as the old Place closed and a new one created. Leave re-linking the Dossier to the Curator.
+
+**Lane done when**
+
+- A test with a fake clock shows each check dispatched at its interval and never twice in one period. Nothing runs between tick calls.
+- The table of ADR-0031 point 11 is exercised row by row by tests, and a protected Place is never closed without a Curator.
+
+#### data · The daily refresh, and the versions Routes stand on
+
+- **Owns:** `apps/api/src/modules/places/internal/city-build/**`, `apps/api/src/modules/places/internal/refresh/**`, `apps/api/src/modules/planning/**`
+- **Was:** `S1-PLC-15` (part), `S1-PLC-16`
+
+**Goal.** Once a day each city's horizon is refreshed. A new version is published only when something the planner reads has changed, so a closure reaches Routes within a day; a refresh cuts no map it can reuse; and a Route saved or copied on an earlier version stays editable while that version is kept.
+
+**Tasks**
+
+- [ ] Register the daily refresh with the tick.
+- [ ] Compare the would-be version with the current one and publish only on a difference in intervals, status or another planner-read attribute (ADR-0029, point 7; ADR-0031, point 9).
+- [ ] Say what "intervals changed" means when the two-week horizon rolls each day (ADR-0029, points 2 and 7): a day of the new horizon is compared with what the version in force answers for that day — its intervals inside its horizon, and beyond it the weekly pattern under the city's calendar, as a request beyond the horizon is answered today. So a base in which nothing changed publishes nothing on a day when only the horizon moved, and a public holiday or a dated rule entering the horizon publishes. Write the rule in the module's documentation.
+- [ ] Reuse the map, the graph and the matrix of the version a refresh follows when their inputs are unchanged — the same snapshot of the map Source, the same positions of Places, the same settings — instead of cutting the map again from its recorded source, as every build does today (`city-version/city-build.ts`, `city-build/map/city-map-cutter.ts`). The first city's map source is a pinned daily build kept about a week, so a refresh that cut it again would fail a week later. How the pin moves when the map itself changes stays the owner's open proposal (of S1.1-06).
+- [ ] Let planning load the version a saved Route was planned on, not only the published one — through a port of the places module that loads a given version, cached by version — so that a Route saved or copied before a refresh stays editable. Today `cityOf` in `planning/internal/editing/route-editing.service.ts` refuses every server edit of a Route whose version is no longer the published one. An edit that moves a Route onto the published version, such as a rebuild, names a stop whose Place is no longer in it — hidden, permanently closed, merged or split — as a violation of the Route (`EDT-1`), and does not drop it.
+- [ ] Keep earlier versions readable, and apply a retention rule to versions nothing refers to. A version is referred to while any of these names it: a saved Route version, a copy, a `planning.route_edit` row, the stored request of a Route Page (the gate of S1.2). The published version is always kept, and a blob is removed only when no kept version lists it.
+
+**Lane done when**
+
+- A test with a fake clock and an unchanged base publishes nothing on a day when only the horizon moved, and one applied closure publishes exactly one new version on the next daily run.
+
+### S1.3-08 · The Curator's queues
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99
+- **Requirements:** `PLC-7`, `PLC-13`, `CUR-12`, `NTF-1`, `NFR-6`, `NFR-11`, `NFR-12`, `NFR-17`, `NFR-23`, `KNW-2`, `KNW-3`
+- **Decisions:** ADR-0020 (points 1, 2, 4, 5), ADR-0012 (points 1–4, 7, 8), ADR-0024 (rules 1–3), ADR-0003 (point 2), ADR-0031 (points 3, 12, 13, 15, 17, 18, 19, 21), ADR-0030 (points 7, 10, 11, 15), ADR-0027 (points 6, 7, 11)
+- **Review:** —
+- **Asked:** —
+- **Was:** `S1-FBK-01` (part), `S1-CUR-04`, `S1-KNW-01`, `S1-PLC-11`, `S1-CUR-05`, `S1-PLC-17` (part)
+
+**Outcome.** What the base cannot decide reaches a Curator: a run that would change too much is held and its alert reaches the mail catcher through the notification outbox; in the console the Curator answers Proposed Changes and held runs, decides doubtful matches, switches and starts Freshness Checks, reads what the website Freshness Check found and confirms Places from the list of those to check in person; and the worker drains durable workflows — the website Freshness Check the first of them — and exits.
+
+It is two halves that touch different files, if the session wants two workers: the outbox, held runs and the queue of Proposed Changes; and durable workflows, the website Freshness Check, the in-person list and the Sources tab.
+
+**Contract first.** The session commits the `notifications` module's interface (enqueue an intent inside a transaction) and the notification kinds and payload schemas in `packages/contracts`, the alert of a held run among them; the places calls the queue and the Sources tab read and act on (list grouped Proposed Changes, accept, reject, edit-and-accept, batch-accept, release or discard a held run; the ledger of runs, doubtful matches, Freshness Checks with switch, interval and manual start, website fragments, Places to check in person) and their console endpoints in `packages/contracts`; and the DBOS library pinned in the API's dependencies, with the enqueue-and-start call's signature (module, workflow, workflow identifier).
+
+**Done when**
+
+- A generated run on the fixed town that exceeds the limit is held and applies nothing, one alert reaches the local mail catcher through the outbox, and a Curator releasing it in the console applies its changes with the expected change records and audit entries (integration test with the tick fired by hand).
+- In the console on the fixed town, a Curator accepts, rejects, edits and accepts, and batch-accepts Proposed Changes, each with the expected change records and audit entries.
+- A Curator starts the website Freshness Check by hand in the console; it runs as a durable workflow on recorded pages, its fragments appear beside the current hours with "enter hours" and "dismiss", and a vanished host puts its Place on the in-person list, from which the Curator confirms it.
+- Ten concurrent starts with one workflow identifier produce one execution; killing the worker at each step and restarting it finishes the workflow with no duplicated or corrupted output; and `docker compose run --rm worker` on an empty queue exits with code 0.
+- In the Sources tab a Curator decides a doubtful match and switches a Freshness Check off and on, each with an audit entry.
+
+#### api · The notification outbox and its e-mail channel
+
+- **Owns:** `apps/api/src/modules/notifications/**`, `apps/api/src/ports/notifier/**`
+- **Was:** `S1-FBK-01` (part)
+
+**Goal.** An intent to notify is written to an outbox in the same transaction as the change that causes it, delivered right after commit within the same request through a `Notifier` port, and retried or delivered when due by the hourly tick. Its channel here is e-mail; push joins with its first sender — the adapter of Firebase Cloud Messaging in S1.7-04, the device's token in S1.8-05.
+
+**Tasks**
+
+- [ ] Create the `notifications` module and schema: outbox (kind, recipient, payload by schema, due time, attempts, delivered time).
+- [ ] Define notification kinds and payload schemas in `contracts`; payloads carry what happened and where to look, never a position or free text from another person.
+- [ ] Define the `Notifier` port with the e-mail channel — SMTP to the mail catcher locally; a provider adapter switched on by configuration — and its fault double, which the check of doubles of S1.3-07 then finds.
+- [ ] Deliver after commit inside the request; register an outbox task with the hourly tick (S1.3-07) that delivers what failed and what is due.
+- [ ] Send the alert of a held run to an address set in configuration: `identity.person` holds no e-mail address before S1.8-01.
+- [ ] Tests: a rolled-back change sends nothing; a failing channel leaves the entry for the next tick, which delivers it once; a due entry is not sent before its time.
+
+**Lane done when**
+
+- The three tests above pass against the compose environment, with the hourly tick fired by hand.
+- An architecture test fails if any module sends through a channel adapter instead of the outbox.
+
+#### api · Held runs and the queue of Proposed Changes
+
+- **Owns:** `apps/api/src/modules/places/**`
+
+**Goal.** A run that would apply too much applies nothing and waits for a Curator (ADR-0031, point 12), and the Proposed Changes of the base are offered to a Curator in groups (ADR-0031, point 13).
+
+**Tasks**
+
+- [ ] Hold a run that would close more than the set number of Places, or change more than the set share of an area: apply nothing from it, keep its changes held, and write the alert's intent to the outbox in the same transaction.
+- [ ] Expose through `places/index.ts` the Proposed Changes grouped by Place and by run and ordered by Key Place, popularity and age, with accept, reject, edit-and-accept, batch-accept of a group of one low-risk sort, and release or discard of a held run; each is a Curator action with its audit entry.
+
+**Lane done when**
+
+- A generated run that exceeds the limit applies nothing, leaves its changes held and emits one alert; releasing it applies exactly its changes, and discarding it applies none.
+
+#### console · The queue of Proposed Changes
+
+- **Owns:** `apps/console/src/screens/proposed-changes/**`, `apps/api/src/modules/console/internal/proposed-changes/**`
+- **Was:** `S1-CUR-04`
+
+**Goal.** The Curator works through Proposed Changes grouped by Place and by run and ordered by Key Place, popularity and age, as `console-changes` draws it (D-04: `usual`, `held`, `refused`, `empty`). Evidence is shown beside the current value, and the Curator can accept, reject, edit and accept, batch-accept a group of one low-risk sort, or release or discard a held run.
+
+**Tasks**
+
+- [ ] Add the queue view with grouping, ordering and filters (area, origin, kind).
+- [ ] Show evidence beside the current value, with origins that disagree side by side.
+- [ ] Add accept, reject, edit-and-accept, batch-accept of a low-risk group, and release or discard of a held run.
+
+**Lane done when**
+
+- An integration test on the fixed town accepts, rejects, edits and batch-accepts through the console API, with the expected change records and audit entries.
+
+#### api · Durable workflows and the worker
+
+- **Owns:** `apps/api/src/worker.ts`, `apps/api/src/worker.module.ts`, `apps/api/src/platform/workflows/**`
+- **Was:** `S1-KNW-01`
+
+**Goal.** The worker runs DBOS durable workflows from a Postgres queue until the queue is empty, then exits. The API enqueues a workflow and starts the worker through the `JobLauncher` port of S1.3-07, a workflow identifier de-duplicates concurrent starts, and nothing polls while idle. Its first user is the website Freshness Check (ADR-0031, point 18); Preparation follows in S1.4.
+
+**Tasks**
+
+- [ ] Add the DBOS TypeScript library pinned to a version, with its tables owned by the worker's module and migrated by the library.
+- [ ] Replace the placeholder in `worker.ts`: launch, drain the queues, shut down, exit. Use the direct connection.
+- [ ] Add an enqueue-and-start call for modules. It enqueues with a given workflow identifier and starts the worker through the job launcher.
+- [ ] Write a test workflow with five steps, each writing content-hashed output, and a harness that kills the worker process at each step and restarts it.
+- [ ] Add a harness that starts the same workflow ten times concurrently.
+- [ ] Assert that an idle worker process makes no database query after it has exited, and that the API holds no queue connection.
+
+**Lane done when**
+
+- Ten concurrent starts with one identifier produce one execution (Preparation suite of ADR-0027 point 7, on the test workflow).
+
+#### data · The website Freshness Check
+
+- **Owns:** `apps/api/src/modules/places/**`, `apps/api/fixtures/websites/**`
+- **Was:** `S1-PLC-11`
+
+**Goal.** In areas opened to a Curator, a durable workflow reads once a quarter the website that belongs to one Place alone. It turns markup into a confirmation or a Proposed Change, and a text fragment into evidence for the Curator. No language model is used.
+
+**Tasks**
+
+- [ ] Add its quarterly row to the table of Freshness Checks (S1.3-07); it runs only in areas opened to a Curator.
+- [ ] Select eligible Places: an address that belongs to that Place alone, not a social network, map, listing service, chain or directory.
+- [ ] Fetch with one request that obeys the robots file and identifies the client, and accept a refusal. Keep the address, time, hash and fragment, never the page.
+- [ ] Treat a page that names neither the Place nor its street as no evidence, and propose removing the address.
+- [ ] Read schema.org opening hours with a program. Otherwise find a time range beside a word about working time in Russian, Belarusian and English, and take the fragment around it.
+- [ ] Confirm hours equal to the base, propose different hours from markup, and attach a fragment as evidence beside the current value.
+- [ ] Mark the step between "find the fragment" and "propose" as the place for a later model step, with no model called.
+- [ ] Add recorded pages as fixtures, covering markup, text only, a refusal, a vanished host and a page about something else.
+
+**Lane done when**
+
+- The website Freshness Check runs against recorded pages and produces the expected confirmation, Proposed Change or evidence for each (Base of Places suite).
+- No stored record contains page text beyond the fragment.
+- A website that no longer exists puts the Place on the list of Places to check in person and does not change its status.
+
+#### data · Places to check in person
+
+- **Owns:** `apps/api/src/modules/places/**`
+- **Was:** `S1-PLC-17` (part)
+
+**Goal.** A list of Places to check in person keeps current the Places that have no website of their own (ADR-0031, point 19), and a Curator confirms or corrects from it.
+
+**Tasks**
+
+- [ ] Build the list of Places to check in person, ordered by how long ago each was confirmed and how much it matters (Key Place, popularity); a Place whose website vanished joins it (moved from S1.3-09).
+- [ ] Let a Curator confirm a Place from it, as a confirmation, or correct it, as a change record.
+
+**Lane done when**
+
+- On the fixture, the list's order matches one computed by hand, and a confirmation moves its Place to the end.
+
+#### console · The Sources tab
+
+- **Owns:** `apps/console/src/screens/sources/**`, `apps/api/src/modules/console/internal/sources/**`
+- **Was:** `S1-CUR-05`
+
+**Goal.** A Sources tab, as `console-sources` draws it (D-04: `usual`, `checks`, `sites`), shows each Source with its licence, last run, records, share matched and errors, and counts by country, region and city (ADR-0030, point 11). It also holds the queue of doubtful matches, the table of Freshness Checks with their switches, intervals, manual start and ledger, the website fragments to read, and the list of Places to check in person.
+
+**Tasks**
+
+- [ ] Add the Sources view from the ledger of runs, with counts by country, region and city. Names of regions per language are the owner's open proposal (of S1.1-01); ask before the step if it is still open.
+- [ ] Add the doubtful-match queue: two records on a map, with match or keep-apart.
+- [ ] Add the Freshness Check table: switch on or off, change interval, start now, and see the runs.
+- [ ] Add the fragments from websites beside current hours, with "enter hours" and "dismiss".
+- [ ] Add the list of Places to check in person, with confirm or correct.
+
+**Lane done when**
+
+- An integration test switches a Freshness Check, starts it by hand, decides a doubtful match and confirms a Place from the in-person list through the console API.
+
+### S1.3-09 · City versions from the base, refreshed daily
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06
+- **Requirements:** —
+- **Decisions:** ADR-0010 (points 4, 5), ADR-0015 (points 1, 2, 7), ADR-0006 (point 12), ADR-0029 (points 2, 4, 7), ADR-0009 (point 9), ADR-0031 (points 4, 9, 19, 21), ADR-0024 (rule 3), ADR-0030 (points 11, 13, 17, 20), ADR-0027 (points 5, 11), ADR-0002
+- **Review:** —
+- **Asked:** —
+- **Dropped:** merged by outcome on 13 December 2026, by the increment critic of S1.3. The daily refresh and the retention of versions went to S1.3-07, together with what it lacked: Routes of an earlier version kept editable, and the map, graph and matrix of an unchanged version reused. The fixed town gathered through its Sources and the names by rank went to S1.3-04, where `job fixed-city` is the gathering's first real run — the city version already read the base. The Key Places went to S1.3-05, the list of Places to check in person to S1.3-08, and Coverage with freshness by area and kind to S1.4-09, which shows them and comes after verified Dossiers first exist (S1.4-03). Its requirements went to S1.3-04 (`PLC-5`, `PLC-8`, `NFR-21`), S1.3-07 (`PLC-7`, `PLC-8`, `NFR-21`) and S1.4-09 (`PLC-10`, `PLC-14`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.3-04, S1.3-05, S1.3-07, S1.3-08 and S1.4-09; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.3-04 and S1.3-07.
+
+- [ ] Nothing to do: see S1.3-04 and S1.3-07.
+
 ### S1.3-12 · The country gathered, the first city published — in the local environment
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.3-08, S1.3-09, S1.2-05
+- **Depends on:** S1.3-08, S1.3-07, S1.2-05
 - **Requirements:** `PLC-7`, `PLC-8`, `NFR-33`
 - **Decisions:** ADR-0030 (points 14, 15), ADR-0031 (point 15), ADR-0010 (point 4)
 - **Review:** —
 - **Asked:** —
 - **Was:** `S1-PLC-19`
 
-**Outcome.** In the local environment the map and Wikidata are gathered for the whole country, the first city is opened to a Curator, and its city version is published from the base of Places — in place of the seeded one of S1.1-10 — with the Freshness Checks switched on. Everything after this step is built and judged on the real city without leaving the developer's machine.
+**Outcome.** In a home of its own in the local environment, the map and Wikidata are gathered for the whole country, the first city is opened to a Curator, and its city version is published from the base of Places — in place of the seeded one of S1.1-10 — with the Freshness Checks switched on and a backup rehearsed. Everything after this step is built and judged on the real city without leaving the developer's machine.
 
 **Done when**
 
-- A Route asked for in the first city through the web build of the local environment returns options drawn with their walking lines on the map read from the local public bucket.
+- The API of the real data's home answers `publishedCityVersion` for the first city with a version published from the base: its manifest names the snapshots of the gathering, not the seed of S1.1-10, and its blobs are in the local buckets; and a Route asked for in the first city through the web build returns options drawn with their walking lines on the map read from the local public bucket.
+- A backup taken after the run restores into an empty environment that publishes the same city version identifier.
+- The tick's first dispatch of the Freshness Checks is in the ledger of runs.
+- The measured sizes stand beside the estimates (71 MB of the base, 36 MB of city files), and the yardsticks of S1.2-05 have been run again on the published version, with their difference from the run on the seeded city recorded.
 
 #### data · Belarus gathered and the first city published
 
 - **Owns:** `apps/api/data/**`
 - **Was:** `S1-PLC-19`
-- **Needs:** The local environment: the worker and the batch jobs of the image, Postgres, both buckets of the local object store, and the cron container that fires the hourly trigger.
+- **Needs:** The local environment: the worker and the batch jobs of the image, Postgres, both buckets of the local object store, and the cron container that fires the hourly tick.
 
 **Goal.** In the local environment the map and Wikidata are gathered for the whole country. Minsk is opened to a Curator, its first city version is published from the base, and the Freshness Checks are switched on.
 
@@ -3570,17 +3523,12 @@ flowchart LR
 
 - [ ] Write the configuration data of the country, its regions and the first city (boundary, margin, time zone, calendar, languages), as data only, completing the file of the first city that S1.1-10 began.
 - [ ] Give the real data a home of its own: a compose project with its own name and volumes, apart from the one that tests and the worktrees of other sessions start, so that no branch's unmerged migration and no `down --volumes` reaches it. Document how to start it.
+- [ ] Before the run, tell the owner what becomes of the environment the first city lives in now — its Places loaded from the seed of S1.1-10, the Routes of S1.1-10 and S1.1-11, and the Routes saved in S1.2. By default it stays as it is, a working environment, and the home starts empty; whatever the owner wants carried over is moved, its Places' identifiers adopted by the gathering's matching (S1.3-04). Write the answer in `docs/development.md`.
 - [ ] Write a backup command for that home — a dump of the database and a copy of both buckets into a folder outside the repository — and a restore that is rehearsed once. It is run before every real run from here on (gathering, Preparation, Narration): until the data is moved to the cloud (`S2.0-05`) this is the only copy.
 - [ ] Run `places-gather` for the country and `city-build` for the first city in the local environment.
 - [ ] Measure the database size, the run's compute time and the size of the city version, and record them beside the estimates of ADR-0030 and ADR-0010.
 - [ ] Run the two yardsticks of S1.2-05 again on the published version and record the difference from the run on the seeded city.
-- [ ] Switch on the Freshness Checks and confirm the first dispatch by the trigger.
-
-**Lane done when**
-
-- The API of the local environment answers `publishedCityVersion` for the first city with a version whose blobs are in the local buckets.
-- The measured sizes are written down beside the estimates (71 MB of the base, 36 MB of city files).
-- A backup taken after the run restores into an empty environment that publishes the same city version identifier.
+- [ ] Switch on the Freshness Checks and confirm the first dispatch by the tick.
 
 **Owner only.** Open the first city's area to a Curator.
 
@@ -3588,7 +3536,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.3-01, S1.3-02, S1.3-03, S1.3-04, S1.3-05, S1.3-06, S1.3-07, S1.3-08, S1.3-09, S1.3-10, S1.3-12
+- **Depends on:** S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12
 - **Requirements:** —
 - **Review:** —
 - **Asked:** —
@@ -3602,7 +3550,7 @@ flowchart LR
 - No finding that the critic marked blocking is open.
 - The plan of the next increment was re-read against what S1.3 really built, and corrected where it no longer fits.
 
-**The critic walks this.** Start the local environment with `docker compose up` and run `docker compose run --rm job fixed-city`; confirm from the ledger of runs in the console's Sources tab that the fixed town was gathered and matched from its Source doubles, not seeded. Signed in to the console as a Curator, open a Place and trace every attribute to its Source, edit its hours, see the resolved intervals change, undo the edit, and merge two Places and split them back; signed in without a role, confirm that nothing of the base is shown. Swap in a fixture extract with a changed café, fire the hourly tick until the map Freshness Check runs, and answer the Proposed Changes it produced in the queue; then hide a Place, run the daily refresh, and ask for a Route on the fixed town to see that the Place is gone. Hold it to `PLC-1`, `PLC-7`, `PLC-8`, `PLC-11`, `PLC-12`, `PLC-13`, `CUR-5` and `CUR-12`. Finally, run the device-check build in the Android emulator with a played-back track and the screen off, and see Stories start by themselves at the test Places and the log fill.
+**The critic walks this.** Start the local environment with `docker compose up` and run `docker compose run --rm job fixed-city`; confirm from the ledger of runs in the console's Sources tab that the fixed town was gathered and matched from its Source doubles, not seeded. Sign in to the console without an internal role, and see the refusal and nothing of the base. Signed in as a Curator, find a Place in the list of Places and among the Key Places, trace every attribute to its Source, edit its hours, see the resolved intervals change, undo the edit, merge two Places and split them back, and find each step in the Place's history and in the audit log. Save a Route on the fixed town and take a copy of it, one of the two with a Custom Place. Swap in a fixture extract with a changed café, fire the hourly tick until the map Freshness Check runs, and answer the Proposed Changes it produced in the queue; generate a run that exceeds the limit, find its alert in the mail catcher and release it in the console; start the website Freshness Check on the recorded pages, decide one of its fragments and confirm a Place from the in-person list. Then hide a Place, run the daily refresh, ask for a Route on the fixed town to see that the Place is gone, and edit the Route and the copy saved before the refresh. Read, without writing to it, the owner's real-data environment, and the first city published there from the base (S1.3-12). Hold it to `ACC-8`, `ACC-9`, `CUR-5`, `CUR-9`, `CUR-12`, `PLC-1`, `PLC-7`, `PLC-8`, `PLC-11`, `PLC-12`, `PLC-13` and `NFR-11`. Finally, run the device-check build in the Android emulator with a played-back track and the screen off, and see Stories start by themselves at the test Places and the log fill, audio focus included.
 
 **Tasks**
 
@@ -3650,27 +3598,25 @@ flowchart LR
   S1_1_07(["S1.1-07"]):::outside
   S1_1_09(["S1.1-09"]):::outside
   S1_2_04(["S1.2-04"]):::outside
-  S1_3_01(["S1.3-01"]):::outside
   S1_3_03(["S1.3-03"]):::outside
   S1_3_04(["S1.3-04"]):::outside
   S1_3_05(["S1.3-05"]):::outside
-  S1_3_06(["S1.3-06"]):::outside
   S1_3_07(["S1.3-07"]):::outside
-  S1_3_09(["S1.3-09"]):::outside
+  S1_3_08(["S1.3-08"]):::outside
   S1_3_12(["S1.3-12"]):::outside
   S1_3_99(["S1.3-99"]):::outside
   S1_3_99 --> S1_4_01
-  S1_3_01 --> S1_4_01
-  S1_3_06 --> S1_4_01
-  S1_3_07 --> S1_4_01
+  S1_3_05 --> S1_4_01
+  S1_3_08 --> S1_4_01
   S1_4_01 --> S1_4_02
   S1_3_03 --> S1_4_02
   S1_3_07 --> S1_4_02
+  S1_3_08 --> S1_4_02
   S1_0_06 --> S1_4_02
   S1_2_04 --> S1_4_02
   S1_4_02 --> S1_4_03
   S1_3_04 --> S1_4_03
-  S1_3_09 --> S1_4_03
+  S1_3_05 --> S1_4_03
   S0_1_99 --> S1_4_03
   S1_0_07 --> S1_4_03
   S1_4_03 --> S1_4_04
@@ -3680,7 +3626,7 @@ flowchart LR
   S1_4_03 --> S1_4_05
   S1_4_04 --> S1_4_05
   S1_3_04 --> S1_4_05
-  S1_3_09 --> S1_4_05
+  S1_3_07 --> S1_4_05
   S1_4_02 --> S1_4_06
   S1_4_03 --> S1_4_06
   S1_4_04 --> S1_4_06
@@ -3693,7 +3639,8 @@ flowchart LR
   S1_4_04 --> S1_4_09
   S1_4_05 --> S1_4_09
   S1_3_04 --> S1_4_09
-  S1_3_09 --> S1_4_09
+  S1_3_05 --> S1_4_09
+  S1_3_07 --> S1_4_09
   S1_0_03 --> S1_4_09
   S0_1_99 --> S1_4_09
   S1_0_07 --> S1_4_09
@@ -3706,6 +3653,7 @@ flowchart LR
   S1_3_04 --> S1_4_11
   S1_3_05 --> S1_4_11
   S1_3_07 --> S1_4_11
+  S1_3_08 --> S1_4_11
   S0_1_99 --> S1_4_11
   S1_0_07 --> S1_4_11
   S1_4_05 --> S1_4_12
@@ -3737,7 +3685,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.3-99, S1.3-01, S1.3-06, S1.3-07
+- **Depends on:** S1.3-99, S1.3-05, S1.3-08
 - **Requirements:** `KNW-19`, `NFR-22`, `ENT-1`, `ENT-2`, `ENT-3`, `ENT-4`, `NFR-39`
 - **Decisions:** ADR-0012 (points 5, 6), ADR-0024 (rules 6, 7), ADR-0004 (point 7), ADR-0014 (points 7, 8), ADR-0022 (points 1–4, 7)
 - **Review:** —
@@ -3791,7 +3739,7 @@ flowchart LR
 - [ ] Create the `entitlements` module and schema: capabilities and limits by stable code; Plans as named sets (Free, Plus) of capabilities and limits; the open-access setting; grants with person, Plan, start, end and source (Pass, subscription, access code, Organizer's cover, Administrator) — all sources modelled now.
 - [ ] Write the function `may(person, capability)` and `limit(person, capability)`, resolving open access, active grants and the default Plan; time is passed in, never read inside.
 - [ ] Add a lint rule or architecture test that fails when code outside the `entitlements` module names a Plan (by its code or display name).
-- [ ] Expose the endpoints that the console's Administration (S1.8-06) uses for Plans and open access; every change is audited (S1.3-01) and takes effect without a release.
+- [ ] Expose the endpoints that the console's Administration (S1.8-06) uses for Plans and open access; every change is audited (S1.3-05) and takes effect without a release.
 - [ ] Seed Free and Plus per §8 with open access on.
 - [ ] Tests: with open access on everyone may every gated capability; with it off a Free person may not and a person with an active grant may; a grant stops at its end.
 
@@ -3804,14 +3752,14 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-01, S1.3-03, S1.3-07, S1.0-06, S1.2-04
+- **Depends on:** S1.4-01, S1.3-03, S1.3-07, S1.3-08, S1.0-06, S1.2-04
 - **Requirements:** `NFR-23`, `KNW-4`, `KNW-17`, `KNW-20`, `NFR-19`, `NFR-39`
-- **Decisions:** ADR-0004 (points 1, 2, 5, 6, 9–12), ADR-0027 (points 6, 12), ADR-0011 (points 3, 4, 5, 9, 11), ADR-0012 (point 11), ADR-0030 (point 9), ADR-0010 (points 3, 5)
+- **Decisions:** ADR-0004 (points 1, 2, 5, 6, 9–12), ADR-0027 (points 6, 12), ADR-0011 (points 3, 4, 5, 9, 11), ADR-0012 (point 11), ADR-0030 (points 5, 9, 16), ADR-0031 (point 15), ADR-0010 (points 3, 5)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-KNW-03`, `S1-KNW-05`, `S1-KNW-15`
+- **Was:** `S1-KNW-03`, `S1-KNW-05`, `S1-KNW-15`, `S1-PLC-05` (part)
 
-**Outcome.** The language-model port has cloud adapters and a recorder; the "collect" step of Preparation stores a Place's sources with revision and licence; the Places of the fixed town have photos with author and licence, shown on the Route Page and every screen that shows a Place.
+**Outcome.** The language-model port has cloud adapters and a recorder; the "collect" step of Preparation stores a Place's sources with revision and licence, the state heritage bank among them; the Places of the fixed town have photos with author and licence, shown on the Route Page and every screen that shows a Place.
 
 **Contract first.** The `knowledge` module's skeleton and schema, if S1.3 did not leave one; its interface for collected sources and for photos with attribution in `knowledge.api.ts`; the shape of a photo with author, licence and source page in `packages/contracts`, as the Route Page of S1.2-04 and the screens that show a Place read it. The configuration of models and voices — which adapter, host, model and parameters serve each task — is rows of a table of the cost-ledger module of S1.4-01, read through one function; this step fixes that function's signature and the rows it expects.
 
@@ -3863,6 +3811,7 @@ flowchart LR
 - [ ] Fetch missing article revisions through the Sources' official interfaces, with the shared client's identification and limits, caching by revision.
 - [ ] Strip article markup into plain text with section boundaries for extraction.
 - [ ] Add test doubles serving recorded articles in all three languages, including a Belarusian-only Place.
+- [ ] Write the heritage bank connector on the connector framework of S1.3-03 (moved from S1.3-03 on 13 December 2026): the dating and description of listed objects, each as a citable record with its Source and the licence "terms not stated"; mark the description "material for facts, not published as text". Give it a test double with recorded answers, plus failure, timeout and slow-answer modes, and add its quarterly row to the table of Freshness Checks of S1.3-07.
 - [ ] Fetch Commons file metadata (author, licence, page) for the Place's linked image, and refuse files without a licence that allows reuse.
 - [ ] Resize to fixed sizes and store under content hashes.
 - [ ] Expose photos with attribution through `knowledge/index.ts`.
@@ -3872,27 +3821,30 @@ flowchart LR
 - Collecting for a fixture Place stores every source with revision, date and licence, and a repeated collect fetches nothing new.
 - With the Source double failing, the step waits and resumes, and nothing already stored changes.
 - Every stored photo of the fixed town has author, licence and source, and a fixture file with an unknown licence is refused.
+- The heritage bank connector, run against its double, writes a ledger line and source records with their Source, date and licence; with the double failing, it changes nothing (`NFR-11`).
+
+**Owner only.** Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it.
 
 ### S1.4-03 · The Dossier of atomic facts, and the verification queue
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-02, S1.3-04, S1.3-09, S0.1-99, S1.0-07
+- **Depends on:** S1.4-02, S1.3-04, S1.3-05, S0.1-99, S1.0-07
 - **Requirements:** `KNW-4`, `KNW-5`, `KNW-14`, `KNW-20`, `CUR-1`, `PLC-10`
 - **Decisions:** ADR-0012 (points 2, 9), ADR-0004 (points 4, 9), ADR-0015 (point 7), ADR-0030 (point 17), specification §3.3 and the edge cases of §4.4
 - **Review:** —
 - **Asked:** —
 - **Was:** `S1-KNW-06`, `S1-CUR-07`
 
-**Outcome.** Preparation extracts a draft Dossier of sourced atomic facts for a Place, a Curator sees the draft Dossiers of opened areas in the console's verification queue with Key Places first, and Coverage counts the Key Places whose Dossier is verified.
+**Outcome.** Preparation extracts a draft Dossier of sourced atomic facts for a Place, a Curator sees the draft Dossiers of opened areas in the console's verification queue with Key Places first, and the knowledge module answers the share of Key Places whose Dossier is verified, which Coverage reads (S1.4-09).
 
-**Contract first.** In `knowledge.api.ts`: the Dossier with its version and state, and the list of draft Dossiers with what the queue orders by (Place, area, kind, Key Place, expected popularity, sensitivity); the share of Key Places with a verified Dossier as the places module (S1.3-09) already reads it. In `packages/contracts`: the console's endpoint of the queue, with the reason for each Place's rank.
+**Contract first.** In `knowledge.api.ts`: the Dossier with its version and state, and the list of draft Dossiers with what the queue orders by (Place, area, kind, Key Place, expected popularity, sensitivity); the share of Key Places (S1.3-05) with a verified Dossier, which Coverage reads in S1.4-09. In `packages/contracts`: the console's endpoint of the queue, with the reason for each Place's rank.
 
-**Integration.** Wire the Dossier and the queue into the module; check that Coverage in the console reads the knowledge module's share instead of "none".
+**Integration.** Wire the Dossier and the queue into the module.
 
 **Done when**
 
-- On the fixed town, replayed extraction fills the console's verification queue with draft Dossiers in the configured order, and Coverage reads the share of Key Places with a verified Dossier from the knowledge module (integration test through the console API).
+- On the fixed town, replayed extraction fills the console's verification queue with draft Dossiers in the configured order, and the knowledge module answers the share of Key Places with a verified Dossier (integration test through the console API).
 
 #### api · Dossier of atomic facts
 
@@ -3909,7 +3861,7 @@ flowchart LR
 - [ ] Flag facts and the Place as sensitive by category (war, repression, contested twentieth-century history, religion, living persons), from the model's labels and the Place's tags.
 - [ ] Never change a verified Dossier in a workflow: a re-preparation produces a proposal for the Curator's queue.
 - [ ] Expose the Dossier, its state and Coverage inputs through `knowledge/index.ts`.
-- [ ] Implement, in the knowledge module's interface, the share of Key Places with a verified Dossier, which answered "none" until now; Coverage (S1.3-09) then shows it.
+- [ ] Implement, in the knowledge module's interface, the share of Key Places with a verified Dossier, which Coverage computes and shows in S1.4-09.
 - [ ] Implement, in the same interface, re-linking the Dossier of a moved Place to the new Place, which the Curator operations of S1.3-05 call and which did nothing until now.
 
 **Lane done when**
@@ -4006,7 +3958,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.3-04, S1.3-09
+- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.3-04, S1.3-07
 - **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-20`, `NFR-26`
 - **Decisions:** ADR-0015 (points 1, 2), ADR-0012 (points 1, 2, 7, 9, 11, 12), ADR-0030 (point 19), ADR-0027 (point 7)
 - **Review:** —
@@ -4015,7 +3967,7 @@ flowchart LR
 
 **Outcome.** One durable workflow per Place and Dossier version collects, extracts, scores, names, generates and checks; the next city version carries the model's theme scores, so the planner chooses Places by interest from them.
 
-**Contract first.** The signature of each Preparation step as the workflow calls it — collect, extract, score, name, generate, check — and the workflow identifier "Place plus Dossier version", in `knowledge.api.ts`; in the places module's interface (S1.3-09), how a city version reads model scores with their model version and how a generated name is received. The scoring and naming steps are composed into the workflow against these signatures; until the scoring lane lands, the workflow lane tests with a stub of the same signature.
+**Contract first.** The signature of each Preparation step as the workflow calls it — collect, extract, score, name, generate, check — and the workflow identifier "Place plus Dossier version", in `knowledge.api.ts`; in the places module's interface (S1.3-04, S1.3-07), how a city version reads model scores with their model version and how a generated name is received. The scoring and naming steps are composed into the workflow against these signatures; until the scoring lane lands, the workflow lane tests with a stub of the same signature.
 
 **Integration.** Replace the stubs with the scoring and naming steps; run the Preparation suite on the whole chain; build a city version of the fixed town from the result.
 
@@ -4181,16 +4133,16 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.3-04, S1.3-09, S1.0-03, S0.1-99, S1.0-07
+- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.3-04, S1.3-05, S1.3-07, S1.0-03, S0.1-99, S1.0-07
 - **Requirements:** `KNW-14`, `KNW-15`, `KNW-16`, `NFR-20`, `CUR-2`, `CUR-4`, `CUR-8`, `PLC-10`, `PLC-14`, `NFR-22`
-- **Decisions:** ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0012 (points 7, 9), ADR-0015 (point 1), ADR-0030 (points 11, 15), ADR-0031 (point 21), ADR-0024 (rule 7), specification §4.4 rules
+- **Decisions:** ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0012 (points 7, 9), ADR-0015 (point 1), ADR-0030 (points 11, 15, 20), ADR-0031 (point 21), ADR-0024 (rule 7), specification §4.4 rules
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-KNW-16`, `S1-CUR-08`, `S1-CUR-11`, `S1-CUR-12`
+- **Was:** `S1-KNW-16`, `S1-CUR-08`, `S1-CUR-11`, `S1-CUR-12`, `S1-PLC-17` (part)
 
 **Outcome.** A client reads a Place's Story as sentences with their sources one tap away, the automatic-origin and verification marks and photos, and nothing for a sensitive Place whose Dossier is not verified; in the console a Curator starts and follows Preparation, edits and verifies a Dossier, and reads Coverage, freshness and cost per Place.
 
-**Contract first.** The read contract in `packages/contracts`: sentences, the facts and sources behind each, labels and photos; Narration blob hashes and timings join it in S1.5-04. The console's endpoints of the three console lanes in `packages/contracts`; in `knowledge.api.ts`, editing facts, theme scores and proposed names, regenerating Stories, marking a Dossier verified, starting, following and resuming Preparation, and opening an area to a Curator.
+**Contract first.** The read contract in `packages/contracts`: sentences, the facts and sources behind each, labels and photos; Narration blob hashes and timings join it in S1.5-04. The console's endpoints of the three console lanes in `packages/contracts`; in `knowledge.api.ts`, editing facts, theme scores and proposed names, regenerating Stories, marking a Dossier verified, starting, following and resuming Preparation, and opening an area to a Curator; in `places/index.ts`, Coverage and freshness by area and kind.
 
 **Integration.** Wire the read side and the console's endpoints into the modules; walk the scenario below end to end; show the read side in the app and the web wherever they already show a Place.
 
@@ -4259,11 +4211,13 @@ flowchart LR
 - **Owns:** `apps/console/src/screens/dashboards/**`, `apps/api/src/modules/console/internal/dashboards/**`
 - **Was:** `S1-CUR-12`
 
-**Goal.** Dashboards show Coverage per city (the Curator's view of `PLC-10`), the freshness table by area and kind, and cost per Place against its budget, with room for the views that the feedback and operations tracks add.
+**Goal.** Dashboards show Coverage per city (the Curator's view of `PLC-10`), the freshness table by area and kind, and cost per Place against its budget, with room for the views that the feedback and operations tracks add. Coverage and freshness are computed here (moved from S1.3-09 on 13 December 2026: verified Dossiers first exist in S1.4-03).
 
 **Tasks**
 
-- [ ] Add Coverage per city and region, with areas reviewed by nobody marked.
+- [ ] Compute Coverage of a city (ADR-0030, point 20): the share of its Key Places (S1.3-05) with a verified Dossier, read through the knowledge module's interface of S1.4-03, and the share with known hours over Venues and Places visited inside.
+- [ ] Compute freshness by area and kind (ADR-0031, point 21): the share of Places confirmed within the period, open Proposed Changes, how much was applied without review, and the disagreements counted by the status rules of S1.3-07.
+- [ ] Add Coverage per city and region, with areas not opened to a Curator shown as reviewed by nobody.
 - [ ] Add the freshness table by area and kind with its counts.
 - [ ] Add cost per Place and per component against the budget an Administrator set (`NFR-22`).
 - [ ] Leave named places in the dashboard area for the views of ratings and measures (S1.8-05) and of operations (S1.9-01), which those steps fill.
@@ -4271,6 +4225,7 @@ flowchart LR
 **Lane done when**
 
 - On the fixed town after a replayed Preparation, every panel shows values equal to those the modules report, and a Place whose cost is above the budget per Place of S1.4-01 is marked as such.
+- On the fixture, Coverage and the freshness table match values computed by hand, and changing one confirmation changes exactly one cell.
 
 ### S1.4-10 · The Wish
 
@@ -4334,7 +4289,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-05, S1.3-04, S1.3-05, S1.3-07, S0.1-99, S1.0-07
+- **Depends on:** S1.4-05, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S0.1-99, S1.0-07
 - **Requirements:** `KNW-1`, `KNW-3`, `KNW-18`, `CUR-6`, `PLC-6`
 - **Decisions:** specification §3.3, specification §4.4 rules on freshness, ADR-0030 (point 3), ADR-0031 (point 22), ADR-0011 (point 6), ADR-0012 (point 9)
 - **Review:** —
@@ -4937,7 +4892,6 @@ flowchart LR
   S1_1_09(["S1.1-09"]):::outside
   S1_2_01(["S1.2-01"]):::outside
   S1_2_02(["S1.2-02"]):::outside
-  S1_3_02(["S1.3-02"]):::outside
   S1_3_10(["S1.3-10"]):::outside
   S1_3_11(["S1.3-11"]):::outside
   S1_4_01(["S1.4-01"]):::outside
@@ -4985,7 +4939,6 @@ flowchart LR
   S1_6_02 --> S1_6_06
   S1_6_04 --> S1_6_06
   S1_6_05 --> S1_6_06
-  S1_3_02 --> S1_6_06
   S1_0_07 --> S1_6_06
   S0_1_99 --> S1_6_06
   S1_6_01 --> S1_6_99
@@ -5415,7 +5368,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.6-02, S1.6-04, S1.6-05, S1.3-02, S1.0-07, S0.1-99
+- **Depends on:** S1.6-02, S1.6-04, S1.6-05, S1.0-07, S0.1-99
 - **Requirements:** `OUT-15`, `NFR-10`, `NFR-11`
 - **Decisions:** ADR-0005 (point 5), ADR-0017 (point 1), ADR-0027 (point 6), ADR-0008 (point 3)
 - **Review:** —
@@ -5504,8 +5457,8 @@ flowchart LR
   S1_1_07(["S1.1-07"]):::outside
   S1_2_01(["S1.2-01"]):::outside
   S1_2_04(["S1.2-04"]):::outside
-  S1_3_01(["S1.3-01"]):::outside
-  S1_3_06(["S1.3-06"]):::outside
+  S1_3_07(["S1.3-07"]):::outside
+  S1_3_08(["S1.3-08"]):::outside
   S1_4_12(["S1.4-12"]):::outside
   S1_5_06(["S1.5-06"]):::outside
   S1_6_04(["S1.6-04"]):::outside
@@ -5513,7 +5466,7 @@ flowchart LR
   S1_6_06(["S1.6-06"]):::outside
   S1_6_99(["S1.6-99"]):::outside
   S1_6_99 --> S1_7_01
-  S1_3_01 --> S1_7_01
+  S1_3_07 --> S1_7_01
   S1_0_03 --> S1_7_01
   S1_7_01 --> S1_7_02
   S1_2_04 --> S1_7_02
@@ -5527,8 +5480,8 @@ flowchart LR
   S1_0_04 --> S1_7_03
   S1_7_01 --> S1_7_04
   S1_7_03 --> S1_7_04
-  S1_3_01 --> S1_7_04
-  S1_3_06 --> S1_7_04
+  S1_3_07 --> S1_7_04
+  S1_3_08 --> S1_7_04
   S1_7_02 --> S1_7_05
   S1_6_06 --> S1_7_05
   S1_6_04 --> S1_7_05
@@ -5548,7 +5501,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.6-99, S1.3-01, S1.0-03
+- **Depends on:** S1.6-99, S1.3-07, S1.0-03
 - **Requirements:** `NFR-31`, `NFR-28`, `NFR-33`, `NFR-17`
 - **Decisions:** ADR-0001 (points 1–5), ADR-0010 (points 1, 3, 8, 9), ADR-0018 (point 4), ADR-0007 (point 4), ADR-0024 (rules 3, 5), ADR-0022 (point 5), ADR-0021 (points 1, 2, 4)
 - **Review:** —
@@ -5601,7 +5554,7 @@ flowchart LR
 
 - [ ] Instrument the API, worker and jobs with the OpenTelemetry SDK: HTTP server and client, database and outgoing port calls; exporter destination is configuration, nothing runs beside the application in the cloud.
 - [ ] Structured JSON logs with the trace identifier; a redaction layer that writes a hash in place of a person's identifier and refuses to log fields named or shaped as coordinates, tokens, e-mail addresses or codes.
-- [ ] Propagate the trace identifier from the client request into a launched job (`JobLauncher` argument, S1.3-01) so that one trace spans the request and the work it started.
+- [ ] Propagate the trace identifier from the client request into a launched job (`JobLauncher` argument, S1.3-07) so that one trace spans the request and the work it started.
 - [ ] Add a single observability container to `compose.yaml` that receives logs, metrics and traces and shows them in a browser; document its address in `README.md`.
 - [ ] Add a test that a log line produced from a request carrying a person's identifier and a coarse cell contains neither.
 
@@ -5754,13 +5707,13 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.7-01, S1.7-03, S1.3-01, S1.3-06
+- **Depends on:** S1.7-01, S1.7-03, S1.3-07, S1.3-08
 - **Requirements:** `NFR-33`, `NFR-4`, `NFR-31`
 - **Decisions:** ADR-0010 (points 1, 3, 8, 9), ADR-0001, ADR-0019, ADR-0020, ADR-0024 (rule 3)
 - **Review:** —
 - **Asked:** —
 
-**Outcome.** Every cloud service the product talks to has a stand-in in the local environment that behaves as the service does where the code can tell the difference: the API reaches the database through a pooler in the mode of the cloud database's pooler, runs with the memory and processors of one cloud instance and starts again from stopped, stands behind a proxy that ends TLS, and the console is served with the headers of its hosting. The adapters written for the cloud run here, against stand-ins that speak the services' own interfaces: the job launcher against a stand-in of the platform's job API, the hourly tick with an identity token from a local issuer, push against a catcher of the messaging service's send request. What no stand-in can show is written down, for `S2.0` to measure.
+**Outcome.** Every cloud service the product talks to has a stand-in in the local environment that behaves as the service does where the code can tell the difference: the API reaches the database through a pooler in the mode of the cloud database's pooler, runs with the memory and processors of one cloud instance and starts again from stopped, stands behind a proxy that ends TLS, and the console is served with the headers of its hosting. The adapters for the cloud are written here and run against stand-ins that speak the services' own interfaces: the job launcher's cloud adapter against a stand-in of the platform's job API, the hourly tick with an identity token from a local issuer, push through Firebase Cloud Messaging against a catcher of the service's send request. What no stand-in can show is written down, for `S2.0` to measure.
 
 **Contract first.** The session writes in `docs/development.md` the list of the cloud's services the product uses, the stand-in of each in the local environment, and what each stand-in cannot show — reachability from Belarus, idle cost, the real cold start of the platform, its allowances — so that the lanes build to the list.
 
@@ -5794,15 +5747,15 @@ flowchart LR
 #### api · The platform's interfaces, imitated
 
 - **Owns:** `docker/push-catcher/**`, `docker/job-platform/**`, `docker/token-issuer/**`, `apps/api/src/ports/notifier/**`, `apps/api/src/ports/job-launcher/**`, `apps/api/src/platform/scheduler/**`
-- **Needs:** The `JobLauncher` port and the hourly trigger of S1.3-01; the `Notifier` port of S1.3-06.
+- **Needs:** The `JobLauncher` port and the hourly tick of S1.3-07; the `Notifier` port of S1.3-08.
 
-**Goal.** The code that talks to the cloud's own services runs on this machine, so that the move finds no adapter that has only met doubles: push has a stand-in as e-mail has the mail catcher, the job launcher meets a stand-in of the platform's job API, and the tick is called with an identity token as the scheduler will call it.
+**Goal.** The code that talks to the cloud's own services is written and runs on this machine, so that the move finds no adapter that has only met doubles: push has a stand-in as e-mail has the mail catcher, the job launcher meets a stand-in of the platform's job API, and the tick is called with an identity token as the scheduler will call it. The cloud adapter of the job launcher, the tick's check of the scheduler's identity and the push channel came here from S1.3 on 13 December 2026: nothing before this step uses them.
 
 **Tasks**
 
-- [ ] Add a push catcher that answers the send request of Firebase Cloud Messaging's HTTP API, keeps what it received and shows the device token, the title, the body and the data in a browser; point the adapter of Firebase Cloud Messaging at it by configuration. If the adapter's client cannot be given another address, send from the adapter over the documented HTTP API, whose address is configuration.
-- [ ] Add a stand-in of the platform's API for running a job by name that starts the job's container from the released image with the arguments it was given, and run the cloud adapter of the `JobLauncher` port against it, with the credentials of a local stand-in of the platform's metadata; the local adapter of S1.3-01 stays only for tests that need no container engine.
-- [ ] Add a local issuer of identity tokens that signs as the cloud's issuer does and publishes its keys; the cron container calls the tick with its token, and the tick verifies it by the same code as in the cloud, with the issuer, the audience and the identity as configuration. The shared local secret of S1.3-01 is removed.
+- [ ] Write the push channel of the `Notifier` port: the adapter of Firebase Cloud Messaging through the Admin SDK (ADR-0020), with its fault double. Add a push catcher that answers the send request of Firebase Cloud Messaging's HTTP API, keeps what it received and shows the device token, the title, the body and the data in a browser; point the adapter at it by configuration. If the adapter's client cannot be given another address, send from the adapter over the documented HTTP API, whose address is configuration.
+- [ ] Write the cloud adapter of the `JobLauncher` port, which starts a Cloud Run job execution by name through the platform's API with the service's own identity. Add a stand-in of the platform's API for running a job by name that starts the job's container from the released image with the arguments it was given, and run the cloud adapter against it, with the credentials of a local stand-in of the platform's metadata; the local adapter of S1.3-07 stays only for tests that need no container engine.
+- [ ] Make the tick accept only the scheduler's identity, verified from its identity token. Add a local issuer of identity tokens that signs as the cloud's issuer does and publishes its keys; the cron container calls the tick with its token, and the tick verifies it by the same code as in the cloud, with the issuer, the audience and the identity as configuration. The shared local secret of S1.3-07 is removed.
 
 **Lane done when**
 
@@ -5923,11 +5876,10 @@ flowchart LR
   S1_1_09(["S1.1-09"]):::outside
   S1_2_01(["S1.2-01"]):::outside
   S1_2_02(["S1.2-02"]):::outside
-  S1_3_01(["S1.3-01"]):::outside
-  S1_3_02(["S1.3-02"]):::outside
   S1_3_04(["S1.3-04"]):::outside
-  S1_3_06(["S1.3-06"]):::outside
+  S1_3_05(["S1.3-05"]):::outside
   S1_3_07(["S1.3-07"]):::outside
+  S1_3_08(["S1.3-08"]):::outside
   S1_4_01(["S1.4-01"]):::outside
   S1_4_03(["S1.4-03"]):::outside
   S1_4_09(["S1.4-09"]):::outside
@@ -5938,7 +5890,7 @@ flowchart LR
   S1_7_04(["S1.7-04"]):::outside
   S1_7_99(["S1.7-99"]):::outside
   S1_7_99 --> S1_8_01
-  S1_3_06 --> S1_8_01
+  S1_3_08 --> S1_8_01
   S1_2_01 --> S1_8_01
   S1_2_02 --> S1_8_01
   S1_1_07 --> S1_8_01
@@ -5967,7 +5919,8 @@ flowchart LR
   S1_5_04 --> S1_8_04
   S1_4_03 --> S1_8_04
   S1_4_09 --> S1_8_04
-  S1_3_06 --> S1_8_04
+  S1_3_07 --> S1_8_04
+  S1_3_08 --> S1_8_04
   S1_0_07 --> S1_8_04
   S0_1_99 --> S1_8_04
   S1_8_03 --> S1_8_05
@@ -5976,7 +5929,9 @@ flowchart LR
   S1_4_01 --> S1_8_05
   S1_4_09 --> S1_8_05
   S1_7_04 --> S1_8_05
-  S1_3_01 --> S1_8_05
+  S1_3_05 --> S1_8_05
+  S1_3_07 --> S1_8_05
+  S1_3_08 --> S1_8_05
   S1_2_02 --> S1_8_05
   S1_0_06 --> S1_8_05
   S1_0_07 --> S1_8_05
@@ -5985,10 +5940,10 @@ flowchart LR
   S1_8_03 --> S1_8_06
   S1_8_04 --> S1_8_06
   S1_4_01 --> S1_8_06
-  S1_3_01 --> S1_8_06
-  S1_3_02 --> S1_8_06
   S1_3_04 --> S1_8_06
+  S1_3_05 --> S1_8_06
   S1_3_07 --> S1_8_06
+  S1_3_08 --> S1_8_06
   S1_2_01 --> S1_8_06
   S1_2_02 --> S1_8_06
   S1_1_07 --> S1_8_06
@@ -6009,7 +5964,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.7-99, S1.3-06, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99
+- **Depends on:** S1.7-99, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.0-07, S0.1-99
 - **Requirements:** `ACC-3`, `ACC-4`, `NFR-31`
 - **Decisions:** ADR-0019 (points 2, 3, 4), ADR-0023 (point 4), ADR-0020 (point 2), ADR-0028 (point 3)
 - **Review:** —
@@ -6286,7 +6241,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.8-03, S1.5-04, S1.4-03, S1.4-09, S1.3-06, S1.0-07, S0.1-99
+- **Depends on:** S1.8-03, S1.5-04, S1.4-03, S1.4-09, S1.3-07, S1.3-08, S1.0-07, S0.1-99
 - **Requirements:** `FBK-3`, `CUR-7`, `CUR-1`
 - **Decisions:** ADR-0017 (point 1), ADR-0031 (point 14), ADR-0019 (point 1), ADR-0012 (point 9), ADR-0015 (point 7), ADR-0030 (point 17)
 - **Review:** —
@@ -6315,12 +6270,14 @@ flowchart LR
 
 - [ ] Add Corrections to the `feedback` schema: author, target (statement and source of a Story version, or a Place with a kind of data issue, or a missing Place with a point picked on the map), text, status (received, in review, accepted, rejected, fixed), outcome note, times.
 - [ ] Expose on the module interface the operations the Curator's inbox calls (list, take, decide with outcome); a Correction about the data of a Place is handed to the places module when it is filed and becomes a Proposed Change there, so that the Curator decides it once, in that queue, and this module reads the outcome back (ADR-0031, point 14); every decision is audited.
+- [ ] In the places module, turn a Correction about the data of a Place into a Proposed Change whose evidence is the Correction's identifier alone, routed to the Curator by the rules of S1.3-07, and report the Curator's decision on it back as the Correction's outcome (moved from S1.3-06 on 13 December 2026).
 - [ ] Write the outbox intent "Correction outcome" in the transaction of the decision.
 - [ ] Extend the journal suite: a Correction sent offline arrives once.
 
 **Lane done when**
 
 - The journal suite passes for Corrections.
+- A Correction about a Place produces one Proposed Change, and accepting it marks the Correction's outcome.
 
 #### client · Correcting a statement or a Place
 
@@ -6362,16 +6319,16 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.8-03, S1.8-04, S1.5-05, S1.4-01, S1.4-09, S1.7-04, S1.3-01, S1.2-02, S1.0-06, S1.0-07, S0.1-99
+- **Depends on:** S1.8-03, S1.8-04, S1.5-05, S1.4-01, S1.4-09, S1.7-04, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.0-06, S1.0-07, S0.1-99
 - **Requirements:** `NTF-1`, `ANL-2`, `ANL-4`, `FBK-6`, `NFR-5`, `NFR-6`, `NFR-28`
 - **Decisions:** ADR-0020 (points 1–4), ADR-0023 (point 4), ADR-0021 (points 7, 8), ADR-0024 (rule 3), ADR-0010 (point 7)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-FBK-05`, `S1-FBK-06`, `S1-FBK-07`
+- **Was:** `S1-FBK-05`, `S1-FBK-06`, `S1-FBK-07`, `S1-FBK-01` (part)
 
 **Outcome.** A person is notified when Stories for a saved Route become ready and when a Correction of theirs has an outcome; once a day staged events become files and measures; Curators and Administrators see ratings, Corrections and measures in the console.
 
-**Contract first.** The session commits before the lanes start: the migration of the aggregate tables of the `measurement` schema; the fixture of events with known answers (the fixture of the export lane's tests, which the console lane's test loads); in `packages/contracts`, the endpoint of the in-app list of notifications and the internal endpoints of the console's views; the texts in `packages/i18n`.
+**Contract first.** The session commits before the lanes start: the migration of the aggregate tables of the `measurement` schema; the fixture of events with known answers (the fixture of the export lane's tests, which the console lane's test loads); in `packages/contracts`, the endpoint of the in-app list of notifications, the registration of a device's push token, and the internal endpoints of the console's views; the texts in `packages/i18n`.
 
 **Integration.** Register the export as the daily task of the dispatcher in the compose environment, run it over the fixture, and open the console's views on the result.
 
@@ -6389,16 +6346,17 @@ flowchart LR
 
 **Tasks**
 
+- [ ] Keep the device push tokens of a person in the `notifications` schema, registered and removed through the endpoint of the contract (moved from S1.3-06 on 13 December 2026: this is the first push).
 - [ ] Handle the "Story available" event: find saved Routes of people whose Stories became complete or improved, and write one "Stories ready" intent per Route, batched so that ten Places finishing do not send ten notifications.
 - [ ] Deliver "Correction outcome" (intent from S1.8-04).
 - [ ] Respect the person's language for the text; a notification shows no Place coordinates or Story text.
-- [ ] Tests with the local push stand-in: one Route with several Places finishing yields one notification; a decided Correction yields one notification to its author and none to others.
+- [ ] Tests with the push catcher of S1.7-04: one Route with several Places finishing yields one notification; a decided Correction yields one notification to its author and none to others.
 
 **Lane done when**
 
 - Both tests pass in the compose environment.
 
-**Owner only.** Confirming that a push sent from the local environment through Firebase Cloud Messaging arrives on a real Android phone; iPhone push is a recorded limitation until a paid Apple account exists.
+**Owner only.** Creating the Firebase project's messaging configuration and the Android application's registration in it (moved from S1.3-06); then confirming that a push sent from the local environment through Firebase Cloud Messaging arrives on a real Android phone. iPhone push is a recorded limitation until a paid Apple account exists.
 
 #### client · Notifications on the device and the web
 
@@ -6409,7 +6367,12 @@ flowchart LR
 
 **Tasks**
 
+- [ ] Register the device's push token from the Android build, and remove it on sign-out and deletion (moved from S1.3-06).
 - [ ] Open the right screen from a notification on Android; on the web and on iPhone show the same in an in-app list read from the API.
+
+**Lane done when**
+
+- The Android build in the emulator registers its token with the local API, and signing out removes it (test against the contract).
 
 #### api · Daily export and the measures
 
@@ -6451,18 +6414,18 @@ flowchart LR
 
 **Lane done when**
 
-- The fixture test passes, and the role test of S1.3-01 covers the new endpoints.
+- The fixture test passes, and the role test of S1.3-05 covers the new endpoints.
 
 ### S1.8-06 · Backups, administration and account deletion
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.8-02, S1.8-03, S1.8-04, S1.4-01, S1.3-01, S1.3-02, S1.3-04, S1.3-07, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99
+- **Depends on:** S1.8-02, S1.8-03, S1.8-04, S1.4-01, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99
 - **Requirements:** `ACC-6`, `NFR-15`, `NFR-30`, `CUR-9`
 - **Decisions:** ADR-0019 (point 8), ADR-0021 (point 5), ADR-0010 (point 6), ADR-0027 (point 9), ADR-0026 (point 7, consequences), ADR-0024 (rules 3, 6), ADR-0012 (point 6)
 - **Review:** —
 - **Asked:** —
-- **Was:** `S1-OPS-06`, `S1-CUR-13`, `S1-ACC-11`
+- **Was:** `S1-OPS-06`, `S1-CUR-13`, `S1-ACC-11`, `S1-ACC-03` (part)
 
 **Outcome.** A weekly backup and a monthly restore rehearsal run by themselves; an Administrator grants roles, sets limits, budgets and Plans and reads the audit log in the console; and a person deletes their account, after which nothing personal is retrievable through any API.
 
@@ -6505,6 +6468,7 @@ flowchart LR
 
 **Tasks**
 
+- [ ] Expose the endpoints of Administration in the identity module: granting and revoking roles, and reading the audit log filtered by person, action, entity and period, each behind the Administrator role and audited (moved from S1.3-01 on 13 December 2026: this is the first step to call them).
 - [ ] Add the roles view over the identity track's interface.
 - [ ] Add limits on Preparation, monthly budgets per provider and quantity, and the budget per Place.
 - [ ] Add the Plans editor over the entitlements track's interface.
@@ -6524,15 +6488,16 @@ flowchart LR
 
 **Tasks**
 
-- [ ] Add the deletion endpoint; the request is recorded and the workflow enqueued and the worker launched (S1.3-01) in the same request.
+- [ ] Add the deletion endpoint; the request is recorded and the workflow enqueued and the worker launched (S1.3-08) in the same request.
 - [ ] Write the workflow: delete handlers of every module in order (Profile, private Routes, Outing history, Corrections with their texts and authorship removed from change records), files through `ObjectStore`, the Firebase user, the pseudonym key; each step idempotent and resumable.
+- [ ] Write the places module's handler: a change record whose origin was a deleted Correction keeps only that its origin was a Correction, and loses its identifier (ADR-0031, point 3; moved from S1.3-02 on 13 December 2026).
 - [ ] Define the domain contract for later stages: published Routes and Reviews unpublished and deleted (S3), names on Chat messages in other people's Outings replaced with "deleted user" (S2) — handlers added by those packages.
 - [ ] Write the privacy test: create a person with data in every module, delete, then call every read endpoint (as the person, as another person and as an Administrator) and query the console's views; nothing personal is returned. Assert that backups age out by the fixed retention of the backup lane and that logs hold only hashes.
 - [ ] Kill the worker at each step of the workflow and restart it; the deletion completes once.
 
 **Lane done when**
 
-- The privacy test passes in the pipeline and fails when any module's delete handler is removed (test of the test).
+- The privacy test passes in the pipeline and fails when any module's delete handler is removed (test of the test); no text or author of a Correction survives in any change record.
 - The kill-at-each-step test passes.
 
 #### client · Deleting an account in the app and on the web
@@ -6599,11 +6564,9 @@ flowchart LR
   S1_1_06(["S1.1-06"]):::outside
   S1_1_09(["S1.1-09"]):::outside
   S1_2_04(["S1.2-04"]):::outside
-  S1_3_01(["S1.3-01"]):::outside
   S1_3_05(["S1.3-05"]):::outside
-  S1_3_06(["S1.3-06"]):::outside
   S1_3_07(["S1.3-07"]):::outside
-  S1_3_09(["S1.3-09"]):::outside
+  S1_3_08(["S1.3-08"]):::outside
   S1_4_01(["S1.4-01"]):::outside
   S1_4_09(["S1.4-09"]):::outside
   S1_4_10(["S1.4-10"]):::outside
@@ -6625,8 +6588,9 @@ flowchart LR
   S1_4_09 --> S1_9_01
   S1_4_10 --> S1_9_01
   S1_7_01 --> S1_9_01
-  S1_3_01 --> S1_9_01
-  S1_3_06 --> S1_9_01
+  S1_3_05 --> S1_9_01
+  S1_3_07 --> S1_9_01
+  S1_3_08 --> S1_9_01
   S1_2_04 --> S1_9_01
   S1_0_07 --> S1_9_01
   S0_1_99 --> S1_9_01
@@ -6640,9 +6604,8 @@ flowchart LR
   S1_4_11 --> S1_9_02
   S1_7_02 --> S1_9_02
   S1_3_05 --> S1_9_02
-  S1_3_06 --> S1_9_02
   S1_3_07 --> S1_9_02
-  S1_3_09 --> S1_9_02
+  S1_3_08 --> S1_9_02
   S1_2_04 --> S1_9_02
   S1_1_06 --> S1_9_02
   S1_1_09 --> S1_9_02
@@ -6664,7 +6627,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.8-99, S1.8-03, S1.8-06, S1.4-01, S1.4-09, S1.4-10, S1.7-01, S1.3-01, S1.3-06, S1.2-04, S1.0-07, S0.1-99
+- **Depends on:** S1.8-99, S1.8-03, S1.8-06, S1.4-01, S1.4-09, S1.4-10, S1.7-01, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.0-07, S0.1-99
 - **Requirements:** `NFR-14`, `NFR-16`, `NFR-17`, `NFR-22`, `NFR-28`, `NFR-31`, `NFR-34`, `EDT-9`
 - **Decisions:** ADR-0024 (rules 5–7), ADR-0021 (points 3, 5), ADR-0001 (point 5), ADR-0027 (point 9), ADR-0019 (point 8), ADR-0006 (point 11), ADR-0032 (points 2, 6)
 - **Review:** —
@@ -6739,7 +6702,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.8-99, S1.8-04, S1.8-06, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.7-02, S1.3-05, S1.3-06, S1.3-07, S1.3-09, S1.2-04, S1.1-06, S1.1-09
+- **Depends on:** S1.8-99, S1.8-04, S1.8-06, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.7-02, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09
 - **Requirements:** `CUR-1`, `CUR-2`, `CUR-3`, `CUR-4`, `CUR-7`, `NFR-27`
 - **Decisions:** ADR-0027 (points 5, 10), ADR-0007 (point 6), specification §4.11 acceptance
 - **Review:** —
@@ -7004,7 +6967,7 @@ flowchart LR
 
 **Done when**
 
-- What S1.3-01 wrote for the cloud against doubles is proven on the deployed environment: a job launched through the `JobLauncher` port runs as a Cloud Run job, and a tick of the hourly trigger from any identity but the scheduler's is refused.
+- What S1.7-04 wrote for the cloud against stand-ins is proven on the deployed environment: a job launched through the `JobLauncher` port runs as a Cloud Run job, and a tick of the hourly trigger from any identity but the scheduler's is refused.
 - After a merge to `main` the deployed environment answers `GET /health/live`, the console's hosting and the reachability page, and the page reports every service reachable from the pipeline's runner.
 - Running the rollback workflow returns the service to the previous digest, and the previous release's smoke test passes against it.
 - What no stand-in could show is proven against the real services: a Guest registers with the real Google provider on the deployed web and on the Android build, a push sent from the deployed API arrives on an Android phone, and the map is read from the public bucket by range requests on the web and on both phones (ADR-0008, "Not verified").
@@ -7422,7 +7385,7 @@ flowchart LR
   S2_2_04["<b>S2.2-04</b><br/>Meeting Point and position sharing"]:::todo
   S2_2_05["<b>S2.2-05</b><br/>The shared Outing"]:::todo
   S2_2_99{{"<b>S2.2-99</b><br/>Gate: the critic's review of S2.2"}}:::todo
-  S1_3_01(["S1.3-01"]):::outside
+  S1_3_05(["S1.3-05"]):::outside
   S2_0_04(["S2.0-04"]):::outside
   S2_1_01(["S2.1-01"]):::outside
   S2_1_02(["S2.1-02"]):::outside
@@ -7433,7 +7396,7 @@ flowchart LR
   S2_2_01 --> S2_2_02
   S2_1_01 --> S2_2_02
   S2_2_02 --> S2_2_03
-  S1_3_01 --> S2_2_03
+  S1_3_05 --> S2_2_03
   S2_1_01 --> S2_2_03
   S2_2_01 --> S2_2_04
   S2_1_01 --> S2_2_04
@@ -7503,7 +7466,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.2-02, S1.3-01, S2.1-01
+- **Depends on:** S2.2-02, S1.3-05, S2.1-01
 - **Needs:** The console's shell; design of Complaints and the Moderator's inbox in the console (`S2.1-01`).
 - **Requirements:** `FBK-4`, `CUR-10`, `ACC-7`
 - **Decisions:** ADR-0019 (points 6, 7)
@@ -7619,7 +7582,7 @@ flowchart LR
   S2_3_02["<b>S2.3-02</b><br/>Organizer's cover, ratings and inviting again"]:::todo
   S2_3_03["<b>S2.3-03</b><br/>Party measures"]:::todo
   S2_3_99{{"<b>S2.3-99</b><br/>Closing stage S2"}}:::todo
-  S1_3_06(["S1.3-06"]):::outside
+  S1_3_08(["S1.3-08"]):::outside
   S1_4_01(["S1.4-01"]):::outside
   S1_8_05(["S1.8-05"]):::outside
   S2_1_01(["S2.1-01"]):::outside
@@ -7630,7 +7593,7 @@ flowchart LR
   S2_2_99(["S2.2-99"]):::outside
   S2_2_99 --> S2_3_01
   S2_1_05 --> S2_3_01
-  S1_3_06 --> S2_3_01
+  S1_3_08 --> S2_3_01
   S2_1_01 --> S2_3_01
   S2_2_05 --> S2_3_02
   S1_4_01 --> S2_3_02
@@ -7651,7 +7614,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.2-99, S2.1-05, S1.3-06, S2.1-01
+- **Depends on:** S2.2-99, S2.1-05, S1.3-08, S2.1-01
 - **Needs:** Design of Party notifications and their settings (`S2.1-01`).
 - **Requirements:** `NTF-2`, `NTF-3`, `NTF-4`, `NTF-5`
 - **Decisions:** ADR-0020 (points 2, 3, 5)
@@ -8646,16 +8609,15 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.1-11** — Read the ten new Routes on the map as outings and say what is still wrong with them.
 - **S1.2-05** — Decide whether the measured gap and the time difference are acceptable. Calibrate `NFR-3` on real Outings (S1.7-05). (tools · Yardsticks of route quality and walking times)
 - **S1.2-06** — Open the Route by each link in Yandex Maps, Google Maps and Apple Maps on the iPhone and on the Android phone, pass the GPX and the KML file to each, and fill the table; then approve the change to ADR-0032.
-- **S1.3-01** — Running the job that grants the first Administrator role, locally and in the cloud. (api · Internal roles, console guard and audit log)
-- **S1.3-03** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (data · Wikidata, popularity and heritage bank connectors)
-- **S1.3-04** — Confirm the labels of the doubtful pairs in the labelled set of match decisions. (data · Matching, the gathering job and names per language)
-- **S1.3-06** — Creating the Firebase project's messaging configuration and the Android application's registration in it.
-- **S1.3-10** — Build for the iPhone on the Mac, install on both phones, walk an hour with the screen locked on a test area, and record the outcome of S1.3-11.
+- **S1.3-10** — Build for the iPhone on the Mac, install on both phones — on the Android phone, the pipeline's artifact — walk an hour with the screen locked on a test area, and record the outcome of S1.3-11.
 - **S1.3-10** — Confirm fixes keep arriving with the screen locked on the iPhone and the Android phone (part of S1.3-11). (client · Location session)
 - **S1.3-10** — Confirm on both phones that a Story starts by itself from the background with working lock-screen controls, and whether other audio is lowered or must be paused (part of S1.3-11). (client · Audio session and playback)
-- **S1.3-11** — Installing the check build — on the iPhone through the owner's Mac — and walking for an hour with each phone, screen locked.
+- **S1.3-11** — Installing the check build — on the iPhone through the owner's Mac, on the Android phone from the pipeline's artifact — and walking for an hour with each phone, screen locked.
+- **S1.3-04** — Confirm the labels of the doubtful pairs in the labelled set of match decisions. (data · Matching and the gathering job)
+- **S1.3-05** — Running the job that grants the first Administrator and Curator roles, locally, and in the cloud once it exists. (api · Internal roles, the console's guard and the audit log)
 - **S1.3-12** — Open the first city's area to a Curator. (data · Belarus gathered and the first city published)
 - **S1.4-02** — Create the Groq account, enable Vertex AI, and store the keys. Any real recording run is started by the owner with their key. (api · Language-model cloud adapters and recordings)
+- **S1.4-02** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (api · Sources of facts, then photos)
 - **S1.4-06** — Run the comparison with real models (cents) and read the report; this is check S1.4-07. (tools · Model comparison harness and the ten Places)
 - **S1.4-06** — Label the sample; this is check S1.4-08. (tools · Labelled sample material and threshold calibration)
 - **S1.4-07** — Accounts and keys of the model providers, approval of the spend, reading the Stories and choosing.
@@ -8679,7 +8641,7 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.7-05** — Walk the reference Outing in Minsk per the protocol on both phones; set the calibrated trigger constants and the detour factor of the estimate; accept or reject `NFR-3` and `NFR-5` thresholds; check SC-1 end to end.
 - **S1.8-01** — Buying a domain and choosing the e-mail provider for the cloud; until then sign-in by code works locally only and the cloud offers Google, as recorded in ADR-0019 and ADR-0024. (api · Sign-in by e-mail one-time code)
 - **S1.8-01** — Creating the OAuth client for Google and the Apple Services identifier and key (Apple needs a developer account, ADR-0023); confirming Sign in with Apple on a real iPhone, which is a recorded limitation until a paid Apple account exists. (client · Sign-in in the app and on the web)
-- **S1.8-05** — Confirming that a push sent from the local environment through Firebase Cloud Messaging arrives on a real Android phone; iPhone push is a recorded limitation until a paid Apple account exists. (api · Notifications of stage S1)
+- **S1.8-05** — Creating the Firebase project's messaging configuration and the Android application's registration in it (moved from S1.3-06); then confirming that a push sent from the local environment through Firebase Cloud Messaging arrives on a real Android phone. iPhone push is a recorded limitation until a paid Apple account exists. (api · Notifications of stage S1)
 - **S1.9-02** — Walk SC-5 by hand in the console on the first city (§7.4). (console · SC-5 and SC-6 through the console)
 - **S1.9-02** — The screen-reader pass by hand on the web and on both phones before the stage is called done. (tools · Accessibility checks of the web)
 - **S1.9-03** — Deciding to accept a missed threshold as a limitation or to spend to meet it. (infra · Sizing from the measurements)
@@ -8898,131 +8860,134 @@ What was made better than a step asked for. One line each; the pull request hold
 
 Ideas that came up while working and that are not the business of the step in hand. Each waits for the owner's word; a line is removed when it is decided, and what was decided goes where it belongs — a step, a decision record, or nowhere.
 
-| From                                    | Proposal                                                                                                                                                                                                                                               | Why                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1.1-07                                 | Look at the limit of Route requests for callers with no token: 60 an hour for everyone behind one coarse network address                                                                                                                               | A carrier's network or an office shares one address; the limit is configuration, and attestation of the application is the next step ADR-0028 names                                                                                                                                                                                                                                    |
-| S1.1-07                                 | Decide before account deletion (`S1.8-06`) whether a token is checked for revocation on every request                                                                                                                                                  | Today the token of a deleted or disabled user is accepted until it expires, within the hour; the check costs a call to Firebase per request                                                                                                                                                                                                                                            |
-| S1.1-07                                 | Keep the Guest's refresh token in the platform's keystore on a phone (`expo-secure-store`)                                                                                                                                                             | It lies in the device database as plain text, as the standard set-up keeps it; the keystore is a new dependency                                                                                                                                                                                                                                                                        |
-| S1.1-07                                 | Say how long a Break is by kind, now that Break options are in the city version                                                                                                                                                                        | Today a Break is half an hour at any Venue of the version, a setting of the planning module; the version leaves out the Venues no Curator selected                                                                                                                                                                                                                                     |
-| S1.1-07                                 | A grid of cells in `packages/geo` that the device and the server share, so that the server can refuse a "cell" whose centre is not on it                                                                                                               | Invariant 8 is kept by the device alone today: the server sees only that a size between 100 and 150 m was stated                                                                                                                                                                                                                                                                       |
-| S1.1-07                                 | A code of its own (503) for "the identity provider cannot be asked"                                                                                                                                                                                    | Today it is `server.unexpected`, which a client shows as a general failure instead of trying again                                                                                                                                                                                                                                                                                     |
-| S1.1-07                                 | Time the straight walk from a start or a finish to the street it snaps to, and draw it                                                                                                                                                                 | The line begins at the node and the walk to it is not counted — up to the snap limit of 500 m                                                                                                                                                                                                                                                                                          |
-| S1.1-09                                 | Generate the three styles of the map and its glyph ranges into the application by `design:build`, as the tokens are, and give the build script and the config plugin of the map a home outside `src/`                                                  | Today the application reads the styles from `design/system/map` and a test compares the glyphs byte for byte                                                                                                                                                                                                                                                                           |
-| S1.1-09                                 | Look at an English reader's map: in the data of Protomaps almost no street of the test area has an English name, and the schema carries no Belarusian one                                                                                              | `I18N-2` is kept — the local name is shown — but most names stay Cyrillic for a person who reads no Cyrillic                                                                                                                                                                                                                                                                           |
-| S1.1-09                                 | Decide what the timetable chart of an opened option shows when visits are a few minutes long                                                                                                                                                           | It is drawn to the scale of minutes and cuts short visits to an unreadable row, so the option opens as an ordered list                                                                                                                                                                                                                                                                 |
-| S1.1-09                                 | Say what becomes of `/settings`, now that both languages are chosen on the Profile                                                                                                                                                                     | The page is reachable by its address only; it still holds the data of the device                                                                                                                                                                                                                                                                                                       |
-| S1.1-09                                 | The pictures of the set-up as assets of their own, and the one the approved drawing of `interests` shows                                                                                                                                               | The set-up reads the photographs of the specimens, and one differs from the drawing                                                                                                                                                                                                                                                                                                    |
-| S1.1-09                                 | `fast-check` as a development dependency of the application                                                                                                                                                                                            | Two lanes wrote a seeded generator of their own in its place                                                                                                                                                                                                                                                                                                                           |
-| S1.1-09                                 | A favicon for the web                                                                                                                                                                                                                                  | The browser's request for one is the only 404 of a page                                                                                                                                                                                                                                                                                                                                |
-| S1.3-11                                 | Add to the device check: a Story of Promenade playing while another map application speaks its directions (scenario SC-10) — which of the two is lowered, and whether either stops                                                                     | Handing directions to another application makes two voices in one pocket; ADR-0005 point 6 checks other audio only as music                                                                                                                                                                                                                                                            |
-| the critic of the change of 30 November | Split the steps whose lanes share a session but not an outcome: `S1.3-01`, `S1.3-02`, `S1.3-06`, `S1.8-06`, `S1.9-01`, `S1.9-02`                                                                                                                       | Each is several independent lanes under one pull request. They were kept together because lanes that do not touch are exactly what agents build side by side; a session that finds one too large for a pull request splits it                                                                                                                                                          |
-| the critic of the change of 30 November | Gather the base of Places with the map Source and matching only before the cloud, and move Freshness Checks, the website check, Proposed Changes and the outbox after Knowledge                                                                        | It would bring Routes chosen by interest forward by about ten steps. It was not done: ADR-0031 makes a base that is kept current part of what a city is published from                                                                                                                                                                                                                 |
-| S1.2-06                                 | Write the numbers the check finds — how many stops one link of each map application holds — into ADR-0032, in place of its "Not verified" lines                                                                                                        | A decision record changes only at the owner's word                                                                                                                                                                                                                                                                                                                                     |
-| the critic of S1.0                      | Keep the components page (`/components`) out of the image that goes to the cloud, or behind the console's sign-in                                                                                                                                      | The image serves it to anyone today. Locally that is how the owner and the critic set a screen beside `design/system`; on the internet it shows the unfinished product to whoever finds the address. Nothing is exposed before `S1.7-02`, so it can wait for the owner's word                                                                                                          |
-| the critic of S1.0                      | A compose project name per worktree, so that a session's `docker compose up` does not replace the containers of the owner's checkout                                                                                                                   | Every worktree shares the project `promenade`: the critic's build replaced the owner's running API, and a start "from a clean state" would have deleted the owner's local data, so it was not tried. It needs a port per worktree as well, which is why it is a proposal and not a correction                                                                                          |
-| the critic of S1.0                      | Say in the "update required" notice of the web what to do when reloading does not help                                                                                                                                                                 | The page is served by the same server that refuses its version, so after a wrong minimum version "reload" loops. It is a misconfiguration and cannot happen before the cloud; the notice gets its designed screen with `S1.1-09`                                                                                                                                                       |
-| S1.1-03                                 | Two more codes in the closed list of violations: a warning on a stop that the Place does not call for, and a Route whose option number is not the problem's                                                                                            | The verifier cannot report either today: there is no code for them, and the list is part of the contract every client reads                                                                                                                                                                                                                                                            |
-| S1.1-03                                 | Look at the ceiling per kind (50) on the real Routes; consider a ceiling per kind as city data, and a second pass that refills the list when only the ceiling kept it short                                                                            | They are starting values chosen by the session, and the step leaves them to the owner (ADR-0006, "Not verified")                                                                                                                                                                                                                                                                       |
-| S1.1-01                                 | Names of regions per language, as those of cities and areas are kept since S1.1-10                                                                                                                                                                     | The console's counts by country, region and city (ADR-0030, point 11) and the request screen will show them, and `contracts` has none; needed by `S1.3-04` at the latest                                                                                                                                                                                                               |
-| S1.1-01                                 | Run a corpus of generated graphs through both engines in `tools/engine-parity`, beside the planning corpus                                                                                                                                             | A one-off run by the lane gave the same bytes on Node.js and on Hermes for 200 generated towns; nothing checks it on every change, and the device computes with `routing` from S1.6                                                                                                                                                                                                    |
-| S1.1-01                                 | A lint rule that refuses the names of the loaded cities and countries anywhere in the repository, fed by `apps/api/fixtures/names-kept-out-of-code.json`                                                                                               | Today the test covers the places module and the migrations only (the lane's "Room to improve")                                                                                                                                                                                                                                                                                         |
-| S1.1-08                                 | Say whether the web needs a notice for the cookie that keeps the choice of language                                                                                                                                                                    | It is a first-party preference cookie holding a language code for a year; the server cannot render the page in the person's language without it. Whether a notice is wanted is the owner's call (specification §9.3 defers the legal side to a launch)                                                                                                                                 |
-| S1.1-08                                 | An entry "Same as on this device" in the language settings, and each language named in its own language with its own `lang`                                                                                                                            | `choose(null)` and the text exist and no screen uses them; a name read by a screen reader in the wrong language is WCAG 3.1.2. Both belong to the designed settings screen (`S1.8-07`)                                                                                                                                                                                                 |
-| S1.1-08                                 | `expo-localization` for the languages of the device instead of React Native's own settings                                                                                                                                                             | One file changes, but it is a new dependency and needs a rebuild of the development client; the detection is not proven on a device yet                                                                                                                                                                                                                                                |
-| S1.1-04                                 | A `Retry-After` header on `server.busy`, as ADR-0028 gives for rate limits; the size of the pool from the processor count when it is not set; threads started at boot if the first plan after an idle period comes close to the six seconds of `NFR-4` | Each is small, and each wants a measurement first: the load test of `S1.7-03` sets the pool, and a cold start is only seen in the cloud                                                                                                                                                                                                                                                |
-| S1.1-04                                 | For a long Outing, decide that a Break is due from the first Route built and search once, not twice; a smaller budget of iterations for the phone                                                                                                      | Six hours over 709 candidates take about 170 ms on the server because the search runs twice; the time on the phone's engine is not measured yet                                                                                                                                                                                                                                        |
-| S1.1-02                                 | Say what a working day the government moves does to opening hours                                                                                                                                                                                      | The step built a reading — only a rule that names public holidays changes, and the day gets the hours common to Monday to Friday of its week — and nothing in the specification or in ADR-0029 says so. It can open a Place on a worked Saturday that in fact stays closed                                                                                                             |
-| S1.1-02                                 | Resolve hours that depend on sunrise and sunset from the position of the Place; the first city has none (S1.1-10)                                                                                                                                      | They stay unknown today: without a position the parser answers them from constants of its own. How many Places of the first city write such hours is not measured; ADR-0029's 99.6 % was measured with a position given                                                                                                                                                                |
-| S1.1-05                                 | Say in the infeasible answer what is in the way when no single change helps                                                                                                                                                                            | Two pinned Places that the request itself forbids give an empty list of relaxations today, and the person is not told which; the same for a budget that is too short together with a second obstacle                                                                                                                                                                                   |
-| S1.1-05                                 | Bundle the driver of the engine comparison once and run the same file on both engines; let the verifier or the suites check the character and the reasons of a Route                                                                                   | Today the driver is bundled twice, and only the planner's own tests look at `character` and `why`                                                                                                                                                                                                                                                                                      |
-| S1.1-06                                 | Say what speed a walk is counted at                                                                                                                                                                                                                    | Every travel time rests on it. The build takes 4.5 km/h, the speed research report 06 assumed, as a setting; the specification gives the three paces no speed                                                                                                                                                                                                                          |
-| S1.1-06                                 | The day a Place was last checked, as a field of the seed, before the ten real Routes of `S1.1-10` are judged                                                                                                                                           | The base holds neither before the Sources of `S1.3`, so every Place of a version has popularity 0 and no check date: the familiar ↔ unusual setting and the options that lean on it change nothing yet                                                                                                                                                                                 |
-| S1.1-06                                 | Install the `pmtiles` tool in the pipeline's test jobs                                                                                                                                                                                                 | Without it the tests that run the real tool are skipped there, and the tool is exercised only inside the image, by `job fixed-city` before the smoke test. On a developer's machine `PMTILES_BIN` runs them                                                                                                                                                                            |
-| S1.1-06                                 | Decide how the pin on the map source moves once versions are rebuilt daily (`S1.3-09`)                                                                                                                                                                 | A published build of the map is kept for about a week, so a pinned address goes stale weekly                                                                                                                                                                                                                                                                                           |
-| S1.1-06                                 | Join a Place to the nearest point of a street, not to its nearest node; a waiting cost for crossing a wide road and a slower pace on stairs                                                                                                            | With few nodes on a long straight street the nearest node can be on the wrong street; ADR-0009 names how a wide street is crossed as ours to maintain. To be judged on the real city                                                                                                                                                                                                   |
-| S1.1-10                                 | Build the map of a city with Planetiler from the same extract as its Places and its graph, in place of a cut of the Protomaps daily build                                                                                                              | The map and the base would be of one date, the pin on the daily build would not go stale weekly (proposal of S1.1-06), and Belarusian labels could be added; it puts a Java tool into the job image and touches ADR-0008                                                                                                                                                               |
-| S1.1-10                                 | Give QRank the item a Wikidata redirect leads to: a Place tagged with a merged item counts as absent today                                                                                                                                             |                                                                                                                                                                                                                                                                                                                                                                                        |
-| S1.1-10                                 | Count an explicit Wikidata link of a Place only when the class of the item fits the Place (ADR-0030, point 7), so that an organisation housed in a notable building is not counted for the building                                                    |                                                                                                                                                                                                                                                                                                                                                                                        |
-| S1.1-10                                 | Keep the title of a city's guide in Wikivoyage, or its Wikidata item, in the city's file, rather than finding the guide by the city's name; follow the continuation of a guide with more than 50 sub-pages                                             |                                                                                                                                                                                                                                                                                                                                                                                        |
-| S1.1-10                                 | Value a heritage object listed without a category, and the base's `heritage` tag, in the calibration on the owner's Places; neither is worth anything today                                                                                            |                                                                                                                                                                                                                                                                                                                                                                                        |
-| S1.1-10                                 | Keep the cut map of a version as a kept snapshot, so that a version can be rebuilt after the pinned daily map build is gone (about seven days)                                                                                                         |                                                                                                                                                                                                                                                                                                                                                                                        |
-| S1.1-10                                 | Resolve the hours of a city with the one query of its Access Rules (`combinedAccessRulesOfCity`), and look at the time of `assignParents`, both measured on the first city                                                                             |                                                                                                                                                                                                                                                                                                                                                                                        |
-| S1.1-10                                 | Hand the Places that reach nothing at any margin of the graph to the Curator's list                                                                                                                                                                    |                                                                                                                                                                                                                                                                                                                                                                                        |
-| S1.1-09                                 | Keep the camera inside the extent of a city's map cut — on the web the extent the archive states, on a phone the camera's own bounds — and cut the map test fixture with a margin around the area its tests fit                                        | Fitted to the boundary of the first city, a frame taller or wider than the city shows where the cut ends, and a person zooming out sees the cut float on an empty ground; the clamp alone breaks the map tests, whose archive is cut exactly to the area they fit (found in S1.1-10)                                                                                                   |
-| S1.1-10                                 | Give each Place of an answer a finer category than its kind — church, museum, monument, castle, bridge, park — read from its tags, so that its sign says what it is                                                                                    | The kinds of `contracts` are broad: nearly every stop of the first city is a `sight` and is drawn as a building, while the set has signs for churches, museums, monuments and bridges; it changes the contract of a Route's Places and touches the ADR of kinds                                                                                                                        |
-| S1.1-99                                 | Make `GET /api/cities` light: simplify the boundaries of a city and its areas when the version is published, and compress the answers of the API                                                                                                       | It is 128 KB on every launch with the first city, 46 KB of them the city's boundary and 81 KB its nine areas, and the client uses them only to find the city of a point and to frame the map; compression is a new dependency of the API                                                                                                                                               |
-| S1.1-99                                 | Hide the viewpoints of the first city that are a car park or an office window, when the Curator's console can                                                                                                                                          | Of its 15 viewpoints two or three are not views, and nothing in their tags tells them from the real ones                                                                                                                                                                                                                                                                               |
-| S1.1-99                                 | Say the caption of the fixed town's map and the names of a city's areas in the language of the interface, where the data has them: the Russian interface shows the caption in English and areas as transliterations                                    | Of its 15 viewpoints two or three are not views, and nothing in their tags tells them from the real ones                                                                                                                                                                                                                                                                               |
-| S1.1-11                                 | Offer for "Similar" (`EDT-4`) a Place of the same category before one of the same kind only                                                                                                                                                            | The category of a Place is in the city version since S1.1-11, and the kind alone puts a mural beside a museum: nine Places in ten of the first city are a `sight`                                                                                                                                                                                                                      |
-| S1.1-11                                 | Hold the three settings of "Which places" to three different first options as a property of the suites, not only the two ends                                                                                                                          | Each setting gives a first option of its own in every generated district, but the step holds only "Main sights" against "Off the beaten path" to a third apart                                                                                                                                                                                                                         |
-| S1.1-11                                 | Give the bonus of a visit inside only from a visit of some length                                                                                                                                                                                      | At four times, a church of fifteen minutes inside is worth as much as a short stop the Party likes, as an hour in a museum is meant to be                                                                                                                                                                                                                                              |
-| S1.1-11                                 | Give the themes of the first city's Places where a liked theme finds none, beginning with Soviet heritage, and keep offices, dormitories and business centres out of "off the beaten path"                                                             | On the twelve requests of the first city a person who likes Soviet heritage gets no Place for it, and the unusual option of a neutral request walks past a business centre and a dormitory said to be little known                                                                                                                                                                     |
-| S1.1-12                                 | Tell "too far for the time" from "no path" between a start and a finish: where the walk between them does not fit the budget, search it farther and offer the time that fits it (`RTE-10`)                                                             | The walk between the ends is searched for only as far as the budget at the pace of the slowest member, and one longer than that is answered "no path" with nothing to relax. In the benchmark two hours from one end of the first city to the other, with a member of relaxed pace, got "no path" for a walk of 102 minutes at normal pace; the app then says there is no way at all   |
-| S1.1-12                                 | Keep the matrix of a problem in one block from the preparation to the planner, in `contracts` and on the phone                                                                                                                                         | A long request of the first city spends about a third of its planning in writing the matrix into rows and back; the planner would read one block, as the reach rule already does turned round. The rows also take memory: for the largest request, of 4 164 candidates, they are about twice the 69 MB of one block, and the reach rule holds such a block turned round while it plans |
-| the plan's critic of 5 December 2026    | A copy of the local environment's backups off this machine — an encrypted folder on a disk or a storage the owner already has                                                                                                                          | Until the data moves to the cloud (`S2.0-05`) the gathered base, the Dossiers, the Stories and the Narrations live on one disk, and the backup command of S1.3-11 writes beside them                                                                                                                                                                                                   |
-| the plan's critic of 5 December 2026    | A tunnel from the phone in the street to the local environment, for the field walk of `S1.7-05`                                                                                                                                                        | Without it the walk has no server: tiles not viewed at home are missing and the journal goes back only at home. A tunnel needs an account, so it is the owner's to decide                                                                                                                                                                                                              |
-| S1.1-13                                 | Draw the page of the server in the person's colour scheme, kept in a cookie as the language is                                                                                                                                                         | The server knows no scheme: a dark browser shows the page light for the moment between its first paint and its taking over                                                                                                                                                                                                                                                             |
-| S1.1-13                                 | Keep a map mark the edge of the frame cuts from VoiceOver and TalkBack on a phone, as the web keeps it out of reach (`inert`)                                                                                                                          | The phone's renderer still reads such a stop to a screen reader; the web was fixed in #50                                                                                                                                                                                                                                                                                              |
-| S1.1-13                                 | Let the web walk run against a city of the owner's environment: name the city it walks by an option, and read every polygon of a boundary, not the first                                                                                               | `pnpm test:e2e:web` asks the running API at port 8080 by default, which now lists Minsk first; Minsk is three polygons, the first a small piece in the east, so the walk takes its centre for a point outside the city and 5 of 8 walks fail there, while all pass on the fixed town of the pipeline                                                                                   |
-| S1.2-05                                 | Close the planner's gap on the problems of about 50 Places, which CP-SAT did not prove within 60 s, by a longer limit or a tighter bound, and draw Break searches into the sample                                                                      | The measured 0 % is of the problems CP-SAT could close; on one of the largest the planner was at least 21 % below the best Route found, and requests over 50 Places, where the planner has most to lose, were left out                                                                                                                                                                 |
-| S1.2-05                                 | Say what a request answers when every Place within reach is one the Party dislikes                                                                                                                                                                     | Four problems of the sample give every Place the same negative worth, so the best Route is one disliked Place; the planner offers it as a Route                                                                                                                                                                                                                                        |
-| S1.2-01                                 | A read of a Route's versions on the planning module's interface and an endpoint that lists them                                                                                                                                                        | The Route Pack, the Outing and the suite need it; a duplicated version on the server cannot be seen through the API today                                                                                                                                                                                                                                                              |
-| S1.2-01                                 | Count the journal entries the intake refuses, as the alert of ADR-0021 on journal intake asks                                                                                                                                                          | A refused entry holds its stream on the device, and nothing tells that it happens                                                                                                                                                                                                                                                                                                      |
-| S1.2-01                                 | Give a rename an identifier of its own                                                                                                                                                                                                                 | On the web a late resend of an earlier rename made in the same second replaces the later name                                                                                                                                                                                                                                                                                          |
-| S1.2-01                                 | Let a person or the console let go of a journal entry the server refuses for good                                                                                                                                                                      | Such an entry holds back every later entry of its stream on that device                                                                                                                                                                                                                                                                                                                |
-| S1.2-01                                 | Resend the web's unsent saves when the app starts                                                                                                                                                                                                      | Today they wait for the next save or the next read of the collection                                                                                                                                                                                                                                                                                                                   |
-| S1.2-02                                 | A service worker, so that the web build opens a saved Route after a cold reload with no network                                                                                                                                                        | Today a saved Route opens offline only within the session that loaded the page                                                                                                                                                                                                                                                                                                         |
-| S1.2-02                                 | Let the base map of a Route recover after the app started with no network                                                                                                                                                                              | It stays without streets until the Route is opened again                                                                                                                                                                                                                                                                                                                               |
-| S1.2-02                                 | Make the web export build the shared packages first                                                                                                                                                                                                    | The export reads them from `dist`; a stale build crashes the web on a missing text                                                                                                                                                                                                                                                                                                     |
-| S1.2-04                                 | Rate-limit the preview picture of a Route Page                                                                                                                                                                                                         | It is drawn again on every miss of a five-minute cache                                                                                                                                                                                                                                                                                                                                 |
-| S1.2-04                                 | Let the web walk refuse the owner's environment on port 8080 unless asked for it by name                                                                                                                                                               | It takes the API from `PROMENADE_API`, not from `PROMENADE_API_PORT`; one run of S1.2-04 reached the owner's API and stored one Route request there                                                                                                                                                                                                                                    |
-| S1.2-06                                 | Turn the read-back of the check kit (`readLink`, `faultsOf` in `tools/handover-check`) into a contract test of every link target in the compatibility suites of S1.7-03                                                                                | It proves a target's link carries every stop in order without a phone, and would catch a target that changes its format                                                                                                                                                                                                                                                                |
-| S1.2-07                                 | Word a copy's inherited pins for the copier, as the Route Page words them for its reader                                                                                                                                                               | A pinned stop of a copy still tells the copier they put it there; once the copier pins their own, the two cannot be told apart without a mark of who pinned                                                                                                                                                                                                                            |
-| S1.2-07                                 | Stop reading a version again on every opening when the server has no line for a leg of it                                                                                                                                                              | A leg with no path within the budget is read again each time the Route opens or the journal is acknowledged                                                                                                                                                                                                                                                                            |
-| S1.2-04                                 | Transliterate Place names in the handed-over links and files for a map application in another language                                                                                                                                                 | A file opened abroad shows names in the language of the request                                                                                                                                                                                                                                                                                                                        |
-| S1.2-99                                 | Let a version in the history be opened and made current                                                                                                                                                                                                | Finding 3 of the gate: nothing a person made can be got back; S1.2 asked only for the history, and the approved `versions--usual` draws a chevron on each row                                                                                                                                                                                                                          |
-| S1.2-99                                 | Give a row of the edit sheet a visible cue for pin and replace                                                                                                                                                                                         | Finding 5: the cue exists only in the accessible name; the approved `edit--usual` draws none                                                                                                                                                                                                                                                                                           |
-| S1.2-99                                 | Say "Custom place" in English as the glossary does, and make the name of a Custom Place one line                                                                                                                                                       | Finding 7: the English text says "Own place"; the approved `edit--custom` draws a tall field                                                                                                                                                                                                                                                                                           |
-| S1.2-99                                 | Show the link in the open share sheet once the Route reaches the server                                                                                                                                                                                | Finding 9: the sheet keeps "The link will appear…" until it is opened again                                                                                                                                                                                                                                                                                                            |
-| S1.2-99                                 | Tell Routes apart in the collection — the day, the area or the first and last stop — and draw the map under the thumbnail's line                                                                                                                       | Finding 10: three copies read the same; the thumbnail is drawn from the version so that it shows with no network                                                                                                                                                                                                                                                                       |
-| S1.2-99                                 | Answer 404 or 410 for an unknown or deleted Route Page, in the cloud step S2.0-02                                                                                                                                                                      | Finding 12: the page answers 200 while its read answers 404 or 410; no requirement asks for the status                                                                                                                                                                                                                                                                                 |
-| S1.2-99                                 | Name the unpinned Custom Places a rebuild drops                                                                                                                                                                                                        | A rebuild keeps only pinned Places (`EDT-3`), and a Custom Place goes with no word                                                                                                                                                                                                                                                                                                     |
-| S1.2-99                                 | Add the mark of a Place that can be chosen to the design system, and list a spare once when a tap finds it                                                                                                                                             | Built in #65 without a part of the design system; a tapped spare appears under both "Found on the map" and "Places near the route"                                                                                                                                                                                                                                                     |
-| S1.2-99                                 | Give the API's tests one budget for real planner threads, and turn on the compile cache in the planner's thread when it runs from sources                                                                                                              | #67: a thread started from sources costs about 200 ms of a core, and the other API tests that start threads sit at the 5 s default                                                                                                                                                                                                                                                     |
-| S1.2-99                                 | Say in the development guide to export the web with `--clear` after a dev server ran in the same tree; list every test suite in the README                                                                                                             | A stale bundler cache dropped the Route Page's loader from a local export; the README's "Test" names three of the six suites                                                                                                                                                                                                                                                           |
+| From                                    | Proposal                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Why                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1.1-07                                 | Look at the limit of Route requests for callers with no token: 60 an hour for everyone behind one coarse network address                                                                                                                                                                                                                                                                                                                                  | A carrier's network or an office shares one address; the limit is configuration, and attestation of the application is the next step ADR-0028 names                                                                                                                                                                                                                                    |
+| S1.1-07                                 | Decide before account deletion (`S1.8-06`) whether a token is checked for revocation on every request                                                                                                                                                                                                                                                                                                                                                     | Today the token of a deleted or disabled user is accepted until it expires, within the hour; the check costs a call to Firebase per request                                                                                                                                                                                                                                            |
+| S1.1-07                                 | Keep the Guest's refresh token in the platform's keystore on a phone (`expo-secure-store`)                                                                                                                                                                                                                                                                                                                                                                | It lies in the device database as plain text, as the standard set-up keeps it; the keystore is a new dependency                                                                                                                                                                                                                                                                        |
+| S1.1-07                                 | Say how long a Break is by kind, now that Break options are in the city version                                                                                                                                                                                                                                                                                                                                                                           | Today a Break is half an hour at any Venue of the version, a setting of the planning module; the version leaves out the Venues no Curator selected                                                                                                                                                                                                                                     |
+| S1.1-07                                 | A grid of cells in `packages/geo` that the device and the server share, so that the server can refuse a "cell" whose centre is not on it                                                                                                                                                                                                                                                                                                                  | Invariant 8 is kept by the device alone today: the server sees only that a size between 100 and 150 m was stated                                                                                                                                                                                                                                                                       |
+| S1.1-07                                 | A code of its own (503) for "the identity provider cannot be asked"                                                                                                                                                                                                                                                                                                                                                                                       | Today it is `server.unexpected`, which a client shows as a general failure instead of trying again                                                                                                                                                                                                                                                                                     |
+| S1.1-07                                 | Time the straight walk from a start or a finish to the street it snaps to, and draw it                                                                                                                                                                                                                                                                                                                                                                    | The line begins at the node and the walk to it is not counted — up to the snap limit of 500 m                                                                                                                                                                                                                                                                                          |
+| S1.1-09                                 | Generate the three styles of the map and its glyph ranges into the application by `design:build`, as the tokens are, and give the build script and the config plugin of the map a home outside `src/`                                                                                                                                                                                                                                                     | Today the application reads the styles from `design/system/map` and a test compares the glyphs byte for byte                                                                                                                                                                                                                                                                           |
+| S1.1-09                                 | Look at an English reader's map: in the data of Protomaps almost no street of the test area has an English name, and the schema carries no Belarusian one                                                                                                                                                                                                                                                                                                 | `I18N-2` is kept — the local name is shown — but most names stay Cyrillic for a person who reads no Cyrillic                                                                                                                                                                                                                                                                           |
+| S1.1-09                                 | Decide what the timetable chart of an opened option shows when visits are a few minutes long                                                                                                                                                                                                                                                                                                                                                              | It is drawn to the scale of minutes and cuts short visits to an unreadable row, so the option opens as an ordered list                                                                                                                                                                                                                                                                 |
+| S1.1-09                                 | Say what becomes of `/settings`, now that both languages are chosen on the Profile                                                                                                                                                                                                                                                                                                                                                                        | The page is reachable by its address only; it still holds the data of the device                                                                                                                                                                                                                                                                                                       |
+| S1.1-09                                 | The pictures of the set-up as assets of their own, and the one the approved drawing of `interests` shows                                                                                                                                                                                                                                                                                                                                                  | The set-up reads the photographs of the specimens, and one differs from the drawing                                                                                                                                                                                                                                                                                                    |
+| S1.1-09                                 | `fast-check` as a development dependency of the application                                                                                                                                                                                                                                                                                                                                                                                               | Two lanes wrote a seeded generator of their own in its place                                                                                                                                                                                                                                                                                                                           |
+| S1.1-09                                 | A favicon for the web                                                                                                                                                                                                                                                                                                                                                                                                                                     | The browser's request for one is the only 404 of a page                                                                                                                                                                                                                                                                                                                                |
+| S1.3-11; the increment critic of S1.3   | Add to the device check: a Story of Promenade playing while another map application speaks its directions (scenario SC-10) — which of the two is lowered, and whether either stops. Recommended by the session on 13 December 2026: yes, in the protocol of `S1.3-11`                                                                                                                                                                                     | Handing directions to another application makes two voices in one pocket; ADR-0005 point 6 checks other audio only as music. The log of `S1.3-10` records every change of audio focus, so either answer needs no new build; it is best answered before the owner's walks                                                                                                               |
+| the critic of the change of 30 November | Split the steps whose lanes share a session but not an outcome: `S1.8-06`, `S1.9-01`, `S1.9-02`                                                                                                                                                                                                                                                                                                                                                           | Each is several independent lanes under one pull request. They were kept together because lanes that do not touch are exactly what agents build side by side; a session that finds one too large for a pull request splits it                                                                                                                                                          |
+| the critic of the change of 30 November | Gather the base of Places with the map Source and matching only before the cloud, and move Freshness Checks, the website check, Proposed Changes and the outbox after Knowledge                                                                                                                                                                                                                                                                           | It would bring Routes chosen by interest forward by about ten steps. It was not done: ADR-0031 makes a base that is kept current part of what a city is published from                                                                                                                                                                                                                 |
+| S1.2-06                                 | Write the numbers the check finds — how many stops one link of each map application holds — into ADR-0032, in place of its "Not verified" lines                                                                                                                                                                                                                                                                                                           | A decision record changes only at the owner's word                                                                                                                                                                                                                                                                                                                                     |
+| the critic of S1.0                      | Keep the components page (`/components`) out of the image that goes to the cloud, or behind the console's sign-in                                                                                                                                                                                                                                                                                                                                         | The image serves it to anyone today. Locally that is how the owner and the critic set a screen beside `design/system`; on the internet it shows the unfinished product to whoever finds the address. Nothing is exposed before `S1.7-02`, so it can wait for the owner's word                                                                                                          |
+| the critic of S1.0                      | A compose project name per worktree, so that a session's `docker compose up` does not replace the containers of the owner's checkout                                                                                                                                                                                                                                                                                                                      | Every worktree shares the project `promenade`: the critic's build replaced the owner's running API, and a start "from a clean state" would have deleted the owner's local data, so it was not tried. It needs a port per worktree as well, which is why it is a proposal and not a correction                                                                                          |
+| the critic of S1.0                      | Say in the "update required" notice of the web what to do when reloading does not help                                                                                                                                                                                                                                                                                                                                                                    | The page is served by the same server that refuses its version, so after a wrong minimum version "reload" loops. It is a misconfiguration and cannot happen before the cloud; the notice gets its designed screen with `S1.1-09`                                                                                                                                                       |
+| S1.1-03                                 | Two more codes in the closed list of violations: a warning on a stop that the Place does not call for, and a Route whose option number is not the problem's                                                                                                                                                                                                                                                                                               | The verifier cannot report either today: there is no code for them, and the list is part of the contract every client reads                                                                                                                                                                                                                                                            |
+| S1.1-03                                 | Look at the ceiling per kind (50) on the real Routes; consider a ceiling per kind as city data, and a second pass that refills the list when only the ceiling kept it short                                                                                                                                                                                                                                                                               | They are starting values chosen by the session, and the step leaves them to the owner (ADR-0006, "Not verified")                                                                                                                                                                                                                                                                       |
+| S1.1-01                                 | Names of regions per language, as those of cities and areas are kept since S1.1-10                                                                                                                                                                                                                                                                                                                                                                        | The console's counts by country, region and city (ADR-0030, point 11) and the request screen will show them, and `contracts` has none; needed by the console of `S1.3-05` and `S1.3-08` at the latest                                                                                                                                                                                  |
+| S1.1-01                                 | Run a corpus of generated graphs through both engines in `tools/engine-parity`, beside the planning corpus                                                                                                                                                                                                                                                                                                                                                | A one-off run by the lane gave the same bytes on Node.js and on Hermes for 200 generated towns; nothing checks it on every change, and the device computes with `routing` from S1.6                                                                                                                                                                                                    |
+| S1.1-01                                 | A lint rule that refuses the names of the loaded cities and countries anywhere in the repository, fed by `apps/api/fixtures/names-kept-out-of-code.json`                                                                                                                                                                                                                                                                                                  | Today the test covers the places module and the migrations only (the lane's "Room to improve")                                                                                                                                                                                                                                                                                         |
+| S1.1-08                                 | Say whether the web needs a notice for the cookie that keeps the choice of language                                                                                                                                                                                                                                                                                                                                                                       | It is a first-party preference cookie holding a language code for a year; the server cannot render the page in the person's language without it. Whether a notice is wanted is the owner's call (specification §9.3 defers the legal side to a launch)                                                                                                                                 |
+| S1.1-08                                 | An entry "Same as on this device" in the language settings, and each language named in its own language with its own `lang`                                                                                                                                                                                                                                                                                                                               | `choose(null)` and the text exist and no screen uses them; a name read by a screen reader in the wrong language is WCAG 3.1.2. Both belong to the designed settings screen (`S1.8-07`)                                                                                                                                                                                                 |
+| S1.1-08                                 | `expo-localization` for the languages of the device instead of React Native's own settings                                                                                                                                                                                                                                                                                                                                                                | One file changes, but it is a new dependency and needs a rebuild of the development client; the detection is not proven on a device yet                                                                                                                                                                                                                                                |
+| S1.1-04                                 | A `Retry-After` header on `server.busy`, as ADR-0028 gives for rate limits; the size of the pool from the processor count when it is not set; threads started at boot if the first plan after an idle period comes close to the six seconds of `NFR-4`                                                                                                                                                                                                    | Each is small, and each wants a measurement first: the load test of `S1.7-03` sets the pool, and a cold start is only seen in the cloud                                                                                                                                                                                                                                                |
+| S1.1-04                                 | For a long Outing, decide that a Break is due from the first Route built and search once, not twice; a smaller budget of iterations for the phone                                                                                                                                                                                                                                                                                                         | Six hours over 709 candidates take about 170 ms on the server because the search runs twice; the time on the phone's engine is not measured yet                                                                                                                                                                                                                                        |
+| S1.1-02                                 | Say what a working day the government moves does to opening hours                                                                                                                                                                                                                                                                                                                                                                                         | The step built a reading — only a rule that names public holidays changes, and the day gets the hours common to Monday to Friday of its week — and nothing in the specification or in ADR-0029 says so. It can open a Place on a worked Saturday that in fact stays closed                                                                                                             |
+| S1.1-02                                 | Resolve hours that depend on sunrise and sunset from the position of the Place; the first city has none (S1.1-10)                                                                                                                                                                                                                                                                                                                                         | They stay unknown today: without a position the parser answers them from constants of its own. How many Places of the first city write such hours is not measured; ADR-0029's 99.6 % was measured with a position given                                                                                                                                                                |
+| S1.1-05                                 | Say in the infeasible answer what is in the way when no single change helps                                                                                                                                                                                                                                                                                                                                                                               | Two pinned Places that the request itself forbids give an empty list of relaxations today, and the person is not told which; the same for a budget that is too short together with a second obstacle                                                                                                                                                                                   |
+| S1.1-05                                 | Bundle the driver of the engine comparison once and run the same file on both engines; let the verifier or the suites check the character and the reasons of a Route                                                                                                                                                                                                                                                                                      | Today the driver is bundled twice, and only the planner's own tests look at `character` and `why`                                                                                                                                                                                                                                                                                      |
+| S1.1-06                                 | Say what speed a walk is counted at                                                                                                                                                                                                                                                                                                                                                                                                                       | Every travel time rests on it. The build takes 4.5 km/h, the speed research report 06 assumed, as a setting; the specification gives the three paces no speed                                                                                                                                                                                                                          |
+| S1.1-06                                 | The day a Place was last checked, as a field of the seed, before the ten real Routes of `S1.1-10` are judged                                                                                                                                                                                                                                                                                                                                              | The base holds neither before the Sources of `S1.3`, so every Place of a version has popularity 0 and no check date: the familiar ↔ unusual setting and the options that lean on it change nothing yet                                                                                                                                                                                 |
+| S1.1-06                                 | Install the `pmtiles` tool in the pipeline's test jobs                                                                                                                                                                                                                                                                                                                                                                                                    | Without it the tests that run the real tool are skipped there, and the tool is exercised only inside the image, by `job fixed-city` before the smoke test. On a developer's machine `PMTILES_BIN` runs them                                                                                                                                                                            |
+| S1.1-06                                 | Decide how the pin on the map source moves once versions are rebuilt daily (`S1.3-07`)                                                                                                                                                                                                                                                                                                                                                                    | A published build of the map is kept for about a week, so a pinned address goes stale weekly                                                                                                                                                                                                                                                                                           |
+| S1.1-06                                 | Join a Place to the nearest point of a street, not to its nearest node; a waiting cost for crossing a wide road and a slower pace on stairs                                                                                                                                                                                                                                                                                                               | With few nodes on a long straight street the nearest node can be on the wrong street; ADR-0009 names how a wide street is crossed as ours to maintain. To be judged on the real city                                                                                                                                                                                                   |
+| S1.1-10                                 | Build the map of a city with Planetiler from the same extract as its Places and its graph, in place of a cut of the Protomaps daily build                                                                                                                                                                                                                                                                                                                 | The map and the base would be of one date, the pin on the daily build would not go stale weekly (proposal of S1.1-06), and Belarusian labels could be added; it puts a Java tool into the job image and touches ADR-0008                                                                                                                                                               |
+| S1.1-10                                 | Give QRank the item a Wikidata redirect leads to: a Place tagged with a merged item counts as absent today                                                                                                                                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                                                                                                                                        |
+| S1.1-10                                 | Count an explicit Wikidata link of a Place only when the class of the item fits the Place (ADR-0030, point 7), so that an organisation housed in a notable building is not counted for the building                                                                                                                                                                                                                                                       |                                                                                                                                                                                                                                                                                                                                                                                        |
+| S1.1-10                                 | Keep the title of a city's guide in Wikivoyage, or its Wikidata item, in the city's file, rather than finding the guide by the city's name; follow the continuation of a guide with more than 50 sub-pages                                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                                                                                                                                        |
+| S1.1-10                                 | Value a heritage object listed without a category, and the base's `heritage` tag, in the calibration on the owner's Places; neither is worth anything today                                                                                                                                                                                                                                                                                               |                                                                                                                                                                                                                                                                                                                                                                                        |
+| S1.1-10                                 | Keep the cut map of a version as a kept snapshot, so that a version can be rebuilt after the pinned daily map build is gone (about seven days)                                                                                                                                                                                                                                                                                                            |                                                                                                                                                                                                                                                                                                                                                                                        |
+| S1.1-10                                 | Resolve the hours of a city with the one query of its Access Rules (`combinedAccessRulesOfCity`), and look at the time of `assignParents`, both measured on the first city                                                                                                                                                                                                                                                                                |                                                                                                                                                                                                                                                                                                                                                                                        |
+| S1.1-10                                 | Hand the Places that reach nothing at any margin of the graph to the Curator's list                                                                                                                                                                                                                                                                                                                                                                       |                                                                                                                                                                                                                                                                                                                                                                                        |
+| S1.1-09                                 | Keep the camera inside the extent of a city's map cut — on the web the extent the archive states, on a phone the camera's own bounds — and cut the map test fixture with a margin around the area its tests fit                                                                                                                                                                                                                                           | Fitted to the boundary of the first city, a frame taller or wider than the city shows where the cut ends, and a person zooming out sees the cut float on an empty ground; the clamp alone breaks the map tests, whose archive is cut exactly to the area they fit (found in S1.1-10)                                                                                                   |
+| S1.1-10                                 | Give each Place of an answer a finer category than its kind — church, museum, monument, castle, bridge, park — read from its tags, so that its sign says what it is                                                                                                                                                                                                                                                                                       | The kinds of `contracts` are broad: nearly every stop of the first city is a `sight` and is drawn as a building, while the set has signs for churches, museums, monuments and bridges; it changes the contract of a Route's Places and touches the ADR of kinds                                                                                                                        |
+| S1.1-99                                 | Make `GET /api/cities` light: simplify the boundaries of a city and its areas when the version is published, and compress the answers of the API                                                                                                                                                                                                                                                                                                          | It is 128 KB on every launch with the first city, 46 KB of them the city's boundary and 81 KB its nine areas, and the client uses them only to find the city of a point and to frame the map; compression is a new dependency of the API                                                                                                                                               |
+| S1.1-99                                 | Hide the viewpoints of the first city that are a car park or an office window, when the Curator's console can                                                                                                                                                                                                                                                                                                                                             | Of its 15 viewpoints two or three are not views, and nothing in their tags tells them from the real ones                                                                                                                                                                                                                                                                               |
+| S1.1-99                                 | Say the caption of the fixed town's map and the names of a city's areas in the language of the interface, where the data has them: the Russian interface shows the caption in English and areas as transliterations                                                                                                                                                                                                                                       | Of its 15 viewpoints two or three are not views, and nothing in their tags tells them from the real ones                                                                                                                                                                                                                                                                               |
+| S1.1-11                                 | Offer for "Similar" (`EDT-4`) a Place of the same category before one of the same kind only                                                                                                                                                                                                                                                                                                                                                               | The category of a Place is in the city version since S1.1-11, and the kind alone puts a mural beside a museum: nine Places in ten of the first city are a `sight`                                                                                                                                                                                                                      |
+| S1.1-11                                 | Hold the three settings of "Which places" to three different first options as a property of the suites, not only the two ends                                                                                                                                                                                                                                                                                                                             | Each setting gives a first option of its own in every generated district, but the step holds only "Main sights" against "Off the beaten path" to a third apart                                                                                                                                                                                                                         |
+| S1.1-11                                 | Give the bonus of a visit inside only from a visit of some length                                                                                                                                                                                                                                                                                                                                                                                         | At four times, a church of fifteen minutes inside is worth as much as a short stop the Party likes, as an hour in a museum is meant to be                                                                                                                                                                                                                                              |
+| S1.1-11                                 | Give the themes of the first city's Places where a liked theme finds none, beginning with Soviet heritage, and keep offices, dormitories and business centres out of "off the beaten path"                                                                                                                                                                                                                                                                | On the twelve requests of the first city a person who likes Soviet heritage gets no Place for it, and the unusual option of a neutral request walks past a business centre and a dormitory said to be little known                                                                                                                                                                     |
+| S1.1-12                                 | Tell "too far for the time" from "no path" between a start and a finish: where the walk between them does not fit the budget, search it farther and offer the time that fits it (`RTE-10`)                                                                                                                                                                                                                                                                | The walk between the ends is searched for only as far as the budget at the pace of the slowest member, and one longer than that is answered "no path" with nothing to relax. In the benchmark two hours from one end of the first city to the other, with a member of relaxed pace, got "no path" for a walk of 102 minutes at normal pace; the app then says there is no way at all   |
+| S1.1-12                                 | Keep the matrix of a problem in one block from the preparation to the planner, in `contracts` and on the phone                                                                                                                                                                                                                                                                                                                                            | A long request of the first city spends about a third of its planning in writing the matrix into rows and back; the planner would read one block, as the reach rule already does turned round. The rows also take memory: for the largest request, of 4 164 candidates, they are about twice the 69 MB of one block, and the reach rule holds such a block turned round while it plans |
+| the plan's critic of 5 December 2026    | A copy of the local environment's backups off this machine — an encrypted folder on a disk or a storage the owner already has                                                                                                                                                                                                                                                                                                                             | Until the data moves to the cloud (`S2.0-05`) the gathered base, the Dossiers, the Stories and the Narrations live on one disk, and the backup command of S1.3-12 writes beside them                                                                                                                                                                                                   |
+| the plan's critic of 5 December 2026    | A tunnel from the phone in the street to the local environment, for the field walk of `S1.7-05`                                                                                                                                                                                                                                                                                                                                                           | Without it the walk has no server: tiles not viewed at home are missing and the journal goes back only at home. A tunnel needs an account, so it is the owner's to decide                                                                                                                                                                                                              |
+| S1.1-13                                 | Draw the page of the server in the person's colour scheme, kept in a cookie as the language is                                                                                                                                                                                                                                                                                                                                                            | The server knows no scheme: a dark browser shows the page light for the moment between its first paint and its taking over                                                                                                                                                                                                                                                             |
+| S1.1-13                                 | Keep a map mark the edge of the frame cuts from VoiceOver and TalkBack on a phone, as the web keeps it out of reach (`inert`)                                                                                                                                                                                                                                                                                                                             | The phone's renderer still reads such a stop to a screen reader; the web was fixed in #50                                                                                                                                                                                                                                                                                              |
+| S1.1-13                                 | Let the web walk run against a city of the owner's environment: name the city it walks by an option, and read every polygon of a boundary, not the first                                                                                                                                                                                                                                                                                                  | `pnpm test:e2e:web` asks the running API at port 8080 by default, which now lists Minsk first; Minsk is three polygons, the first a small piece in the east, so the walk takes its centre for a point outside the city and 5 of 8 walks fail there, while all pass on the fixed town of the pipeline                                                                                   |
+| S1.2-05                                 | Close the planner's gap on the problems of about 50 Places, which CP-SAT did not prove within 60 s, by a longer limit or a tighter bound, and draw Break searches into the sample                                                                                                                                                                                                                                                                         | The measured 0 % is of the problems CP-SAT could close; on one of the largest the planner was at least 21 % below the best Route found, and requests over 50 Places, where the planner has most to lose, were left out                                                                                                                                                                 |
+| S1.2-05                                 | Say what a request answers when every Place within reach is one the Party dislikes                                                                                                                                                                                                                                                                                                                                                                        | Four problems of the sample give every Place the same negative worth, so the best Route is one disliked Place; the planner offers it as a Route                                                                                                                                                                                                                                        |
+| S1.2-01                                 | A read of a Route's versions on the planning module's interface and an endpoint that lists them                                                                                                                                                                                                                                                                                                                                                           | The Route Pack, the Outing and the suite need it; a duplicated version on the server cannot be seen through the API today                                                                                                                                                                                                                                                              |
+| S1.2-01                                 | Count the journal entries the intake refuses, as the alert of ADR-0021 on journal intake asks                                                                                                                                                                                                                                                                                                                                                             | A refused entry holds its stream on the device, and nothing tells that it happens                                                                                                                                                                                                                                                                                                      |
+| S1.2-01                                 | Give a rename an identifier of its own                                                                                                                                                                                                                                                                                                                                                                                                                    | On the web a late resend of an earlier rename made in the same second replaces the later name                                                                                                                                                                                                                                                                                          |
+| S1.2-01                                 | Let a person or the console let go of a journal entry the server refuses for good                                                                                                                                                                                                                                                                                                                                                                         | Such an entry holds back every later entry of its stream on that device                                                                                                                                                                                                                                                                                                                |
+| S1.2-01                                 | Resend the web's unsent saves when the app starts                                                                                                                                                                                                                                                                                                                                                                                                         | Today they wait for the next save or the next read of the collection                                                                                                                                                                                                                                                                                                                   |
+| S1.2-02                                 | A service worker, so that the web build opens a saved Route after a cold reload with no network                                                                                                                                                                                                                                                                                                                                                           | Today a saved Route opens offline only within the session that loaded the page                                                                                                                                                                                                                                                                                                         |
+| S1.2-02                                 | Let the base map of a Route recover after the app started with no network                                                                                                                                                                                                                                                                                                                                                                                 | It stays without streets until the Route is opened again                                                                                                                                                                                                                                                                                                                               |
+| S1.2-02                                 | Make the web export build the shared packages first                                                                                                                                                                                                                                                                                                                                                                                                       | The export reads them from `dist`; a stale build crashes the web on a missing text                                                                                                                                                                                                                                                                                                     |
+| S1.2-04                                 | Rate-limit the preview picture of a Route Page                                                                                                                                                                                                                                                                                                                                                                                                            | It is drawn again on every miss of a five-minute cache                                                                                                                                                                                                                                                                                                                                 |
+| S1.2-04                                 | Let the web walk refuse the owner's environment on port 8080 unless asked for it by name                                                                                                                                                                                                                                                                                                                                                                  | It takes the API from `PROMENADE_API`, not from `PROMENADE_API_PORT`; one run of S1.2-04 reached the owner's API and stored one Route request there                                                                                                                                                                                                                                    |
+| S1.2-06                                 | Turn the read-back of the check kit (`readLink`, `faultsOf` in `tools/handover-check`) into a contract test of every link target in the compatibility suites of S1.7-03                                                                                                                                                                                                                                                                                   | It proves a target's link carries every stop in order without a phone, and would catch a target that changes its format                                                                                                                                                                                                                                                                |
+| S1.2-07                                 | Word a copy's inherited pins for the copier, as the Route Page words them for its reader                                                                                                                                                                                                                                                                                                                                                                  | A pinned stop of a copy still tells the copier they put it there; once the copier pins their own, the two cannot be told apart without a mark of who pinned                                                                                                                                                                                                                            |
+| S1.2-07                                 | Stop reading a version again on every opening when the server has no line for a leg of it                                                                                                                                                                                                                                                                                                                                                                 | A leg with no path within the budget is read again each time the Route opens or the journal is acknowledged                                                                                                                                                                                                                                                                            |
+| S1.2-04                                 | Transliterate Place names in the handed-over links and files for a map application in another language                                                                                                                                                                                                                                                                                                                                                    | A file opened abroad shows names in the language of the request                                                                                                                                                                                                                                                                                                                        |
+| S1.2-99                                 | Let a version in the history be opened and made current                                                                                                                                                                                                                                                                                                                                                                                                   | Finding 3 of the gate: nothing a person made can be got back; S1.2 asked only for the history, and the approved `versions--usual` draws a chevron on each row                                                                                                                                                                                                                          |
+| S1.2-99                                 | Give a row of the edit sheet a visible cue for pin and replace                                                                                                                                                                                                                                                                                                                                                                                            | Finding 5: the cue exists only in the accessible name; the approved `edit--usual` draws none                                                                                                                                                                                                                                                                                           |
+| S1.2-99                                 | Say "Custom place" in English as the glossary does, and make the name of a Custom Place one line                                                                                                                                                                                                                                                                                                                                                          | Finding 7: the English text says "Own place"; the approved `edit--custom` draws a tall field                                                                                                                                                                                                                                                                                           |
+| S1.2-99                                 | Show the link in the open share sheet once the Route reaches the server                                                                                                                                                                                                                                                                                                                                                                                   | Finding 9: the sheet keeps "The link will appear…" until it is opened again                                                                                                                                                                                                                                                                                                            |
+| S1.2-99                                 | Tell Routes apart in the collection — the day, the area or the first and last stop — and draw the map under the thumbnail's line                                                                                                                                                                                                                                                                                                                          | Finding 10: three copies read the same; the thumbnail is drawn from the version so that it shows with no network                                                                                                                                                                                                                                                                       |
+| S1.2-99                                 | Answer 404 or 410 for an unknown or deleted Route Page, in the cloud step S2.0-02                                                                                                                                                                                                                                                                                                                                                                         | Finding 12: the page answers 200 while its read answers 404 or 410; no requirement asks for the status                                                                                                                                                                                                                                                                                 |
+| S1.2-99                                 | Name the unpinned Custom Places a rebuild drops                                                                                                                                                                                                                                                                                                                                                                                                           | A rebuild keeps only pinned Places (`EDT-3`), and a Custom Place goes with no word                                                                                                                                                                                                                                                                                                     |
+| S1.2-99                                 | Add the mark of a Place that can be chosen to the design system, and list a spare once when a tap finds it                                                                                                                                                                                                                                                                                                                                                | Built in #65 without a part of the design system; a tapped spare appears under both "Found on the map" and "Places near the route"                                                                                                                                                                                                                                                     |
+| S1.2-99                                 | Give the API's tests one budget for real planner threads, and turn on the compile cache in the planner's thread when it runs from sources                                                                                                                                                                                                                                                                                                                 | #67: a thread started from sources costs about 200 ms of a core, and the other API tests that start threads sit at the 5 s default                                                                                                                                                                                                                                                     |
+| S1.2-99                                 | Say in the development guide to export the web with `--clear` after a dev server ran in the same tree; list every test suite in the README                                                                                                                                                                                                                                                                                                                | A stale bundler cache dropped the Route Page's loader from a local export; the README's "Test" names three of the six suites                                                                                                                                                                                                                                                           |
+| the increment critic of S1.3            | How a Curator signs in to the console before `S1.8-01` builds the e-mail one-time code that the approved `console-sign-in--usual` (D-05) leads with. Recommended by the session: Google through Firebase Authentication in `S1.3-05` (ADR-0019, point 3; the Auth emulator emulates it), the screen showing only the methods that exist until `S1.8-01` adds the code, and the one-off job that grants the first roles naming the person by their account | `S1.3-05` waits for this answer for its sign-in alone. It departs for a while from the approved screen; `identity.person` holds no e-mail address, so the job cannot name a person by one                                                                                                                                                                                              |
+| the increment critic of S1.3            | Photographs of Places come with `S1.4-02`, not with the gathering of `S1.3` as the answer recorded in `S1.1-13` says ("until the gathering of S1.3 brings photographs"). Recommended by the session: keep them in `S1.4-02`, and read that answer as `S1.4`; until then a stop with no photograph shows the square with the icon of its category                                                                                                          | Photographs come from a Place's linked Commons image with the other material of its Dossier. Moving the photo half of `S1.4-02` beside the Wikidata connector of `S1.3-03` would bring them a few steps earlier, into a step that already holds the base                                                                                                                               |
 
 ## Plan change log
 
 Steps added, split, reordered or dropped, and why.
 
-| Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Why                                                                                                                                                                                                                                                                                                                                                                                                                                       | Pull request  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| The plan was written                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Stage zero (design) was put first at the owner's request                                                                                                                                                                                                                                                                                                                                                                                  | first version |
-| `S1.0-05` no longer has an owner-only step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | The owner's standing permission of 26 November 2026 lets a session add the job to the required checks once it is green on `main`                                                                                                                                                                                                                                                                                                          | #15           |
-| The plan became a chain: stages in increments, increments in steps, steps in lanes. The 182 work packages became 138 steps; every package body was kept (see [where they went](#where-the-work-packages-of-the-first-plan-went))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | The owner's decision of 30 November 2026: tasks that follow one another and cut across components, built by agents side by side, each step reviewed and each increment closed by a critic                                                                                                                                                                                                                                                 | #18           |
-| `S1.0-99`, a gate over what was built before the change, was added                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | The ten finished packages of the first plan never had a critic, and everything else is built on them                                                                                                                                                                                                                                                                                                                                      | #18           |
-| Finding the way inside the app, the map and the street network of the Route Pack, and the Outing in airplane mode moved to the new increment `S4.1`; `S1.2-04` and `S1.2-06` (handing a Route to other map applications) were added; the server computes the walking line of every leg (`S1.1-07`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | The same decision: the first focus is building the Route, directions are left to the map application a person already uses (`EDT-9`, `RTE-19`, `OUT-23`, ADR-0032)                                                                                                                                                                                                                                                                        | #18           |
-| The base of Places is built on a seeded fixed town first (`S1.1-02`, `S1.1-06`) and through the Sources later (`S1.3-09`); Knowledge as text comes before Voice (`S1.4`, `S1.5`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | A Route on a map is reachable without the whole pipeline of Sources; the theme scores that choose Places by interest do not wait for Narration                                                                                                                                                                                                                                                                                            | #18           |
-| Local first: the cloud moved from the fourth increment of S1 to the seventh, after the guided Outing and before accounts (`S1.7`). The country is gathered and the first city published, prepared and narrated in the local environment (`S1.3-12`, `S1.4-13`, `S1.5-06`); a new step moves that data to the cloud (`S1.7-06`), and the measurement of sizes and the field protocol follow it there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The owner's decision of 1 December 2026: the emphasis is on local development. Reachability from Belarus is still checked before sign-in and push are built on it, and a phone in the street needs the cloud for the reference Outing                                                                                                                                                                                                     | #19           |
-| The model and the voice of every task became configuration, and the two comparison harnesses became tools that stay (`S1.4-02`, `S1.4-06`, `S1.5-01`, `S1.5-02`; `NFR-39`); paid voices and models may enter a comparison at the owner's word                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | The same decision: free models first, a paid one when quality asks for it, and above all a product in which a model is easy to change and to try                                                                                                                                                                                                                                                                                          | #19           |
-| The first city is built in the local environment from real map data at the end of `S1.1` (`S1.1-10`, new), and the yardsticks of Route quality are measured on it in `S1.2` (`S1.2-05`) instead of after the cloud                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Found by the critic of this change: Routes on real streets were first judged about fifty steps in. A real city needs the map extract and the city build, not the pipeline of Sources and not the cloud                                                                                                                                                                                                                                    | #18           |
-| The closing of stage S1 is two steps: `S1.9-04` builds the scenario tests and the record of the stage, `S1.9-99` is the gate that judges them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Found by the critic of this change: work done inside a gate would escape the review of a step and be judged by the session that did it                                                                                                                                                                                                                                                                                                    | #18           |
-| The engine of an Outing and the device check stand in `S1.3` (`S1.3-10`, `S1.3-11`); interface languages stand before the first screens (`S1.1-08`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The check takes a walk by the owner and decides how `S1.6` is built, and the client lanes are free while the data is gathered; the rule against written-out texts should hold from the first screen                                                                                                                                                                                                                                       | #18           |
-| After the gate of `S1.0`: `S1.1-01` reuses the pace rule of `contracts`; `S1.1-03` adds the request for memorial plaques to `contracts` before its lanes; `S1.1-07` answers duplicates in a wire request as an invalid request; `S1.1-08` owns the `lang` of the page; `S1.1-09` owns the bar of the sections and proves the map's glyphs and sprites are served by the image; `S1.7-01` narrows what `GET /health` tells before the API is public                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Found by the critic at the gate of `S1.0` and confirmed against the code ([the report](reviews/S1.0.md)). No step was added, split or reordered                                                                                                                                                                                                                                                                                           |
-| The "Done when" of `S1.1-08` says that the console switches by its own switch, not by the one of the application shell                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The console is served from another origin (ADR-0007, point 4), so nothing a person sets in the app or on the web reaches it before the Profile is kept on the server. Found while the step was built; the owner was away and left such decisions to the session                                                                                                                                                                           |
-| The "Done when" of `S1.1-02` no longer asks that the seed hold no real city's language: the fixed town is named in Russian and English                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The town is shown in the language of the interface from `S1.1-09` and narrated in both languages in `S1.5`; a town named in invented languages could serve neither. The names themselves name nothing real. Found by the lane and the reviewer; the owner was away and left such decisions to the session                                                                                                                                 |
-| The task of `S1.1-07` that keeps Firebase's removal of old anonymous users off moved, for the cloud project, to `S1.7-01`; `S1.7-01`, `S1.1-09`, `S1.1-10` and `S1.2-01` gained what `S1.1-07` left them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | The setting of the cloud project is Terraform, and `infra/` declares no resource before the cloud; locally the emulator has it off                                                                                                                                                                                                                                                                                                        |
-| The "Done when" of `S1.1-09` is two lines: the walk on the web is an end-to-end test of the pipeline, and the walk on Android is the owner's recorded check; `S1.1-10` gained the names of a city and its areas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The machine the sessions work on has no Android SDK and no emulator; the Android build itself is compiled by the pipeline                                                                                                                                                                                                                                                                                                                 |
-| `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                                                                                                                                                | #35           |
-| At the gate of `S1.1`, three steps were added to the increment and its gate waits for them: `S1.1-11` (Routes a local would walk), `S1.1-12` (answers within three seconds on the first city) and `S1.1-13` (the request and the Routes, to the bar of the screen rules). `S1.2-02` keeps a saved Route of the web in the browser's storage and sends it straight to the server, without the journal; `S1.2-05` waits for `S1.1-11`; `S4.1-01` downloads the map of the whole city. The walk on Android of `S1.1-09` is done by a session in an emulator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Found by the critic at the gate of `S1.1` and confirmed against the code ([the report](reviews/S1.1.md)); the owner's decisions of 4 December 2026: the Routes are the product's focus and are mended before the next increment, `NFR-4` is claimed met in `S1.1`, the web has no journal, the yardstick of the planner measures the problem as it will be posed, and tile requests reveal a person's area until the map is on the device | #43           |
-| `S1.1-11` counts monotony over a category of a Place and marks the Places no Source of popularity knows: its lane `api` owns the build of a city version and the popularity composite for it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | The owner's answers of 4 December 2026, before the step: the kind `sight` holds nine stops in ten in the first city                                                                                                                                                                                                                                                                                                                       | #48           |
-| `S1.1-12` plans the options of a request one after another in one run of a thread, not side by side, and its lane owns the preparation of a problem, the travel times among its nodes and the jobs of the API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | The owner's answers of 4 December 2026, before the step: an option differs from every option before it (ADR-0006, point 5); the profile of the first city put the time in the preparation of a problem and in work done again for every option                                                                                                                                                                                            | #49           |
-| Stage S1 is closed on the developer's machine. `S1.7` became "the cloud, imitated on this machine": configuration and secrets mounted as the cloud will mount them, telemetry, release and rollback by digest into the local environment, the reachability page, the compatibility suites and the load harness run on it, a new step `S1.7-04` with the stand-ins compose lacked (a pooler, the limits and the cold start of an instance, a proxy, push, the console's hosting), and the field protocol (`S1.7-05`, was `S1.7-08`). The cloud became the first increment of S2, `S2.0`: Terraform, deployment by the pipeline, the checks from Belarus, of idle cost and of sizes, the move of the data, and the platform's alerts, budgets and sizes, taken from `S1.7` and `S1.9`. `S1.8-01` no longer waits for the check from Belarus, so accounts are built before it is known that Firebase Authentication answers there; if it does not, the provider is replaced behind its port (ADR-0019) and the sign-in of S1.8 is rebuilt on the replacement. `S2.2-01` waits for `S2.0-04`. After the plan's critic: the adapters written for the cloud run against stand-ins of the services' own interfaces (`S1.7-04`, which takes the proof of the job launcher and the tick from `S1.7-02`); the cloud profile of the configuration moved from `S2.0-01` to `S1.7-01`; the field protocol keeps the map's tiles on the phone; `S2.0-02` proves real sign-in, push and range reads | The owner's decision of 5 December 2026: the minimum viable product is the whole of stage S1 without the cloud; it must work locally, the local environment must imitate the cloud as fully as it can, and the move to the cloud must stay easy                                                                                                                                                                                           | #51           |
-| The process changed on 6 December 2026, at the owner's decision. The session only orchestrates: the contract, every lane (a step of one lane or none included), the integration and the corrections after a review go to a `lane-worker`, and the session picks, asks, briefs, dispatches, checks, commits, merges and reports. The UI review (`ui-review`, `ui-reviewer`) is paused to save tokens and runs only when the owner asks; no step or gate calls it, and a step with screens closes when each screen passes the self-check of the new `build-screen` skill, which holds the misses the reviewer found in the three rounds of `S1.1-13`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The owner's decision of 6 December 2026                                                                                                                                                                                                                                                                                                                                                                                                   | #53           |
-| Before `S1.2`, at the owner's decision of 6 December 2026: `S1.2-01` became "The journal, and a saved Route that reaches the server exactly once" and took the saved Route, its versions and the collection from `S1.2-02`; the Outing's state, the track and the Outings module moved to `S1.6-03`; `S1.2-02` became the editing operations, computed on the device and the web from a saved version's own travel times, with the server answering adding from the map, the Custom Place and rebuilding; `S1.2-03` kept the editing screens and gained the collection's screens; the Profile on every device became `S1.8-07`, which `S1.8-02` waits for; `S1.2-04` gained sharing of the Route Page's link and the preview image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Nothing calls the device-side Outing state, the track or the Outings module until `S1.6-03`, so the journal's first user is a saved Route. A User exists only from `S1.8-01`. The device and the web hold no street graph, so editing needed the version's own matrix                                                                                                                                                                     | —             |
-| The process changed on 7 December 2026, at the owner's decision. One `step-worker` builds a whole step — what were its contract, its lanes and its integration — right the first time, checking its work against the step and running the checks before it returns, and decides how within the project's conventions; a second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A step still says well and in full what is to be done, its outcome and its "Done when"; its division into `####` parts and its file paths no longer bind. Before the first step of an increment the new `increment-critic` proposes a smaller, better increment, and the session applies what it accepts in a pull request of the plan alone; the gate leaves the reshaping of the next increment to that critic. The `step-reviewer` runs after every fifth closed build step, over everything merged since the last review; the steps between say which review covers them. `pnpm lint` no longer checks lanes — at most four to a step, no files shared, an "Owns" and a task in each, a "Contract first" for two or more — and the board and the maps no longer count them; it checks instead that a covering review is held by a step and that no more than four closed build steps wait for the next one. The steps themselves are unchanged: each increment's critic reshapes its own                                         | The owner's decision of 7 December 2026: four to eight agents a step are far too many; one agent a step, two at most where that clearly saves time; the lanes cut when the plan was written are not a foundation, and the orchestrator or the implementing agent decides how, keeping the project's conventions; before each increment a critic should make its steps fewer and better; a review after every fifth step saves tokens      | —             |
-| The increment critic reshaped the rest of `S1.2` before its second step, its proposals verified against the code at `bb2cac5`. `S1.2-02` and `S1.2-03` became one step, `S1.2-02` "Edit a saved Route, and open it from the collection" (`S1.2-03` is `dropped`; no requirement is lost), and gained what the code showed missing: the problem data and the complete matrix a saved version carries, the edit as the journal entry `route.version-edited` that the server replays and whose server-computed results it adopts by identifier, a change summary, the matrix filled in for versions of `S1.2-01`, and the standalone Route screen, the collection, the history and the edit sheets. `S1.2-04` gained the anonymous read of a Route, the server-made copy, the preview image departing from the approved street map, the new Expo modules awaiting the owner's word, and the compose override moved from `S1.2-06`; its messenger check moved to `S2.0-02`. The gate depends on `S1.2-01`, `-02`, `-04` and `-05` and walks the history, a Route saved offline then shared, the Route Page of a Route started from the position and the copy after the original is deleted                                                                                                                                                                                                                                                                                               | The increment critic's proposals of 7 December 2026, verified by the session: the merged screens and operations are one outcome for one agent; a saved version could not be edited without data the plan did not give it; a phone cannot reach the local environment without the override, which the Route Page's preview and `S1.2-06` both need, and a messenger cannot reach it at all                                                 | —             |
-| At the gate of `S1.2`, the step `S1.2-07` (walking lines for edited Routes, and copies that can be edited) was added to the increment, and its gate waits for it: once the server has applied an edit of the device, the app and the web read the version back through the version endpoint and take in the lines of the legs they hold without one, and no distance is measured along a straight leg; the server draws the legs of a Custom Place it adds and fills the ground of a copy with its Custom Places; the word of the finish comes from the ends of the request, and a leg of no time and no length is not shown                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Found by the critic at the gate of `S1.2` on 13 December 2026 (findings 1a, 1b, 2 and 13) and verified by the session against the code: a leg an edit made on the device stayed straight for good, against `RTE-19` and ADR-0009, point 5; a copy holding a Custom Place could not be edited, against `CAT-1` and `EDT-5`. The approach needs no change of contract or decision record                                                    | —             |
+| Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Pull request  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| The plan was written                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Stage zero (design) was put first at the owner's request                                                                                                                                                                                                                                                                                                                                                                                                                                                  | first version |
+| `S1.0-05` no longer has an owner-only step                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | The owner's standing permission of 26 November 2026 lets a session add the job to the required checks once it is green on `main`                                                                                                                                                                                                                                                                                                                                                                          | #15           |
+| The plan became a chain: stages in increments, increments in steps, steps in lanes. The 182 work packages became 138 steps; every package body was kept (see [where they went](#where-the-work-packages-of-the-first-plan-went))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | The owner's decision of 30 November 2026: tasks that follow one another and cut across components, built by agents side by side, each step reviewed and each increment closed by a critic                                                                                                                                                                                                                                                                                                                 | #18           |
+| `S1.0-99`, a gate over what was built before the change, was added                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The ten finished packages of the first plan never had a critic, and everything else is built on them                                                                                                                                                                                                                                                                                                                                                                                                      | #18           |
+| Finding the way inside the app, the map and the street network of the Route Pack, and the Outing in airplane mode moved to the new increment `S4.1`; `S1.2-04` and `S1.2-06` (handing a Route to other map applications) were added; the server computes the walking line of every leg (`S1.1-07`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The same decision: the first focus is building the Route, directions are left to the map application a person already uses (`EDT-9`, `RTE-19`, `OUT-23`, ADR-0032)                                                                                                                                                                                                                                                                                                                                        | #18           |
+| The base of Places is built on a seeded fixed town first (`S1.1-02`, `S1.1-06`) and through the Sources later (`S1.3-09`); Knowledge as text comes before Voice (`S1.4`, `S1.5`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | A Route on a map is reachable without the whole pipeline of Sources; the theme scores that choose Places by interest do not wait for Narration                                                                                                                                                                                                                                                                                                                                                            | #18           |
+| Local first: the cloud moved from the fourth increment of S1 to the seventh, after the guided Outing and before accounts (`S1.7`). The country is gathered and the first city published, prepared and narrated in the local environment (`S1.3-12`, `S1.4-13`, `S1.5-06`); a new step moves that data to the cloud (`S1.7-06`), and the measurement of sizes and the field protocol follow it there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | The owner's decision of 1 December 2026: the emphasis is on local development. Reachability from Belarus is still checked before sign-in and push are built on it, and a phone in the street needs the cloud for the reference Outing                                                                                                                                                                                                                                                                     | #19           |
+| The model and the voice of every task became configuration, and the two comparison harnesses became tools that stay (`S1.4-02`, `S1.4-06`, `S1.5-01`, `S1.5-02`; `NFR-39`); paid voices and models may enter a comparison at the owner's word                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | The same decision: free models first, a paid one when quality asks for it, and above all a product in which a model is easy to change and to try                                                                                                                                                                                                                                                                                                                                                          | #19           |
+| The first city is built in the local environment from real map data at the end of `S1.1` (`S1.1-10`, new), and the yardsticks of Route quality are measured on it in `S1.2` (`S1.2-05`) instead of after the cloud                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Found by the critic of this change: Routes on real streets were first judged about fifty steps in. A real city needs the map extract and the city build, not the pipeline of Sources and not the cloud                                                                                                                                                                                                                                                                                                    | #18           |
+| The closing of stage S1 is two steps: `S1.9-04` builds the scenario tests and the record of the stage, `S1.9-99` is the gate that judges them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Found by the critic of this change: work done inside a gate would escape the review of a step and be judged by the session that did it                                                                                                                                                                                                                                                                                                                                                                    | #18           |
+| The engine of an Outing and the device check stand in `S1.3` (`S1.3-10`, `S1.3-11`); interface languages stand before the first screens (`S1.1-08`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | The check takes a walk by the owner and decides how `S1.6` is built, and the client lanes are free while the data is gathered; the rule against written-out texts should hold from the first screen                                                                                                                                                                                                                                                                                                       | #18           |
+| After the gate of `S1.0`: `S1.1-01` reuses the pace rule of `contracts`; `S1.1-03` adds the request for memorial plaques to `contracts` before its lanes; `S1.1-07` answers duplicates in a wire request as an invalid request; `S1.1-08` owns the `lang` of the page; `S1.1-09` owns the bar of the sections and proves the map's glyphs and sprites are served by the image; `S1.7-01` narrows what `GET /health` tells before the API is public                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Found by the critic at the gate of `S1.0` and confirmed against the code ([the report](reviews/S1.0.md)). No step was added, split or reordered                                                                                                                                                                                                                                                                                                                                                           |
+| The "Done when" of `S1.1-08` says that the console switches by its own switch, not by the one of the application shell                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | The console is served from another origin (ADR-0007, point 4), so nothing a person sets in the app or on the web reaches it before the Profile is kept on the server. Found while the step was built; the owner was away and left such decisions to the session                                                                                                                                                                                                                                           |
+| The "Done when" of `S1.1-02` no longer asks that the seed hold no real city's language: the fixed town is named in Russian and English                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | The town is shown in the language of the interface from `S1.1-09` and narrated in both languages in `S1.5`; a town named in invented languages could serve neither. The names themselves name nothing real. Found by the lane and the reviewer; the owner was away and left such decisions to the session                                                                                                                                                                                                 |
+| The task of `S1.1-07` that keeps Firebase's removal of old anonymous users off moved, for the cloud project, to `S1.7-01`; `S1.7-01`, `S1.1-09`, `S1.1-10` and `S1.2-01` gained what `S1.1-07` left them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | The setting of the cloud project is Terraform, and `infra/` declares no resource before the cloud; locally the emulator has it off                                                                                                                                                                                                                                                                                                                                                                        |
+| The "Done when" of `S1.1-09` is two lines: the walk on the web is an end-to-end test of the pipeline, and the walk on Android is the owner's recorded check; `S1.1-10` gained the names of a city and its areas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The machine the sessions work on has no Android SDK and no emulator; the Android build itself is compiled by the pipeline                                                                                                                                                                                                                                                                                                                                                                                 |
+| `S1.1-10` builds the open base of popularity, keeps the extract and the seed in the object store and the ten Routes in the base, and has four lanes; `S1.3-03` puts the Sources of popularity on the connector framework instead of writing a page-views connector, and `S1.3-07` re-reads them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The owner's decisions of 3 December 2026: popularity is a composite of swappable Sources (ADR-0015, point 7), and nothing of value lives only on the machine that built it                                                                                                                                                                                                                                                                                                                                | #35           |
+| At the gate of `S1.1`, three steps were added to the increment and its gate waits for them: `S1.1-11` (Routes a local would walk), `S1.1-12` (answers within three seconds on the first city) and `S1.1-13` (the request and the Routes, to the bar of the screen rules). `S1.2-02` keeps a saved Route of the web in the browser's storage and sends it straight to the server, without the journal; `S1.2-05` waits for `S1.1-11`; `S4.1-01` downloads the map of the whole city. The walk on Android of `S1.1-09` is done by a session in an emulator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Found by the critic at the gate of `S1.1` and confirmed against the code ([the report](reviews/S1.1.md)); the owner's decisions of 4 December 2026: the Routes are the product's focus and are mended before the next increment, `NFR-4` is claimed met in `S1.1`, the web has no journal, the yardstick of the planner measures the problem as it will be posed, and tile requests reveal a person's area until the map is on the device                                                                 | #43           |
+| `S1.1-11` counts monotony over a category of a Place and marks the Places no Source of popularity knows: its lane `api` owns the build of a city version and the popularity composite for it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | The owner's answers of 4 December 2026, before the step: the kind `sight` holds nine stops in ten in the first city                                                                                                                                                                                                                                                                                                                                                                                       | #48           |
+| `S1.1-12` plans the options of a request one after another in one run of a thread, not side by side, and its lane owns the preparation of a problem, the travel times among its nodes and the jobs of the API                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | The owner's answers of 4 December 2026, before the step: an option differs from every option before it (ADR-0006, point 5); the profile of the first city put the time in the preparation of a problem and in work done again for every option                                                                                                                                                                                                                                                            | #49           |
+| Stage S1 is closed on the developer's machine. `S1.7` became "the cloud, imitated on this machine": configuration and secrets mounted as the cloud will mount them, telemetry, release and rollback by digest into the local environment, the reachability page, the compatibility suites and the load harness run on it, a new step `S1.7-04` with the stand-ins compose lacked (a pooler, the limits and the cold start of an instance, a proxy, push, the console's hosting), and the field protocol (`S1.7-05`, was `S1.7-08`). The cloud became the first increment of S2, `S2.0`: Terraform, deployment by the pipeline, the checks from Belarus, of idle cost and of sizes, the move of the data, and the platform's alerts, budgets and sizes, taken from `S1.7` and `S1.9`. `S1.8-01` no longer waits for the check from Belarus, so accounts are built before it is known that Firebase Authentication answers there; if it does not, the provider is replaced behind its port (ADR-0019) and the sign-in of S1.8 is rebuilt on the replacement. `S2.2-01` waits for `S2.0-04`. After the plan's critic: the adapters written for the cloud run against stand-ins of the services' own interfaces (`S1.7-04`, which takes the proof of the job launcher and the tick from `S1.7-02`); the cloud profile of the configuration moved from `S2.0-01` to `S1.7-01`; the field protocol keeps the map's tiles on the phone; `S2.0-02` proves real sign-in, push and range reads                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | The owner's decision of 5 December 2026: the minimum viable product is the whole of stage S1 without the cloud; it must work locally, the local environment must imitate the cloud as fully as it can, and the move to the cloud must stay easy                                                                                                                                                                                                                                                           | #51           |
+| The process changed on 6 December 2026, at the owner's decision. The session only orchestrates: the contract, every lane (a step of one lane or none included), the integration and the corrections after a review go to a `lane-worker`, and the session picks, asks, briefs, dispatches, checks, commits, merges and reports. The UI review (`ui-review`, `ui-reviewer`) is paused to save tokens and runs only when the owner asks; no step or gate calls it, and a step with screens closes when each screen passes the self-check of the new `build-screen` skill, which holds the misses the reviewer found in the three rounds of `S1.1-13`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | The owner's decision of 6 December 2026                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | #53           |
+| Before `S1.2`, at the owner's decision of 6 December 2026: `S1.2-01` became "The journal, and a saved Route that reaches the server exactly once" and took the saved Route, its versions and the collection from `S1.2-02`; the Outing's state, the track and the Outings module moved to `S1.6-03`; `S1.2-02` became the editing operations, computed on the device and the web from a saved version's own travel times, with the server answering adding from the map, the Custom Place and rebuilding; `S1.2-03` kept the editing screens and gained the collection's screens; the Profile on every device became `S1.8-07`, which `S1.8-02` waits for; `S1.2-04` gained sharing of the Route Page's link and the preview image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Nothing calls the device-side Outing state, the track or the Outings module until `S1.6-03`, so the journal's first user is a saved Route. A User exists only from `S1.8-01`. The device and the web hold no street graph, so editing needed the version's own matrix                                                                                                                                                                                                                                     | —             |
+| The process changed on 7 December 2026, at the owner's decision. One `step-worker` builds a whole step — what were its contract, its lanes and its integration — right the first time, checking its work against the step and running the checks before it returns, and decides how within the project's conventions; a second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A step still says well and in full what is to be done, its outcome and its "Done when"; its division into `####` parts and its file paths no longer bind. Before the first step of an increment the new `increment-critic` proposes a smaller, better increment, and the session applies what it accepts in a pull request of the plan alone; the gate leaves the reshaping of the next increment to that critic. The `step-reviewer` runs after every fifth closed build step, over everything merged since the last review; the steps between say which review covers them. `pnpm lint` no longer checks lanes — at most four to a step, no files shared, an "Owns" and a task in each, a "Contract first" for two or more — and the board and the maps no longer count them; it checks instead that a covering review is held by a step and that no more than four closed build steps wait for the next one. The steps themselves are unchanged: each increment's critic reshapes its own                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | The owner's decision of 7 December 2026: four to eight agents a step are far too many; one agent a step, two at most where that clearly saves time; the lanes cut when the plan was written are not a foundation, and the orchestrator or the implementing agent decides how, keeping the project's conventions; before each increment a critic should make its steps fewer and better; a review after every fifth step saves tokens                                                                      | —             |
+| The increment critic reshaped the rest of `S1.2` before its second step, its proposals verified against the code at `bb2cac5`. `S1.2-02` and `S1.2-03` became one step, `S1.2-02` "Edit a saved Route, and open it from the collection" (`S1.2-03` is `dropped`; no requirement is lost), and gained what the code showed missing: the problem data and the complete matrix a saved version carries, the edit as the journal entry `route.version-edited` that the server replays and whose server-computed results it adopts by identifier, a change summary, the matrix filled in for versions of `S1.2-01`, and the standalone Route screen, the collection, the history and the edit sheets. `S1.2-04` gained the anonymous read of a Route, the server-made copy, the preview image departing from the approved street map, the new Expo modules awaiting the owner's word, and the compose override moved from `S1.2-06`; its messenger check moved to `S2.0-02`. The gate depends on `S1.2-01`, `-02`, `-04` and `-05` and walks the history, a Route saved offline then shared, the Route Page of a Route started from the position and the copy after the original is deleted                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | The increment critic's proposals of 7 December 2026, verified by the session: the merged screens and operations are one outcome for one agent; a saved version could not be edited without data the plan did not give it; a phone cannot reach the local environment without the override, which the Route Page's preview and `S1.2-06` both need, and a messenger cannot reach it at all                                                                                                                 | —             |
+| At the gate of `S1.2`, the step `S1.2-07` (walking lines for edited Routes, and copies that can be edited) was added to the increment, and its gate waits for it: once the server has applied an edit of the device, the app and the web read the version back through the version endpoint and take in the lines of the legs they hold without one, and no distance is measured along a straight leg; the server draws the legs of a Custom Place it adds and fills the ground of a copy with its Custom Places; the word of the finish comes from the ends of the request, and a leg of no time and no length is not shown                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Found by the critic at the gate of `S1.2` on 13 December 2026 (findings 1a, 1b, 2 and 13) and verified by the session against the code: a leg an edit made on the device stayed straight for good, against `RTE-19` and ADR-0009, point 5; a copy holding a Custom Place could not be edited, against `CAT-1` and `EDT-5`. The approach needs no change of contract or decision record                                                                                                                    | —             |
+| The increment critic reshaped `S1.3` before its first step, its proposals verified by the session against the code at `fc52b30`: thirteen steps became nine — seven to build, the device check and the gate. `S1.3-10` and `S1.3-11` come first. `S1.3-01`, `S1.3-02`, `S1.3-06` and `S1.3-09` are `dropped`, their work merged by outcome: change records, matching, names and the fixed town gathered from its Source doubles into `S1.3-04`; the internal roles, the guard and the audit log, sign-in, the list of Places and the Place editor into `S1.3-05`; the job launcher, the hourly tick, the Freshness Checks of the map, Wikidata and popularity, the status rules and the daily refresh into `S1.3-07`; the outbox with its e-mail channel, held runs, the queue of Proposed Changes, durable workflows, the website Freshness Check, the Sources tab and the in-person list into `S1.3-08`. Moved out: the heritage bank with its quarterly Freshness Check to `S1.4-02`; Coverage and freshness by area and kind to `S1.4-09`; the cloud adapter of the job launcher, the scheduler's identity and the push channel of Firebase Cloud Messaging to `S1.7-04`; the device's push token and the owner's set-up of Firebase messaging to `S1.8-05`; the endpoints of Administration and the places module's part of account deletion to `S1.8-06`; the intake of a Correction to `S1.8-04`. Dropped: the fault doubles that exist or are planned elsewhere. Added: Routes saved or copied on an earlier city version stay editable, and retention names what refers to a version (`S1.3-07`); a refresh reuses the map, graph and matrix it did not change, and says what a changed horizon is (`S1.3-07`); the list of Places with its Key Places (`S1.3-05`); a base loaded from a seed adopted by matching (`S1.3-04`). `S1.3-03` reuses what `S1.1-10` built; `S1.3-10` takes its Android build from the pipeline and logs audio focus; `S1.3-12` names what its "Done when" proves; the gate walks what was added. Later steps depend on the steps that now hold what they use | The increment critic's proposals of 13 December 2026, verified by the session: the increment was cut by layer, so infrastructure came before anything used it, pieces before what they need, and the device check that decides `S1.6` stood tenth; the gate of `S1.2` asked that Routes stay editable across city versions, which a daily refresh makes daily. No requirement is lost. How a Curator signs in before `S1.8-01`, SC-10 in the device check and where photographs come are put to the owner | —             |
 
 ## Where the work packages of the first plan went
 
@@ -9052,17 +9017,17 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | F-02 | S1.0-02 |
 | F-03 | S1.0-03 |
 | F-04 | S1.0-04 |
-| F-05 | S1.3-01 |
+| F-05 | S1.3-07 |
 | F-06 | S1.1-04 |
 | F-07 | S1.0-05 |
 | F-08 | S1.0-06 |
 | F-09 | S1.7-01 |
-| F-10 | S1.3-02 |
+| F-10 | S1.3-07 |
 | F-11 | S1.1-07 |
 | F-12 | S1.0-07 |
 | S1-ACC-01 | S1.1-07 |
 | S1-ACC-02 | S1.8-07 |
-| S1-ACC-03 | S1.3-01 |
+| S1-ACC-03 | S1.3-05, S1.8-06 |
 | S1-ACC-04 | S1.8-01 |
 | S1-ACC-05 | S1.8-01 |
 | S1-ACC-06 | S1.8-02 |
@@ -9071,10 +9036,10 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-ACC-09 | S1.6-02 |
 | S1-ACC-10 | S1.1-08 |
 | S1-ACC-11 | S1.8-06 |
-| S1-CUR-01 | S1.3-04 |
+| S1-CUR-01 | S1.3-05 |
 | S1-CUR-02 | S1.3-05 |
 | S1-CUR-03 | S1.3-05 |
-| S1-CUR-04 | S1.3-06 |
+| S1-CUR-04 | S1.3-08 |
 | S1-CUR-05 | S1.3-08 |
 | S1-CUR-06 | S1.4-11 |
 | S1-CUR-07 | S1.4-03, S1.8-04 |
@@ -9085,7 +9050,7 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-CUR-12 | S1.4-09 |
 | S1-CUR-13 | S1.8-06 |
 | S1-CUR-14 | S1.9-02 |
-| S1-FBK-01 | S1.3-06 |
+| S1-FBK-01 | S1.3-08, S1.8-05 |
 | S1-FBK-02 | S1.8-03 |
 | S1-FBK-03 | S1.8-03 |
 | S1-FBK-04 | S1.8-04 |
@@ -9093,7 +9058,7 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-FBK-06 | S1.8-05 |
 | S1-FBK-07 | S1.8-05 |
 | S1-GATE-01 | S1.9-04, S4.1-03 |
-| S1-KNW-01 | S1.3-07 |
+| S1-KNW-01 | S1.3-08 |
 | S1-KNW-02 | S1.4-01 |
 | S1-KNW-03 | S1.4-02 |
 | S1-KNW-04 | S1.5-01 |
@@ -9115,7 +9080,7 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-KNW-20 | S1.4-06 |
 | S1-KNW-21 | S1.4-12, S1.5-04 |
 | S1-KNW-22 | S1.4-13, S1.5-06 |
-| S1-OPS-01 | S1.3-01 |
+| S1-OPS-01 | S1.3-07 |
 | S1-OPS-02 | S2.0-01 |
 | S1-OPS-03 | S1.7-01 |
 | S1-OPS-04 | S1.7-02, S2.0-02 |
@@ -9150,23 +9115,23 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-OUT-21 | S1.6-01 |
 | S1-OUT-22 | S1.7-05, S4.1-03 |
 | S1-PLC-01 | S1.1-01 |
-| S1-PLC-02 | S1.3-02 |
-| S1-PLC-03 | S1.1-02, S1.3-02 |
+| S1-PLC-02 | S1.3-04 |
+| S1-PLC-03 | S1.1-02, S1.3-04 |
 | S1-PLC-04 | S1.3-03 |
-| S1-PLC-05 | S1.3-03 |
+| S1-PLC-05 | S1.3-03, S1.4-02 |
 | S1-PLC-06 | S1.3-04 |
 | S1-PLC-07 | S1.3-04 |
-| S1-PLC-08 | S1.3-06 |
+| S1-PLC-08 | S1.3-07 |
 | S1-PLC-09 | S1.3-05 |
 | S1-PLC-10 | S1.3-07 |
 | S1-PLC-11 | S1.3-08 |
 | S1-PLC-12 | S1.1-02 |
 | S1-PLC-13 | S1.1-06, S1.3-03 |
 | S1-PLC-14 | S1.1-06 |
-| S1-PLC-15 | S1.1-06, S1.3-09 |
-| S1-PLC-16 | S1.3-09 |
-| S1-PLC-17 | S1.3-09 |
-| S1-PLC-18 | S1.1-02, S1.1-06, S1.3-09 |
+| S1-PLC-15 | S1.1-06, S1.3-07 |
+| S1-PLC-16 | S1.3-07 |
+| S1-PLC-17 | S1.3-05, S1.3-08, S1.4-09 |
+| S1-PLC-18 | S1.1-02, S1.1-06, S1.3-04 |
 | S1-PLC-19 | S1.3-12, S2.0-05 |
 | S1-RTE-01 | S1.0-08 |
 | S1-RTE-02 | S1.1-01, S4.1-01 |
