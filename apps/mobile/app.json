@@ -31,13 +31,25 @@
       "expo-font",
       "@maplibre/maplibre-react-native",
       "./src/map/shipping/with-map-files.cjs",
+      "./plugins/with-local-network.cjs",
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Promenade uses your position to start a Route near you. The position is coarsened on the phone before anything is sent."
+          "locationWhenInUsePermission": "Promenade uses your position to start a Route near you, and during an Outing to start the Story of each Place as you reach it. A start near you is sent only as a coarse area; the positions of an Outing stay on the phone.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": true
+        }
+      ]
     ]
   }
 }
