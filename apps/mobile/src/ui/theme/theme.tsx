@@ -96,7 +96,7 @@ function build(
         ...fontOf(t.font, t.weight, t.italic, font[t.font].fallback),
         fontSize: t.size * scale,
         lineHeight: t.line * scale,
-        letterSpacing: t.tracking * t.size * scale,
+        letterSpacing: trackingOf(t) * t.size * scale,
         // A timetable is read in columns: numerals keep one width everywhere.
         fontVariant: ['tabular-nums', 'lining-nums'],
       };
@@ -104,6 +104,20 @@ function build(
     largest: (role) => LARGEST[type[role].scales],
     scaled: (value, role) => value * scaleOf(role),
   };
+}
+
+/**
+ * The tracking a role is set with here, in ems. Android's own text engine
+ * lays out a line with negative tracking a fraction of a pixel wider than
+ * React Native measures it, and a line that just fits breaks at its last space
+ * ("Добавить в / маршрут"). There the words of the interface — the text face:
+ * titles, rows, the label of an action — are set untracked, as Material's own
+ * titles and labels are; the numerals and the guide keep theirs. Read when the
+ * text is styled, so that it is the engine drawing it that decides, not the
+ * system a theme is drawn for.
+ */
+function trackingOf(role: { readonly font: string; readonly tracking: number }): number {
+  return Platform.OS === 'android' && role.font === 'text' && role.tracking < 0 ? 0 : role.tracking;
 }
 
 const systemOfDevice: System =
