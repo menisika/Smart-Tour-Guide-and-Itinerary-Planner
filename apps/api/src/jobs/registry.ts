@@ -6,6 +6,8 @@ import {
   type CityBuildApi,
   type CityFromExtractApi,
   cityMeasureLines,
+  FIXED_TOWN_SOURCES,
+  type FixedTownSourcesApi,
   POPULARITY_API,
   type PopularityApi,
   SEED_API,
@@ -56,6 +58,14 @@ export const batchJobs: readonly BatchJob[] = [
       };
     },
     popularityOf: (app) => app.get<PopularityApi>(POPULARITY_API, { strict: false }),
+    sourcesOf: (app) => {
+      const { fixedCityFile, fixedCitySources } = app.get<AppConfig>(APP_CONFIG, {
+        strict: false,
+      }).cityData;
+      return fixedCityFile === null || fixedCitySources === null
+        ? null
+        : app.get<FixedTownSourcesApi>(FIXED_TOWN_SOURCES, { strict: false });
+    },
     builderOf: cityBuildOf,
   }),
   createRouteRunJob(runsOf),

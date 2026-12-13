@@ -20,6 +20,16 @@ import type { LicenceClass } from '@promenade/contracts';
 
 export const SOURCE_SNAPSHOTS = Symbol('SourceSnapshots');
 
+/** A kept snapshot whose object the private bucket no longer holds, or holds altered. */
+export class SnapshotObjectMissingError extends Error {
+  constructor(snapshot: SourceSnapshot, problem: string) {
+    super(
+      `The snapshot ${snapshot.snapshotId} cannot be brought back from the bucket: ${problem}.`,
+    );
+    this.name = 'SnapshotObjectMissingError';
+  }
+}
+
 /** One file as a Source gave it at one moment, or a file made here from one. */
 export interface SourceSnapshot {
   /**
@@ -122,6 +132,13 @@ export interface SourceSnapshots {
    * Throws for a snapshot that is not kept.
    */
   localFile(snapshot: SourceSnapshot): Promise<string>;
+
+  /**
+   * The bytes of a kept snapshot, read through the cache: a document of
+   * records or of answers, small enough to hold in memory. Throws for a
+   * snapshot that is not kept.
+   */
+  content(snapshot: SourceSnapshot): Promise<Uint8Array>;
 
   /** The latest snapshot of a Source, or `null` when it has none. */
   latest(sourceId: string): Promise<SourceSnapshot | null>;

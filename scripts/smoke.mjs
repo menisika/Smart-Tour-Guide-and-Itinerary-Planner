@@ -10,16 +10,24 @@
  * what it creates is an anonymous user in the Authentication emulator, which
  * lives in memory, and one stored Route request, which counts towards the
  * limit of this machine's network address.
+ *
+ * Because it writes, it does not start against an API that publishes any city
+ * but the fixed town of the fixtures (`scripts/fixed-town.mjs`). The API is
+ * the one `PROMENADE_API` names, else the one at `PROMENADE_API_PORT`.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { refuseUnlessFixedTown } from './fixed-town.mjs';
+
 const port = (/** @type {string} */ name, /** @type {number} */ fallback) =>
   process.env[name] ?? String(fallback);
 
-const api = `http://127.0.0.1:${port('PROMENADE_API_PORT', 8080)}`;
+const api = (
+  process.env['PROMENADE_API'] ?? `http://127.0.0.1:${port('PROMENADE_API_PORT', 8080)}`
+).replace(/\/+$/, '');
 const auth = `http://127.0.0.1:${port('PROMENADE_FIREBASE_AUTH_PORT', 9099)}`;
 const storage = `http://127.0.0.1:${port('PROMENADE_OBJECT_STORAGE_PORT', 8333)}`;
 const mail = `http://127.0.0.1:${port('PROMENADE_MAIL_UI_PORT', 8025)}`;
@@ -314,6 +322,8 @@ const checks = [
 function expect(/** @type {boolean} */ condition, /** @type {string} */ message) {
   if (!condition) throw new Error(message);
 }
+
+await refuseUnlessFixedTown(api, 'a Guest and a stored Route request', 'web/0.0.0');
 
 let failed = 0;
 for (const check of checks) {

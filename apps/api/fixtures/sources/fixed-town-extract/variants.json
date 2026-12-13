@@ -1,0 +1,67 @@
+{
+  "about": "Variants of the fixed town's extract, each one change of places.osm.json as the map would make it between two extracts: what the status rules and the map Freshness Check of S1.3-07 decide on. An element of `replace` takes the place of the element of its type and identifier; an element of `remove` is deleted. Read by the tests of src/modules/places/internal/sources.",
+  "variants": {
+    "lifecycle-prefix": {
+      "about": "The tea room closed and its kind is written under `disused:`, as the map draws a café that could open again.",
+      "replace": [
+        {
+          "type": "node",
+          "id": 5117,
+          "lat": 1.0056,
+          "lon": 2.0036,
+          "tags": {
+            "disused:amenity": "cafe",
+            "cuisine": "tea",
+            "name": "Чайная «Самовар»",
+            "name:ru": "Чайная «Самовар»",
+            "name:en": "Samovar Tea Room"
+          }
+        }
+      ],
+      "remove": []
+    },
+    "closed-hours": {
+      "about": "The tavern's hours say `closed`.",
+      "replace": [
+        {
+          "type": "node",
+          "id": 5122,
+          "lat": 1.0028,
+          "lon": 2.0064,
+          "tags": {
+            "amenity": "restaurant",
+            "opening_hours": "closed",
+            "name": "Tavern by the Bridge",
+            "name:ru": "Трактир «У моста»",
+            "name:en": "Tavern at the Bridge"
+          }
+        }
+      ],
+      "remove": []
+    },
+    "deleted-object": {
+      "about": "The old well is deleted from the map.",
+      "replace": [],
+      "remove": [{ "type": "node", "id": 5116 }]
+    },
+    "other-hours": {
+      "about": "The café in the botanical garden keeps other hours.",
+      "replace": [
+        {
+          "type": "node",
+          "id": 5091,
+          "lat": 1.007,
+          "lon": 2.0082,
+          "tags": {
+            "amenity": "cafe",
+            "outdoor_seating": "yes",
+            "opening_hours": "Mo-Fr 08:00-20:00; Sa-Su 10:00-18:00",
+            "name": "Кафе «Беседка»",
+            "name:en": "Besedka Café"
+          }
+        }
+      ],
+      "remove": []
+    }
+  }
+}

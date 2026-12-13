@@ -1,25 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { defaultSourceClientSettings, SourceClient } from '../../sources/source-client.ts';
+import { ManualClock, sourceClientOf } from '../../sources/testing/fake-sources.ts';
 import { SourceUnavailableError } from '../popularity-source.ts';
 import { actionOf, FakeWikimedia } from '../testing/fake-wikimedia.ts';
-import { batchesOf, defaultWikimediaClientSettings, WikimediaClient } from './wikimedia-client.ts';
+import { batchesOf, WikimediaClient } from './wikimedia-client.ts';
 
 const USER_AGENT = 'PromenadeTest/0.0 (client of a test)';
 const answerSchema = z.object({ ok: z.literal(true) });
 
+/** A client of the fake whose clock keeps every wait in `waits`. */
 function clientOf(fake: FakeWikimedia, waits: number[]): WikimediaClient {
+  const clock = new ManualClock();
   return new WikimediaClient(
-    fake.fetch,
-    { ...defaultWikimediaClientSettings, userAgent: USER_AGENT },
-    (milliseconds) => {
-      waits.push(milliseconds);
-      return Promise.resolve();
-    },
+    sourceClientOf(
+      fake,
+      {},
+      {
+        now: () => clock.now(),
+        sleep: (milliseconds) => {
+          waits.push(milliseconds);
+          return clock.sleep(milliseconds);
+        },
+      },
+    ),
   );
 }
 
-describe('the client of the Wikimedia interfaces (ADR-0030, point 6)', () => {
+describe('the interfaces of Wikimedia through the client of the Sources (ADR-0030, point 6)', () => {
   it('names the client and asks the Action API to wait when its replicas lag', async () => {
     const fake = new FakeWikimedia().on(actionOf('wiki.invalid', { action: 'query' }), {
       body: { ok: true },
@@ -65,15 +74,22 @@ describe('the client of the Wikimedia interfaces (ADR-0030, point 6)', () => {
     expect(fake.requests).toHaveLength(5);
   });
 
-  it('cuts a long wait to the longest it accepts', async () => {
+  it('gives up at once on a wait longer than a run waits, and asks nothing before it is over', async () => {
     const fake = new FakeWikimedia().on(
       actionOf('wiki.invalid', {}),
       { status: 429, headers: { 'Retry-After': '86400' } },
       { body: { ok: true } },
     );
     const waits: number[] = [];
-    await clientOf(fake, waits).action('a-source', 'wiki.invalid', {}, answerSchema);
-    expect(waits).toEqual([120_000]);
+    const client = clientOf(fake, waits);
+    await expect(client.action('a-source', 'wiki.invalid', {}, answerSchema)).rejects.toThrow(
+      'asked to wait 86400 s',
+    );
+    await expect(client.action('a-source', 'wiki.invalid', {}, answerSchema)).rejects.toThrow(
+      'nothing was sent',
+    );
+    expect(waits).toEqual([]);
+    expect(fake.requests).toHaveLength(1);
   });
 
   it('gives up after a few attempts, and the Source is unavailable', async () => {
@@ -86,8 +102,8 @@ describe('the client of the Wikimedia interfaces (ADR-0030, point 6)', () => {
 
     await expect(asked).rejects.toBeInstanceOf(SourceUnavailableError);
     await expect(asked).rejects.toThrow('"a-source"');
-    expect(fake.requests).toHaveLength(defaultWikimediaClientSettings.attempts);
-    expect(waits).toHaveLength(defaultWikimediaClientSettings.attempts - 1);
+    expect(fake.requests).toHaveLength(defaultSourceClientSettings.attempts);
+    expect(waits).toHaveLength(defaultSourceClientSettings.attempts - 1);
   });
 
   it('treats an error, an unreachable host and an answer it cannot read as an unavailable Source', async () => {
@@ -104,9 +120,11 @@ describe('the client of the Wikimedia interfaces (ADR-0030, point 6)', () => {
     ).rejects.toThrow('does not read');
 
     const unreachable = new WikimediaClient(
-      () => Promise.reject(new Error('getaddrinfo ENOTFOUND')),
-      { ...defaultWikimediaClientSettings, userAgent: USER_AGENT },
-      () => Promise.resolve(),
+      new SourceClient(
+        () => Promise.reject(new Error('getaddrinfo ENOTFOUND')),
+        { ...defaultSourceClientSettings, userAgent: USER_AGENT },
+        new ManualClock(),
+      ),
     );
     await expect(unreachable.action('a-source', 'wiki.invalid', {}, answerSchema)).rejects.toThrow(
       'could not be reached',

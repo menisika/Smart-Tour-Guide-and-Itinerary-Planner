@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { CityVersionPopularity } from '@promenade/contracts';
 
+import type { PopularityRecord } from '../sources/source-records.ts';
+import { SOURCE_RUNS, type SourceRuns } from '../sources/source-runs.ts';
 import { composePopularity, type CompositeSource } from './composite.ts';
 import { STARTING_POPULARITY_CONFIG } from './popularity-config.ts';
 import { POPULARITY_PLACES, type PopularityPlaces } from './popularity-places.ts';
@@ -62,14 +64,28 @@ export class PopularityUnavailableError extends Error {
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
+ * Where a Source that keeps no file read its records: the base itself — the
+ * tags of the map it holds — or, in a replay, the recordings beside a seed.
+ */
+const PLACES_BASE_ADDRESS = 'derived:places-base';
+const RECORDINGS_ADDRESS = 'derived:recorded-popularity';
+
+/**
  * `PopularityApi` (ADR-0015, point 7): observes the Sources the configuration
  * in force switches on, keeps every observation, composes the value of every
  * Place of the city and keeps it with the part of each Source.
  *
+ * Every Source is observed on the connector framework of the Sources
+ * (S1.3-03; `sources/source-runs.ts`): what it says of the Places of the city
+ * becomes records, each with its Source, its licence and the snapshot it was
+ * read from, kept as one snapshot per run, and the run leaves one line in the
+ * ledger, the city its area.
+ *
  * A Source that fails leaves the observations of its last reading in force
- * (`NFR-11`): the run names it `kept`, with the reason. When every Source
- * fails and none has anything to keep, no run is written and the values of
- * the last run stay what `valuesOfCity` answers.
+ * (`NFR-11`): the run names it `kept`, with the reason, and so does its line
+ * of the ledger. When every Source fails and none has anything to keep, no
+ * run is written and the values of the last run stay what `valuesOfCity`
+ * answers.
  */
 @Injectable()
 export class PopularityService implements PopularityApi {
@@ -84,6 +100,7 @@ export class PopularityService implements PopularityApi {
     @Optional()
     @Inject(POPULARITY_RECORDINGS)
     private readonly recordings?: PopularityRecordingsReader,
+    @Optional() @Inject(SOURCE_RUNS) private readonly runs?: SourceRuns,
   ) {
     this.runtime = runtime ?? systemRuntime;
     const ids = sources.map((source) => source.sourceId);
@@ -93,7 +110,7 @@ export class PopularityService implements PopularityApi {
   }
 
   refreshCity(cityId: string): Promise<PopularityRunReport> {
-    return this.run(cityId, () => this.sources);
+    return this.run(cityId, () => this.sources, PLACES_BASE_ADDRESS);
   }
 
   async replayCity(cityId: string, seedDir: string): Promise<PopularityRunReport> {
@@ -104,7 +121,11 @@ export class PopularityService implements PopularityApi {
     if (recordings.recordings.length === 0) {
       throw new UnusableRecordingError(`nothing is recorded beside the seed in ${seedDir}.`);
     }
-    return this.run(cityId, (places) => recordedSources(this.sources, recordings, places));
+    return this.run(
+      cityId,
+      (places) => recordedSources(this.sources, recordings, places),
+      RECORDINGS_ADDRESS,
+    );
   }
 
   /**
@@ -114,6 +135,7 @@ export class PopularityService implements PopularityApi {
   private async run(
     cityId: string,
     sourcesOf: (places: readonly PopularityPlace[]) => readonly PopularitySource[],
+    unkeptAddress: string,
   ): Promise<PopularityRunReport> {
     const startedAt = this.runtime.now();
     const config = await this.store.ensureConfig(STARTING_POPULARITY_CONFIG);
@@ -149,14 +171,16 @@ export class PopularityService implements PopularityApi {
 
       let reading: SourceReading;
       try {
-        reading = await source.observe({
-          cityId,
-          cityNames,
-          places,
-          options: setting.options,
-          day,
-          shared,
-        });
+        reading = await this.observed(source, cityId, day, unkeptAddress, () =>
+          source.observe({
+            cityId,
+            cityNames,
+            places,
+            options: setting.options,
+            day,
+            shared,
+          }),
+        );
         await this.store.saveObservations({
           cityId,
           sourceId: source.sourceId,
@@ -245,6 +269,61 @@ export class PopularityService implements PopularityApi {
       })),
       placeCount: values.length,
     };
+  }
+
+  /**
+   * A reading of a Source, run on the framework of the Sources when the module
+   * has it: the observations kept as records in a snapshot of their own, and
+   * one line in the ledger. A run that fails there — the Source, or the
+   * object store the records are kept in — fails here, as the Source would.
+   */
+  private async observed(
+    source: PopularitySource,
+    cityId: string,
+    day: string,
+    unkeptAddress: string,
+    observe: () => Promise<SourceReading>,
+  ): Promise<SourceReading> {
+    if (this.runs === undefined) return observe();
+    let reading: SourceReading | undefined;
+    const licence = { name: source.licenceName, class: source.licence };
+    const outcome = await this.runs.record<PopularityRecord>(
+      { sourceId: source.sourceId, licence, areaId: cityId },
+      async () => {
+        reading = await observe();
+        const read = reading;
+        const records = read.observations.map((observation): PopularityRecord => ({
+          type: 'popularity-observation',
+          sourceId: source.sourceId,
+          recordId: `place/${observation.placeId}`,
+          licence,
+          retrieval: {
+            address: read.snapshot?.address ?? unkeptAddress,
+            snapshotId: read.snapshot?.snapshotId ?? null,
+            upstreamDate: read.snapshot?.upstreamDate ?? null,
+            revision: null,
+            retrievedOn: day,
+          },
+          placeId: observation.placeId,
+          period: read.period,
+          found: observation.found,
+          value: observation.value,
+          record: observation.record,
+          match: observation.match,
+          matchScore: observation.matchScore,
+        }));
+        return {
+          records,
+          fullCopies: read.snapshot === null ? [] : [read.snapshot],
+          address: read.snapshot?.address ?? unkeptAddress,
+          upstreamDate: read.snapshot?.upstreamDate ?? null,
+        };
+      },
+    );
+    if (outcome.state === 'failed' || reading === undefined) {
+      throw new Error(outcome.state === 'failed' ? outcome.failure : 'the Source gave nothing');
+    }
+    return reading;
   }
 
   async valuesOfCity(cityId: string): Promise<CityPopularity | null> {

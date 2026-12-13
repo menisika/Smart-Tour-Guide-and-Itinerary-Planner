@@ -160,6 +160,7 @@ export class WikivoyageConnector implements PopularitySource {
   readonly reach = 'every-place-of-the-city';
   readonly missing = 'unknown';
   readonly licence = 'open';
+  readonly licenceName = 'CC-BY-SA-4.0';
 
   constructor(
     private readonly client: WikimediaClient,

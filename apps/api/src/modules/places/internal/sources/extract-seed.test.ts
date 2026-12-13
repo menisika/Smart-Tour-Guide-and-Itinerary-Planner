@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { canonicalJson } from '../city-version/canonical-json.ts';
 import { seedProblems } from '../seed/seed-checks.ts';
@@ -13,6 +13,17 @@ import {
   testExtractDatabaseSettings,
   writeFixedTownExtract,
 } from './testing/fixed-town-extract.ts';
+
+/**
+ * Every test here opens DuckDB, which loads its spatial extension, and reads
+ * the small extract of the fixed town: about half a second of one core on a
+ * quiet machine, and 2.9 s to 4.2 s measured on
+ * 13 December 2026 at a load average of 33 to 44 on 14 cores, while the
+ * default five seconds failed on a machine busier still. The time is CPU
+ * time, a property of the test's set-up and not of the connector; the budget
+ * is about seven times the slowest measured run, and a hang still fails.
+ */
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * The seed of a city read from the extract of its country, on a small

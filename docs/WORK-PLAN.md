@@ -79,7 +79,7 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>5 of 13 done"]:::progress
+    S1_3["<b>S1.3</b> · The base of Places<br/>6 of 13 done"]:::progress
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
     S1_6["<b>S1.6</b> · The guided Outing<br/>0 of 7 done"]:::todo
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 101 todo · 1 in progress · 0 blocked · 38 done · 7 dropped.
+147 steps in 19 increments: 100 todo · 1 in progress · 0 blocked · 39 done · 7 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -165,7 +165,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-11 | check: the device check on an iPhone and an Android phone | check | todo | S1.3-10 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | **dropped** | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | **dropped** | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
-| S1.3-03 | Sources: the map, Wikidata and popularity on one connector framework | build | todo | S1.2-99, S1.1-06, S1.1-10, S1.0-06 |
+| S1.3-03 | Sources: the map, Wikidata and popularity on one connector framework | build | **done** | S1.2-99, S1.1-06, S1.1-10, S1.0-06 |
 | S1.3-04 | The base gathered and matched through change records | build | todo | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | todo | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
@@ -2213,7 +2213,7 @@ flowchart LR
 - **Depends on:** S1.2-01, S1.1-01, S1.1-03, S1.1-04, S1.1-07, S1.1-09, S1.0-05, S1.0-07, S0.1-99
 - **Requirements:** `EDT-1`, `EDT-2`, `EDT-3`, `EDT-4`, `EDT-5`, `EDT-6`, `EDT-8`
 - **Decisions:** ADR-0017 (points 1, 4), ADR-0025 (points 3, 4), ADR-0026, ADR-0006 (point 7), ADR-0015 (point 5), ADR-0009 (points 4, 5)
-- **Review:** covered by the next review (1 of 5) — #60
+- **Review:** covered by the review after S1.3-03 — #60
 - **Asked:** where edits are computed: the saved version carries the matrix of its stops and spare Places; remove, move, pin and replace run on the device and the web offline, add from the map, the Custom Place and rebuild ask the server — the owner, 6 December 2026; the merge with the former `S1.2-03` loses no requirement, so it was not put to the owner (the increment critic's proposal, verified by the session, 7 December 2026)
 - **Was:** `S1-RTE-12`, `S1-RTE-15`
 
@@ -2377,7 +2377,7 @@ flowchart LR
 - **Depends on:** S1.2-02, S1.1-09, S1.0-07, S0.1-99
 - **Requirements:** `EDT-7`, `EDT-9`, `CAT-1`, `NFR-27`, `I18N-2`, `NFR-14`, `NFR-19`, `NFR-23`, `RTE-19`
 - **Decisions:** ADR-0007 (points 1–3, 6), ADR-0008 (points 3, 5, 6), ADR-0032 (points 1–7)
-- **Review:** covered by the next review (2 of 5) — #61
+- **Review:** covered by the review after S1.3-03 — #61
 - **Asked:** the link preview's image: drawn on the server as the walking line with numbered stops on the map's ground colour, with `@resvg/resvg-js` as a new dependency — the owner, 6 December 2026; this departs from the approved `design/approved/D-04/preview-route--usual`, which draws a street map, by the owner's choice. the new dependencies `expo-clipboard`, `expo-sharing` and `expo-file-system` for the actions (`expo-linking` is already there): yes — the owner, 7 December 2026; `resvg` silently skips a woff2 font, and a woff2 decompressed to TTF draws Cyrillic and Latin, so `wawoff2` is added to the API to decompress the repository's fonts at start: yes — the owner, 7 December 2026
 - **Was:** `S1-RTE-16`
 
@@ -2412,7 +2412,7 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 - [x] Add an anonymous read endpoint of a Route's current version for the Route Page, exposing no request data and no leg that touches a start or finish taken from the person's position (`RTE-19`), and carrying the date of the version's edit.
 - [x] Offer the Route Page's link only once the server holds the Route: a Route saved on a device and not yet delivered has none.
 - [x] Make the server copy a version into the recipient's collection as a new Route, since a version's request belongs to another person: a new journal entry `route.copied` or an endpoint, whichever the step finds fits ADR-0017, with the copy independent of the original (`CAT-1`).
-- [x] Add a documented way to open the local environment to a phone on the same network — a compose override that binds the API, the web and the object store to the machine's address instead of 127.0.0.1, off by default — and say in `docs/development.md` what it exposes. The device check (S1.3-11) and S1.2-06 use it too. (Moved from S1.2-06.)
+- [x] Add a documented way to open the local environment to a phone on the same network — a compose override that binds the API, the web and the object store to the machine's address as well as to 127.0.0.1, off by default — and say in `docs/development.md` what it exposes. The device check (S1.3-11) and S1.2-06 use it too. (Moved from S1.2-06.)
 
 **Lane done when**
 
@@ -2574,7 +2574,7 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 - **Depends on:** S1.2-02, S1.2-04
 - **Requirements:** `RTE-19`, `EDT-5`, `EDT-8`, `CAT-1`
 - **Decisions:** ADR-0009 (point 5)
-- **Review:** covered by the next review (3 of 5) — #68
+- **Review:** covered by the review after S1.3-03 — #68
 - **Asked:** nothing needed asking: the step builds what the specification (§4.7) and ADR-0009 point 5 already say, with no change of contract, decision record or glossary, and the owner had handed the night over on 12 December 2026
 
 **Outcome.** A leg that an edit computed on the device makes has no walking line only until the server has applied the edit — with no network, until the network returns (ADR-0009, point 5): then the app and the web take into the stored version the line the server drew for it, and show it with its distance along the streets on the map, in the leg's row and in the GPX and KML files they hand over, as the Route Page shows the same version. The server draws both legs of a Custom Place it adds; a copy taken from a Route Page is edited like any Route, a copy that holds a Custom Place included; and the app, the web and the Route Page give the finish of one version the same word and show no leg of no time and no length. No contract and no decision record changes: the version endpoint, the lines a version carries, and the start and the finish of the Route Page's read already hold what the step needs.
@@ -2659,7 +2659,7 @@ flowchart LR
   S1_3_11(["<b>S1.3-11</b><br/>check: the device check on an iPhone and an Android phone"]):::todo
   S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::outside
   S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::outside
-  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata and popularity on one connector framework"]:::todo
+  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata and popularity on one connector framework"]:::done
   S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::todo
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::todo
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
@@ -2754,7 +2754,7 @@ flowchart LR
 - **Depends on:** S1.1-09, S1.1-04, S1.0-09, S1.0-10
 - **Requirements:** `OUT-8`, `OUT-3`, `OUT-12`, `OUT-1`, `OUT-5`, `OUT-7`, `NFR-25`
 - **Decisions:** ADR-0005 (points 3, 4, 6, 7), ADR-0027 (point 3), ADR-0014 (point 5), ADR-0006 (Not verified), ADR-0008 (point 3, Not verified)
-- **Review:** covered by the next review (4 of 5) — #71
+- **Review:** covered by the review after S1.3-03 — #71
 - **Asked:** nothing needed asking: the packages are the ones ADR-0005 decided on (`expo-audio`, `expo-location`'s session and its background modes) and the two that session and the log need — `expo-task-manager`, through which `expo-location` delivers positions with the screen locked, and `expo-battery`, for the log's battery level — first-party and free, in the SDK ADR-0005 chose; whether the device check also plays a Story against another map application's directions (SC-10) waits in "Proposals for the owner", and the log records every change of audio focus either way
 - **Was:** `S1-OUT-04` (part), `S1-OUT-05`, `S1-OUT-06`, `S1-OUT-07`
 
@@ -2813,7 +2813,7 @@ Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still 
 - [x] Request the foreground ("while using") permission only, at Start. Never request "always".
 - [x] Start the documented session (iOS live updates with a background activity session; Android foreground service) on the Start tap, and stop it at pause or finish.
 - [x] Hide the session behind a small interface (start, stop, fix stream) so that a native module can replace it if the device check (S1.3-11) fails.
-- [x] Feed each fix to `advance` and persist the resulting events. Log gaps between fixes for the device check.
+- [x] Feed each fix to `advance` and persist the resulting events — here into the check log on the device; the Outing's state and its Visits in the product's storage come with S1.6-03. Log gaps between fixes for the device check.
 - [x] Add a simulated source that plays a recorded track, for the emulator and for tests — the only source the emulator can judge, since it has no fused location. React Native's timers stop while the host is paused, so with the screen locked the emulator's location is fed instead by a host script, `apps/mobile/scripts/outing-check/play-track.mjs`, through the phone's own session.
 
 **Lane done when**
@@ -2918,13 +2918,13 @@ Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still 
 
 ### S1.3-03 · Sources: the map, Wikidata and popularity on one connector framework
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.2-99, S1.1-06, S1.1-10, S1.0-06
 - **Requirements:** `PLC-1`, `PLC-5`, `PLC-7`, `NFR-11`, `NFR-19`, `NFR-37`
 - **Decisions:** ADR-0030 (points 5, 6, 10, 14, 17), ADR-0011 (points 1, 2, 8, 10, 11), ADR-0031 (points 15, 16), ADR-0027 (points 6, 11), ADR-0009 (points 1–4)
-- **Review:** —
-- **Asked:** —
+- **Review:** S1.2-02, S1.2-04, S1.2-07, S1.3-10, S1.3-03: 5 findings and 3 suspicions, none blocking — 5 corrected (2 of them in merged code: the web walks and the smoke test now refuse an environment of another city, and the plan words a persisted event and the LAN binding as they are); 2 suspicions confirmed and corrected, 1 not confirmed (the query service does answer revisions) — #73
+- **Asked:** nothing needed asking: the Sources and their licences are those ADR-0011 and ADR-0030 decided; the Wikidata query service and the Wikimedia APIs are free and need no account, and the client identifies itself by the repository address and no personal data, as the step says
 - **Was:** `S1-PLC-04`, `S1-PLC-05` (part), `S1-PLC-13` (part)
 
 **Outcome.** The map, Wikidata and the Sources of popularity run on one connector framework: every run writes typed source records with their Source, licence and retrieval reference, a snapshot, and a line in the ledger of runs; and a Source that fails, or an object store that fails during a run, leaves the last snapshot in force.
@@ -2948,15 +2948,15 @@ Much of it was built in S1.1-10 and is reused, not written again: the fixed town
 
 **Tasks**
 
-- [ ] Define the connector interface. It fetches for an area, returns typed source records with the reference needed to fetch them again (dated extract, revision), and states the Source's licence.
-- [ ] Make the snapshots of S1.1-10 each connector's output: a filtered snapshot in the private bucket, and a full copy only of what cannot be fetched again identically. Add a retention rule for old snapshots that never removes one a kept city version names.
-- [ ] Add the ledger of runs: Source, area, records fetched and changed, matched and unmatched, throttled or failed requests, and the snapshot produced. Matching fills its columns from S1.3-04 on.
-- [ ] Generalise the Wikimedia client of S1.1-10 into the shared HTTP client for Sources: it identifies the client by the repository address and no personal data, keeps each Source's stated limit, and obeys "retry after".
-- [ ] Write the map connector over the DuckDB reading of S1.1-10: source records of the kinds the base keeps, memorial plaques included as their own kind, with the lifecycle prefixes (`disused:`, `was:` and the others) and the `opening_hours` "closed" or "off" values carried as signals.
-- [ ] Add variants of the fixed town's fixture extract — a lifecycle prefix, a "closed" value, a deleted object, a café with other hours — for the status rules and the map Freshness Check of S1.3-07, beside the extract S1.1-10 built with its garden Territory, greenhouse, café, hotel, cinema, plaque and unnamed artwork.
-- [ ] Write a test double for the connector interface that serves fixtures, times out, fails and answers slowly.
-- [ ] Feed the city build's pedestrian graph and travel-time matrix (S1.1-06) from the snapshot of the map Source.
-- [ ] Test that an object store failing during a run leaves the failure in the ledger and the last snapshot in force, and that the system keeps serving what does not need the store (moved from S1.3-02).
+- [x] Define the connector interface. It fetches for an area, returns typed source records with the reference needed to fetch them again (dated extract, revision), and states the Source's licence.
+- [x] Make the snapshots of S1.1-10 each connector's output: a filtered snapshot in the private bucket, and a full copy only of what cannot be fetched again identically. Add a retention rule for old snapshots that never removes one a kept city version names.
+- [x] Add the ledger of runs: Source, area, records fetched and changed, matched and unmatched, throttled or failed requests, and the snapshot produced. Matching fills its columns from S1.3-04 on.
+- [x] Generalise the Wikimedia client of S1.1-10 into the shared HTTP client for Sources: it identifies the client by the repository address and no personal data, keeps each Source's stated limit, and obeys "retry after".
+- [x] Write the map connector over the DuckDB reading of S1.1-10: source records of the kinds the base keeps, memorial plaques included as their own kind, with the lifecycle prefixes (`disused:`, `was:` and the others) and the `opening_hours` "closed" or "off" values carried as signals.
+- [x] Add variants of the fixed town's fixture extract — a lifecycle prefix, a "closed" value, a deleted object, a café with other hours — for the status rules and the map Freshness Check of S1.3-07, beside the extract S1.1-10 built with its garden Territory, greenhouse, café, hotel, cinema, plaque and unnamed artwork.
+- [x] Write a test double for the connector interface that serves fixtures, times out, fails and answers slowly.
+- [x] Feed the city build's pedestrian graph and travel-time matrix (S1.1-06) from the snapshot of the map Source.
+- [x] Test that an object store failing during a run leaves the failure in the ledger and the last snapshot in force, and that the system keeps serving what does not need the store (moved from S1.3-02).
 
 **Lane done when**
 
@@ -2971,10 +2971,10 @@ Much of it was built in S1.1-10 and is reused, not written again: the fixed town
 
 **Tasks**
 
-- [ ] Write the Wikidata connector: items with coordinates in an area, labels per language, class, heritage identifiers, article links, and the closure properties (P576, P3999, P5817); fetch the items 50 per request. Items in an area go through the query service, whose limits ADR-0011 and ADR-0030 did not measure — they measured `wbgetentities`: measure them, keep within them, and say in the pull request how the country is cut into requests.
-- [ ] Put the Sources of popularity built by S1.1-10 — QRank and the significance markers — on the connector framework: what they fetch becomes snapshots and ledger lines like every Source's.
-- [ ] Record the licence of each Source on every record (ODbL for the map, CC0 for Wikidata, and those of the Sources of popularity).
-- [ ] Write a test double for each with recorded answers, plus failure, timeout and slow-answer modes.
+- [x] Write the Wikidata connector: items with coordinates in an area, labels per language, class, heritage identifiers, article links, and the closure properties (P576, P3999, P5817); fetch the items 50 per request. Items in an area go through the query service, whose limits ADR-0011 and ADR-0030 did not measure — they measured `wbgetentities`: measure them, keep within them, and say in the pull request how the country is cut into requests.
+- [x] Put the Sources of popularity built by S1.1-10 — QRank and the significance markers — on the connector framework: what they fetch becomes snapshots and ledger lines like every Source's. They keep their own port and join the framework through the runs (`SourceRuns.record`), since they observe the Places of a city rather than fetch an area.
+- [x] Record the licence of each Source on every record (ODbL for the map, CC0 for Wikidata, and those of the Sources of popularity).
+- [x] Write a test double for each with recorded answers, plus failure, timeout and slow-answer modes.
 
 **Lane done when**
 
@@ -8826,6 +8826,11 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.3-10 | A location session left behind by a killed app is stopped when the app starts, so nothing tracks a person outside an Outing (`OUT-1`)                                                                                                                                                                                                                                                             | #71          |
 | S1.3-10 | Release builds read the local bucket over plain HTTP through a config plugin of our own, with no new dependency, and the pipeline's Android build also runs when a config plugin or the lock files change                                                                                                                                                                                         | #71          |
 | S1.3-10 | Log rows can drop their chevron when they open nothing, and carry their own key                                                                                                                                                                                                                                                                                                                   | #71          |
+| S1.3-03 | A request's time limit covers the wait for the answer to begin, not the body of a large file, and "retry after" given as a date is obeyed                                                                                                                                                                                                                                                         | #73          |
+| S1.3-03 | A snapshot removed by retention is put back when the same content comes again, and a snapshot in force that cannot be read counts as none instead of failing every later run                                                                                                                                                                                                                      | #73          |
+| S1.3-03 | The API keeps serving the cities, the map address and the Places already read while the object store is down (tested)                                                                                                                                                                                                                                                                             | #73          |
+| S1.3-03 | The query service's address is configuration (`WIKIDATA_QUERY_ENDPOINT`), so its change of 2027 is a setting                                                                                                                                                                                                                                                                                      | #73          |
+| S1.3-03 | The web walks and the smoke test refuse to write into an environment that publishes a city other than the fixed town, and the smoke test honours `PROMENADE_API`                                                                                                                                                                                                                                  | #73          |
 
 ## Proposals for the owner
 
@@ -8927,6 +8932,8 @@ Ideas that came up while working and that are not the business of the step in ha
 | the increment critic of S1.3            | Photographs of Places come with `S1.4-02`, not with the gathering of `S1.3` as the answer recorded in `S1.1-13` says ("until the gathering of S1.3 brings photographs"). Recommended by the session: keep them in `S1.4-02`, and read that answer as `S1.4`; until then a stop with no photograph shows the square with the icon of its category                                                                                                          | Photographs come from a Place's linked Commons image with the other material of its Dossier. Moving the photo half of `S1.4-02` beside the Wikidata connector of `S1.3-03` would bring them a few steps earlier, into a step that already holds the base                                                                                                                               |
 | S1.3-10                                 | A small native module that reports audio focus exactly — lowered or paused, by a person or by another application, and "taken" for good — if the device check of S1.3-11 leaves that question open                                                                                                                                                                                                                                                        | `expo-audio` cannot tell a pause pressed on the lock screen from one caused by another application, and never reports that the audio was taken for good                                                                                                                                                                                                                                |
 | S1.3-10                                 | Let S1.6-03 take over the stop of a location session left by a killed app, resuming the Outing instead (`OUT-13`)                                                                                                                                                                                                                                                                                                                                         | The check build stops such a session at start; an Outing in progress should be resumed, not stopped                                                                                                                                                                                                                                                                                    |
+| S1.3-03                                 | Leave settlement classes out of the query service's tile query, behind an option in data                                                                                                                                                                                                                                                                                                                                                                  | It would roughly halve the first Wikidata run of the country; settlements are not Places of the base                                                                                                                                                                                                                                                                                   |
+| S1.3-03                                 | Add a licence column to the popularity observations                                                                                                                                                                                                                                                                                                                                                                                                       | Today the licence of an observation is read from its records snapshot and the ledger, not from the row                                                                                                                                                                                                                                                                                 |
 
 ## Plan change log
 

@@ -20,18 +20,25 @@ import { FixedPopularity } from '../popularity/testing/fixed-popularity.ts';
 import { CITY_FROM_EXTRACT, CityFromExtract } from './city-from-extract.ts';
 import type { ExtractDatabaseSettings } from './extract-database.ts';
 import { ExtractStreets } from './extract-streets.ts';
+import { FIXED_TOWN_SOURCES, FixedTownSources } from './fixed-town-sources.ts';
+import { SOURCE_CLIENT, SourceClient } from './source-client.ts';
+import { SOURCE_LEDGER } from './source-ledger.ts';
+import { SOURCE_RUNS, SourceRuns } from './source-runs.ts';
 import { SOURCE_SNAPSHOTS } from './source-snapshots.ts';
+import { SqlSourceLedger } from './sql-source-ledger.ts';
+import { WIKIDATA_INTERFACES, WIKIDATA_SOURCE_INTERFACES } from './wikidata/wikidata-connector.ts';
 import { SourceSnapshotsStore } from './source-snapshots-store.ts';
 import {
   EXTRACT_DATABASE_SETTINGS,
   extractStreetsProvider,
+  FixedTownSourcesNotConfiguredError,
   sourcesExports,
   sourcesProviders,
 } from './sources.providers.ts';
 
 /**
- * The snapshots of Sources and the city from its extract as the places
- * module binds them: the framework finds everything each part asks for, and
+ * The snapshots of Sources, the client, the ledger and the runs of every
+ * Source, and the city from its extract as the places module binds them: the framework finds everything each part asks for, and
  * the parts are built from the configuration. Nothing is asked of the
  * database or of the network.
  */
@@ -43,6 +50,9 @@ describe('the bindings of the snapshots of Sources', () => {
         sourceCacheDir: cacheDir,
         duckdbExtensionDir: join(cacheDir, 'extensions'),
         sourcesUserAgent: 'promenade-tests/1',
+        fixedCityFile: null,
+        fixedCitySources: null,
+        wikidataQueryEndpoint: 'https://query.example.test/sparql',
       },
     } as AppConfig;
     const fallback: StreetExtractSource = {
@@ -67,7 +77,24 @@ describe('the bindings of the snapshots of Sources', () => {
 
     expect(moduleRef.get(SOURCE_SNAPSHOTS)).toBeInstanceOf(SourceSnapshotsStore);
     expect(moduleRef.get(STREET_EXTRACT_SOURCE)).toBeInstanceOf(ExtractStreets);
-    expect(sourcesExports).toEqual([CITY_FROM_EXTRACT]);
+    expect(sourcesExports).toEqual([CITY_FROM_EXTRACT, FIXED_TOWN_SOURCES]);
+    expect(moduleRef.get(SOURCE_CLIENT)).toBeInstanceOf(SourceClient);
+    expect(moduleRef.get<SourceClient>(SOURCE_CLIENT).settings.userAgent).toBe('promenade-tests/1');
+    expect(moduleRef.get(SOURCE_LEDGER)).toBeInstanceOf(SqlSourceLedger);
+    expect(moduleRef.get(SOURCE_RUNS)).toBeInstanceOf(SourceRuns);
+    expect(moduleRef.get(FIXED_TOWN_SOURCES)).toBeInstanceOf(FixedTownSources);
+    // The query service of Wikidata is where the configuration says, the rest as the default.
+    expect(moduleRef.get(WIKIDATA_SOURCE_INTERFACES)).toEqual({
+      entityHost: WIKIDATA_INTERFACES.entityHost,
+      queryService: {
+        ...WIKIDATA_INTERFACES.queryService,
+        endpoint: 'https://query.example.test/sparql',
+      },
+    });
+    // The configuration names no Sources of the fixed town: asking for its map says which variable.
+    await expect(
+      moduleRef.get<FixedTownSources>(FIXED_TOWN_SOURCES).gatherMap('a-town'),
+    ).rejects.toBeInstanceOf(FixedTownSourcesNotConfiguredError);
     expect(moduleRef.get(CITY_FROM_EXTRACT)).toBeInstanceOf(CityFromExtract);
 
     const settings =

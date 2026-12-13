@@ -31,6 +31,7 @@ export class QRankConnector implements PopularitySource {
   readonly reach = 'places-with-a-wikidata-item';
   readonly missing = 'least-popular-where-covered';
   readonly licence = 'open';
+  readonly licenceName = 'CC0-1.0';
 
   constructor(
     private readonly client: WikimediaClient,

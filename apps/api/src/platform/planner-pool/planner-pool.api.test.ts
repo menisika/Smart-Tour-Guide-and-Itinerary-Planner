@@ -14,7 +14,7 @@ import {
 } from '@promenade/contracts';
 import { samplePlanningProblems } from '@promenade/contracts/testing';
 import { currentPlannerConfig, planRoute } from '@promenade/planner';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { startApi } from '../../testing/start-api.ts';
 import { APP_CONFIG } from '../config/app-config.ts';
@@ -102,6 +102,17 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
+
+/**
+ * A test here waits for a cold thread of the planner pool, as those of
+ * `planner-pool.test.ts` do (#67): from sources Node.js strips the types of
+ * the planner, the verifier and `contracts` in every new thread, which is CPU
+ * time that grows with the load. Measured on 13 December 2026: under 0.7 s on
+ * a quiet machine, up to 3.7 s at a load average of 33 to 44 on 14 cores, and
+ * past the default five seconds on a busier one. The budget is about eight
+ * times the slowest measured run; a hang still fails.
+ */
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('while every thread runs a long plan', () => {
   it('GET /health/live and a cheap request of the API answer within their normal time', async () => {

@@ -3,22 +3,31 @@ import type { LicenceClass } from '@promenade/contracts';
 import { type Queryable, sql } from '../../../../platform/database/index.ts';
 import type { ObjectStore, PutOutcome } from '../../../../ports/object-store/index.ts';
 import type { SnapshotCache } from './snapshot-cache.ts';
-import type {
-  CityInput,
-  SnapshotFetch,
-  SnapshotKeep,
-  SnapshotReference,
-  SourceSnapshot,
-  SourceSnapshots,
+import {
+  type CityInput,
+  type SnapshotFetch,
+  type SnapshotKeep,
+  SnapshotObjectMissingError,
+  type SnapshotReference,
+  type SourceSnapshot,
+  type SourceSnapshots,
 } from './source-snapshots.ts';
 
+export { SnapshotObjectMissingError };
+
 /**
- * Fetches an address. The `fetch` of the platform, or a double in tests: a
- * test never reaches the network.
+ * Fetches an address for a Source: through the client of every Source
+ * (`source-client.ts`), which names the client, keeps the Source's limit and
+ * counts the request; a double in tests, which never reach the network.
  */
 export type HttpGet = (
   address: string,
-  init: { readonly headers: Readonly<Record<string, string>>; readonly signal?: AbortSignal },
+  init: {
+    readonly headers: Readonly<Record<string, string>>;
+    readonly signal?: AbortSignal;
+    /** The Source the address belongs to. */
+    readonly sourceId: string;
+  },
 ) => Promise<Response>;
 
 export interface SourceSnapshotsSettings {
@@ -51,16 +60,6 @@ export class SnapshotChecksumError extends Error {
       `The file at ${address} does not match the checksum its Source publishes: expected ${expected}, got MD5 ${md5}, SHA-256 ${sha256}. Nothing was kept.`,
     );
     this.name = 'SnapshotChecksumError';
-  }
-}
-
-/** A kept snapshot whose object the private bucket no longer holds, or holds altered. */
-export class SnapshotObjectMissingError extends Error {
-  constructor(snapshot: SourceSnapshot, problem: string) {
-    super(
-      `The snapshot ${snapshot.snapshotId} cannot be brought back from the bucket: ${problem}.`,
-    );
-    this.name = 'SnapshotObjectMissingError';
   }
 }
 
@@ -269,12 +268,12 @@ export class SourceSnapshotsStore implements SourceSnapshots {
     }
     let checksum: string | null = null;
     if (checksumAddress !== undefined) {
-      checksum = await this.checksumAt(checksumAddress);
+      checksum = await this.checksumAt(request.sourceId, checksumAddress);
       const known = await this.withChecksum(request.sourceId, checksum);
       if (known !== null) return known;
     }
 
-    const incoming = await this.download(request.address);
+    const incoming = await this.download(request.sourceId, request.address);
     try {
       if (checksum !== null && checksum !== incoming.md5 && checksum !== incoming.sha256) {
         throw new SnapshotChecksumError(request.address, checksum, incoming.md5, incoming.sha256);
@@ -282,7 +281,7 @@ export class SourceSnapshotsStore implements SourceSnapshots {
 
       const snapshotId = snapshotIdOf(request.sourceId, incoming.sha256);
       const known = await this.byId(snapshotId);
-      if (known !== null && known.kept !== null) {
+      if (known?.kept != null && !(await this.removed(snapshotId))) {
         await this.cache.settle(incoming.path, known.kept.key);
         return await this.noteUpstream(known, checksum, upstreamDate);
       }
@@ -385,6 +384,10 @@ export class SourceSnapshotsStore implements SourceSnapshots {
     }
   }
 
+  async content(snapshot: SourceSnapshot): Promise<Uint8Array> {
+    return this.cache.read(await this.localFile(snapshot));
+  }
+
   async latest(sourceId: string): Promise<SourceSnapshot | null> {
     const { rows } = await this.database.query<SnapshotRow>(sql`
       SELECT snapshot_id, source_id, address, to_char(upstream_date, 'YYYY-MM-DD') AS upstream_date,
@@ -429,9 +432,10 @@ export class SourceSnapshotsStore implements SourceSnapshots {
   }
 
   /** The checksum the Source publishes at an address. */
-  private async checksumAt(address: string): Promise<string> {
+  private async checksumAt(sourceId: string, address: string): Promise<string> {
     checkFetchAddress(address);
     const response = await this.request(
+      sourceId,
       address,
       AbortSignal.timeout(this.settings.checksumTimeoutMs ?? DEFAULT_CHECKSUM_TIMEOUT_MS),
     );
@@ -442,16 +446,21 @@ export class SourceSnapshotsStore implements SourceSnapshots {
     return checksum;
   }
 
-  private async download(address: string) {
-    const response = await this.request(address);
+  private async download(sourceId: string, address: string) {
+    const response = await this.request(sourceId, address);
     if (response.body === null) throw new SnapshotDownloadError(address, 'the answer has no body');
     return this.cache.receive(chunksOf(response.body));
   }
 
-  private async request(address: string, signal?: AbortSignal): Promise<Response> {
+  private async request(
+    sourceId: string,
+    address: string,
+    signal?: AbortSignal,
+  ): Promise<Response> {
     let response: Response;
     try {
       response = await this.get(address, {
+        sourceId,
         headers: { 'user-agent': this.settings.userAgent },
         ...(signal === undefined ? {} : { signal }),
       });
@@ -483,6 +492,7 @@ export class SourceSnapshotsStore implements SourceSnapshots {
         licence_class, fetched_at
       FROM places.source_snapshot
       WHERE source_id = ${sourceId} AND upstream_checksum = ${checksum} AND sha256 IS NOT NULL
+        AND removed_at IS NULL
       ORDER BY fetched_at DESC, snapshot_id DESC
       LIMIT 1`);
     return rows[0] === undefined ? null : snapshotOf(rows[0]);
@@ -499,10 +509,18 @@ export class SourceSnapshotsStore implements SourceSnapshots {
         licence_class, fetched_at
       FROM places.source_snapshot
       WHERE source_id = ${sourceId} AND address = ${address}
-        AND upstream_date = ${upstreamDate}::date AND sha256 IS NOT NULL
+        AND upstream_date = ${upstreamDate}::date AND sha256 IS NOT NULL AND removed_at IS NULL
       ORDER BY fetched_at DESC, snapshot_id DESC
       LIMIT 1`);
     return rows[0] === undefined ? null : snapshotOf(rows[0]);
+  }
+
+  /** Whether the retention rule removed a snapshot's object (`snapshot-retention.ts`). */
+  private async removed(snapshotId: string): Promise<boolean> {
+    const { rows } = await this.database.query<{ readonly removed: boolean }>(sql`
+      SELECT removed_at IS NOT NULL AS removed FROM places.source_snapshot
+      WHERE snapshot_id = ${snapshotId}`);
+    return rows[0]?.removed === true;
   }
 
   /** What a download of a known file learnt of its upstream, kept where the record knew nothing. */
@@ -542,7 +560,8 @@ export class SourceSnapshotsStore implements SourceSnapshots {
       VALUES (${file.snapshotId}, ${file.sourceId}, ${file.address}, ${file.upstreamDate}::date,
         ${file.upstreamChecksum}, ${file.stored.sha256}, ${file.stored.bucket}, ${file.stored.key},
         ${file.stored.size}, ${file.mediaType}, ${file.licence})
-      ON CONFLICT (snapshot_id) DO NOTHING`);
+      ON CONFLICT (snapshot_id) DO UPDATE SET removed_at = NULL
+        WHERE places.source_snapshot.removed_at IS NOT NULL`);
     const recorded = await this.byId(file.snapshotId);
     if (recorded === null) throw new Error(`The snapshot ${file.snapshotId} was not recorded.`);
     return recorded;

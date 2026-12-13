@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { APP_CONFIG, type AppConfig } from '../../../../platform/config/app-config.ts';
 import { Database, UnitOfWork } from '../../../../platform/database/index.ts';
+import { SOURCE_CLIENT } from '../sources/source-client.ts';
 import { SOURCE_SNAPSHOTS } from '../sources/source-snapshots.ts';
+import { FakeSources, sourceClientOf } from '../sources/testing/fake-sources.ts';
 import { InMemorySourceSnapshots } from '../sources/testing/in-memory-source-snapshots.ts';
 import { WIKIMEDIA_CLIENT, WikimediaClient } from './connectors/wikimedia-client.ts';
 import { STARTING_POPULARITY_CONFIG } from './popularity-config.ts';
@@ -33,6 +35,7 @@ describe('the bindings of popularity', () => {
         { provide: UnitOfWork, useValue: {} },
         { provide: APP_CONFIG, useValue: config },
         { provide: SOURCE_SNAPSHOTS, useValue: new InMemorySourceSnapshots('/nonexistent/cache') },
+        { provide: SOURCE_CLIENT, useValue: sourceClientOf(new FakeSources()) },
         ...popularityProviders,
       ],
     }).compile();
@@ -53,6 +56,7 @@ describe('the bindings of popularity', () => {
       reach: source.reach,
       missing: source.missing,
       licence: source.licence,
+      licenceName: source.licenceName,
     });
     expect(sources.map(declared).sort((a, b) => (a.sourceId < b.sourceId ? -1 : 1))).toEqual(
       Object.values(OPEN_BASE).sort((a, b) => (a.sourceId < b.sourceId ? -1 : 1)),

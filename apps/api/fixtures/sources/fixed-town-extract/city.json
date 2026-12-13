@@ -1,5 +1,5 @@
 {
-  "about": "The city file of the fixed town, as a city built from an extract would have one. Its Places and areas are drawn in places.osm.json; its streets are those of ../../small-fixed-city/streets/streets.osm.json. Read by the tests of src/modules/places/internal/sources.",
+  "about": "The city file of the fixed town, as a city built from an extract would have one. Its Places and areas are drawn in places.osm.json; its streets are those of ../../small-fixed-city/streets/streets.osm.json. Read by the tests of src/modules/places/internal/sources, and by the job fixed-city (FIXED_CITY_FILE) for the dated extract its map Source double serves.",
   "cityId": "talverin",
   "regions": [
     { "regionId": "arkelia", "parentRegionId": null },
