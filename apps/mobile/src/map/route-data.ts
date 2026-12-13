@@ -54,10 +54,14 @@ const point = ([longitude, latitude]: MapPosition): [number, number] => [longitu
 
 const same = (a: MapPosition, b: MapPosition) => a[0] === b[0] && a[1] === b[1];
 
-/** The Routes with the one being looked at last: what is drawn last lies on top. */
+/**
+ * The Routes with the one being looked at last, and the Places that can be
+ * chosen beside it just under it: what is drawn last lies on top.
+ */
 function bottomFirst(routes: readonly MapRoute[]): readonly MapRoute[] {
   return [
     ...routes.filter((route) => route.emphasis === 'other'),
+    ...routes.filter((route) => route.emphasis === 'choices'),
     ...routes.filter((route) => route.emphasis === 'chosen'),
   ];
 }

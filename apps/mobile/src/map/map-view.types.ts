@@ -1,5 +1,7 @@
 import type { LocaleCode } from '@promenade/contracts';
 
+import type { IconName } from '../ui/icons.generated';
+
 /**
  * The interface of the one map component of the application (ADR-0008,
  * point 7; S1.1-09): what a screen gives the map and what the map tells it.
@@ -50,6 +52,12 @@ export interface MapStop {
   readonly state?: MapStopState;
   /** What a screen reader says for the mark: the name of the Place. */
   readonly label: string;
+  /**
+   * A Place beside the Route that is no stop of it — one of `choices`: its
+   * mark carries this sign in place of a number, so that it is never read as
+   * a stop; `current` is the one chosen.
+   */
+  readonly sign?: IconName;
 }
 
 /** A Route on the map: its stops in order, and the walking line of each leg (`RTE-19`). */
@@ -63,8 +71,13 @@ export interface MapRoute {
    */
   readonly legLabels?: readonly (string | null)[];
   readonly stops: readonly MapStop[];
-  /** The Route being looked at is drawn in full; another offered beside it is drawn faint. */
-  readonly emphasis: 'chosen' | 'other';
+  /**
+   * - `chosen` — the Route being looked at, drawn in full;
+   * - `other` — an option offered beside it, drawn faint;
+   * - `choices` — Places beside the Route that can be chosen, with no line:
+   *   each mark carries its `sign` in place of a number and takes a press.
+   */
+  readonly emphasis: 'chosen' | 'other' | 'choices';
 }
 
 /**

@@ -216,6 +216,10 @@ describe.each(supportedLocales)('the saved Routes in "%s"', (lang) => {
       await seen('route');
       await press(say('routes.route.manage'));
       await seen('manage');
+      await press(say('routes.delete'));
+      await screen.findByRole('dialog', { name: say('routes.delete.ask') });
+      await seen('the question before deleting');
+      await press(say('routes.delete.keep'));
       await press(say('routes.close'));
       await press(say('routes.route.edit'));
       await seen('edit');
@@ -235,6 +239,10 @@ describe.each(supportedLocales)('the saved Routes in "%s"', (lang) => {
       await press(say('routes.close'));
       await press(say('routes.edit.custom'));
       await seen('custom');
+      map.props?.onPick?.([2.6, 1.6]);
+      await screen.findByText(say('routes.custom.point.picked'));
+      await settled();
+      await seen('custom, a point picked');
       root?.unmount();
       host?.remove();
 

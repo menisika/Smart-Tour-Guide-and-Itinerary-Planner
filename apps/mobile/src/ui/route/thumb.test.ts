@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { placeKinds } from '@promenade/contracts';
+import { CUSTOM_PLACE_KIND, placeKinds } from '@promenade/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { icons } from '../icons.generated';
@@ -15,5 +15,9 @@ describe('the sign of a kind of Place', () => {
     expect(kindIcon('memorial-plaque')).toBe('monument');
     expect(kindIcon('church')).toBe('church');
     expect(kindIcon('a-kind-of-no-sign')).toBe('building');
+  });
+
+  it('gives a Custom Place the pin of a point put on the map, not the building of a sight', () => {
+    expect(kindIcon(CUSTOM_PLACE_KIND)).toBe('pin');
   });
 });

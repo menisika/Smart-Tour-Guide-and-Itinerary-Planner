@@ -29,6 +29,7 @@ import type { RoutePagesApi } from '../../api/route-pages';
 import { ok, planningDouble } from '../request/testing/answers';
 import { CollectionScreen } from './CollectionScreen';
 import { RouteScreen } from './RouteScreen';
+import { VersionsSheet } from './RouteSheets';
 import { editableVersion } from './testing/editable-version';
 
 const map = vi.hoisted(() => ({ props: null as MapViewProps | null }));
@@ -294,15 +295,222 @@ describe.each(supportedLocales)('a saved Route, in "%s"', (locale) => {
     expect(routes[0]).toMatchObject({ routeId: version.routeId, name: 'Evening walk' });
   });
 
+  it('asks before it is deleted, and stays on "Keep"', async () => {
+    const { collection, onBack, say } = await savedRouteScreen(locale);
+    await press(say('routes.route.manage'));
+    await press(say('routes.delete'));
+    // Nothing is deleted yet: the sheet asks, and says what cannot be undone.
+    const question = await screen.findByRole('dialog', { name: say('routes.delete.ask') });
+    within(question).getByText(say('routes.delete.ask.note'));
+    expect(onBack).not.toHaveBeenCalled();
+    expect((await collection.collection()).routes).toHaveLength(1);
+
+    fireEvent.click(within(question).getByRole('button', { name: say('routes.delete.keep') }));
+    await screen.findByRole('dialog', { name: say('routes.manage') });
+    expect(screen.queryByRole('dialog', { name: say('routes.delete.ask') })).toBeNull();
+    await settle();
+    expect(onBack).not.toHaveBeenCalled();
+    expect((await collection.collection()).routes).toHaveLength(1);
+  });
+
   it('is deleted: it leaves the collection, and its versions stay', async () => {
     const { collection, version, onBack, say } = await savedRouteScreen(locale);
     await press(say('routes.route.manage'));
     await press(say('routes.delete'));
+    const question = await screen.findByRole('dialog', { name: say('routes.delete.ask') });
+    fireEvent.click(
+      within(question).getByRole('button', {
+        name: new RegExp(`^${escaped(say('routes.delete'))}`),
+      }),
+    );
     await waitFor(() => {
       expect(onBack).toHaveBeenCalled();
     });
     expect((await collection.collection()).routes).toHaveLength(0);
     expect(await collection.versions(version.routeId)).toHaveLength(1);
+  });
+
+  it('rebuilds around the pinned Places only once a Place is pinned, and says so', async () => {
+    const { collection, version, say } = await savedRouteScreen(locale);
+    await press(say('routes.route.edit'));
+    await screen.findByRole('heading', { name: say('routes.edit.title') });
+    const rebuild = () => button(say('routes.edit.rebuild'));
+    // A rebuild with nothing pinned would plan the Route anew and drop every Custom Place.
+    expect(rebuild().getAttribute('aria-disabled')).toBe('true');
+    screen.getByText(say('routes.edit.rebuild.none'));
+
+    // A Place pinned on this device, with no network.
+    await press('place-a');
+    const sheet = await screen.findByRole('dialog', { name: 'place-a' });
+    fireEvent.click(
+      within(sheet).getByRole('button', {
+        name: new RegExp(`^${escaped(say('routes.edit.pin'))}`),
+      }),
+    );
+    await waitFor(async () => {
+      expect(await collection.versions(version.routeId)).toHaveLength(2);
+    });
+    await waitFor(() => {
+      expect(rebuild().getAttribute('aria-disabled')).not.toBe('true');
+    });
+    expect(screen.queryByText(say('routes.edit.rebuild.none'))).toBeNull();
+  });
+
+  it('leaves what an edit or a tap said in the mode it was said in', async () => {
+    const { say } = await savedRouteScreen(locale);
+    const needsNetwork = () => screen.queryByText(say('routes.edit.needsNetwork'));
+    await press(say('routes.route.edit'));
+
+    await press(say('routes.edit.fromMap'));
+    await press('place-e');
+    await press(say('routes.add.add'));
+    await screen.findByText(say('routes.edit.needsNetwork'));
+    // Another Place chosen: what was said was about the one before.
+    await press('place-f');
+    expect(needsNetwork()).toBeNull();
+    await press(say('routes.add.add'));
+    await screen.findByText(say('routes.edit.needsNetwork'));
+    // Back to the stops: what was said stays with the sheet it was said on.
+    await press(say('routes.close'));
+    await screen.findByRole('heading', { name: say('routes.edit.title') });
+    expect(needsNetwork()).toBeNull();
+
+    await press(say('routes.edit.custom'));
+    fireEvent.change(screen.getByLabelText(say('routes.custom.name')), {
+      target: { value: 'Bench' },
+    });
+    await act(async () => {
+      map.props?.onPick?.([2.6, 1.6]);
+      await Promise.resolve();
+    });
+    await press(say('routes.custom.add'));
+    await screen.findByText(say('routes.edit.needsNetwork'));
+    // Another point picked.
+    await act(async () => {
+      map.props?.onPick?.([2.61, 1.61]);
+      await Promise.resolve();
+    });
+    expect(needsNetwork()).toBeNull();
+    await press(say('routes.custom.add'));
+    await screen.findByText(say('routes.edit.needsNetwork'));
+    await press(say('routes.close'));
+    await screen.findByRole('heading', { name: say('routes.edit.title') });
+    expect(needsNetwork()).toBeNull();
+  });
+
+  it('marks the Places beside the Route by their sign and no number, and the one chosen by its check', async () => {
+    const { say } = await savedRouteScreen(locale);
+    // A stop on the map takes a press only where the press does something.
+    expect(map.props?.onStopPress).toBeUndefined();
+    await press(say('routes.route.edit'));
+    expect(map.props?.onStopPress).toBeDefined();
+    await press(say('routes.edit.fromMap'));
+
+    const spares = () => map.props?.routes?.find((route) => route.id === 'spares');
+    expect(spares()?.emphasis).toBe('choices');
+    expect(spares()?.stops.map((stop) => [stop.id, stop.state, stop.sign])).toEqual([
+      ['place-e', 'next', 'building'],
+      ['place-f', 'next', 'building'],
+    ]);
+    // A press on a mark chooses its Place, with no network, as its row does.
+    act(() => {
+      map.props?.onStopPress?.('spares', 'place-f');
+    });
+    expect(spares()?.stops.map((stop) => [stop.id, stop.state, stop.sign])).toEqual([
+      ['place-e', 'next', 'building'],
+      ['place-f', 'current', 'check'],
+    ]);
+    expect(button('place-f').textContent).toContain(say('routes.add.chosen'));
+  });
+
+  it('marks the point of a Custom Place once it is picked, with the pin its stop will have', async () => {
+    const { say } = await savedRouteScreen(locale);
+    await press(say('routes.route.edit'));
+    await press(say('routes.edit.custom'));
+    const picked = () => map.props?.routes?.find((route) => route.id === 'picked');
+    expect(picked()).toBeUndefined();
+    // Nothing on the map takes a press while a point is picked: a tap puts the point.
+    expect(map.props?.onStopPress).toBeUndefined();
+
+    await act(async () => {
+      map.props?.onPick?.([2.6, 1.6]);
+      await Promise.resolve();
+    });
+    expect(picked()?.stops).toEqual([
+      expect.objectContaining({
+        position: [2.6, 1.6],
+        state: 'current',
+        sign: 'pin',
+        label: say('routes.custom.point'),
+      }),
+    ]);
+    fireEvent.change(screen.getByLabelText(say('routes.custom.name')), {
+      target: { value: 'Bench' },
+    });
+    expect(picked()?.stops[0]?.label).toBe('Bench');
+    // Leaving the sheet takes the mark away.
+    await press(say('routes.close'));
+    expect(picked()).toBeUndefined();
+  });
+});
+
+describe.each(supportedLocales)('the versions of a Route, in "%s"', (locale) => {
+  const say = (key: MessageKey) => translate(locale, key);
+  const { version: offered } = editableVersion(7);
+  const id = (n: number) => `3c4d5e6f-7a8b-4c9d-8e0f-${String(n).padStart(12, '0')}`;
+  /** A version made from `parent` by `change`, in the same minute as every other. */
+  const madeFrom = (n: number, parent: RouteVersion, change: RouteVersion['change']) => ({
+    ...offered,
+    versionId: id(n),
+    parentVersionId: parent.versionId,
+    createdAt: offered.createdAt + n,
+    route: { ...offered.route, origin: 'edited' as const },
+    change,
+  });
+  const lines = () =>
+    within(screen.getByRole('list', { name: say('routes.versions.title') }))
+      .getAllByRole('listitem')
+      .map((line) => line.textContent);
+  const show = (versions: readonly RouteVersion[]) =>
+    render(
+      <LocaleProvider locale={locale}>
+        <VersionsSheet versions={versions} timeZone="UTC" onClose={vi.fn()} />
+      </LocaleProvider>,
+    );
+
+  it('names the version an edit was made from only where it is not the one listed under it', () => {
+    const removed = madeFrom(1, offered, {
+      change: 'removed',
+      stop: { type: 'place', placeId: 'place-c' },
+    });
+    // Two devices edited the version that removed place-c, within the same minute.
+    const moved = madeFrom(2, removed, {
+      change: 'moved',
+      stop: { type: 'place', placeId: 'place-a' },
+      toIndex: 1,
+    });
+    const pinned = madeFrom(3, removed, { change: 'pinned', placeId: 'place-b' });
+    // And one more from the version as offered.
+    const replaced = madeFrom(4, offered, {
+      change: 'replaced',
+      placeId: 'place-d',
+      withPlaceId: 'place-e',
+    });
+    show([offered, removed, moved, pinned, replaced]);
+
+    const removal = translate(locale, 'routes.change.removed', { name: 'place-c' });
+    const [fourth, third, second, first, original] = lines();
+    // Made from a version listed further down: named by what that one changed.
+    expect(fourth).toContain(say('routes.versions.fromOffered'));
+    expect(third).toContain(translate(locale, 'routes.versions.from', { change: removal }));
+    // Made from the one listed under it: nothing more to say.
+    expect(second).toContain(
+      translate(locale, 'routes.change.moved', { name: 'place-a', position: 2 }),
+    );
+    expect(second).not.toContain(translate(locale, 'routes.versions.from', { change: removal }));
+    expect(first).toContain(removal);
+    expect(first).not.toContain(say('routes.versions.fromOffered'));
+    expect(original).not.toContain(say('routes.versions.fromOffered'));
   });
 });
 

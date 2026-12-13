@@ -1,6 +1,8 @@
 import { View, type LayoutChangeEvent } from 'react-native';
 
+import { Icon } from '../base/Icon';
 import { Txt } from '../base/Txt';
+import type { IconName } from '../icons.generated';
 import { withAlpha } from '../theme/colour';
 import { useTheme } from '../theme/theme';
 
@@ -71,6 +73,47 @@ export function StopDisc({
       >
         {order}
       </Txt>
+    </View>
+  );
+}
+
+/** The side of the disc of the Place chosen beside a Route, in points: larger than a stop's. */
+export const CHOSEN_DISC = 30;
+
+/**
+ * A Place beside the Route that can be chosen, and no stop of it — a spare
+ * Place that can be added, the point of a Custom Place: a disc with a sign
+ * where a stop has its number, so that it is never read as one. It is quieter
+ * than a stop — a white disc with a grey edge and sign —, and the one chosen takes
+ * the accent and stands larger than the stops, so that it is found first.
+ */
+export function ChoiceDisc({
+  sign,
+  chosen = false,
+}: {
+  readonly sign: IconName;
+  readonly chosen?: boolean;
+}) {
+  const theme = useTheme();
+  const { color } = theme;
+  const sun = theme.scheme === 'sun';
+  const side = chosen ? CHOSEN_DISC : DISC;
+  return (
+    <View
+      style={{
+        width: side,
+        height: side,
+        borderRadius: theme.radius.full,
+        backgroundColor: chosen ? color.accent : color.marker,
+        borderWidth: chosen ? 2.5 : 1.5,
+        borderColor: sun ? color.ink : chosen ? color.marker : color.ink3,
+        boxShadow: chosen ? theme.lift.marker : `0 1px 0 0.5px ${withAlpha(color.photoMin, 0.16)}`,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {/* The marker is white in every theme: the grey of graphics holds 3 : 1 on it in each. */}
+      <Icon name={sign} tone={chosen ? 'onAccent' : 'ink3'} size={chosen ? 18 : 14} />
     </View>
   );
 }

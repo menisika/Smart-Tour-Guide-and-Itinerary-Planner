@@ -18,7 +18,7 @@ import { Attribution } from './Attribution';
 import { CLOSEST_ZOOM, coveredBy, frame, roomAround } from './camera';
 import { PHONE_MAP_FILES } from './map-files';
 import { composeStyle, phoneStyle, ROUTE_SOURCE } from './map-style';
-import type { MapViewProps } from './map-view.types';
+import type { MapPosition, MapViewProps } from './map-view.types';
 import { Terminus, TERMINUS_SQUARE } from '../ui/map/PlanMarks';
 import {
   MeOnMap,
@@ -140,6 +140,21 @@ export function MapView({
   );
   const route = useRouteCollection({ routes, area, zoom, stops: marks, arranged, termini, me });
 
+  /**
+   * Whether a press of the map fell on a mark drawn in full. MapLibre Native
+   * tells the map of a press on a marker as well, and a press on a mark is the
+   * mark's own: only the map itself is picked from, as on the web — a spare
+   * Place chosen by its mark is not also looked for under it.
+   */
+  const onAMark = (at: MapPosition) =>
+    squaresAround(
+      at,
+      marks.flatMap((mark, index) =>
+        mark.faint ? [] : [{ position: mark.stop.position, arranged: arranged[index] }],
+      ),
+      zoom,
+    ).some((square) => Math.abs(square.x) <= square.half && Math.abs(square.y) <= square.half);
+
   return (
     <View
       style={{ flex: 1, backgroundColor: theme.color.mGround }}
@@ -159,7 +174,10 @@ export function MapView({
         // The component credits the data itself, in words that are always in sight.
         attribution={false}
         logo={false}
-        onPress={(event) => onPick?.(event.nativeEvent.lngLat)}
+        onPress={(event) => {
+          const at = event.nativeEvent.lngLat;
+          if (!onAMark(at)) onPick?.(at);
+        }}
         onRegionIsChanging={(event) => {
           looking(event.nativeEvent.zoom);
         }}

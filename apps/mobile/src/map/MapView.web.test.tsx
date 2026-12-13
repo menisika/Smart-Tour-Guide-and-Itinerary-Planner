@@ -122,6 +122,33 @@ const second: MapRoute = {
   stops: [{ id: 'mill', order: 1, position: [2.003, 1.004], kind: 'place', label: 'The Mill' }],
 };
 
+/** Places beside the first Route that can be chosen: one of them is. */
+const choices: MapRoute = {
+  id: 'choices',
+  emphasis: 'choices',
+  legLines: [],
+  stops: [
+    {
+      id: 'pond',
+      order: 1,
+      position: [2.006, 1.006],
+      kind: 'place',
+      state: 'next',
+      sign: 'park',
+      label: 'The Pond',
+    },
+    {
+      id: 'well',
+      order: 2,
+      position: [2.008, 1.002],
+      kind: 'place',
+      state: 'current',
+      sign: 'check',
+      label: 'The Well',
+    },
+  ],
+};
+
 const props = (over: Partial<MapViewProps> = {}): MapViewProps => ({
   source: SOURCE,
   language: 'ru',
@@ -269,6 +296,26 @@ describe('the map of the web', () => {
     ).toBeNull();
 
     expect(onStopPress.mock.calls).toEqual([['first', 'tea']]);
+  });
+
+  it('stands the Places that can be chosen with their sign and no number, named for a screen reader, and takes a press on them', async () => {
+    const onStopPress = vi.fn();
+    await started(<MapView {...props({ routes: [first, choices], onStopPress })} />);
+
+    const pond = screen.getByRole('button', { name: 'The Pond' });
+    const well = screen.getByRole('button', {
+      name: translate('en', 'map.chosen', { name: 'The Well' }),
+    });
+    // No number: a number on the map is a stop's.
+    expect([pond.textContent, well.textContent]).toEqual(['', '']);
+    expect(screen.getAllByTestId('map-stop').map((stop) => stop.textContent)).toEqual([
+      '',
+      '',
+      '1',
+      '2',
+    ]);
+    fireEvent.click(pond);
+    expect(onStopPress.mock.calls).toEqual([['choices', 'pond']]);
   });
 
   it('tells the screen the point picked on the map, to whoever listens now', async () => {
