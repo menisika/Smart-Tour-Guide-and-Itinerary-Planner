@@ -18,6 +18,7 @@ export interface SourceIdentity {
   readonly reach: SourceReach;
   readonly missing: MissingPlaces;
   readonly licence: LicenceClass;
+  readonly licenceName: string;
 }
 
 /** The identities of the connectors of the open base, as the real ones declare them. */
@@ -28,6 +29,7 @@ export const OPEN_BASE: Readonly<Record<string, SourceIdentity>> = {
     reach: 'places-with-a-wikidata-item',
     missing: 'least-popular-where-covered',
     licence: 'open',
+    licenceName: 'CC0-1.0',
   },
   heritage: {
     sourceId: 'wikidata-heritage',
@@ -35,6 +37,7 @@ export const OPEN_BASE: Readonly<Record<string, SourceIdentity>> = {
     reach: 'places-with-a-wikidata-item',
     missing: 'unknown',
     licence: 'open',
+    licenceName: 'CC0-1.0',
   },
   languages: {
     sourceId: 'wikidata-languages',
@@ -42,6 +45,7 @@ export const OPEN_BASE: Readonly<Record<string, SourceIdentity>> = {
     reach: 'places-with-a-wikidata-item',
     missing: 'unknown',
     licence: 'open',
+    licenceName: 'CC0-1.0',
   },
   wikivoyage: {
     sourceId: 'wikivoyage-listings',
@@ -49,6 +53,7 @@ export const OPEN_BASE: Readonly<Record<string, SourceIdentity>> = {
     reach: 'every-place-of-the-city',
     missing: 'unknown',
     licence: 'open',
+    licenceName: 'CC-BY-SA-4.0',
   },
   tags: {
     sourceId: 'osm-tags',
@@ -56,6 +61,7 @@ export const OPEN_BASE: Readonly<Record<string, SourceIdentity>> = {
     reach: 'every-place-of-the-city',
     missing: 'unknown',
     licence: 'open',
+    licenceName: 'ODbL-1.0',
   },
 };
 
@@ -67,6 +73,7 @@ export function restrictedAttention(sourceId: string): SourceIdentity {
     reach: 'every-place-of-the-city',
     missing: 'least-popular-where-covered',
     licence: 'restricted',
+    licenceName: 'LicenseRef-restricted',
   };
 }
 
@@ -84,6 +91,7 @@ export class SourceDouble implements PopularitySource {
   readonly reach: SourceReach;
   readonly missing: MissingPlaces;
   readonly licence: LicenceClass;
+  readonly licenceName: string;
   private answers: DoubleAnswers;
   private period: string;
   private failure: string | null = null;
@@ -97,6 +105,7 @@ export class SourceDouble implements PopularitySource {
     this.reach = identity.reach;
     this.missing = identity.missing;
     this.licence = identity.licence;
+    this.licenceName = identity.licenceName;
     this.answers = answers;
     this.period = period;
   }

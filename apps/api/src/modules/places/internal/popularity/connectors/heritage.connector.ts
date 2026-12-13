@@ -73,6 +73,7 @@ export class HeritageConnector implements PopularitySource {
   readonly reach = 'places-with-a-wikidata-item';
   readonly missing = 'unknown';
   readonly licence = 'open';
+  readonly licenceName = 'CC0-1.0';
 
   constructor(
     private readonly client: WikimediaClient,

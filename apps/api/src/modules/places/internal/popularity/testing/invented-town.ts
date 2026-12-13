@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 import { z } from 'zod';
 
@@ -10,6 +11,9 @@ import {
   type PopularityPlace,
   sharedOfOneRun,
 } from '../popularity-source.ts';
+import { actionOf, FakeSources } from '../../sources/testing/fake-sources.ts';
+import { qrankOptionsSchema } from '../connectors/qrank.connector.ts';
+import { WIKIDATA_HOST } from '../connectors/wikidata-items.ts';
 import { placeOf } from './in-memory-popularity-places.ts';
 
 /** The fixtures of the invented town: `apps/api/fixtures/popularity/invented-town`. */
@@ -89,4 +93,35 @@ export function townRequest(
     day: rest.day ?? TOWN_DAY,
     shared: rest.shared ?? sharedOfOneRun(),
   };
+}
+
+/**
+ * Every Source of popularity of the invented town as one double of the
+ * network: the items of Wikidata, the file of QRank — its day by HEAD, its
+ * content compressed as the real one is — and the English guide of the town
+ * in Wikivoyage with its one sub-page, with no Russian article.
+ */
+export function townSources(): FakeSources {
+  const qrank = qrankOptionsSchema.parse(startingOptionsOf('qrank')).address;
+  const english = inventedTown().cityNames.find((one) => one.locale === 'en')?.name ?? '';
+  return new FakeSources()
+    .on(actionOf(WIKIDATA_HOST, { action: 'wbgetentities' }), {
+      body: townAnswer('wikidata-entities.json'),
+    })
+    .on((url) => url.href === qrank, {
+      headers: { 'Last-Modified': 'Mon, 30 Dec 2030 06:00:00 GMT' },
+      body: new Uint8Array(gzipSync(townText('qrank.csv'))),
+    })
+    .on(actionOf('en.wikivoyage.org', { prop: 'revisions', titles: english }), {
+      body: townAnswer('wikivoyage-en-guide.json'),
+    })
+    .on(actionOf('en.wikivoyage.org', { list: 'allpages', apprefix: `${english}/` }), {
+      body: townAnswer('wikivoyage-en-sub-pages.json'),
+    })
+    .on(actionOf('en.wikivoyage.org', { prop: 'revisions', titles: `${english}/Old Town` }), {
+      body: townAnswer('wikivoyage-en-old-town.json'),
+    })
+    .on(actionOf('ru.wikivoyage.org', { prop: 'revisions' }), {
+      body: townAnswer('wikivoyage-ru-missing.json'),
+    });
 }

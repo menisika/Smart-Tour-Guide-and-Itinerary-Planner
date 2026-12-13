@@ -1,7 +1,17 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { FaultyObjectStore } from '../../../../ports/object-store/testing/faulty-object-store.ts';
+import { InMemoryObjectStore } from '../../../../ports/object-store/testing/in-memory-object-store.ts';
+import type { PopularityRecord } from '../sources/source-records.ts';
+import { SourceRuns } from '../sources/source-runs.ts';
 import type { SourceSnapshot } from '../sources/source-snapshots.ts';
+import { InMemorySourceLedger } from '../sources/testing/in-memory-source-ledger.ts';
+import { InMemorySourceSnapshots } from '../sources/testing/in-memory-source-snapshots.ts';
 import { POPULARITY_SCALE } from './composite.ts';
 import { STARTING_POPULARITY_CONFIG } from './popularity-config.ts';
 import type { PopularityPlace } from './popularity-source.ts';
@@ -313,6 +323,96 @@ describe('PopularityService', () => {
       const city = await service.valuesOfCity(CITY);
       expect(city?.provenance.restricted).toBe(false);
       expect(city?.values.get('4')).toBe(PRIOR_VALUE);
+    });
+  });
+
+  describe('on the connector framework of the Sources (S1.3-03)', () => {
+    let ledger: InMemorySourceLedger;
+    let objects: FaultyObjectStore;
+    let snapshots: InMemorySourceSnapshots;
+    let runs: SourceRuns;
+
+    beforeEach(async () => {
+      ledger = new InMemorySourceLedger();
+      objects = new FaultyObjectStore(new InMemoryObjectStore());
+      snapshots = new InMemorySourceSnapshots(
+        await mkdtemp(join(tmpdir(), 'promenade-popularity-')),
+        objects,
+      );
+      runs = new SourceRuns({ snapshots, ledger });
+      service = new PopularityService(
+        store,
+        base,
+        Object.values(doubles),
+        runtime(),
+        undefined,
+        runs,
+      );
+    });
+
+    it('writes one line and one snapshot of records for every Source, the city its area', async () => {
+      await service.refreshCity(CITY);
+      const lines = await ledger.lines();
+      expect(
+        lines.map((one) => [one.sourceId, one.areaId, one.licence.name, one.state]).sort(),
+      ).toEqual([
+        ['osm-tags', CITY, 'ODbL-1.0', 'succeeded'],
+        ['qrank', CITY, 'CC0-1.0', 'succeeded'],
+        ['wikidata-heritage', CITY, 'CC0-1.0', 'succeeded'],
+        ['wikidata-languages', CITY, 'CC0-1.0', 'succeeded'],
+        ['wikivoyage-listings', CITY, 'CC-BY-SA-4.0', 'succeeded'],
+      ]);
+      const qrank = lines.find((one) => one.sourceId === 'qrank');
+      expect(qrank).toMatchObject({
+        records: { fetched: 2, added: 2, altered: 0, removed: 0 },
+        fullCopies: ['qrank/a1'],
+      });
+      // Even the Source that reads the base itself keeps what it said.
+      const tags = await runs.inForce<PopularityRecord>('osm-tags', CITY);
+      expect(tags?.records).toHaveLength(1);
+      expect(tags?.records[0]).toMatchObject({
+        type: 'popularity-observation',
+        sourceId: 'osm-tags',
+        recordId: 'place/3',
+        licence: { name: 'ODbL-1.0', class: 'open' },
+        retrieval: { address: 'derived:places-base', snapshotId: null, retrievedOn: '2031-01-06' },
+        placeId: '3',
+        value: 2,
+      });
+      const ranked = await runs.inForce<PopularityRecord>('qrank', CITY);
+      expect(
+        ranked?.records.map((one) => [one.recordId, one.found, one.retrieval.snapshotId]),
+      ).toEqual([
+        ['place/1', true, 'qrank/a1'],
+        ['place/2', false, 'qrank/a1'],
+      ]);
+    });
+
+    it('records a Source that fails, and keeps its last reading in force', async () => {
+      await service.refreshCity(CITY);
+      doubles.qrank.fail('qrank answered 503');
+      const report = await service.refreshCity(CITY);
+      expect(report.sources.find((one) => one.sourceId === 'qrank')).toMatchObject({
+        state: 'kept',
+        failure: 'qrank answered 503',
+      });
+      const [last] = await ledger.lines({ sourceId: 'qrank' });
+      expect(last).toMatchObject({ state: 'failed', failure: 'qrank answered 503' });
+      expect((await runs.inForce('qrank', CITY))?.records).toHaveLength(2);
+    });
+
+    it("keeps a Source's last reading when the object store fails during its run", async () => {
+      await service.refreshCity(CITY);
+      doubles.qrank.answer({ '1': 1200, '2': 40 }, '2031-02-01');
+      objects.injectAll({ kind: 'fail' });
+      const report = await service.refreshCity(CITY);
+      objects.clear();
+      expect(report.sources.every((one) => one.state === 'kept')).toBe(true);
+      const lines = await ledger.lines({ limit: 5 });
+      expect(lines.every((one) => one.state === 'failed')).toBe(true);
+      // The values of the city are those of the readings kept, not of the one that could not be.
+      const ranked = await runs.inForce<PopularityRecord>('qrank', CITY);
+      expect(ranked?.records.map((one) => one.value)).toEqual([900, null]);
     });
   });
 });

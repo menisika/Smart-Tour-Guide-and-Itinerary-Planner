@@ -100,7 +100,7 @@ export function placeIdsOfKeys(
 /** What a connector is, as its recording stands in for it. */
 export type SourceIdentity = Pick<
   PopularitySource,
-  'sourceId' | 'family' | 'reach' | 'missing' | 'licence'
+  'sourceId' | 'family' | 'reach' | 'missing' | 'licence' | 'licenceName'
 >;
 
 /**
@@ -114,6 +114,7 @@ export class RecordedSource implements PopularitySource {
   readonly reach: SourceReach;
   readonly missing: MissingPlaces;
   readonly licence: LicenceClass;
+  readonly licenceName: string;
 
   constructor(
     identity: SourceIdentity,
@@ -125,6 +126,7 @@ export class RecordedSource implements PopularitySource {
     this.reach = identity.reach;
     this.missing = identity.missing;
     this.licence = identity.licence;
+    this.licenceName = identity.licenceName;
   }
 
   observe(request: ObserveRequest): Promise<SourceReading> {
@@ -156,6 +158,7 @@ export class UnrecordedSource implements PopularitySource {
   readonly reach: SourceReach;
   readonly missing: MissingPlaces;
   readonly licence: LicenceClass;
+  readonly licenceName: string;
 
   constructor(identity: SourceIdentity) {
     this.sourceId = identity.sourceId;
@@ -163,6 +166,7 @@ export class UnrecordedSource implements PopularitySource {
     this.reach = identity.reach;
     this.missing = identity.missing;
     this.licence = identity.licence;
+    this.licenceName = identity.licenceName;
   }
 
   observe(): Promise<SourceReading> {

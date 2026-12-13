@@ -31,6 +31,7 @@ export class OsmTagsConnector implements PopularitySource {
   readonly reach = 'every-place-of-the-city';
   readonly missing = 'unknown';
   readonly licence = 'open';
+  readonly licenceName = 'ODbL-1.0';
 
   observe(request: ObserveRequest): Promise<SourceReading> {
     const options = osmTagsOptionsSchema.parse(request.options);
