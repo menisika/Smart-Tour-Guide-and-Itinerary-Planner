@@ -95,9 +95,19 @@ export function legTimeText(t: Translator['t'], leg: ShownLeg): string | null {
   return leg.seconds > 0 ? durationText(t, walkSeconds(leg)) : null;
 }
 
-/** The walk of a leg in words: "13 min · 970 m". */
+/**
+ * The walk of a leg in words: "13 min · 970 m"; its time alone while it has
+ * no walking line yet, "13 min" — the straight segment drawn for it measures
+ * no walk (ADR-0009, point 5).
+ */
 function legText(translator: Translator, leg: ShownLeg): string {
-  return `${durationText(translator.t, walkSeconds(leg))} · ${distanceText(translator, leg.meters)}`;
+  const time = durationText(translator.t, walkSeconds(leg));
+  return leg.meters === null ? time : `${time} · ${distanceText(translator, leg.meters)}`;
+}
+
+/** A leg of no time and no length goes nowhere: it is no walk, and no row says it is. */
+function goesNowhere(leg: ShownLeg): boolean {
+  return leg.seconds === 0 && (leg.meters ?? 0) === 0;
 }
 
 export function Timeline({
@@ -306,13 +316,25 @@ export function Timeline({
     );
   };
 
+  // Where two rows meet with no walk between them, only the line of the Route joins them.
+  const joint = (key: string) => (
+    <View key={key} aria-hidden style={{ flexDirection: 'row', height: space[8] }}>
+      <View style={{ width: timeColumn }} />
+      <View style={{ width: DWELL_COLUMN, alignItems: 'center' }}>
+        <View style={{ flex: 1, width: SPINE, backgroundColor: spine }} />
+      </View>
+    </View>
+  );
+  const walk = (key: string, shown: ShownLeg | undefined) =>
+    shown !== undefined && goesNowhere(shown) ? joint(key) : leg(key, shown);
+
   const rows: ReactNode[] = ends.start ? [end('start', option.startAt, startWord, 'pin')] : [];
   option.stops.forEach((shown, index) => {
-    if (index > 0 || ends.start) rows.push(leg(`leg-${shown.order}`, legs[index]));
+    if (index > 0 || ends.start) rows.push(walk(`leg-${shown.order}`, legs[index]));
     rows.push(stop(shown));
   });
   if (ends.finish) {
-    rows.push(leg('leg-back', legs[option.stops.length]));
+    rows.push(walk('leg-back', legs[option.stops.length]));
     rows.push(end('finish', option.finishAt, finishWord, 'flag'));
   }
 

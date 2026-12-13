@@ -1,7 +1,7 @@
 import { COPY_MEMBER_ID, type NearbyPlace, type RouteVersion } from '@promenade/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { endsOfVersion, foundNear } from './shown-version';
+import { endsOfVersion, foundNear, returnsToStart } from './shown-version';
 import { editableVersion } from './testing/editable-version';
 
 /** A Place of the city as the server lists it near a point. */
@@ -76,5 +76,28 @@ describe('the ends a saved version shows', () => {
 
   it("keeps a copy's ends on its Places hidden after an edit walked it from them", () => {
     expect(endsOfVersion(startingOnFirstPlace(45, true))).toEqual({ start: false, finish: true });
+  });
+});
+
+describe('whether a Route comes back where it started', () => {
+  const cell = (centerLatitude: number, centerLongitude: number) =>
+    ({ kind: 'cell', centerLatitude, centerLongitude, sizeMeters: 125 }) as const;
+  const point = (latitude: number, longitude: number) =>
+    ({ kind: 'point', latitude, longitude }) as const;
+  const withEnds = (
+    start: RouteVersion['request']['start'],
+    finish: RouteVersion['request']['finish'],
+  ): RouteVersion => {
+    const { version } = editableVersion(4);
+    return { ...version, request: { ...version.request, start, finish } };
+  };
+
+  it('is told by the ends of the request, not by the line drawn', () => {
+    expect(returnsToStart(withEnds(point(1.5, 2.5), point(1.5, 2.5)))).toBe(true);
+    expect(returnsToStart(withEnds(cell(1.5, 2.5), cell(1.5, 2.5)))).toBe(true);
+    expect(returnsToStart(withEnds(point(1.5, 2.5), point(1.5003, 2.5)))).toBe(false);
+    expect(returnsToStart(withEnds(cell(1.5, 2.5), cell(1.501, 2.5)))).toBe(false);
+    // A point picked where a cell of the position lies is another end.
+    expect(returnsToStart(withEnds(cell(1.5, 2.5), point(1.5, 2.5)))).toBe(false);
   });
 });

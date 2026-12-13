@@ -10,7 +10,7 @@ import {
 } from '@promenade/contracts';
 import type { Translator } from '@promenade/i18n';
 
-import { nameOf } from '../routes/request/offered';
+import { nameOf, samePoint } from '../routes/request/offered';
 import { routeTitle } from '../routes/saved/say-version';
 
 /**
@@ -35,6 +35,16 @@ export function endsShown(shared: SharedRoute): {
   readonly finish: boolean;
 } {
   return { start: shared.start !== null, finish: shared.finish !== null };
+}
+
+/**
+ * Whether a shared Route comes back where it started, so that its finish is
+ * a return: the start and the finish its page carries are one point. A page
+ * that leaves an end out cannot tell, and its Route ends at its last stop —
+ * the time it gives for the finish is the departure from there.
+ */
+export function returnsOnPage(shared: SharedRoute): boolean {
+  return shared.start !== null && shared.finish !== null && samePoint(shared.start, shared.finish);
 }
 
 /** The photographs of a shared Route, by the Place they show: the first of each. */

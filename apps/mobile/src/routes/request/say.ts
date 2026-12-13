@@ -45,6 +45,27 @@ export function distanceText({ t, locale }: Translator, meters: number): string 
   return t('options.distance.km', { km });
 }
 
+/**
+ * How far a Route goes on foot: the length of its walking lines; and while a
+ * leg has no line yet — drawn straight until the server's arrives (ADR-0009,
+ * point 5) — how long its walks take, which the times of the version give
+ * exactly. A straight segment drawn on the map measures no walk, and the
+ * times carry no distance.
+ */
+export function walkText(
+  translator: Translator,
+  option: {
+    readonly walkMeters: number | null;
+    readonly legs: readonly { readonly seconds: number }[];
+  },
+): string {
+  if (option.walkMeters !== null) return distanceText(translator, option.walkMeters);
+  return durationText(
+    translator.t,
+    option.legs.reduce((sum, leg) => sum + leg.seconds, 0),
+  );
+}
+
 const days = new Map<string, Intl.DateTimeFormat>();
 
 /**

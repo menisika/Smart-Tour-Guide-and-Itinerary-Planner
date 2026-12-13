@@ -35,6 +35,7 @@ import {
   mapRoutesOf,
   nextOptionNumber,
   optionOfMapRoute,
+  sameEnd,
   shownOptions,
 } from './offered';
 import {
@@ -704,7 +705,14 @@ export function RequestScreen({
         overPhoto={overMap}
       />
     );
-    body = <OpenedOption option={chosen} budgetSeconds={budgetSeconds} timeZone={cityTime} />;
+    body = (
+      <OpenedOption
+        option={chosen}
+        budgetSeconds={budgetSeconds}
+        timeZone={cityTime}
+        returns={sent !== null && sameEnd(sent.start, sent.finish)}
+      />
+    );
     foot =
       kept === null ? null : (
         <SaveAction

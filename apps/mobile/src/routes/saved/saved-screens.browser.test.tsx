@@ -269,6 +269,45 @@ describe.each(supportedLocales)('the saved Routes in "%s"', (lang) => {
       await seen('route that breaks a rule');
       await press(say('routes.route.edit'));
       await seen('edit that breaks a rule');
+      root?.unmount();
+      host?.remove();
+
+      // A leg an edit made with no network, drawn straight and said by its time alone, and a
+      // walk back of no time and no length, which has no row (S1.2-07).
+      const straight = editableVersion(7).version;
+      const last = straight.route.legs.length - 1;
+      await collection.save({
+        ...straight,
+        route: {
+          ...straight.route,
+          legs: straight.route.legs.map((leg, index) =>
+            index === last ? { travelSeconds: 0 } : leg,
+          ),
+        },
+        legLines: straight.legLines.map((line, leg) => {
+          if (leg === 1) return null;
+          return leg === last
+            ? [
+                [2.51, 1.51],
+                [2.51, 1.51],
+              ]
+            : line;
+        }),
+      });
+      await show(
+        lang,
+        system,
+        scheme,
+        <RouteScreen
+          routeId={straight.routeId}
+          onBack={() => undefined}
+          collection={collection}
+          api={planningDouble()}
+          transport={offline}
+        />,
+      );
+      await screen.findByRole('list', { name: say('options.stops') });
+      await seen('route with a leg drawn straight');
 
       expect(report, report.join('\n\n')).toEqual([]);
     },

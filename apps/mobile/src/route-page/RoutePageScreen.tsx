@@ -21,9 +21,9 @@ import { deviceSeconds, randomUuid } from '../routes/collection/ids';
 import type { Making } from '../routes/collection/saved-route';
 import { Frame } from '../routes/request/Frame';
 import { useWide } from '../routes/request/layout';
-import { boundsOfOption, endsWhereItStarts } from '../routes/request/offered';
+import { boundsOfOption } from '../routes/request/offered';
 import { ReadingScroll } from '../routes/request/ReadingScroll';
-import { distanceText } from '../routes/request/say';
+import { walkText } from '../routes/request/say';
 import { legTimeText, Timeline } from '../routes/request/Timeline';
 import { mapRouteOfVersion, shownOfVersion } from '../routes/saved/shown-version';
 import { Txt } from '../ui/base/Txt';
@@ -37,7 +37,7 @@ import { useTheme } from '../ui/theme/theme';
 import { WebNav } from '../ui/web/WebNav';
 import { namedPageTitle } from '../web/page-metadata';
 import { useDocumentTitle } from '../web/use-document-title';
-import { endsShown, photosOf, sharedTitle, versionOfShared } from './shown-shared';
+import { endsShown, photosOf, returnsOnPage, sharedTitle, versionOfShared } from './shown-shared';
 
 /**
  * What the page says in words of its own: its reader did not pin a stop of
@@ -296,7 +296,7 @@ export function RoutePageScreen({
     const timeZone = shared.timeZone;
     const clock = (seconds: number) => translator.time(seconds * 1000, timeZone);
     title = sharedTitle(t, shared);
-    const finishWord = t(endsWhereItStarts(shown) ? 'options.return' : 'options.finish');
+    const finishWord = t(returnsOnPage(shared) ? 'options.return' : 'options.finish');
     body = (
       // The head scrolls with the rest: on a short window or at large text the sheet keeps
       // nothing fixed above its foot that the foot could cover.
@@ -321,7 +321,7 @@ export function RoutePageScreen({
           items={[
             { label: t('options.leave'), value: clock(shown.startAt) },
             { label: finishWord, value: clock(shown.finishAt) },
-            { label: t('options.walk'), value: distanceText(translator, shown.walkMeters) },
+            { label: t('options.walk'), value: walkText(translator, shown) },
           ]}
         />
         <Reworded words={READER_WORDS}>
