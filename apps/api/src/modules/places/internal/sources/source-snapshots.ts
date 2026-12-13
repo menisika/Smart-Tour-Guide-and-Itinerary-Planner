@@ -20,6 +20,16 @@ import type { LicenceClass } from '@promenade/contracts';
 
 export const SOURCE_SNAPSHOTS = Symbol('SourceSnapshots');
 
+/** A kept snapshot whose object the private bucket no longer holds, or holds altered. */
+export class SnapshotObjectMissingError extends Error {
+  constructor(snapshot: SourceSnapshot, problem: string) {
+    super(
+      `The snapshot ${snapshot.snapshotId} cannot be brought back from the bucket: ${problem}.`,
+    );
+    this.name = 'SnapshotObjectMissingError';
+  }
+}
+
 /** One file as a Source gave it at one moment, or a file made here from one. */
 export interface SourceSnapshot {
   /**

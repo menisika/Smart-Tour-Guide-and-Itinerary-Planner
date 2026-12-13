@@ -258,34 +258,67 @@ describe('a run of a Source on the connector framework (ADR-0030, points 5, 10; 
     });
   });
 
-  it('fails a run whose snapshot in force is not a document of records, and says which', async () => {
-    const double = new ConnectorDouble(SOURCE, OPEN_DATABASE_LICENCE, [recordOf(1, 'Arch')]);
-    const stray = await snapshots.keep({
-      sourceId: SOURCE,
-      address: 'derived:a-seed',
-      file: { content: new TextEncoder().encode('{"cities":[]}') },
-      mediaType: 'application/json',
+  describe('a snapshot in force that cannot be read for good is taken for none', () => {
+    it('when it is not a document of records: the run fetches in full and says why', async () => {
+      const double = new ConnectorDouble(SOURCE, OPEN_DATABASE_LICENCE, [recordOf(1, 'Arch')]);
+      const stray = await snapshots.keep({
+        sourceId: SOURCE,
+        address: 'derived:a-seed',
+        file: { content: new TextEncoder().encode('{"cities":[]}') },
+        mediaType: 'application/json',
+      });
+      await ledger.record({
+        sourceId: SOURCE,
+        areaId: 'an-area',
+        licence: OPEN_DATABASE_LICENCE,
+        state: 'succeeded',
+        startedAt: new Date(clock),
+        finishedAt: new Date(clock),
+        records: { fetched: 0, added: 0, altered: 0, removed: 0 },
+        matched: null,
+        unmatched: null,
+        requests: { sent: 0, throttled: 0, failed: 0 },
+        snapshotId: stray.snapshotId,
+        fullCopies: [],
+        failure: null,
+        previousUnreadable: null,
+      });
+
+      const outcome = await runs.run(double, area);
+      expect(outcome.state).toBe('succeeded');
+      expect(double.calls[0]?.context.previous).toBeNull();
+      expect(outcome.line.records).toEqual({ fetched: 1, added: 1, altered: 0, removed: 0 });
+      expect(outcome.line.previousUnreadable).toBe(
+        new RecordsDocumentError(stray.snapshotId, 'it holds no records of "invented-map"').message,
+      );
+      // The next run reads the snapshot this one kept, and notes nothing.
+      const next = await runs.run(double, area);
+      expect(next.line.previousUnreadable).toBeNull();
+      expect(next.line.records).toEqual({ fetched: 1, added: 0, altered: 0, removed: 0 });
     });
-    await ledger.record({
-      sourceId: SOURCE,
-      areaId: 'an-area',
-      licence: OPEN_DATABASE_LICENCE,
-      state: 'succeeded',
-      startedAt: new Date(clock),
-      finishedAt: new Date(clock),
-      records: { fetched: 0, added: 0, altered: 0, removed: 0 },
-      matched: null,
-      unmatched: null,
-      requests: { sent: 0, throttled: 0, failed: 0 },
-      snapshotId: stray.snapshotId,
-      fullCopies: [],
-      failure: null,
+
+    it('when its object is gone from the bucket', async () => {
+      const double = new ConnectorDouble(SOURCE, OPEN_DATABASE_LICENCE, [recordOf(1, 'Arch')]);
+      const first = await runs.run(double, area);
+      if (first.state !== 'succeeded') throw new Error(first.failure);
+      await objects.delete({ bucket: 'private', key: first.snapshot.kept?.key ?? '' });
+
+      double.serve([recordOf(1, 'Arch'), recordOf(2, 'Bridge')]);
+      const outcome = await runs.run(double, area);
+      expect(outcome.state).toBe('succeeded');
+      expect(outcome.line.records).toEqual({ fetched: 2, added: 2, altered: 0, removed: 0 });
+      expect(outcome.line.previousUnreadable).toMatch(/cannot be brought back from the bucket/);
     });
-    const outcome = await runs.run(double, area);
-    expect(outcome.state).toBe('failed');
-    expect(outcome.line.failure).toBe(
-      new RecordsDocumentError(stray.snapshotId, 'it holds no records of "invented-map"').message,
-    );
+
+    it('but not when the store is only down for now: that run fails, and the next reads it again', async () => {
+      const double = new ConnectorDouble(SOURCE, OPEN_DATABASE_LICENCE, [recordOf(1, 'Arch')]);
+      await runs.run(double, area);
+      objects.inject('get', { kind: 'fail' });
+      expect((await runs.run(double, area)).state).toBe('failed');
+      const again = await runs.run(double, area);
+      expect(again.line.previousUnreadable).toBeNull();
+      expect(again.line.records?.added).toBe(0);
+    });
   });
 
   it('keeps a run that succeeded when old snapshots cannot be removed', async () => {

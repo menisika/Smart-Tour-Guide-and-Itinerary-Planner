@@ -13,7 +13,11 @@ import {
 import type { RecordCounts, SourceLedger, SourceRunEntry, SourceRunLine } from './source-ledger.ts';
 import type { SourceRecord } from './source-records.ts';
 import type { SnapshotRetention } from './snapshot-retention.ts';
-import type { SourceSnapshot, SourceSnapshots } from './source-snapshots.ts';
+import {
+  SnapshotObjectMissingError,
+  type SourceSnapshot,
+  type SourceSnapshots,
+} from './source-snapshots.ts';
 
 export const SOURCE_RUNS = Symbol('SourceRuns');
 
@@ -143,6 +147,13 @@ function minus(after: RequestTally, before: RequestTally): RequestTally {
  * store — writes a line of failure instead, and the snapshot in force stays
  * what it was. A line the ledger itself cannot take is the one failure that
  * is thrown.
+ *
+ * A snapshot in force that cannot be read for good — its object is gone from
+ * the bucket, or it is not a document of records — would fail every run after
+ * it. It is taken for no snapshot at all: the connector fetches in full, every
+ * record counts as added, and the line says why the snapshot it replaces was
+ * not read. A store that is only down for now still fails the run, and the
+ * next run reads the snapshot in force again.
  */
 export class SourceRuns {
   private readonly logger = new Logger('sources');
@@ -183,6 +194,7 @@ export class SourceRuns {
     const startedAt = now();
     const before = tally(identity.sourceId);
     const timeoutMs = options.timeoutMs ?? this.settings.timeoutMs;
+    let previousUnreadable: string | null = null;
     const lineOf = (
       fields: Pick<SourceRunEntry, 'state' | 'records' | 'snapshotId' | 'fullCopies' | 'failure'>,
     ): SourceRunEntry => {
@@ -196,6 +208,7 @@ export class SourceRuns {
         matched: null,
         unmatched: null,
         requests: minus(tally(identity.sourceId), before),
+        previousUnreadable,
         ...fields,
       };
     };
@@ -209,7 +222,22 @@ export class SourceRuns {
       changes: SucceededRun<Record>['changes'];
     };
     try {
-      const previous = inForceLine === null ? null : await this.recordsOf<Record>(inForceLine);
+      let previous: RecordsInForce<Record> | null = null;
+      if (inForceLine !== null) {
+        try {
+          previous = await this.recordsOf<Record>(inForceLine);
+        } catch (error) {
+          if (!(
+            error instanceof RecordsDocumentError || error instanceof SnapshotObjectMissingError
+          )) {
+            throw error;
+          }
+          previousUnreadable = messageOf(error);
+          this.logger.warn(
+            `sources.previous-unreadable source=${identity.sourceId} area=${identity.areaId}: ${previousUnreadable}`,
+          );
+        }
+      }
       const fetched = await this.withinTime(identity.sourceId, timeoutMs, (signal) =>
         fetch({ previous: previous?.records ?? null, now: startedAt, signal }),
       );
@@ -343,7 +371,11 @@ export class SourceRuns {
     return sorted;
   }
 
-  /** The fetch, given up when it takes longer than allowed: the connector is told to stop. */
+  /**
+   * The fetch, given up when it takes longer than allowed: the connector is
+   * told to stop. The deadline is a timer, cleared when the fetch ends; runs
+   * are started by the batch jobs alone (ADR-0024).
+   */
   private async withinTime<Result>(
     sourceId: string,
     timeoutMs: number,

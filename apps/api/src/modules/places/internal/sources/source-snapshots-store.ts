@@ -3,14 +3,17 @@ import type { LicenceClass } from '@promenade/contracts';
 import { type Queryable, sql } from '../../../../platform/database/index.ts';
 import type { ObjectStore, PutOutcome } from '../../../../ports/object-store/index.ts';
 import type { SnapshotCache } from './snapshot-cache.ts';
-import type {
-  CityInput,
-  SnapshotFetch,
-  SnapshotKeep,
-  SnapshotReference,
-  SourceSnapshot,
-  SourceSnapshots,
+import {
+  type CityInput,
+  type SnapshotFetch,
+  type SnapshotKeep,
+  SnapshotObjectMissingError,
+  type SnapshotReference,
+  type SourceSnapshot,
+  type SourceSnapshots,
 } from './source-snapshots.ts';
+
+export { SnapshotObjectMissingError };
 
 /**
  * Fetches an address for a Source: through the client of every Source
@@ -57,16 +60,6 @@ export class SnapshotChecksumError extends Error {
       `The file at ${address} does not match the checksum its Source publishes: expected ${expected}, got MD5 ${md5}, SHA-256 ${sha256}. Nothing was kept.`,
     );
     this.name = 'SnapshotChecksumError';
-  }
-}
-
-/** A kept snapshot whose object the private bucket no longer holds, or holds altered. */
-export class SnapshotObjectMissingError extends Error {
-  constructor(snapshot: SourceSnapshot, problem: string) {
-    super(
-      `The snapshot ${snapshot.snapshotId} cannot be brought back from the bucket: ${problem}.`,
-    );
-    this.name = 'SnapshotObjectMissingError';
   }
 }
 

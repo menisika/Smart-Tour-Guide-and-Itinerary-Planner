@@ -4,13 +4,14 @@ import { join } from 'node:path';
 
 import type { ObjectStore } from '../../../../../ports/object-store/index.ts';
 import type { HttpGet } from '../source-snapshots-store.ts';
-import type {
-  CityInput,
-  SnapshotFetch,
-  SnapshotKeep,
-  SnapshotReference,
-  SourceSnapshot,
-  SourceSnapshots,
+import {
+  type CityInput,
+  type SnapshotFetch,
+  type SnapshotKeep,
+  SnapshotObjectMissingError,
+  type SnapshotReference,
+  type SourceSnapshot,
+  type SourceSnapshots,
 } from '../source-snapshots.ts';
 
 /**
@@ -117,7 +118,9 @@ export class InMemorySourceSnapshots implements SourceSnapshots {
     }
     if (this.objects !== undefined) {
       const stored = await this.objects.get({ bucket: 'private', key: snapshot.kept.key });
-      if (stored === null) throw new Error(`The bucket holds no ${snapshot.kept.key}.`);
+      if (stored === null) {
+        throw new SnapshotObjectMissingError(snapshot, 'the bucket holds no such object');
+      }
       return stored.content;
     }
     return content.slice();

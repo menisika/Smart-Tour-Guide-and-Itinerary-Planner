@@ -185,6 +185,7 @@ export function describeSourceRuns(context: () => SourceRunsContext): void {
           snapshotId: null,
           fullCopies: [],
           failure: null,
+          previousUnreadable: null,
         }),
       ).rejects.toThrow(/source_run_succeeded_whole/);
     });
@@ -215,6 +216,23 @@ export function describeSourceRuns(context: () => SourceRunsContext): void {
       // Once the store answers again, the next run counts from the snapshot in force.
       const again = await runs.run(double, area);
       expect(again.line.records).toEqual({ fetched: 2, added: 1, altered: 0, removed: 0 });
+    });
+
+    it('take a snapshot in force whose object is gone from the bucket for none, and say so in the ledger', async () => {
+      const double = new ConnectorDouble(sourceId, OPEN_DATABASE_LICENCE, [
+        recordOf(sourceId, 1, 'Arch'),
+      ]);
+      const first = await runs.run(double, area);
+      if (first.state !== 'succeeded') throw new Error(first.failure);
+      await objects.delete({ bucket: 'private', key: first.snapshot.kept?.key ?? '' });
+      await rm(cacheDir, { recursive: true, force: true });
+
+      double.serve([recordOf(sourceId, 1, 'Arch'), recordOf(sourceId, 2, 'Bridge')]);
+      const outcome = await runs.run(double, area);
+      expect(outcome.state).toBe('succeeded');
+      const [line] = await ledger.lines({ sourceId });
+      expect(line?.records).toEqual({ fetched: 2, added: 2, altered: 0, removed: 0 });
+      expect(line?.previousUnreadable).toMatch(/cannot be brought back from the bucket/);
     });
 
     it('keep the map within its stated limit and wait on "retry after", through the client of every Source', async () => {

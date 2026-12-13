@@ -48,6 +48,13 @@ export interface SourceRunEntry {
   readonly fullCopies: readonly string[];
   /** Why the run failed; `null` when it succeeded. */
   readonly failure: string | null;
+  /**
+   * Why the snapshot in force before the run could not be read — gone from
+   * the bucket, or not a document of records — so that the run fetched in
+   * full and counted every record as added; `null` when it was read, or when
+   * there was none.
+   */
+  readonly previousUnreadable: string | null;
 }
 
 /** A line of the ledger as it is kept: the entry with the number it was given. */

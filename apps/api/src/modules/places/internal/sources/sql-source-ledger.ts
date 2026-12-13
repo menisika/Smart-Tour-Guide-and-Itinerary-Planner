@@ -29,6 +29,7 @@ interface LineRow {
   readonly snapshot_id: string | null;
   readonly full_copies: string[];
   readonly failure: string | null;
+  readonly previous_unreadable: string | null;
 }
 
 /** The longest reason of a failure the ledger keeps. */
@@ -65,6 +66,7 @@ function lineOf(row: LineRow): SourceRunLine {
     snapshotId: row.snapshot_id,
     fullCopies: row.full_copies,
     failure: row.failure,
+    previousUnreadable: row.previous_unreadable,
   };
 }
 
@@ -78,22 +80,25 @@ export class SqlSourceLedger implements SourceLedger {
 
   async record(entry: SourceRunEntry): Promise<SourceRunLine> {
     const failure = entry.failure === null ? null : entry.failure.slice(0, FAILURE_LIMIT);
+    const previousUnreadable =
+      entry.previousUnreadable === null ? null : entry.previousUnreadable.slice(0, FAILURE_LIMIT);
     const { rows } = await this.database.query<LineRow>(sql`
       INSERT INTO places.source_run
         (source_id, area_id, licence, licence_class, state, started_at, finished_at,
          records_fetched, records_added, records_altered, records_removed,
          records_matched, records_unmatched, requests_sent, requests_throttled, requests_failed,
-         snapshot_id, full_copies, failure)
+         snapshot_id, full_copies, failure, previous_unreadable)
       VALUES (${entry.sourceId}, ${entry.areaId}, ${entry.licence.name}, ${entry.licence.class},
         ${entry.state}, ${entry.startedAt}, ${entry.finishedAt},
         ${entry.records?.fetched ?? null}, ${entry.records?.added ?? null},
         ${entry.records?.altered ?? null}, ${entry.records?.removed ?? null},
         ${entry.matched}, ${entry.unmatched}, ${entry.requests.sent}, ${entry.requests.throttled},
-        ${entry.requests.failed}, ${entry.snapshotId}, ${[...entry.fullCopies]}::text[], ${failure})
+        ${entry.requests.failed}, ${entry.snapshotId}, ${[...entry.fullCopies]}::text[], ${failure},
+        ${previousUnreadable})
       RETURNING run_id::text AS run_id, source_id, area_id, licence, licence_class, state, started_at,
         finished_at, records_fetched, records_added, records_altered, records_removed,
         records_matched, records_unmatched, requests_sent, requests_throttled, requests_failed,
-        snapshot_id, full_copies, failure`);
+        snapshot_id, full_copies, failure, previous_unreadable`);
     const [row] = rows;
     if (row === undefined) throw new Error('The line of the ledger was not written.');
     return lineOf(row);
@@ -104,7 +109,7 @@ export class SqlSourceLedger implements SourceLedger {
       SELECT run_id::text AS run_id, source_id, area_id, licence, licence_class, state, started_at,
         finished_at, records_fetched, records_added, records_altered, records_removed,
         records_matched, records_unmatched, requests_sent, requests_throttled, requests_failed,
-        snapshot_id, full_copies, failure
+        snapshot_id, full_copies, failure, previous_unreadable
       FROM places.source_run
       WHERE source_id = ${sourceId} AND area_id = ${areaId} AND state = 'succeeded'
       ORDER BY finished_at DESC, run_id DESC
@@ -119,7 +124,7 @@ export class SqlSourceLedger implements SourceLedger {
       SELECT run_id::text AS run_id, source_id, area_id, licence, licence_class, state, started_at,
         finished_at, records_fetched, records_added, records_altered, records_removed,
         records_matched, records_unmatched, requests_sent, requests_throttled, requests_failed,
-        snapshot_id, full_copies, failure
+        snapshot_id, full_copies, failure, previous_unreadable
       FROM places.source_run
       WHERE (${query.sourceId ?? null}::text IS NULL OR source_id = ${query.sourceId ?? null})
         AND (${query.areaId ?? null}::text IS NULL OR area_id = ${query.areaId ?? null})
