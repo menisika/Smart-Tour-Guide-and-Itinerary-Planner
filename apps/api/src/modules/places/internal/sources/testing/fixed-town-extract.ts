@@ -18,6 +18,16 @@ import { type OsmJsonElement, osmPbfOf } from './osm-pbf-writer.ts';
 const fixturesDir = join(import.meta.dirname, '../../../../../../fixtures');
 export const fixedTownExtractDir = join(fixturesDir, 'sources/fixed-town-extract');
 export const fixedTownStreetsFile = join(fixturesDir, 'small-fixed-city/streets/streets.osm.json');
+/**
+ * The town's extract as a file, written from the elements below and kept
+ * beside them: what the double of the map Source serves in the local
+ * environment (`fixtures/sources/recordings.json`). A test draws it again
+ * and compares it byte for byte; after a change of the elements, write it
+ * again and commit it:
+ *
+ *     UPDATE_FIXED_TOWN_EXTRACT=1 pnpm vitest run fixed-town-extract
+ */
+export const fixedTownExtractFile = join(fixedTownExtractDir, 'fixed-town.osm.pbf');
 
 function elementsOf(path: string): OsmJsonElement[] {
   const document = JSON.parse(readFileSync(path, 'utf8')) as { elements: OsmJsonElement[] };
@@ -36,6 +46,36 @@ export function fixedTownElements(): OsmJsonElement[] {
     ...elementsOf(join(fixedTownExtractDir, 'places.osm.json')),
     ...elementsOf(fixedTownStreetsFile),
   ];
+}
+
+/** The names of the variants of `variants.json`: one change of the map each. */
+export type FixedTownVariant =
+  'lifecycle-prefix' | 'closed-hours' | 'deleted-object' | 'other-hours';
+
+interface VariantsDocument {
+  readonly variants: Readonly<
+    Record<
+      string,
+      {
+        readonly replace: readonly OsmJsonElement[];
+        readonly remove: readonly { readonly type: string; readonly id: number }[];
+      }
+    >
+  >;
+}
+
+/** The elements of the town's extract with one variant of `variants.json` applied. */
+export function fixedTownVariantElements(variant: FixedTownVariant): OsmJsonElement[] {
+  const document = JSON.parse(
+    readFileSync(join(fixedTownExtractDir, 'variants.json'), 'utf8'),
+  ) as VariantsDocument;
+  const change = document.variants[variant];
+  if (change === undefined) throw new Error(`No variant "${variant}" of the town's extract.`);
+  const same = (a: { type: string; id: number }, b: { type: string; id: number }) =>
+    a.type === b.type && a.id === b.id;
+  return fixedTownElements()
+    .filter((element) => !change.remove.some((gone) => same(gone, element)))
+    .map((element) => change.replace.find((one) => same(one, element)) ?? element);
 }
 
 /** The town's extract as the bytes of a `.osm.pbf` file. */

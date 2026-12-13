@@ -18,6 +18,7 @@ import {
   type Tags,
   typicalVisitSecondsOf,
 } from './extract-rules.ts';
+import { LIFECYCLE_KEY_PATTERN } from './lifecycle.ts';
 import { repeatedKeys } from './repeats.ts';
 
 /**
@@ -70,7 +71,7 @@ function degrees(value: number): number {
   return Math.round(value * 10_000_000) / 10_000_000;
 }
 
-function tagsOf(value: ExtractRow[string] | undefined): Tags {
+export function tagsOf(value: ExtractRow[string] | undefined): Tags {
   if (!Array.isArray(value)) return {};
   const tags: Record<string, string> = {};
   for (const entry of value) {
@@ -82,7 +83,7 @@ function tagsOf(value: ExtractRow[string] | undefined): Tags {
   return tags;
 }
 
-function numberOf(value: ExtractRow[string] | undefined): number | null {
+export function numberOf(value: ExtractRow[string] | undefined): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
@@ -95,7 +96,7 @@ function textOf(value: ExtractRow[string] | undefined): string {
 type Position = [number, number];
 
 /** A boundary from the GeoJSON DuckDB writes, with its coordinates kept to seven decimals. */
-function boundaryOf(geoJson: ExtractRow[string]): Boundary | null {
+export function boundaryOf(geoJson: ExtractRow[string]): Boundary | null {
   if (typeof geoJson !== 'string') return null;
   const parsed = JSON.parse(geoJson) as { type?: string; coordinates?: unknown };
   if (parsed.type !== 'MultiPolygon' || !Array.isArray(parsed.coordinates)) return null;
@@ -109,7 +110,7 @@ function boundaryOf(geoJson: ExtractRow[string]): Boundary | null {
   return polygons.length === 0 ? null : { type: 'MultiPolygon', coordinates: polygons };
 }
 
-function pointOf(row: ExtractRow): GeoPoint {
+export function pointOf(row: ExtractRow): GeoPoint {
   return {
     latitude: degrees(numberOf(row['lat']) ?? 0),
     longitude: degrees(numberOf(row['lon']) ?? 0),
@@ -117,7 +118,7 @@ function pointOf(row: ExtractRow): GeoPoint {
 }
 
 /** The EPSG code of the UTM zone a longitude lies in: metres for "near the boundary", wherever the city is. */
-function utmZoneOf(longitude: number, latitude: number): string {
+export function utmZoneOf(longitude: number, latitude: number): string {
   const zone = Math.min(60, Math.floor((longitude + 180) / 6) + 1);
   return `EPSG:${latitude >= 0 ? 326 : 327}${String(zone).padStart(2, '0')}`;
 }
@@ -132,7 +133,9 @@ function quoted(values: readonly string[]): string {
 
 /**
  * The tags that can make an object a Place, as SQL over `tags`: wider than
- * the rules of `extract-rules.ts`, which decide on what it keeps.
+ * the rules of `extract-rules.ts`, which decide on what it keeps — a kind
+ * written under a lifecycle prefix included, for the map connector to read
+ * as a signal (`lifecycle.ts`).
  */
 function placeFilter(embankmentWords: readonly string[]): string {
   const embankment =
@@ -142,7 +145,9 @@ function placeFilter(embankmentWords: readonly string[]): string {
           .map((word) => `contains(lower(coalesce(tags['name'], '')), ${sqlText(word)})`)
           .join(' OR ')}))`;
   return `(tags['tourism'] IS NOT NULL OR tags['amenity'] IS NOT NULL OR tags['leisure'] IS NOT NULL
-      OR tags['historic'] IS NOT NULL OR tags['boundary'] IN ('protected_area', 'national_park')
+      OR tags['historic'] IS NOT NULL
+      OR len(list_filter(map_keys(tags), lambda key: regexp_matches(key, ${sqlText(LIFECYCLE_KEY_PATTERN)}))) > 0
+      OR tags['boundary'] IN ('protected_area', 'national_park')
       OR tags['natural'] IN ('beach', 'water')
       OR (tags['building'] IS NOT NULL AND (tags['wikidata'] IS NOT NULL OR tags['heritage'] IS NOT NULL))
       OR ${embankment})`;
@@ -171,15 +176,30 @@ async function readCity(
   await database.run(`CREATE OR REPLACE TEMP TABLE city_node AS
     SELECT id, lat, lon FROM ${extract}
     WHERE kind = 'node' AND id IN (SELECT unnest(refs) FROM city_way)`);
-  await database.run(`CREATE OR REPLACE TEMP TABLE city AS
+  await database.run(`CREATE OR REPLACE TEMP TABLE area_bounds AS
     WITH point AS (
            SELECT id, generate_subscripts(refs, 1) AS position, unnest(refs) AS node_id FROM city_way),
          line AS (
            SELECT p.id, ST_MakeLine(list(ST_Point(n.lon, n.lat) ORDER BY p.position)) AS line
            FROM point p JOIN city_node n ON n.id = p.node_id GROUP BY p.id)
     SELECT ST_BuildArea(ST_Collect(list(line ORDER BY id))) AS geom FROM line`);
+  const bounds = await boundsBox(database);
+  if (bounds === null) {
+    throw new CityBoundaryNotInExtractError(
+      city.cityId,
+      relation,
+      'does not close it into an area',
+    );
+  }
+  await readObjects(database, extract, bounds, city.embankmentWords);
+}
+
+/** The box of the table `area_bounds`, or `null` when it encloses nothing. */
+async function boundsBox(
+  database: ExtractDatabase,
+): Promise<{ west: number; south: number; east: number; north: number } | null> {
   const [box] = await database.rows(`SELECT ST_XMin(geom) AS west, ST_YMin(geom) AS south,
-    ST_XMax(geom) AS east, ST_YMax(geom) AS north, ST_IsEmpty(geom) AS empty FROM city`);
+    ST_XMax(geom) AS east, ST_YMax(geom) AS north, ST_IsEmpty(geom) AS empty FROM area_bounds`);
   const west = numberOf(box?.['west'] ?? null);
   const south = numberOf(box?.['south'] ?? null);
   const east = numberOf(box?.['east'] ?? null);
@@ -191,13 +211,29 @@ async function readCity(
     east === null ||
     north === null
   ) {
-    throw new CityBoundaryNotInExtractError(
-      city.cityId,
-      relation,
-      'does not close it into an area',
-    );
+    return null;
   }
+  return { west, south, east, north };
+}
 
+/**
+ * Reads into the table `candidate` every object of the extract that may be a
+ * Place and has a point inside `area_bounds`, with its shape: the nodes of a
+ * box a little wider than the bounds, the ways with a node in it, and the
+ * relations of areas with a way in it.
+ */
+async function readObjects(
+  database: ExtractDatabase,
+  extract: string,
+  bounds: {
+    readonly west: number;
+    readonly south: number;
+    readonly east: number;
+    readonly north: number;
+  },
+  embankmentWords: readonly string[],
+): Promise<void> {
+  const { west, south, east, north } = bounds;
   const marginLatitude = BOX_MARGIN_METERS / METERS_PER_DEGREE;
   const marginLongitude =
     BOX_MARGIN_METERS /
@@ -240,8 +276,8 @@ async function readCity(
            GROUP BY m.id)
     SELECT id, geom FROM built WHERE ways = found AND geom IS NOT NULL AND NOT ST_IsEmpty(geom)`);
 
-  // The objects that may be Places, each with a point that lies on it, inside the city.
-  const filter = placeFilter(city.embankmentWords);
+  // The objects that may be Places, each with a point that lies on it, inside the bounds.
+  const filter = placeFilter(embankmentWords);
   await database.run(`CREATE OR REPLACE TEMP TABLE candidate AS
     WITH way_shape AS (
            SELECT w.id, w.tags, l.line,
@@ -265,7 +301,7 @@ async function readCity(
     SELECT e.osm_type, e.osm_id, e.tags, e.area, e.line, e.point,
            CASE WHEN e.area IS NOT NULL AND NOT ST_IsEmpty(e.area) THEN ST_Area_Spheroid(e.area) END AS area_m2,
            CASE WHEN e.line IS NOT NULL THEN ST_Length_Spheroid(e.line) END AS length_m
-    FROM every e, city c
+    FROM every e, area_bounds c
     WHERE e.point IS NOT NULL AND NOT ST_IsEmpty(e.point) AND ST_Contains(c.geom, e.point)`);
 }
 
@@ -285,7 +321,7 @@ export async function seedFromExtract(
 
   const [cityRow] = await database.rows(`SELECT ${BOUNDARY_JSON('c.geom')} AS boundary,
       ST_X(ST_Centroid(c.geom)) AS lon, ST_Y(ST_Centroid(c.geom)) AS lat, r.tags
-    FROM city c, city_relation r`);
+    FROM area_bounds c, city_relation r`);
   const cityBoundary = boundaryOf(cityRow?.['boundary'] ?? null);
   if (cityRow === undefined || cityBoundary === null) {
     throw new CityBoundaryNotInExtractError(
@@ -296,12 +332,73 @@ export async function seedFromExtract(
   }
   const utm = utmZoneOf(numberOf(cityRow['lon']) ?? 0, numberOf(cityRow['lat']) ?? 0);
 
-  const candidates = await database.rows(`SELECT osm_type, osm_id::VARCHAR AS osm_id, tags,
+  const candidates = await candidateRows(database);
+  const gates = await gateRows(database, utm);
+
+  const areaRows = await database.rows(
+    `SELECT r.id::VARCHAR AS osm_id, r.tags, ${BOUNDARY_JSON('a.geom')} AS boundary
+     FROM relation r JOIN relation_area a ON a.id = r.id, area_bounds c
+     WHERE r.tags['boundary'] = 'administrative' AND r.tags['admin_level'] = ?
+       AND r.id <> ${city.boundaryRelation}
+       AND ST_Contains(c.geom, ST_PointOnSurface(a.geom))
+     ORDER BY r.id`,
+    [city.areas.adminLevel],
+  );
+
+  return assembleSeed(city, {
+    boundary: cityBoundary,
+    tags: tagsOf(cityRow['tags'] ?? null),
+    candidates,
+    gates,
+    areas: areaRows,
+  });
+}
+
+/**
+ * Reads the objects of the extract at the path that may be Places and lie
+ * inside a boundary — an area of the map Source (`map/map-connector.ts`) —
+ * with the gates near the edge of the large grounds among them. The database
+ * is the caller's; the tables this leaves in it are temporary.
+ */
+export async function objectsInArea(
+  database: ExtractDatabase,
+  extractPath: string,
+  boundary: Boundary,
+  embankmentWords: readonly string[],
+): Promise<{ readonly candidates: readonly ExtractRow[]; readonly gates: readonly ExtractRow[] }> {
+  const extract = `ST_ReadOSM(${sqlText(extractPath)})`;
+  await database.run(
+    `CREATE OR REPLACE TEMP TABLE area_bounds AS
+    SELECT ST_GeomFromGeoJSON(?) AS geom`,
+    [JSON.stringify(boundary)],
+  );
+  const bounds = await boundsBox(database);
+  if (bounds === null) return { candidates: [], gates: [] };
+  await readObjects(database, extract, bounds, embankmentWords);
+  const [middle] = await database.rows(
+    'SELECT ST_X(ST_Centroid(geom)) AS lon, ST_Y(ST_Centroid(geom)) AS lat FROM area_bounds',
+  );
+  const utm = utmZoneOf(
+    numberOf(middle?.['lon'] ?? null) ?? 0,
+    numberOf(middle?.['lat'] ?? null) ?? 0,
+  );
+  return { candidates: await candidateRows(database), gates: await gateRows(database, utm) };
+}
+
+/** The objects read into `candidate`, in the order of the map, with the boundary of a large ground. */
+function candidateRows(database: ExtractDatabase): Promise<readonly ExtractRow[]> {
+  return database.rows(`SELECT osm_type, osm_id::VARCHAR AS osm_id, tags,
       ST_X(point) AS lon, ST_Y(point) AS lat, area_m2, length_m,
       CASE WHEN area_m2 >= ${MINIMUM_AREA_SQUARE_METERS} THEN ${BOUNDARY_JSON('area')} END AS boundary
     FROM candidate ORDER BY osm_type, osm_id`);
+}
 
-  const gates = await database.rows(
+/**
+ * The marked entrances and gates near the edge of each large ground of
+ * `candidate`, measured in metres in the UTM zone `utm`.
+ */
+function gateRows(database: ExtractDatabase, utm: string): Promise<readonly ExtractRow[]> {
+  return database.rows(
     `WITH gate AS (
            SELECT id, lon, lat, ST_Transform(ST_Point(lon, lat), 'EPSG:4326', ${sqlText(utm)}) AS point
            FROM node
@@ -317,24 +414,6 @@ export async function seedFromExtract(
       AND ST_DWithin(g.edge, gate.point, ${ENTRANCE_DISTANCE_METERS})
      ORDER BY g.osm_type, g.osm_id, gate.id`,
   );
-
-  const areaRows = await database.rows(
-    `SELECT r.id::VARCHAR AS osm_id, r.tags, ${BOUNDARY_JSON('a.geom')} AS boundary
-     FROM relation r JOIN relation_area a ON a.id = r.id, city c
-     WHERE r.tags['boundary'] = 'administrative' AND r.tags['admin_level'] = ?
-       AND r.id <> ${city.boundaryRelation}
-       AND ST_Contains(c.geom, ST_PointOnSurface(a.geom))
-     ORDER BY r.id`,
-    [city.areas.adminLevel],
-  );
-
-  return assembleSeed(city, {
-    boundary: cityBoundary,
-    tags: tagsOf(cityRow['tags'] ?? null),
-    candidates,
-    gates,
-    areas: areaRows,
-  });
 }
 
 /** What was read from the extract, before the rules made a seed of it. */
@@ -505,12 +584,12 @@ function assembleSeed(
 }
 
 /** The key of a Place in the seed: the kind of object of the map and its identifier, `way-123`. */
-function keyOf(row: ExtractRow): string {
+export function keyOf(row: ExtractRow): string {
   return `${textOf(row['osm_type'] ?? null)}-${textOf(row['osm_id'] ?? null)}`;
 }
 
 /** In the order of the map: by kind of object, then by identifier as a number. */
-function compareObjects(a: ExtractRow, b: ExtractRow): number {
+export function compareObjects(a: ExtractRow, b: ExtractRow): number {
   const typeA = textOf(a['osm_type'] ?? null);
   const typeB = textOf(b['osm_type'] ?? null);
   if (typeA !== typeB) return typeA < typeB ? -1 : 1;
