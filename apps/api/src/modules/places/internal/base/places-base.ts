@@ -683,10 +683,61 @@ export class PlacesBase {
   }
 
   /** The Place with this identifier, or `null`: a text we never issued names nothing. */
-  async findPlace(placeId: string): Promise<Place | null> {
+  async findPlace(placeId: string, queryable: Queryable = this.database): Promise<Place | null> {
     const key = issuedKeyOf(placeId);
 
-    return key === null ? null : this.readPlace(this.database, key);
+    return key === null ? null : this.readPlace(queryable, key);
+  }
+
+  /**
+   * Every Place of these regions, in ascending order of identifier, in one
+   * query (S1.3-04): what a gathering over a country matches its records to.
+   * Each is as {@link findPlace} gives it.
+   */
+  async placesOfRegions(
+    regionIds: readonly string[],
+    queryable: Queryable = this.database,
+  ): Promise<readonly Place[]> {
+    return this.readPlaces(queryable, { key: null, cityId: null, regionIds });
+  }
+
+  /** The Places with these identifiers, in ascending order of identifier; one that is none is left out. */
+  async placesWithIds(
+    placeIds: readonly string[],
+    queryable: Queryable = this.database,
+  ): Promise<readonly Place[]> {
+    const keys = placeIds.flatMap((placeId) => {
+      const key = issuedKeyOf(placeId);
+      return key === null ? [] : [key];
+    });
+    if (keys.length === 0) return [];
+    return this.readPlaces(queryable, { key: null, cityId: null, regionIds: null, keys });
+  }
+
+  /**
+   * What an identifier of a Place stands for now (ADR-0030, point 2): itself;
+   * the Place it was merged into, followed to the end; or `null` when there
+   * is no such Place, or it was removed.
+   */
+  async resolvePlaceId(placeId: string): Promise<string | null> {
+    const key = issuedKeyOf(placeId);
+    if (key === null) return null;
+    const found = await this.database.query<{ place_id: string | null }>(sql`
+      with recursive chain (place_id, merged_into_place_id, removed_at, depth) as (
+        select place.place_id, place.merged_into_place_id, place.removed_at, 0
+          from places.place place
+         where place.place_id = ${key}::bigint
+        union all
+        select next.place_id, next.merged_into_place_id, next.removed_at, chain.depth + 1
+          from chain
+          join places.place next on next.place_id = chain.merged_into_place_id
+         where chain.depth < 64
+      )
+      select case when removed_at is null then place_id::text end as place_id
+        from chain
+       where merged_into_place_id is null
+    `);
+    return found.rows[0]?.place_id ?? null;
   }
 
   /**
@@ -696,7 +747,7 @@ export class PlacesBase {
    * as {@link findPlace} gives it.
    */
   async placesOfCity(cityId: string): Promise<readonly Place[]> {
-    return this.readPlaces(this.database, { key: null, cityId });
+    return this.readPlaces(this.database, { key: null, cityId, regionIds: null });
   }
 
   /**
@@ -832,12 +883,41 @@ export class PlacesBase {
       .map(entranceOf);
   }
 
+  /**
+   * The Entrances of the Territories among these Places, by Place, each in the
+   * order they were added; a Place without one is not in the answer.
+   */
+  async entrancesOfPlaces(
+    placeIds: readonly string[],
+    queryable: Queryable = this.database,
+  ): Promise<ReadonlyMap<string, readonly Entrance[]>> {
+    const keys = placeIds.flatMap((placeId) => {
+      const key = issuedKeyOf(placeId);
+      return key === null ? [] : [key];
+    });
+    const found = await queryable.query<EntranceRow>(sql`
+      select entrance_id, territory_id, ST_X(location) as longitude, ST_Y(location) as latitude
+        from places.entrance
+       where territory_id = any(${keys}::bigint[])
+       order by territory_id, entrance_id
+    `);
+    const byPlace = new Map<string, Entrance[]>();
+    for (const row of found.rows) {
+      const entrance = entranceOf(row);
+      byPlace.set(entrance.territoryId, [...(byPlace.get(entrance.territoryId) ?? []), entrance]);
+    }
+    return byPlace;
+  }
+
   /** The Entrances of a Territory, in the order they were added. */
-  async listEntrances(territoryId: string): Promise<readonly Entrance[]> {
+  async listEntrances(
+    territoryId: string,
+    queryable: Queryable = this.database,
+  ): Promise<readonly Entrance[]> {
     const key = issuedKeyOf(territoryId);
     if (key === null) return [];
 
-    const found = await this.database.query<EntranceRow>(sql`
+    const found = await queryable.query<EntranceRow>(sql`
       select entrance_id, territory_id, ST_X(location) as longitude, ST_Y(location) as latitude
         from places.entrance
        where territory_id = ${key}::bigint
@@ -853,11 +933,14 @@ export class PlacesBase {
    * Which change record set and which last confirmed each attribute of a
    * Place (`PLC-1`; ADR-0031, point 4), or `null` when there is no such Place.
    */
-  async referencesOfPlace(placeId: string): Promise<PlaceReferences | null> {
+  async referencesOfPlace(
+    placeId: string,
+    queryable: Queryable = this.database,
+  ): Promise<PlaceReferences | null> {
     const key = issuedKeyOf(placeId);
     if (key === null) return null;
 
-    const found = await this.database.query<{
+    const found = await queryable.query<{
       attributes: PlaceReferences['attributes'];
       access_rules: PlaceReferences['accessRules'];
       names: PlaceReferences['names'];
@@ -897,7 +980,15 @@ export class PlacesBase {
                  'confirmedBy', place.location_confirmed_by::text),
                'boundary', jsonb_build_object(
                  'setBy', place.boundary_set_by::text,
-                 'confirmedBy', place.boundary_confirmed_by::text)
+                 'confirmedBy', place.boundary_confirmed_by::text),
+               'tags', jsonb_build_object(
+                 'setBy', place.tags_set_by::text,
+                 'confirmedBy', place.tags_confirmed_by::text),
+               'entrances', (select jsonb_build_object(
+                                'setBy', max(gate.set_by)::text,
+                                'confirmedBy', max(gate.confirmed_by)::text)
+                               from places.entrance gate
+                              where gate.territory_id = place.place_id)
              ) as attributes,
              (select jsonb_build_object(
                        'openingHours', jsonb_build_object(
@@ -955,7 +1046,7 @@ export class PlacesBase {
 
   /** One Place with everything it holds, as {@link readPlaces} reads it. */
   private async readPlace(queryable: Queryable, key: string): Promise<Place | null> {
-    const [place] = await this.readPlaces(queryable, { key, cityId: null });
+    const [place] = await this.readPlaces(queryable, { key, cityId: null, regionIds: null });
     return place ?? null;
   }
 
@@ -967,9 +1058,17 @@ export class PlacesBase {
   private async readPlaces(
     queryable: Queryable,
     which:
-      | { readonly key: string; readonly cityId: null }
-      | { readonly key: null; readonly cityId: string },
+      | { readonly key: string; readonly cityId: null; readonly regionIds: null }
+      | { readonly key: null; readonly cityId: string; readonly regionIds: null }
+      | { readonly key: null; readonly cityId: null; readonly regionIds: readonly string[] }
+      | {
+          readonly key: null;
+          readonly cityId: null;
+          readonly regionIds: null;
+          readonly keys: readonly string[];
+        },
   ): Promise<Place[]> {
+    const keys = 'keys' in which ? [...which.keys] : null;
     const found = await queryable.query<PlaceRow>(sql`
       select place.place_id,
              place.region_id,
@@ -1031,6 +1130,9 @@ export class PlacesBase {
         from places.place place
        where (${which.key}::bigint is null or place.place_id = ${which.key}::bigint)
          and (${which.cityId}::text is null or place.city_id = ${which.cityId}::text)
+         and (${which.regionIds === null ? null : [...which.regionIds]}::text[] is null
+              or place.region_id = any(${which.regionIds === null ? null : [...which.regionIds]}::text[]))
+         and (${keys}::bigint[] is null or place.place_id = any(${keys}::bigint[]))
        order by place.place_id
     `);
 

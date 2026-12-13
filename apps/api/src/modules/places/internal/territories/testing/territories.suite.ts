@@ -444,7 +444,7 @@ export function describeTerritories(context: () => TerritoriesContext): void {
         });
       });
 
-      it('forgets which change record set the parent it replaces', async () => {
+      it('writes a change of parent as a change record of its own, and a Place whose parent stays keeps its references', async () => {
         const ids = await load('city-provenance', [
           { key: 'estate', territory: [0.1, 0.1, 0.2, 0.2] },
           { key: 'kiosk', at: [0.105, 0.195] },
@@ -467,8 +467,14 @@ export function describeTerritories(context: () => TerritoriesContext): void {
 
         const kiosk = await base.referencesOfPlace(identifierOf(ids, 'kiosk'));
         const buoy = await base.referencesOfPlace(identifierOf(ids, 'buoy'));
-        // The kiosk got a parent, so what was said of the old one no longer holds.
-        expect(kiosk?.attributes.parentTerritoryId).toEqual({ setBy: null, confirmedBy: null });
+        // The kiosk got a parent, and the change is a record of its own.
+        expect(kiosk?.attributes.parentTerritoryId.setBy).not.toBeNull();
+        expect(kiosk?.attributes.parentTerritoryId.confirmedBy).toBe(
+          kiosk?.attributes.parentTerritoryId.setBy,
+        );
+        expect(kiosk?.attributes.parentTerritoryId.setBy).not.toBe(
+          buoy?.attributes.parentTerritoryId.setBy,
+        );
         // The buoy has no parent before and after: nothing was replaced.
         expect(buoy?.attributes.parentTerritoryId.setBy).not.toBeNull();
         expect(buoy?.attributes.parentTerritoryId.confirmedBy).not.toBeNull();

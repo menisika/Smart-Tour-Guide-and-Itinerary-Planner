@@ -49,6 +49,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
+    "fast-check": "catalog:",
     "typescript": "catalog:",
     "unplugin-swc": "^2.0.0",
     "vitest": "catalog:"

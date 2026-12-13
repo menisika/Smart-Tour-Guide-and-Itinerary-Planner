@@ -63,9 +63,10 @@ export class Territories implements TerritoriesApi {
    *   boundaries — two Territories drawn on the same ground included: the
    *   one with the smaller identifier lies inside the other.
    * - **A stated parent is not kept.** The parent of every Place of the city
-   *   is what the boundaries say now, also where that is none. A parent that
-   *   is replaced loses its references to change records, as a replaced name
-   *   does: what they said was about the old value.
+   *   is what the boundaries say now, also where that is none.
+   * - **Each change of parent is a change record** (S1.3-04; ADR-0031,
+   *   point 1), derived by the rule of the tree and applied: the parent is
+   *   then set and last confirmed by it.
    *
    * The result depends on the boundaries and the identifiers alone, never on
    * the order the Places are met in.
@@ -96,14 +97,44 @@ export class Territories implements TerritoriesApi {
                  limit 1) as parent_territory_id
           from places.place place
          where place.city_id = ${cityId}
+      ),
+      changed as (
+        select place.place_id,
+               place.parent_territory_id as before,
+               computed.parent_territory_id as after
+          from places.place place
+          join computed on computed.place_id = place.place_id
+         where place.parent_territory_id is distinct from computed.parent_territory_id
+      ),
+      recorded as (
+        insert into places.change_record
+          (place_id, subject_kind, attribute, subject, origin, origin_key, evidence, state)
+        select changed.place_id,
+               'attribute',
+               'parentTerritoryId',
+               jsonb_build_object(
+                 'kind', 'attribute',
+                 'attribute', 'parentTerritoryId',
+                 'from', changed.before::text,
+                 'to', changed.after::text),
+               '{"kind": "derived", "rule": "tree"}'::jsonb,
+               'derived:tree',
+               jsonb_build_object(
+                 'kind', 'derived',
+                 'from', case when changed.after is null then '[]'::jsonb
+                              else jsonb_build_array(changed.after::text) end),
+               'applied'
+          from changed
+         order by changed.place_id
+        returning change_record_id, place_id
       )
       update places.place place
-         set parent_territory_id = computed.parent_territory_id,
-             parent_territory_set_by = null,
-             parent_territory_confirmed_by = null
-        from computed
-       where place.place_id = computed.place_id
-         and place.parent_territory_id is distinct from computed.parent_territory_id
+         set parent_territory_id = changed.after,
+             parent_territory_set_by = recorded.change_record_id,
+             parent_territory_confirmed_by = recorded.change_record_id
+        from changed
+        join recorded on recorded.place_id = changed.place_id
+       where place.place_id = changed.place_id
     `);
 
     return assigned.rowCount;
