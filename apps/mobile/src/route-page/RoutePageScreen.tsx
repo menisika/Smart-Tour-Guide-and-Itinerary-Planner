@@ -14,7 +14,7 @@ import { handoverRouteOf, pageAddressOf } from '../handover/handover-route';
 import { HandoverSheet } from '../handover/HandoverSheet';
 import type { HandoverSystem } from '../handover/system-type';
 import { useInterfaceLanguage } from '../i18n/InterfaceLanguage';
-import { useTranslator } from '../i18n/LocaleProvider';
+import { Reworded, useTranslator, type Rewording } from '../i18n/LocaleProvider';
 import { creditReach, MapView, type MapSource } from '../map';
 import { useRouteCollection, type RouteCollection } from '../routes/collection';
 import { deviceSeconds, randomUuid } from '../routes/collection/ids';
@@ -38,6 +38,12 @@ import { WebNav } from '../ui/web/WebNav';
 import { namedPageTitle } from '../web/page-metadata';
 import { useDocumentTitle } from '../web/use-document-title';
 import { endsShown, photosOf, sharedTitle, versionOfShared } from './shown-shared';
+
+/**
+ * What the page says in words of its own: its reader did not pin a stop of
+ * the Route — the person who made it did (`RTE-9`, `EDT-3`).
+ */
+const READER_WORDS: Rewording = { 'planning.why.pinned': 'routes.page.why.pinned' };
 
 /** The share of the height a phone leaves to the map above the sheet, as the Route screen does. */
 const MAP_SHARE = { shown: 0.36, expanded: 0.08 } as const;
@@ -131,6 +137,9 @@ export function RoutePageScreen({
   const [copying, setCopying] = useState<Copying>({ state: 'none' });
   const [handing, setHanding] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  // Whether a copy is being taken or was taken: read at once, where the state is read only at the
+  // next render, so that presses quicker than a render take one copy (`CAT-1`).
+  const copyHeld = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -182,7 +191,8 @@ export function RoutePageScreen({
   );
 
   const copy = async () => {
-    if (shared === null || kept === null || copying.state === 'taking') return;
+    if (shared === null || kept === null || copyHeld.current) return;
+    copyHeld.current = true;
     setCopying({ state: 'taking' });
     const routeId = making.newId();
     const made = copiedVersionOf(shared, {
@@ -198,6 +208,8 @@ export function RoutePageScreen({
       if (shared.name !== null) await kept.rename(routeId, shared.name);
       if (mounted.current) setCopying({ state: 'taken', routeId });
     } catch {
+      // A copy that failed may be taken again; one taken is opened from now on.
+      copyHeld.current = false;
       if (mounted.current) setCopying({ state: 'failed' });
     }
   };
@@ -294,7 +306,9 @@ export function RoutePageScreen({
       >
         <View>
           <Txt type="caption" tone="ink2" style={{ paddingTop: space[4] }}>
-            {t('routes.page.kicker', { time: clock(shared.checkedAt) })}
+            {t('routes.page.kicker', {
+              date: translator.date(shared.checkedAt * 1000, timeZone, 'long'),
+            })}
           </Txt>
           <SheetHead
             title={title}
@@ -310,15 +324,17 @@ export function RoutePageScreen({
             { label: t('options.walk'), value: distanceText(translator, shown.walkMeters) },
           ]}
         />
-        <Timeline
-          label={t('options.stops')}
-          option={shown}
-          timeZone={timeZone}
-          startWord={t('map.terminus.start')}
-          finishWord={finishWord}
-          ends={endsShown(shared)}
-          photos={photosOf(shared)}
-        />
+        <Reworded words={READER_WORDS}>
+          <Timeline
+            label={t('options.stops')}
+            option={shown}
+            timeZone={timeZone}
+            startWord={t('map.terminus.start')}
+            finishWord={finishWord}
+            ends={endsShown(shared)}
+            photos={photosOf(shared)}
+          />
+        </Reworded>
       </ReadingScroll>
     );
     // Two actions side by side while their words fit; at large text on a phone each takes a

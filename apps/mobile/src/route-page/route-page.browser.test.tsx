@@ -64,8 +64,18 @@ const PHOTO: PlacePhoto | null =
         sourcePage: 'https://photos.promenade.test/first',
       }
     : null;
+/** The sample with its first Place pinned by whoever made it: the page says so to its reader. */
+const pinnedSample = {
+  ...sample,
+  route: {
+    ...sample.route,
+    stops: sample.route.stops.map((stop) =>
+      stop === firstPlace ? { ...stop, why: [{ feature: 'pinned' as const }, ...stop.why] } : stop,
+    ),
+  },
+};
 const shared: SharedRoute = sharedRouteOf(
-  sample,
+  pinnedSample,
   { pageId: PAGE, name: 'A long name of a walk along the old streets', timeZone: 'UTC' },
   PHOTO === null ? [] : [PHOTO],
 );
@@ -214,6 +224,8 @@ describe.each(supportedLocales)('the Route Page in "%s"', (lang) => {
     async (width) => {
       const phone = { ...PHONE, width };
       await show(lang, 'light', phone, { ok: true, route: shared });
+      // The pinned stop says who pinned it to the reader, in words that wrap within the row.
+      screen.getByText(say('routes.page.why.pinned'));
       const wider = Array.from(host?.querySelectorAll('*') ?? []).filter((element) => {
         const box = element.getBoundingClientRect();
         return box.width > 0 && box.right > phone.width + 0.5;

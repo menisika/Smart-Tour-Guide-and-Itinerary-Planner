@@ -307,6 +307,12 @@ function expectSameVersion(server: RouteVersion, onTheDevice: RouteVersion): voi
 const placeIdsOf = (version: RouteVersion) =>
   version.route.stops.flatMap((stop) => (stop.type === 'place' ? [stop.placeId] : []));
 
+/** The Places of a version's Route that do not say why they are there (`RTE-9`). */
+const placesWithoutReason = (version: RouteVersion) =>
+  version.route.stops.flatMap((stop) =>
+    stop.type === 'place' && stop.why.length === 0 ? [stop.placeId] : [],
+  );
+
 // ── The tests ──────────────────────────────────────────────────────────────
 
 describe('editing a saved Route through the whole API', () => {
@@ -434,6 +440,8 @@ describe('editing a saved Route through the whole API', () => {
       break;
     }
     expect(replaced).toBe(true);
+    // The Place put in by the replace says why it is there, as every other does.
+    expect(placesWithoutReason(current)).toEqual([]);
     await step({ op: 'remove', stop: { type: 'place', placeId: firstPlace } });
     expect(current.route.origin).toBe('edited');
   });
@@ -586,6 +594,7 @@ describe('editing a saved Route through the whole API', () => {
       SAVED_AT + 1,
     );
     expect(placeIdsOf(added.version)).toContain(elsewhere.placeId);
+    expect(placesWithoutReason(added.version)).toEqual([]);
     expect(added.version.change).toEqual({
       change: 'added',
       placeId: elsewhere.placeId,

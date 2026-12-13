@@ -180,14 +180,35 @@ describe.each(supportedLocales)('the Route Page, in "%s"', (locale) => {
     screen.getByRole('heading', { name: NAME });
   });
 
-  it('says the date of the last edit and when the Places were checked', () => {
-    const shared = sharedOf(fromPosition);
+  it('says the date of the last edit and the day the Places were checked, not a bare time', () => {
+    // Checked a day before the last edit: the two dates are told apart.
+    const shared = { ...sharedOf(fromPosition), checkedAt: fromPosition.createdAt - 86_400 };
     const { say } = page(locale, { ok: true, route: shared });
     const date = formatDate(locale, shared.editedAt * 1000, 'UTC', 'long');
     screen.getByText(say('routes.page.edited', { date }));
-    screen.getByText(
-      say('routes.page.kicker', { time: formatTime(locale, shared.checkedAt * 1000, 'UTC') }),
-    );
+    const checked = formatDate(locale, shared.checkedAt * 1000, 'UTC', 'long');
+    const kicker = screen.getByText(say('routes.page.kicker', { date: checked }));
+    // A reader on another day learns nothing from the time of day alone.
+    expect(kicker.textContent).not.toContain(formatTime(locale, shared.checkedAt * 1000, 'UTC'));
+  });
+
+  it('says of a pinned stop that the person who made the Route chose it, never that the reader did', () => {
+    const pinned: RouteVersion = {
+      ...fromPosition,
+      request: { ...fromPosition.request, pinnedPlaceIds: [firstPlace.placeId] },
+      route: {
+        ...fromPosition.route,
+        stops: fromPosition.route.stops.map((stop) =>
+          stop.type === 'place' && stop.placeId === firstPlace.placeId
+            ? { ...stop, why: [{ feature: 'pinned' as const }, ...stop.why] }
+            : stop,
+        ),
+      },
+    };
+    const { say } = page(locale, { ok: true, route: sharedOf(pinned) });
+    const list = screen.getByRole('list', { name: say('options.stops') });
+    within(list).getByText(say('routes.page.why.pinned'));
+    expect(within(list).queryByText(say('planning.why.pinned'))).toBeNull();
   });
 
   it('shows a Place with its photograph, its author and its licence', () => {
@@ -227,6 +248,47 @@ describe.each(supportedLocales)('the Route Page, in "%s"', (locale) => {
       }),
     );
     expect(onOpenRoute).toHaveBeenCalledWith(taken.version.routeId);
+  });
+
+  it('takes one copy however quickly the key is pressed again', async () => {
+    const collection = collectionDouble();
+    const { say } = page(locale, { ok: true, route: sharedOf(fromPosition) }, { collection });
+    const key = button(say('routes.page.copy'));
+
+    // Three presses before the page renders again, as a slow device may deliver a double tap.
+    act(() => {
+      key.click();
+      key.click();
+      key.click();
+    });
+    await screen.findByRole('button', {
+      name: new RegExp(`^${escaped(say('routes.page.copied'))}`),
+    });
+    expect(collection.copies).toHaveLength(1);
+    expect(collection.names).toHaveLength(1);
+  });
+
+  it('takes a copy again after one that was not saved', async () => {
+    const collection = collectionDouble();
+    let refusals = 1;
+    const refusing: RouteCollection = {
+      ...collection,
+      copy: (version, from) =>
+        refusals-- > 0 ? Promise.reject(new Error('Full.')) : collection.copy(version, from),
+    };
+    const { say } = page(
+      locale,
+      { ok: true, route: sharedOf(fromPosition) },
+      { collection: refusing },
+    );
+
+    fireEvent.click(button(say('routes.page.copy')));
+    await screen.findByText(say('routes.page.copyFailed'));
+    fireEvent.click(button(say('routes.page.copy')));
+    await screen.findByRole('button', {
+      name: new RegExp(`^${escaped(say('routes.page.copied'))}`),
+    });
+    expect(collection.copies).toHaveLength(1);
   });
 
   it("says why a deleted Route is not shown, and leads to a Route of the reader's own", () => {

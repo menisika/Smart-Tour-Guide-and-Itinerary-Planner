@@ -1,11 +1,13 @@
+import { type PlanePoint, spreadApart } from '@promenade/geo';
+
 import type { MapPosition } from './map-view.types';
 
 /**
  * What the map does with marks that would overlap: it moves them apart on
  * the screen, as little as needed, and leaves the line where it truly runs.
- * It is the rule of the approved design (`spread` in
- * design/directions/shared/map.js, used by the map of the plan), worked out
- * here for a live map, where how close two stops stand depends on the zoom.
+ * It is the rule of the approved design (`spreadApart` of `@promenade/geo`,
+ * which the picture of a link's preview follows too), worked out here for a
+ * live map, where how close two stops stand depends on the zoom.
  *
  * Two stops a few metres apart — a café and the gallery above it — would
  * otherwise stand on one another: the number of the lower one could not be
@@ -33,69 +35,19 @@ const APART = Math.ceil(LEAST_TARGET * Math.SQRT2) + 1;
 /** The side of the world at zoom 0, in points: MapLibre draws a tile 512 points wide. */
 const WORLD = 512;
 
-/** How many times the marks are gone over; a crowd that has not settled by then stays as it is. */
-const PASSES = 60;
-
-/** The angle between one mark and the next of several that stand at one point: the golden angle. */
-const TURN = Math.PI * (3 - Math.sqrt(5));
-
-interface Point {
-  x: number;
-  y: number;
-}
-
 /**
  * Where a position lies on the screen of a map that looks straight down with
  * north up, in points from the corner of the world: the Web Mercator
  * projection at a zoom. Only the differences between two such points mean
  * anything here, and those do not depend on where the camera stands.
  */
-export function onScreen([longitude, latitude]: MapPosition, zoom: number): Point {
+export function onScreen([longitude, latitude]: MapPosition, zoom: number): PlanePoint {
   const world = WORLD * 2 ** zoom;
   const radians = (latitude * Math.PI) / 180;
   return {
     x: ((longitude + 180) / 360) * world,
     y: ((1 - Math.log(Math.tan(radians) + 1 / Math.cos(radians)) / Math.PI) / 2) * world,
   };
-}
-
-/**
- * Moves points that are closer than `apart` away from each other, as little
- * as needed. A point that is `fixed` stays where it is, and the other of a
- * pair takes the whole move.
- */
-function spread(points: readonly Point[], apart: number, fixed: readonly boolean[]): Point[] {
-  const moved = points.map((point) => ({ ...point }));
-  for (let pass = 0; pass < PASSES; pass += 1) {
-    let touched = false;
-    for (const [i, one] of moved.entries()) {
-      for (const [j, other] of moved.entries()) {
-        if (j <= i) continue;
-        const holdsOne = fixed[i] === true;
-        const holdsOther = fixed[j] === true;
-        if (holdsOne && holdsOther) continue;
-        const dx = other.x - one.x;
-        const dy = other.y - one.y;
-        const distance = Math.hypot(dx, dy);
-        if (distance >= apart) continue;
-        // At one point there is no line between two marks to move them along:
-        // each such pair takes a direction of its own, the same every time.
-        const together = distance < 0.001;
-        const alongX = together ? Math.cos((i + j) * TURN) : dx / distance;
-        const alongY = together ? Math.sin((i + j) * TURN) : dy / distance;
-        const gap = apart - distance;
-        const pushOne = holdsOne ? 0 : holdsOther ? gap : gap / 2;
-        const pushOther = holdsOther ? 0 : holdsOne ? gap : gap / 2;
-        one.x -= alongX * pushOne;
-        one.y -= alongY * pushOne;
-        other.x += alongX * pushOther;
-        other.y += alongY * pushOther;
-        touched = true;
-      }
-    }
-    if (!touched) break;
-  }
-  return moved;
 }
 
 /** Where a mark stands, and how large it is to touch. */
@@ -129,7 +81,7 @@ export function arrange(
     return positions.map(() => ({ offset: AT_ITS_PLACE, side: target }));
   }
   const truly = positions.map((position) => onScreen(position, zoom));
-  const offsets = spread(truly, APART, fixed).map((mark, index): [number, number] => {
+  const offsets = spreadApart(truly, APART, { fixed }).map((mark, index): [number, number] => {
     const from = truly[index] ?? mark;
     return [fine(mark.x - from.x), fine(mark.y - from.y)];
   });

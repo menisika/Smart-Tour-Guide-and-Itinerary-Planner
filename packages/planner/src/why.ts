@@ -1,4 +1,11 @@
-import { type PlanningProblem, SCORE_SCALE, type StopReason } from '@promenade/contracts';
+import {
+  type Party,
+  type PlaceCandidate,
+  type PlanningProblem,
+  SCORE_SCALE,
+  type StopReason,
+  type ThemeReason,
+} from '@promenade/contracts';
 
 import type { PlannerConfig } from './config.ts';
 import type { PreselectedPlace } from './preselect.ts';
@@ -12,6 +19,21 @@ type Scored = Exclude<StopReason, { readonly feature: 'pinned' | 'on-the-way' }>
  * Place just above the middle is not "one of the best-known Places around".
  */
 const BEST_KNOWN_LEVEL = Math.trunc(SCORE_SCALE / 2);
+
+/**
+ * The themes the Party likes that added to the score of a Place, the
+ * greatest first, as many as the configuration names (`RTE-9`): what "why it
+ * is here" says first of a Place, wherever the Place stands on a Route.
+ */
+export function likedThemesOf(
+  party: Party,
+  place: PlaceCandidate,
+  config: PlannerConfig,
+): ThemeReason[] {
+  return themeContributions(party, place, config)
+    .filter((theme) => theme.contribution > 0)
+    .slice(0, config.reasons.themes);
+}
 
 /**
  * "Why it is here" for one Place of a Route (`RTE-9`; ADR-0015, point 4): the
@@ -51,9 +73,7 @@ export function reasonsOf(
   const known = entry.place.unknownPopularity !== true;
   const ranked = config.popularityRanking === 'known-rank';
 
-  const added: Scored[] = themeContributions(planned.party, entry.place, config)
-    .filter((theme) => theme.contribution > 0)
-    .slice(0, config.reasons.themes);
+  const added: Scored[] = likedThemesOf(planned.party, entry.place, config);
 
   if (known && popularity > 0 && popularityLevel > 0) {
     if (!ranked || popularityLevel >= BEST_KNOWN_LEVEL) {

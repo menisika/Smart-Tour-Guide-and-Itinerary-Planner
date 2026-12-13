@@ -3,6 +3,7 @@ import {
   FINISH_NODE,
   type Hours,
   partyPacePercent,
+  type PlaceCandidate,
   type PlannedRoute,
   type PlanningCandidate,
   type PlanningProblem,
@@ -18,7 +19,7 @@ import {
 
 import { plannerConfigById } from '../config.ts';
 import { warningsOf } from '../option.ts';
-import { themeContributions } from '../score.ts';
+import { likedThemesOf } from '../why.ts';
 
 /**
  * The verifier, as the editing code is given it: the planner may not import
@@ -70,20 +71,38 @@ function visitStartOf(hours: Hours, arriveAt: number, visitSeconds: number): num
   return earliest ?? arriveAt;
 }
 
-/** Why a Place is on a Route it was put on by an edit: the themes it adds for the Party. */
-function reasonsOfAdded(problem: PlanningProblem, candidate: PlanningCandidate): StopReason[] {
-  if (candidate.type !== 'place') return [];
+const PINNED: StopReason = { feature: 'pinned' };
+const ON_THE_WAY: StopReason = { feature: 'on-the-way' };
+
+/**
+ * Why a Place is on a Route it was put on by an edit (`RTE-9`; ADR-0015,
+ * point 4): the themes the Party likes that it adds, as the planner names
+ * them of its own stops, else that it is on the way.
+ *
+ * Never that it is among the best known or off the beaten path: the problem
+ * of an edit holds the stops of the Route and its spare Places only
+ * (`reducedProblem`), and a popularity level ranked among a few dozen Places
+ * says nothing of where a Place stands among the Places of the city. Themes
+ * are the Place's own, so a Place is said the same of over every problem.
+ */
+function reasonsOfAdded(problem: PlanningProblem, place: PlaceCandidate): StopReason[] {
   const config = plannerConfigById(problem.versions.plannerConfigId);
-  if (config === undefined) return [];
-  return themeContributions(problem.party, candidate, config)
-    .filter((theme) => theme.contribution > 0)
-    .slice(0, config.reasons.themes);
+  const themes = config === undefined ? [] : likedThemesOf(problem.party, place, config);
+  return themes.length > 0 ? themes : [ON_THE_WAY];
 }
 
-/** The reasons of a stop that was on the Route before, with the pin as it now stands. */
+/**
+ * The reasons of a Place on the Route, with the pin as it now stands: `pinned`
+ * first exactly when the problem pins it, and then never "on the way", which
+ * says that nothing speaks for the Place — the pin does. A Place whose only
+ * reason was its pin is on the way once the pin is taken off. A stop that
+ * said nothing keeps saying nothing: the stops of a copy carry no reasons, for
+ * those told the Interests of the Party they were planned for (`sharedRouteOf`).
+ */
 function reasonsKept(reasons: readonly StopReason[], pinned: boolean): StopReason[] {
   const rest = reasons.filter((reason) => reason.feature !== 'pinned');
-  return pinned ? [{ feature: 'pinned' }, ...rest] : rest;
+  if (pinned) return [PINNED, ...rest.filter((reason) => reason.feature !== 'on-the-way')];
+  return rest.length === 0 && reasons.length > 0 ? [ON_THE_WAY] : rest;
 }
 
 /**
@@ -94,9 +113,10 @@ function reasonsKept(reasons: readonly StopReason[], pinned: boolean): StopReaso
  * the verifier says there is no path.
  *
  * What a stop says of itself is carried from `base`, where the stop was: its
- * reasons, with `pinned` first exactly when the problem pins it now. A stop
- * the edit put on the Route gets the themes it adds for the Party. Every
- * stop gets the warnings the planner gives (`RTE-13`).
+ * reasons, with `pinned` first exactly when the problem pins it now. A Place
+ * the edit put on the Route gets the themes it adds for the Party, else is on
+ * the way, so that every Place says why it is there (`RTE-9`). Every stop
+ * gets the warnings the planner gives (`RTE-13`).
  *
  * Every stop must be a candidate of the problem; the caller has made sure.
  */

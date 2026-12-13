@@ -11,7 +11,14 @@ import { describe, expect, it } from 'vitest';
 
 import { exclusionRule } from '../exclude.ts';
 import { planRoute } from '../plan-route.ts';
-import { breakOf, placeOf, problemOf, START_AT, withCurrentConfig } from '../testing/problems.ts';
+import {
+  breakOf,
+  memberOf,
+  placeOf,
+  problemOf,
+  START_AT,
+  withCurrentConfig,
+} from '../testing/problems.ts';
 import { applyLocalEdit, type EditOutcome, insertStop } from './edit.ts';
 import { retimedRoute } from './retime.ts';
 import { chooseSpares, similarPlaces } from './similar.ts';
@@ -407,6 +414,162 @@ describe('replacing a Place', () => {
   });
 });
 
+describe('"why it is here" after an edit (RTE-9)', () => {
+  /** A Party of one that likes `theme-1`; A and B on the Route, the rest spare. */
+  function likedAndPlain(overrides: Partial<PlanningProblem> = {}): {
+    problem: PlanningProblem;
+    route: PlannedRoute;
+  } {
+    const problem = problemOf(
+      [
+        placeOf('A', { themeScores: [{ themeId: 'theme-1', value: 900 }] }),
+        placeOf('B', { themeScores: [{ themeId: 'theme-1', value: 900 }] }),
+        placeOf('liked', { themeScores: [{ themeId: 'theme-1', value: 800 }] }),
+        placeOf('plain', { themeScores: [{ themeId: 'theme-2', value: 900 }] }),
+        placeOf('famous', { popularity: 90_000 }),
+        placeOf('quiet', { popularity: 1 }),
+        placeOf('other', { popularity: 500 }),
+      ],
+      {
+        party: { members: [memberOf({ themeWeights: [{ themeId: 'theme-1', value: 1000 }] })] },
+        ...overrides,
+      },
+    );
+    const { route: base } = threePlaces();
+    const route = retimedRoute(
+      problem,
+      [
+        { type: 'place', placeId: 'A' },
+        { type: 'place', placeId: 'B' },
+      ],
+      base,
+      'planner',
+    );
+    return { problem, route };
+  }
+
+  const replaced = (problem: PlanningProblem, route: PlannedRoute, withPlaceId: string) =>
+    applied(
+      applyLocalEdit(problem, route, { op: 'replace', placeId: 'A', withPlaceId }, verifyRoute),
+    ).route.stops[0];
+
+  it('gives a Place a replace puts on the Route the themes it adds for the Party', () => {
+    const { problem, route } = likedAndPlain();
+    expect(replaced(problem, route, 'liked')).toMatchObject({
+      placeId: 'liked',
+      why: [{ feature: 'theme', themeId: 'theme-1' }],
+    });
+  });
+
+  it('says a Place put on the Route that no liked theme speaks for is on the way, by a replace and by an addition', () => {
+    const { problem, route } = likedAndPlain();
+    expect(replaced(problem, route, 'plain')).toMatchObject({
+      placeId: 'plain',
+      why: [{ feature: 'on-the-way' }],
+    });
+    const added = applied(
+      insertStop(problem, route, { type: 'place', placeId: 'plain' }, 1, verifyRoute),
+    );
+    expect(added.route.stops[1]).toMatchObject({
+      placeId: 'plain',
+      why: [{ feature: 'on-the-way' }],
+    });
+  });
+
+  it('never says a Place an edit put on the Route is among the best known or off the beaten path', () => {
+    // The problem of an edit holds the stops and the spare Places only: a rank among them says
+    // nothing of a Place among the Places of the city.
+    const familiar = likedAndPlain({ unusualPercent: 0 });
+    expect(replaced(familiar.problem, familiar.route, 'famous')).toMatchObject({
+      placeId: 'famous',
+      why: [{ feature: 'on-the-way' }],
+    });
+    const unusual = likedAndPlain({ unusualPercent: 100 });
+    expect(replaced(unusual.problem, unusual.route, 'quiet')).toMatchObject({
+      placeId: 'quiet',
+      why: [{ feature: 'on-the-way' }],
+    });
+  });
+
+  it('puts the pin first, and says a Place whose only reason was its pin is on the way once it is taken off', () => {
+    const { problem, route } = likedAndPlain();
+    const plain = applied(
+      applyLocalEdit(
+        problem,
+        route,
+        { op: 'replace', placeId: 'A', withPlaceId: 'plain' },
+        verifyRoute,
+      ),
+    );
+    const pinned = applied(
+      applyLocalEdit(plain.problem, plain.route, { op: 'pin', placeId: 'plain' }, verifyRoute),
+    );
+    expect(pinned.route.stops[0]).toMatchObject({ why: [{ feature: 'pinned' }] });
+
+    // A stop that the planner placed for its pin alone.
+    const onlyPinned = {
+      ...pinned.route,
+      stops: pinned.route.stops.map((stop) =>
+        stop.type === 'place' && stop.placeId === 'B'
+          ? { ...stop, why: [{ feature: 'pinned' as const }] }
+          : stop,
+      ),
+    };
+    const unpinned = applied(
+      applyLocalEdit(
+        { ...pinned.problem, pinnedPlaceIds: ['plain', 'B'] },
+        onlyPinned,
+        { op: 'unpin', placeId: 'B' },
+        verifyRoute,
+      ),
+    );
+    expect(unpinned.route.stops[1]).toMatchObject({
+      placeId: 'B',
+      why: [{ feature: 'on-the-way' }],
+    });
+    expect(unpinned.route.stops[0]).toMatchObject({
+      placeId: 'plain',
+      why: [{ feature: 'pinned' }],
+    });
+  });
+
+  it('leaves no Place of an edited Route without a reason, whatever is replaced, pinned or unpinned', () => {
+    fc.assert(
+      fc.property(problems, (problem) => {
+        const route = plannedWith(problem, 1);
+        if (route === null) return;
+        const everyPlaceSaysWhy = (edited: PlannedRoute) => {
+          for (const stop of edited.stops) {
+            if (stop.type === 'place') expect(stop.why.length).toBeGreaterThan(0);
+          }
+        };
+
+        for (const stop of route.stops) {
+          if (stop.type !== 'place') continue;
+          for (const placeId of similarPlaces(problem, route, stop.placeId, verifyRoute, 3)) {
+            everyPlaceSaysWhy(
+              applied(
+                applyLocalEdit(
+                  problem,
+                  route,
+                  { op: 'replace', placeId: stop.placeId, withPlaceId: placeId },
+                  verifyRoute,
+                ),
+              ).route,
+            );
+          }
+          const op = problem.pinnedPlaceIds.includes(stop.placeId) ? 'unpin' : 'pin';
+          everyPlaceSaysWhy(
+            applied(applyLocalEdit(problem, route, { op, placeId: stop.placeId }, verifyRoute))
+              .route,
+          );
+        }
+      }),
+      { numRuns: 150 },
+    );
+  });
+});
+
 describe('the ground of a Route', () => {
   it('gives the same edits over the problem reduced to the stops and the spare Places', () => {
     fc.assert(
@@ -428,6 +591,15 @@ describe('the ground of a Route', () => {
         const reduced = applied(applyLocalEdit(ground, route, edit, verifyRoute));
         expect(reduced.route).toEqual(full.route);
         expect(reduced.violations).toEqual(full.violations);
+
+        // A Place put on the Route is said the same of over both: its reasons hold for the city.
+        const [spare] = spares;
+        if (spare !== undefined) {
+          const swap = { op: 'replace', placeId: removed.placeId, withPlaceId: spare } as const;
+          expect(applied(applyLocalEdit(ground, route, swap, verifyRoute)).route).toEqual(
+            applied(applyLocalEdit(problem, route, swap, verifyRoute)).route,
+          );
+        }
 
         for (const placeId of spares) {
           expect(
