@@ -10,7 +10,7 @@
  *     "plugins": [ …, "./plugins/with-local-network.cjs" ]     (app.json)
  *
  * iOS needs nothing: its transport security leaves addresses of the local
- * network alone. Until the environment is in the cloud (S1.7), behind HTTPS,
+ * network alone. Until the environment is in the cloud (S2.0), behind HTTPS,
  * no build of the application talks to anything else; a build for people
  * leaves this plugin out.
  */
