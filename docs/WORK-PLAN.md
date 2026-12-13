@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 101 todo · 1 in progress · 0 blocked · 38 done · 7 dropped.
+147 steps in 19 increments: 100 todo · 2 in progress · 0 blocked · 38 done · 7 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -165,7 +165,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-11 | check: the device check on an iPhone and an Android phone | check | todo | S1.3-10 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | **dropped** | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | **dropped** | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
-| S1.3-03 | Sources: the map, Wikidata and popularity on one connector framework | build | todo | S1.2-99, S1.1-06, S1.1-10, S1.0-06 |
+| S1.3-03 | Sources: the map, Wikidata and popularity on one connector framework | build | **in progress** | S1.2-99, S1.1-06, S1.1-10, S1.0-06 |
 | S1.3-04 | The base gathered and matched through change records | build | todo | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | todo | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
@@ -2659,7 +2659,7 @@ flowchart LR
   S1_3_11(["<b>S1.3-11</b><br/>check: the device check on an iPhone and an Android phone"]):::todo
   S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::outside
   S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::outside
-  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata and popularity on one connector framework"]:::todo
+  S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata and popularity on one connector framework"]:::progress
   S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::todo
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::todo
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
@@ -2918,13 +2918,13 @@ Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still 
 
 ### S1.3-03 · Sources: the map, Wikidata and popularity on one connector framework
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.2-99, S1.1-06, S1.1-10, S1.0-06
 - **Requirements:** `PLC-1`, `PLC-5`, `PLC-7`, `NFR-11`, `NFR-19`, `NFR-37`
 - **Decisions:** ADR-0030 (points 5, 6, 10, 14, 17), ADR-0011 (points 1, 2, 8, 10, 11), ADR-0031 (points 15, 16), ADR-0027 (points 6, 11), ADR-0009 (points 1–4)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed asking: the Sources and their licences are those ADR-0011 and ADR-0030 decided; the Wikidata query service and the Wikimedia APIs are free and need no account, and the client identifies itself by the repository address and no personal data, as the step says
 - **Was:** `S1-PLC-04`, `S1-PLC-05` (part), `S1-PLC-13` (part)
 
 **Outcome.** The map, Wikidata and the Sources of popularity run on one connector framework: every run writes typed source records with their Source, licence and retrieval reference, a snapshot, and a line in the ledger of runs; and a Source that fails, or an object store that fails during a run, leaves the last snapshot in force.
