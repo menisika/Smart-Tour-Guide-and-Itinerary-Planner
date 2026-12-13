@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Platform,
   Pressable,
   StyleSheet,
   View,
+  type GestureResponderEvent,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -90,6 +91,30 @@ export function focusIsToShow(event: {
   }
 }
 
+/**
+ * The press of a control as it is drawn now. A `Pressable` — of React Native
+ * and of react-native-web alike — takes its `onPress` and `disabled` in a
+ * passive effect, and React runs the passive effects of a render that no press
+ * started (an answer that came, a timer) in a task after the one that drew it.
+ * A press in between would reach the control as it was drawn before: an action
+ * that was busy and is ready again would do nothing, and one that has just been
+ * disabled would still act. So the `Pressable` is given one handler for good,
+ * which calls the handler of the last render, taken as that render is committed.
+ */
+function usePressOfNow(
+  onPress: PressableProps['onPress'],
+  disabled: PressableProps['disabled'],
+): (event: GestureResponderEvent) => void {
+  const now = useRef({ onPress, disabled });
+  useLayoutEffect(() => {
+    now.current = { onPress, disabled };
+  });
+  return useCallback((event: GestureResponderEvent) => {
+    const drawn = now.current;
+    if (drawn.disabled !== true) drawn.onPress?.(event);
+  }, []);
+}
+
 /** A state a specimen shows without a finger or a keyboard; a screen never sets it. */
 export type ShownState = 'pressed' | 'focused';
 
@@ -133,10 +158,12 @@ export function Touch({
   ringFrame,
   onFocus,
   onBlur,
+  onPress,
   ...rest
 }: TouchProps) {
   const theme = useTheme();
   const [focusShown, setFocusShown] = useState(false);
+  const pressOfNow = usePressOfNow(onPress, disabled);
   const { press } = theme.motion.duration;
   const transition: WebTransition = theme.still
     ? {}
@@ -151,6 +178,7 @@ export function Touch({
       accessibilityRole="button"
       {...rest}
       disabled={disabled}
+      onPress={pressOfNow}
       onFocus={(event) => {
         setFocusShown(focusIsToShow(event));
         onFocus?.(event);
