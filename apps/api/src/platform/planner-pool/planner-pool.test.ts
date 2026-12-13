@@ -9,7 +9,7 @@ import {
   planRoute,
 } from '@promenade/planner';
 import { verifyRoute } from '@promenade/verifier';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   type CheckedAnswer,
@@ -23,6 +23,20 @@ import {
   PlannerTimedOutError,
 } from './planner-pool.ts';
 import { type Stage, stagedWorker } from './testing/stage.ts';
+
+/**
+ * What nearly every test of this file waits for is a cold thread, and a thread
+ * starts cold every time: from sources Node.js strips the types of the planner,
+ * the verifier and `contracts` — some 200 ms of one core, and a test that
+ * loses a thread starts two. The time is CPU time, so beside other suites,
+ * image builds and an emulator it grows with the load: measured at a load
+ * average of 45 on 14 cores (70 busy processes), the loss tests took 2.3 s to
+ * 4.7 s against 0.6 s on a quiet machine, and failed the default five seconds
+ * on a loaded one. Built, the thread is plain JavaScript and starts in a few
+ * milliseconds, so this is a property of the test's set-up, not of the pool.
+ * The budget is about six times the slowest measured run; a hang still fails.
+ */
+vi.setConfig({ testTimeout: 30_000 });
 
 /** Any whole number: the same problems on every machine and in every run. */
 const SEED = 4104;
