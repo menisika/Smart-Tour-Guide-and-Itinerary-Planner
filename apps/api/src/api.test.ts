@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { healthReportSchema, livenessReportSchema } from '@promenade/contracts';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PLANNING_API } from './modules/planning/index.ts';
 import { LANGUAGE_MODEL } from './ports/language-model/language-model.port.ts';
@@ -28,6 +28,16 @@ afterEach(async () => {
   await app?.close();
   app = undefined;
 });
+
+/**
+ * Each test here starts the whole API: NestJS builds every module and the
+ * routes of the boundary, CPU time that grows with the load. Measured on
+ * 13 December 2026: about 0.2 s on a quiet machine, up to 1.5 s at a load
+ * average of 33 to 44 on 14 cores, and past the default five seconds on a
+ * busier one during a full run. The budget is about ten times the slowest
+ * measured start; a hang still fails.
+ */
+vi.setConfig({ testTimeout: 15_000 });
 
 describe('the API as a whole', () => {
   it('wires every module: the dependency graph resolves', async () => {

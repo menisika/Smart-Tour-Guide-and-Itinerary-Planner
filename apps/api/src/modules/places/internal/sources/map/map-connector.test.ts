@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Boundary } from '@promenade/contracts';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { readSeed } from '../../seed/seed-files.ts';
 import type { ExtractDatabaseSettings } from '../extract-database.ts';
@@ -21,6 +21,17 @@ import {
 import { InMemorySourceLedger } from '../testing/in-memory-source-ledger.ts';
 import { InMemorySourceSnapshots } from '../testing/in-memory-source-snapshots.ts';
 import { MapConnector, mapSourceOfCity } from './map-connector.ts';
+
+/**
+ * Every test here opens DuckDB, which loads its spatial extension, and reads
+ * the small extract of the fixed town: about half a second of one core on a
+ * quiet machine, and 2.9 s to 4.2 s — a variant reads twice — measured on
+ * 13 December 2026 at a load average of 33 to 44 on 14 cores, while the
+ * default five seconds failed on a machine busier still. The time is CPU
+ * time, a property of the test's set-up and not of the connector; the budget
+ * is about seven times the slowest measured run, and a hang still fails.
+ */
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * The connector of the map over the small extract of the fixed town

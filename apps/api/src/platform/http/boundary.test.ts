@@ -10,7 +10,7 @@ import {
   errorEnvelopeSchema,
   isErrorCode,
 } from '@promenade/contracts';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { InMemoryIdentityProvider } from '../../ports/identity-provider/testing/in-memory-identity-provider.ts';
@@ -62,6 +62,16 @@ async function start(options: Parameters<typeof startApi>[0] = {}): Promise<stri
 afterAll(async () => {
   await Promise.all(running.splice(0).map((app) => app.close()));
 });
+
+/**
+ * Each test here starts the whole API: NestJS builds every module and the
+ * routes of the boundary, CPU time that grows with the load. Measured on
+ * 13 December 2026: about 0.2 s on a quiet machine, up to 1.5 s at a load
+ * average of 33 to 44 on 14 cores, and past the default five seconds on a
+ * busier one during a full run. The budget is about ten times the slowest
+ * measured start; a hang still fails.
+ */
+vi.setConfig({ testTimeout: 15_000 });
 
 describe('every route is bound to an endpoint of contracts', () => {
   it('and every endpoint of contracts has its route', async () => {

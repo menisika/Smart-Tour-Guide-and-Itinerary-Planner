@@ -53,6 +53,10 @@ describe('the wall clock of a city', () => {
     });
   });
 
+  // Some 37 000 wall times through three zones: CPU time that grows with the
+  // load — 0.4 s on a quiet machine, 1.7 s at a load average of 33 to 44 on
+  // 14 cores (13 December 2026), past the default five seconds on a busier
+  // one. The budget is about nine times the slowest measured run.
   it('never gives a later wall time an earlier instant', () => {
     const first = wall('2027-03-01 00:00:00');
     const last = wall('2027-11-15 00:00:00');
@@ -67,7 +71,7 @@ describe('the wall clock of a city', () => {
         previous = reached;
       }
     }
-  });
+  }, 15_000);
 
   it('is the same clock whatever the zone of the process', () => {
     const first = wall('2027-03-08 00:00:00');
