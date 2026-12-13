@@ -67,14 +67,19 @@ jobs:
       # The runner's image carries the Android SDK and sets ANDROID_HOME.
       - name: Generate the native project and build the debug variant
         run: pnpm --filter @promenade/mobile build:android:dev
-      - name: Build the check variant, with its JavaScript inside
-        run: pnpm --filter @promenade/mobile build:android:check
+      # Kept at once: the next step must not be able to take it away.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: promenade-android-development-build
           path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      # In the project the step before generated: `expo prebuild` of SDK 58
+      # recreates `android` unless told `--no-clean`, which on the runner
+      # deleted the debug package and built everything a second time.
+      - name: Build the check variant, with its JavaScript inside
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: promenade-android-check-build
