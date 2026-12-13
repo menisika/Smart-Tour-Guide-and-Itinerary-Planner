@@ -2,8 +2,9 @@
 export type TravelMode = 'foot' | 'bicycle' | 'car';
 
 /**
- * The numbers of the trigger rules for one Travel Mode. They are data: the
- * starting values below are to be calibrated on real Outings.
+ * The numbers of the trigger rules and of the Visit rule for one Travel Mode.
+ * They are data: the starting values below are to be calibrated on real
+ * Outings.
  */
 export interface TriggerRules {
   /** T2: the smallest trigger radius, used at good accuracy, in metres. */
@@ -20,6 +21,20 @@ export interface TriggerRules {
   readonly uncertaintyLimitMeters: number;
   /** T4: leaving is registered only beyond the radius times this factor. */
   readonly leaveFactor: number;
+  /**
+   * T8: the Place the Party heads for next counts as passed when the Party
+   * came within its radius times this factor without arriving, and then went
+   * beyond that distance again.
+   */
+  readonly passFactor: number;
+  /** Visit rule: a stay of this long after a trigger is always enough, in milliseconds. */
+  readonly visitStayMs: number;
+  /** Visit rule: or this share of the planned visit, in per cent, when that is shorter. */
+  readonly visitStayPercent: number;
+  /** Visit rule: or this share of the Story heard, in per cent… */
+  readonly visitHeardPercent: number;
+  /** …within the radius times this factor. */
+  readonly visitHeardRadii: number;
 }
 
 /** The trigger configuration: the rules, keyed by Travel Mode. */
@@ -33,6 +48,11 @@ const ON_FOOT: TriggerRules = {
   confirmDwellMs: 5000,
   uncertaintyLimitMeters: 50,
   leaveFactor: 1.5,
+  passFactor: 3,
+  visitStayMs: 60_000,
+  visitStayPercent: 30,
+  visitHeardPercent: 50,
+  visitHeardRadii: 2,
 };
 
 /**

@@ -1,4 +1,4 @@
-import type { PositionFix, TriggerPlace } from './advance.ts';
+import type { PositionFix, TriggerPlace } from './state.ts';
 import type { TravelMode } from './config.ts';
 import { offsetMeters, type Point } from './geometry.ts';
 import { TRACK_FORMAT, TRACK_VERSION, type RecordedTrack } from './track.ts';
@@ -143,16 +143,25 @@ export function syntheticTrack(
   };
 }
 
+/** The visit a Place of a synthetic plan has unless it says otherwise: ten minutes. */
+export const PLAN_VISIT_SECONDS = 600;
+
 /** A Place of a synthetic plan, for the trigger rules. */
 export function planPlace(
   placeId: string,
   at: PlanPoint,
-  options: { radiusOverrideMeters?: number; manual?: boolean; origin?: Point } = {},
+  options: {
+    radiusOverrideMeters?: number;
+    manual?: boolean;
+    origin?: Point;
+    plannedVisitSeconds?: number;
+  } = {},
 ): TriggerPlace {
   return {
     placeId,
     ...offsetMeters(options.origin ?? SYNTHETIC_ORIGIN, at.east, at.north),
     radiusOverrideMeters: options.radiusOverrideMeters ?? null,
     manual: options.manual ?? false,
+    plannedVisitSeconds: options.plannedVisitSeconds ?? PLAN_VISIT_SECONDS,
   };
 }
