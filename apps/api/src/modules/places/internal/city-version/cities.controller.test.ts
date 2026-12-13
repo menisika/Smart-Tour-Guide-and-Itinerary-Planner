@@ -21,6 +21,7 @@ import { APP_CONFIG } from '../../../../platform/config/app-config.ts';
 import { ConfigModule } from '../../../../platform/config/config.module.ts';
 import { HttpBoundaryModule } from '../../../../platform/http/http.module.ts';
 import { OBJECT_STORE } from '../../../../ports/object-store/index.ts';
+import { FaultyObjectStore } from '../../../../ports/object-store/testing/faulty-object-store.ts';
 import { InMemoryObjectStore } from '../../../../ports/object-store/testing/in-memory-object-store.ts';
 import { testConfig } from '../../../../testing/start-api.ts';
 import { FixedPopularity } from '../popularity/testing/fixed-popularity.ts';
@@ -53,12 +54,12 @@ const north = (thousandths: number) => ({
 describe('what a client reads of a published city', () => {
   let app: NestExpressApplication;
   let baseUrl: string;
-  let files: InMemoryObjectStore;
+  let files: FaultyObjectStore;
   let manifest: CityVersionManifest;
 
   beforeAll(async () => {
     const town = inMemoryBase();
-    files = new InMemoryObjectStore();
+    files = new FaultyObjectStore(new InMemoryObjectStore());
     const blobs = new CityVersionBlobs(files);
 
     town.putCity(inventedCity(PUBLISHED), [
@@ -318,6 +319,22 @@ describe('what a client reads of a published city', () => {
       });
 
       expect(await errorOf(response)).toEqual({ status: 400, code: 'request.invalid' });
+    });
+  });
+
+  describe('while the object store fails (NFR-11)', () => {
+    it('keeps serving what does not need it: the cities, the address of a map, the Places of a version read before', async () => {
+      const body = { point: centre, radiusMeters: 1000, limit: 50 };
+      expect((await near(PUBLISHED, body)).status).toBe(200);
+      files.injectAll({ kind: 'fail' });
+      try {
+        expect((await get(citiesEndpoint.path)).status).toBe(200);
+        expect((await mapOf(PUBLISHED)).status).toBe(200);
+        const places = nearbyPlacesSchema.parse(await (await near(PUBLISHED, body)).json());
+        expect(places.versionId).toBe(manifest.versionId);
+      } finally {
+        files.clear();
+      }
     });
   });
 });

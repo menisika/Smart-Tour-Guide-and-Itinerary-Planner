@@ -123,6 +123,13 @@ export interface SourceSnapshots {
    */
   localFile(snapshot: SourceSnapshot): Promise<string>;
 
+  /**
+   * The bytes of a kept snapshot, read through the cache: a document of
+   * records or of answers, small enough to hold in memory. Throws for a
+   * snapshot that is not kept.
+   */
+  content(snapshot: SourceSnapshot): Promise<Uint8Array>;
+
   /** The latest snapshot of a Source, or `null` when it has none. */
   latest(sourceId: string): Promise<SourceSnapshot | null>;
 

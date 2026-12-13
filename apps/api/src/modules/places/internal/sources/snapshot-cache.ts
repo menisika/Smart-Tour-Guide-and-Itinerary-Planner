@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 
 /**
@@ -87,6 +87,11 @@ export class SnapshotCache {
     await mkdir(dirname(path), { recursive: true });
     await rename(incoming, path);
     return path;
+  }
+
+  /** The bytes of a file the cache holds. */
+  async read(path: string): Promise<Uint8Array> {
+    return new Uint8Array(await readFile(path));
   }
 
   /** The hashes of a file the cache holds, read in a stream. */

@@ -130,6 +130,12 @@ export interface PopularitySource {
   readonly missing: MissingPlaces;
   /** `restricted` for a service whose terms forbid storing what it returns. */
   readonly licence: LicenceClass;
+  /**
+   * The name of its licence, written on every record it gives (`NFR-19`):
+   * `CC0-1.0` for Wikidata and QRank, `CC-BY-SA-4.0` for Wikivoyage,
+   * `ODbL-1.0` for the tags of the map.
+   */
+  readonly licenceName: string;
   /** Observes the Places of a city. Throws when the Source cannot be read. */
   observe(request: ObserveRequest): Promise<SourceReading>;
 }
@@ -137,17 +143,8 @@ export interface PopularitySource {
 /** The token under which the connectors of the module are bound, as an array. */
 export const POPULARITY_SOURCES = Symbol('PopularitySources');
 
-/** A Source could not be read: it answered with an error, or too often asked to wait. */
-export class SourceUnavailableError extends Error {
-  constructor(
-    readonly sourceId: string,
-    detail: string,
-    options?: ErrorOptions,
-  ) {
-    super(`The Source "${sourceId}" could not be read: ${detail}`, options);
-    this.name = 'SourceUnavailableError';
-  }
-}
+/** A Source could not be read: the error of the client of every Source. */
+export { SourceUnavailableError } from '../sources/source-client.ts';
 
 /** The Wikidata item of a Place's tags: the first `Q…` of the `wikidata` tag, or `null`. */
 export function wikidataItemOf(tags: Readonly<Record<string, string>>): string | null {

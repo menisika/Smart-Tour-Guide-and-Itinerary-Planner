@@ -1,20 +1,13 @@
-import { setTimeout as wait } from 'node:timers/promises';
-
 import type { Provider } from '@nestjs/common';
 
-import { APP_CONFIG, type AppConfig } from '../../../../platform/config/app-config.ts';
+import { SOURCE_CLIENT, type SourceClient } from '../sources/source-client.ts';
 import { SOURCE_SNAPSHOTS, type SourceSnapshots } from '../sources/source-snapshots.ts';
 import { ArticleLanguagesConnector } from './connectors/article-languages.connector.ts';
 import { HeritageConnector } from './connectors/heritage.connector.ts';
 import { OsmTagsConnector } from './connectors/osm-tags.connector.ts';
 import { DuckDbQRankReader, QRANK_READER, type QRankReader } from './connectors/qrank-file.ts';
 import { QRankConnector } from './connectors/qrank.connector.ts';
-import {
-  defaultWikimediaClientSettings,
-  type HttpFetch,
-  WIKIMEDIA_CLIENT,
-  WikimediaClient,
-} from './connectors/wikimedia-client.ts';
+import { WIKIMEDIA_CLIENT, WikimediaClient } from './connectors/wikimedia-client.ts';
 import { WikivoyageConnector } from './connectors/wikivoyage.connector.ts';
 import { POPULARITY_PLACES, SqlPopularityPlaces } from './popularity-places.ts';
 import { POPULARITY_SOURCES, type PopularitySource } from './popularity-source.ts';
@@ -24,9 +17,6 @@ import { PopularityService } from './popularity.service.ts';
 import { FilePopularityRecordings } from './recorded-popularity-file.ts';
 import { POPULARITY_RECORDINGS } from './recorded-sources.ts';
 import { SqlPopularityStore } from './sql-popularity-store.ts';
-
-/** The `fetch` of the platform, as the client of the Sources calls it. */
-const platformFetch: HttpFetch = (url, init) => fetch(url, init);
 
 /** The open base: every connector this step builds, in no particular order. */
 export function openBaseConnectors(
@@ -45,8 +35,9 @@ export function openBaseConnectors(
 
 /**
  * What popularity adds to the places module, for `places.module.ts` to spread
- * into its providers (S1.1-10). `SOURCE_SNAPSHOTS` is bound by the part of
- * the module that keeps snapshots (`internal/sources`); the database, the
+ * into its providers (S1.1-10). `SOURCE_SNAPSHOTS`, `SOURCE_CLIENT` and
+ * `SOURCE_RUNS` are bound by the part of the module that keeps snapshots
+ * (`internal/sources`); the database, the
  * unit of work and the configuration are global.
  *
  * A restricted Source is added to the list of `POPULARITY_SOURCES` and
@@ -59,14 +50,10 @@ export const popularityProviders: Provider[] = [
   { provide: POPULARITY_PLACES, useExisting: SqlPopularityPlaces },
   { provide: QRANK_READER, useValue: new DuckDbQRankReader() },
   {
+    // The interfaces of Wikimedia, through the client of every Source (`sources/source-client.ts`).
     provide: WIKIMEDIA_CLIENT,
-    inject: [APP_CONFIG],
-    useFactory: (config: AppConfig) =>
-      new WikimediaClient(
-        platformFetch,
-        { ...defaultWikimediaClientSettings, userAgent: config.cityData.sourcesUserAgent },
-        (milliseconds) => wait(milliseconds),
-      ),
+    inject: [SOURCE_CLIENT],
+    useFactory: (client: SourceClient) => new WikimediaClient(client),
   },
   {
     provide: POPULARITY_SOURCES,
