@@ -3,7 +3,7 @@ import { Module } from '@nestjs/common';
 import { IdentityModule } from '../../identity/index.ts';
 import { JournalModule } from '../../journal/index.ts';
 import { PlacesModule } from '../../places/index.ts';
-import { PLANNING_API, ROUTE_PAGES_API } from '../planning.api.ts';
+import { PLANNING_API, ROUTE_PAGES_API, ROUTE_PLACE_REFERENCES } from '../planning.api.ts';
 import { RouteEditStore } from './editing/route-edit.store.ts';
 import { RouteEditingController } from './editing/route-editing.controller.ts';
 import { RouteEditingService } from './editing/route-editing.service.ts';
@@ -22,6 +22,7 @@ import { RoutePagesService } from './route-pages/route-pages.service.ts';
 import { RouteRequestStore } from './route-request.store.ts';
 import { RouteRunStore } from './runs/route-run.store.ts';
 import { ROUTE_RUNS_API } from './runs/route-runs.api.ts';
+import { RoutePlaceReferences } from './saved-routes/route-place-references.ts';
 import { RouteRunsController } from './runs/route-runs.controller.ts';
 import { RouteRunsService } from './runs/route-runs.service.ts';
 import { SavedRouteStore } from './saved-routes/saved-route.store.ts';
@@ -66,7 +67,9 @@ import { SavedRoutesService } from './saved-routes/saved-routes.service.ts';
     RouteEditingService,
     RoutePagesService,
     { provide: ROUTE_PAGES_API, useExisting: RoutePagesService },
+    RoutePlaceReferences,
+    { provide: ROUTE_PLACE_REFERENCES, useExisting: RoutePlaceReferences },
   ],
-  exports: [PLANNING_API, ROUTE_RUNS_API, ROUTE_PAGES_API],
+  exports: [PLANNING_API, ROUTE_RUNS_API, ROUTE_PAGES_API, ROUTE_PLACE_REFERENCES],
 })
 export class PlanningModule {}

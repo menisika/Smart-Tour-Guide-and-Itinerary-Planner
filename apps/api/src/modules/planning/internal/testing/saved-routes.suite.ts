@@ -42,7 +42,8 @@ import { applyMigrations } from '../../../../migrate.ts';
 import { APP_CONFIG, type AppConfig } from '../../../../platform/config/app-config.ts';
 import { UnitOfWork } from '../../../../platform/database/index.ts';
 import { testConfig } from '../../../../testing/start-api.ts';
-import type { StoredOfferedRoute } from '../../planning.api.ts';
+import { ROUTE_PLACE_REFERENCES, type StoredOfferedRoute } from '../../planning.api.ts';
+import type { RoutePlaceReferences } from '../saved-routes/route-place-references.ts';
 import { defaultPlanningSettings } from '../planning.settings.ts';
 import { RouteRequestStore } from '../route-request.store.ts';
 import { routeRequest } from './requests.ts';
@@ -860,6 +861,28 @@ function defineSuite(harness: SavedRoutesHarness): void {
     );
     expect(own.pageId).not.toBe(pageId);
     expect((await sharedPage(own.pageId)).stops).toEqual(page.stops);
+  });
+
+  it('says which Places a saved Route version, a copy and so a Route Page refer to, and no other (S1.3-04)', async () => {
+    const { owner, routeId, versionId, pageId } = await savedFromPosition();
+    const saved = await version(owner.token, routeId, versionId);
+    const named = saved.places.map((place) => place.placeId);
+    expect(named.length).toBeGreaterThan(0);
+    const references = app.get<RoutePlaceReferences>(ROUTE_PLACE_REFERENCES, { strict: false });
+
+    expect([...(await references.referredPlaces([...named, '999999']))].sort()).toEqual(
+      [...new Set(named)].sort(),
+    );
+    // A copy taken from the page refers to the same Places, through a version of its own.
+    const guest = await device.signInAnonymously();
+    const copy = { routeId: randomUUID(), versionId: randomUUID(), requestId: randomUUID() };
+    await acknowledged(
+      await sendJournal(guest.token, [
+        entry(randomUUID(), 1, copiedEntry(pageId, versionId, copy)),
+      ]),
+    );
+    expect((await references.referredPlaces(named)).size).toBe(new Set(named).size);
+    expect(await references.referredPlaces([])).toEqual(new Set());
   });
 
   it('refuses a copy of a version its page never showed, and keeps nothing', async () => {
