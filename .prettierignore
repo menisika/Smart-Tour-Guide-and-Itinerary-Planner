@@ -42,3 +42,7 @@ apps/*/src/ui/**/*.generated.*
 
 # Local backups of a checkout, kept out of git by .git/info/exclude
 .claude/backups
+
+# Written by tools/planner-suites/src/write-timing-fixture.ts: the planning
+# problem the check build times the planner on, kept byte for byte
+apps/mobile/src/outing/check/timing/fixture-problem.json
