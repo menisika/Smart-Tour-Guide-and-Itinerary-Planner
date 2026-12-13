@@ -1,0 +1,455 @@
+{
+  "about": "The labelled set of match decisions (ADR-0030, points 7 and 13; ADR-0027, point 11): pairs of a record of a Source and a Place, each with what it is in truth (`label`) and whether its evidence leaves it to a person (`doubtful`). The thresholds of matching are set on it, and `matching/labelled-set.test.ts` checks that matching agrees: a pair that is the same Place is matched, one that is not is left alone, and a doubtful one is at worst queued for the Curator. The real pairs are those of research report 07, §3.4, whose map object is a Place of a kind the base keeps, with their names, classes and distances as the report gives them; the report names classes by their labels, so the classes of the real pairs are those labels. The labels of the doubtful pairs are proposed and are the owner's to confirm: `owner` holds his answer, `null` until he gives one. The sheet beside this file, `labelled-pairs.md`, is written from it for him to read.",
+  "classKinds": {
+    "building": ["sight"],
+    "building complex": ["sight"],
+    "monument": ["sight"],
+    "sculpture": ["sight"],
+    "historic site": ["sight"],
+    "place of mass murder": ["sight"],
+    "hostel": ["lodging"],
+    "hotel": ["lodging"],
+    "Q900000201": ["sight"],
+    "Q900000202": ["sight"],
+    "Q900000203": ["sight"],
+    "Q900000204": ["entertainment"],
+    "Q900000205": ["sight"],
+    "Q900000206": ["venue"],
+    "Q900000207": ["memorial-plaque"]
+  },
+  "notPlaceClasses": ["street", "alley", "tram stop", "Q900000208"],
+  "pairs": [
+    {
+      "id": "real-03",
+      "from": "research report 07, §3.4, row 3",
+      "record": {
+        "source": "wikidata",
+        "names": ["Будынак былой Мінскай партыйнай школы"],
+        "classes": ["building"]
+      },
+      "place": {
+        "names": ["Будынак былой Мінскай партыйнай школы 1957 г."],
+        "kind": "memorial-plaque"
+      },
+      "metres": 36,
+      "label": "different",
+      "doubtful": true,
+      "why": "A plaque that names the building, 36 m from the building's item: the subject is right and the object is another — a plaque is not the building it is on.",
+      "owner": null
+    },
+    {
+      "id": "real-06",
+      "from": "research report 07, §3.4, row 6",
+      "record": {
+        "source": "wikidata",
+        "names": ["Будынак"],
+        "classes": ["building"]
+      },
+      "place": {
+        "names": ["Раковский Бровар"],
+        "kind": "venue"
+      },
+      "metres": 3,
+      "label": "different",
+      "doubtful": false,
+      "why": "The report matched them by the address alone: a restaurant inside a listed building is not the building.",
+      "owner": null
+    },
+    {
+      "id": "real-09",
+      "from": "research report 07, §3.4, row 9",
+      "record": {
+        "source": "wikidata",
+        "names": ["Будынак Нацыянальнага мастацкага музея"],
+        "classes": ["building"]
+      },
+      "place": {
+        "names": ["Нацыянальны мастацкі музей"],
+        "kind": "sight"
+      },
+      "metres": 0,
+      "label": "same",
+      "doubtful": true,
+      "why": "Wikidata has two items for one thing — the building of the museum beside the museum itself; on the ground they are one Place.",
+      "owner": null
+    },
+    {
+      "id": "real-10",
+      "from": "research report 07, §3.4, row 10",
+      "record": {
+        "source": "wikidata",
+        "names": ["Міністэрства сельскай гаспадаркі і харчавання Рэспублікі Беларусь"],
+        "classes": ["ministry of food", "ministry of agriculture"]
+      },
+      "place": {
+        "names": ["Міністэрства сельскай гаспадаркі і харчавання Рэспублікі Беларусь"],
+        "kind": "sight"
+      },
+      "metres": 0,
+      "label": "same",
+      "doubtful": false,
+      "why": "The same name at the same point.",
+      "owner": null
+    },
+    {
+      "id": "real-11",
+      "from": "research report 07, §3.4, row 11",
+      "record": {
+        "source": "wikidata",
+        "names": ["Hostel Urban"],
+        "classes": ["hostel"]
+      },
+      "place": {
+        "names": ["Urban Hostel"],
+        "kind": "lodging"
+      },
+      "metres": 7,
+      "label": "same",
+      "doubtful": false,
+      "why": "The same words in another order, 7 m apart.",
+      "owner": null
+    },
+    {
+      "id": "real-16",
+      "from": "research report 07, §3.4, row 16",
+      "record": {
+        "source": "wikidata",
+        "names": ["Музей-майстэрня мастака З.І. Азгура (будынак, агароджа, дворык)"],
+        "classes": ["building"]
+      },
+      "place": {
+        "names": ["Музей-майстэрня З.І. Азгура"],
+        "kind": "sight"
+      },
+      "metres": 16,
+      "label": "same",
+      "doubtful": false,
+      "why": "The item is the house of the museum-workshop with its fence and yard; the map has the workshop as an artwork 16 m away.",
+      "owner": null
+    },
+    {
+      "id": "real-20",
+      "from": "research report 07, §3.4, row 20",
+      "record": {
+        "source": "wikidata",
+        "names": ["Арбіта"],
+        "classes": ["hotel"]
+      },
+      "place": {
+        "names": ["Oрбіта"],
+        "kind": "lodging"
+      },
+      "metres": 28,
+      "label": "same",
+      "doubtful": true,
+      "why": "One hotel: the map's name begins with a Latin O and the item's with А, as Belarusian writes it; a person reads them as one name, a comparison of letters does not.",
+      "owner": null
+    },
+    {
+      "id": "real-29",
+      "from": "research report 07, §3.4, row 29",
+      "record": {
+        "source": "wikidata",
+        "names": ["Памятник. Джумаш Асаналиев"],
+        "classes": ["monument"]
+      },
+      "place": {
+        "names": ["Джумашу Асаналіеву"],
+        "kind": "sight"
+      },
+      "metres": 18,
+      "label": "same",
+      "doubtful": true,
+      "why": "One monument: the item's label is in Russian and the map's name in Belarusian, in the dative of a dedication.",
+      "owner": null
+    },
+    {
+      "id": "real-30",
+      "from": "research report 07, §3.4, row 30",
+      "record": {
+        "source": "wikidata",
+        "names": ["Мазаіка «Кастрычнік»"],
+        "classes": ["sculpture"]
+      },
+      "place": {
+        "names": ["Мазаіка «Кастрычнік», 1970-1980я гг."],
+        "kind": "sight"
+      },
+      "metres": 46,
+      "label": "same",
+      "doubtful": false,
+      "why": "The same mosaic; the map adds its years to the name.",
+      "owner": null
+    },
+    {
+      "id": "real-34",
+      "from": "research report 07, §3.4, row 34",
+      "record": {
+        "source": "wikidata",
+        "names": ["Курапаты"],
+        "classes": ["place of mass murder", "historic site"]
+      },
+      "place": {
+        "names": ["Курапаты"],
+        "kind": "sight"
+      },
+      "metres": 35,
+      "label": "same",
+      "doubtful": false,
+      "why": "The same memorial, 35 m between the item's point and the map's.",
+      "owner": null
+    },
+    {
+      "id": "real-36",
+      "from": "research report 07, §3.4, row 36",
+      "record": {
+        "source": "wikidata",
+        "names": ["Палац Сапегаў"],
+        "classes": ["building"]
+      },
+      "place": {
+        "names": ["Палац"],
+        "kind": "venue"
+      },
+      "metres": 53,
+      "label": "different",
+      "doubtful": false,
+      "why": "A café called \"Palace\" 53 m from the palace: a one-word name equal to a common word.",
+      "owner": null
+    },
+    {
+      "id": "town-town-hall",
+      "from": "the fixed town",
+      "record": {
+        "source": "wikidata",
+        "names": ["Ратуша", "Town Hall"],
+        "classes": ["Q900000201"]
+      },
+      "place": {
+        "names": ["Ратуша", "Town Hall"],
+        "kind": "sight"
+      },
+      "metres": 0,
+      "label": "same",
+      "doubtful": false,
+      "why": "The town hall and its item, at one point.",
+      "owner": null
+    },
+    {
+      "id": "town-museum",
+      "from": "the fixed town",
+      "record": {
+        "source": "wikidata",
+        "names": ["Музей истории Тальверина", "Talverin History Museum"],
+        "classes": ["Q900000202"]
+      },
+      "place": {
+        "names": ["Музей истории Тальверина", "Talverin History Museum"],
+        "kind": "sight"
+      },
+      "metres": 0,
+      "label": "same",
+      "doubtful": false,
+      "why": "The museum and its item, which the map does not link.",
+      "owner": null
+    },
+    {
+      "id": "town-planetarium",
+      "from": "the fixed town",
+      "record": {
+        "source": "wikidata",
+        "names": ["Planetarium"],
+        "classes": ["Q900000204"]
+      },
+      "place": {
+        "names": ["Планетарий", "Planetarium"],
+        "kind": "entertainment"
+      },
+      "metres": 0,
+      "label": "same",
+      "doubtful": false,
+      "why": "The planetarium, named only in English in Wikidata.",
+      "owner": null
+    },
+    {
+      "id": "town-bridge",
+      "from": "the fixed town",
+      "record": {
+        "source": "wikidata",
+        "names": ["Старый мост", "Old Bridge"],
+        "classes": ["Q900000205"]
+      },
+      "place": {
+        "names": ["Старый мост"],
+        "kind": "sight"
+      },
+      "metres": 12,
+      "label": "same",
+      "doubtful": false,
+      "why": "The bridge, 12 m between the item and the map.",
+      "owner": null
+    },
+    {
+      "id": "town-tower-of-clock",
+      "from": "the fixed town",
+      "record": {
+        "source": "wikidata",
+        "names": ["Башня с часами"],
+        "classes": ["Q900000201"]
+      },
+      "place": {
+        "names": ["Часовая башня", "Clock Tower"],
+        "kind": "sight"
+      },
+      "metres": 45,
+      "label": "same",
+      "doubtful": true,
+      "why": "\"The tower with the clock\" is very likely the clock tower; the words differ, so a person decides.",
+      "owner": null
+    },
+    {
+      "id": "town-cafe-far",
+      "from": "the fixed town",
+      "record": {
+        "source": "wikidata",
+        "names": ["Кафе «Беседка»"],
+        "classes": ["Q900000206"]
+      },
+      "place": {
+        "names": ["Кафе «Беседка»", "Besedka Café"],
+        "kind": "venue"
+      },
+      "metres": 240,
+      "label": "different",
+      "doubtful": true,
+      "why": "A café of the same name 240 m away: a chain's other outlet, or the same café with poor coordinates.",
+      "owner": null
+    },
+    {
+      "id": "town-plaque-on-hall",
+      "from": "the fixed town",
+      "record": {
+        "source": "wikidata",
+        "names": ["Мемориальная доска на ратуше"],
+        "classes": ["Q900000207"]
+      },
+      "place": {
+        "names": ["Ратуша", "Town Hall"],
+        "kind": "sight"
+      },
+      "metres": 8,
+      "label": "different",
+      "doubtful": false,
+      "why": "A plaque on the town hall is not the town hall.",
+      "owner": null
+    },
+    {
+      "id": "town-street",
+      "from": "the fixed town",
+      "record": {
+        "source": "wikidata",
+        "names": ["Мельничная улица"],
+        "classes": ["Q900000208"]
+      },
+      "place": {
+        "names": ["Мельничный пруд", "Mill Pond"],
+        "kind": "nature"
+      },
+      "metres": 20,
+      "label": "different",
+      "doubtful": false,
+      "why": "A street named after the pond: an item of a class that is no Place.",
+      "owner": null
+    },
+    {
+      "id": "town-redrawn-cafe",
+      "from": "the fixed town",
+      "record": {
+        "source": "map",
+        "names": ["Кафе «Беседка»", "Besedka Café"],
+        "kind": "venue"
+      },
+      "place": {
+        "names": ["Кафе «Беседка»", "Besedka Café"],
+        "kind": "venue"
+      },
+      "metres": 9,
+      "label": "same",
+      "doubtful": false,
+      "why": "The café deleted from the map and drawn again 9 m away as its building: the old Place.",
+      "owner": null
+    },
+    {
+      "id": "town-renamed-tavern",
+      "from": "the fixed town",
+      "record": {
+        "source": "map",
+        "names": ["Трактир «У моста»", "Tavern at the Bridge"],
+        "kind": "venue"
+      },
+      "place": {
+        "names": ["Трактир «Старый мост»", "Tavern by the Bridge"],
+        "kind": "venue"
+      },
+      "metres": 0,
+      "label": "same",
+      "doubtful": true,
+      "why": "The tavern drawn again under a new name at the same point.",
+      "owner": null
+    },
+    {
+      "id": "town-other-cafe",
+      "from": "the fixed town",
+      "record": {
+        "source": "map",
+        "names": ["Кафе «Ромашка»"],
+        "kind": "venue"
+      },
+      "place": {
+        "names": ["Кафе «Беседка»", "Besedka Café"],
+        "kind": "venue"
+      },
+      "metres": 20,
+      "label": "different",
+      "doubtful": false,
+      "why": "Another café 20 m away.",
+      "owner": null
+    },
+    {
+      "id": "town-greenhouse-kind",
+      "from": "the fixed town",
+      "record": {
+        "source": "map",
+        "names": ["Пальмовая оранжерея", "Palm Greenhouse"],
+        "kind": "sight"
+      },
+      "place": {
+        "names": ["Пальмовая оранжерея", "Palm Greenhouse"],
+        "kind": "nature"
+      },
+      "metres": 0,
+      "label": "same",
+      "doubtful": false,
+      "why": "The greenhouse of the seed, a garden to its Curator, which the map's rules read as a sight: the same name at the same point.",
+      "owner": null
+    },
+    {
+      "id": "town-cafe-became-bar",
+      "from": "the fixed town",
+      "record": {
+        "source": "map",
+        "names": ["Бар «Беседка»"],
+        "kind": "venue"
+      },
+      "place": {
+        "names": ["Кафе «Беседка»", "Besedka Café"],
+        "kind": "venue"
+      },
+      "metres": 5,
+      "label": "same",
+      "doubtful": true,
+      "why": "The café drawn again as a bar of the same name: one word of two in common, so a person decides.",
+      "owner": null
+    }
+  ]
+}

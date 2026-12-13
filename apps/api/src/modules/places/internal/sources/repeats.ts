@@ -34,6 +34,15 @@ export const SAME_NAME_METERS = 30;
  * plaque on a church is a plaque, not the church.
  */
 export function repeatedKeys(places: readonly PlaceOnTheMap[]): Set<string> {
+  return new Set(repeatsOf(places).keys());
+}
+
+/**
+ * The same rule as {@link repeatedKeys}, saying of each object that repeats
+ * another which object it repeats: the one that stays, the first that stays
+ * within the distance of the rule.
+ */
+export function repeatsOf(places: readonly PlaceOnTheMap[]): Map<string, string> {
   const order = places
     .map((place, index) => ({ place, index }))
     .sort((a, b) => Number(b.place.territory) - Number(a.place.territory) || a.index - b.index);
@@ -44,10 +53,14 @@ export function repeatedKeys(places: readonly PlaceOnTheMap[]): Set<string> {
     kept.set(key, list);
     return list;
   };
-  const near = (list: readonly PlaceOnTheMap[], place: PlaceOnTheMap, meters: number): boolean =>
-    list.some((other) => distanceMeters(other.location, place.location) <= meters);
+  const near = (
+    list: readonly PlaceOnTheMap[],
+    place: PlaceOnTheMap,
+    meters: number,
+  ): PlaceOnTheMap | undefined =>
+    list.find((other) => distanceMeters(other.location, place.location) <= meters);
 
-  const repeated = new Set<string>();
+  const repeated = new Map<string, string>();
   for (const { place } of order) {
     const itemKey = place.wikidata === undefined ? null : `${place.kindId} ${place.wikidata}`;
     const nameKeys = [
@@ -55,10 +68,12 @@ export function repeatedKeys(places: readonly PlaceOnTheMap[]): Set<string> {
     ];
 
     const repeats =
-      (itemKey !== null && near(kept.get(itemKey) ?? [], place, SAME_ITEM_METERS)) ||
-      nameKeys.some((key) => near(kept.get(key) ?? [], place, SAME_NAME_METERS));
-    if (repeats) {
-      repeated.add(place.key);
+      (itemKey === null ? undefined : near(kept.get(itemKey) ?? [], place, SAME_ITEM_METERS)) ??
+      nameKeys
+        .map((key) => near(kept.get(key) ?? [], place, SAME_NAME_METERS))
+        .find((found) => found !== undefined);
+    if (repeats !== undefined) {
+      repeated.set(place.key, repeats.key);
       continue;
     }
     if (itemKey !== null) keptUnder(itemKey).push(place);
