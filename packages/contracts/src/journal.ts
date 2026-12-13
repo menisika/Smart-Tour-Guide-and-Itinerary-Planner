@@ -153,7 +153,7 @@ export type JournalAcknowledgement = z.infer<typeof journalAcknowledgementSchema
  * still present on devices (ADR-0025, point 3). The step that builds the
  * handler of a type adds it here: Route versions with S1.2-01, their edits
  * with S1.2-02, Outings, Visits and skips with S1.6-03, product events and
- * ratings with S1.8-03, Corrections with S1.8-04.
+ * ratings with S2.0-13, Corrections with S2.0-14.
  *
  * Every payload schema is strict and holds no field that can hold a
  * coordinate; a test of `contracts` walks each of them.

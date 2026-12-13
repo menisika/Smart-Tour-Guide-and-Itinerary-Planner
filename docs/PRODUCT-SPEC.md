@@ -66,7 +66,7 @@ These are the owner's decisions and bound every later choice.
 
 - **Not in production yet.** The goal now is a working product with a modern, scalable architecture that runs locally and on a free cloud tier. No revenue is expected at this stage.
 - **Portfolio value.** The architecture and stack should follow current best practice and demonstrate breadth. To keep that honest, every technology in an ADR must be justified by a requirement in this document.
-- **Local first** — the owner's decision of 1 December 2026. What can be built, filled with real data and judged in the local environment is, before the cloud: the base of Places, Preparation and Narration of the first city are made on the developer's machine and moved to the cloud afterwards (`NFR-33`). Stage S1, the minimum viable product, is built and closed on the developer's machine, in a local environment that imitates the cloud as fully as one machine can; the cloud follows it, so that the move adds the cloud's own description and accounts and changes the application's configuration, not its code (the owner's decision of 5 December 2026).
+- **Local first** — the owner's decision of 1 December 2026. What can be built, filled with real data and judged in the local environment is, before the cloud: the base of Places, Preparation and Narration of the first city are made on the developer's machine and moved to the cloud afterwards (`NFR-33`). Stage S1, the minimum viable product, is built and closed on the developer's machine (the owner's decision of 5 December 2026). At the start of S2 the local environment is made to imitate the cloud as fully as one machine can, and the cloud follows it (the owner's decision of 13 December 2026), so that the move adds the cloud's own description and accounts and changes the application's configuration, not its code.
 - **Minimal spend** until there are customers: free tiers of cloud providers, and a local environment built on service emulators that matches the cloud deployment as closely as possible. Language models and voices follow the same rule with one opening, the owner's decision of 1 December 2026: free tiers first, and where a paid model or voice would be noticeably better it is named with its price and the owner decides, case by case — the voice of the guide first of all.
 - **Market:** Belarus only — the owner's decision of 24 November 2026; until then it read "Belarus first, then the CIS". Adding a region or a city must not require changing the system.
 - **Languages:** Russian and English from the start.
@@ -267,7 +267,7 @@ Each area gives its purpose, the requirements with their stage, the rules that a
 | ACC-3 | A person can register and sign in with an e-mail one-time code, Google, or Apple. | S1 |
 | ACC-4 | On registration the Guest's Profile, Routes and history move into the account without loss or duplicates. | S1 |
 | ACC-5 | A User's data is the same on all their devices and on the web. | S1 |
-| ACC-6 | A User can delete their account and all personal data from inside the app and the web. | S1 |
+| ACC-6 | A User can delete their account and all personal data from inside the app and the web. | S2 |
 | ACC-7 | Internal roles (Curator, Moderator, Administrator) are granted per person; one person may hold several. | S1 (Moderator from S2) |
 | ACC-8 | Every action taken with an internal role is written to an audit log: who, what, when, on what. | S1 |
 | ACC-9 | The internal console is unreachable for Guests and ordinary Users. | S1 |
@@ -408,7 +408,7 @@ Later: sign-in through Telegram.
 | RTE-13 | A Place with unknown hours is allowed with a warning; the person can exclude such Places. | S1 |
 | RTE-14 | The "familiar ↔ unusual" setting counteracts the pull towards the most popular Places. | S1 |
 | RTE-15 | A Route avoids monotony: no long run of the same kind of Place unless the request asks for it. | S1 |
-| RTE-16 | For a Party of several people the planner optimises for the whole Party (`PTY-7`). | S2 |
+| RTE-16 | For a Party of several people the planner optimises for the whole Party (`PTY-7`). | S1 |
 | RTE-17 | In an area with few Dossiers a Route is built at once from light data (location, kind, hours); Stories are prepared in the background with visible progress, and the Outing can start without waiting — Places not ready go without a Story. | S5 |
 | RTE-18 | Bicycle and car: travel times for the mode; between Territories and stand-alone Places the Party rides or drives, inside a Territory it walks; a time allowance for parking; for cars the area may be "the city and its surroundings" within one day. | S4 |
 | RTE-19 | Every Route carries the walking line of each of its legs, computed on the server from the same street network as its travel times. Wherever a Route is shown on a map — in the app, on the web, on the Route Page — its Places are drawn in order with this line. Where the Route is shown to anyone but the person themselves — the Route Page, a handed-over file — the line leaves out a leg that begins or ends at a point taken from the person's position. | S1 |
@@ -523,17 +523,17 @@ Later: replanning for weather; watches and smart glasses; simultaneous playback 
 | ID | Requirement | Stage |
 |---|---|---|
 | PTY-1 | A person planning for themselves is a Party of one. No Invitation, voting or Chat is shown unless they invite someone. | S1 |
-| PTY-2 | The Organizer creates an Outing with a date and time, a duration, an area and a start, the mode (Guided or Quiet) and the Travel Mode, and receives an **Invitation** link. | S2 |
-| PTY-3 | The Invitation opens in a browser. Answering needs neither installation nor an account. | S2 |
-| PTY-4 | A Participant answers at most five questions: a name; Dealbreakers; liked themes; pace; an optional Wish. A person with a Profile sees it pre-filled. | S2 |
-| PTY-5 | A Guest's answers are stored with the Outing and deleted with it. | S2 |
-| PTY-6 | A Party has at most 10 members. | S2 |
-| PTY-7 | The planner combines the Party's preferences in three steps: (1) every member's Dealbreakers are hard constraints for all; (2) among feasible Routes it maximises the satisfaction of the *least* satisfied member; (3) ties are broken by total satisfaction. | S2 |
-| PTY-8 | Each Route option carries one line saying what is in it for whom, and a tag per member showing what was taken into account. No charts or matrices. | S2 |
-| PTY-9 | If the Dealbreakers leave no feasible Route, the system shows *which* Dealbreaker blocks — without naming whose — and the relaxations available. | S2 |
-| PTY-10 | Participants mark each option "for" or "against". The Organizer makes the final choice. Members who have not answered count as neutral. | S2 |
-| PTY-11 | When an answer arrives after options were offered, the Organizer is offered a recalculation. | S2 |
-| PTY-12 | The Organizer can hand the role to another member, remove a member, and replace the Invitation link. | S2 |
+| PTY-2 | The Organizer creates an Outing with a date and time, a duration, an area and a start, the mode (Guided or Quiet) and the Travel Mode, and receives an **Invitation** link. | S1 |
+| PTY-3 | The Invitation opens in a browser. Answering needs neither installation nor an account. | S1 |
+| PTY-4 | A Participant answers at most five questions: a name; Dealbreakers; liked themes; pace; an optional Wish. A person with a Profile sees it pre-filled. | S1 |
+| PTY-5 | A Guest's answers are stored with the Outing and deleted with it. | S1 |
+| PTY-6 | A Party has at most 10 members. | S1 |
+| PTY-7 | The planner combines the Party's preferences in three steps: (1) every member's Dealbreakers are hard constraints for all; (2) among feasible Routes it maximises the satisfaction of the *least* satisfied member; (3) ties are broken by total satisfaction. | S1 |
+| PTY-8 | Each Route option carries one line saying what is in it for whom, and a tag per member showing what was taken into account. No charts or matrices. | S1 |
+| PTY-9 | If the Dealbreakers leave no feasible Route, the system shows *which* Dealbreaker blocks — without naming whose — and the relaxations available. | S1 |
+| PTY-10 | Participants mark each option "for" or "against". The Organizer makes the final choice. Members who have not answered count as neutral. | S1 |
+| PTY-11 | When an answer arrives after options were offered, the Organizer is offered a recalculation. | S1 |
+| PTY-12 | The Organizer can hand the role to another member, remove a member, and replace the Invitation link. | S1 |
 | PTY-13 | The Party has a **Chat**: text messages, reactions, and system events ("Dima answered", "option 2 chosen"). No files, no voice messages. Guest Participants use it on the web. | S2 |
 | PTY-14 | The Party sees the **Meeting Point** and each member's status: "on my way" or "here". | S2 |
 | PTY-15 | **Position sharing before gathering:** a member may switch on sharing of their position with the Party. It is off by default, limited in time, can be stopped at any moment, ends by itself when the Outing starts, and positions are never stored. | S2 |
@@ -594,12 +594,12 @@ Later: Authors' own texts and voice; payments to Authors; collections.
 
 | ID | Requirement | Stage |
 |---|---|---|
-| FBK-1 | At the end of an Outing each member can rate it. | S1 |
-| FBK-2 | At the end of a Story the listener can mark "liked" or "did not like". It is optional and never blocks anything. | S1 |
-| FBK-3 | A **Correction** is attached to a specific statement and its source, or to the data of a Place ("closed", "moved", "wrong hours", "missing from the base"). It goes to a Curator, has a status, and its author sees the outcome. | S1 |
+| FBK-1 | At the end of an Outing each member can rate it. | S2 |
+| FBK-2 | At the end of a Story the listener can mark "liked" or "did not like". It is optional and never blocks anything. | S2 |
+| FBK-3 | A **Correction** is attached to a specific statement and its source, or to the data of a Place ("closed", "moved", "wrong hours", "missing from the base"). It goes to a Curator, has a status, and its author sees the outcome. | S2 |
 | FBK-4 | A **Complaint** can be filed about a Chat message, a published Route, a Review or a Custom Place name. It goes to a Moderator, who can dismiss it, hide or remove the item, or restrict the person. | Chat S2, Catalog S3 |
-| FBK-5 | Ratings are collected from the first day. Their influence on which Places are chosen for other people is switched on only when enough data exists. | collect S1, influence S3 |
-| FBK-6 | Ratings, Corrections and events are available to Curators and Administrators in aggregate. | S1 |
+| FBK-5 | Ratings are collected from the first day. Their influence on which Places are chosen for other people is switched on only when enough data exists. | collect S2, influence S3 |
+| FBK-6 | Ratings, Corrections and events are available to Curators and Administrators in aggregate. | S2 |
 
 **Rules.** A Correction and a Complaint are different things with different handlers (see the glossary); the interface offers the right one in the right place. A Correction from a Guest is accepted; the outcome is shown on that device.
 
@@ -617,9 +617,9 @@ Later: Authors' own texts and voice; payments to Authors; collections.
 | CUR-4 | Start **Preparation** for a city, an area or a list of Places; see progress, failures and cost; resume. | S1 |
 | CUR-5 | A **Place editor**: Territory boundaries, Entrances, Access Rules, kind, manual flag, trigger radius; merge and split duplicates; hide a Place. | S1 |
 | CUR-6 | **Venue selection**. | S1 |
-| CUR-7 | A **Corrections inbox**. | S1 |
+| CUR-7 | A **Corrections inbox**. | S2 |
 | CUR-8 | **Dashboards**: Coverage per city, cost per Place, ratings, trigger reliability, failures. | S1 |
-| CUR-9 | **Administration**: roles, limits on Preparation, Plans and what they grant, audit log. | S1 |
+| CUR-9 | **Administration**: roles, limits on Preparation, Plans and what they grant, audit log. | S2 |
 | CUR-10 | A **Complaints inbox** for the Moderator. | S2 |
 | CUR-11 | **Catalog editing**: assemble and publish Curator Routes; review automatically hidden items. | S3 |
 | CUR-12 | **Changes to Places**: the queue of Proposed Changes with their evidence; the history of a Place with undo; the table of Freshness Checks. | S1 |
@@ -630,7 +630,7 @@ Later: Authors' own texts and voice; payments to Authors; collections.
 
 | ID | Requirement | Stage |
 |---|---|---|
-| NTF-1 | The app notifies about: Stories ready for a Route, the outcome of a Correction. | S1 |
+| NTF-1 | The app notifies about: Stories ready for a Route, the outcome of a Correction. | S2 |
 | NTF-2 | The app notifies Party members about: a new answer (Organizer only), options offered, an option chosen, a reminder before the Outing, Chat messages. | S2 |
 | NTF-3 | A Guest Participant may leave an e-mail address to receive the chosen option and the reminder. | S2 |
 | NTF-4 | The page behind an Invitation link always shows the current state of the Outing, so a person without notifications can find out everything by opening it again. | S2 |
@@ -661,7 +661,7 @@ Later: Authors' own texts and voice; payments to Authors; collections.
 | I18N-1 | The interface and all Stories and Narrations exist in Russian and English. | S1 |
 | I18N-2 | Names of Places are stored per language, with the local name always kept. | S1 |
 | I18N-3 | Adding a language of interface or of Stories requires no change to the structure of the data. | S1 |
-| I18N-4 | Members of one Party may each use a different language. | S2 |
+| I18N-4 | Members of one Party may each use a different language. | answers S1, the shared Outing S2 |
 
 Later: Narration in Belarusian; further languages; a choice of the guide's voice.
 
@@ -669,10 +669,10 @@ Later: Narration in Belarusian; further languages; a choice of the guide's voice
 
 | ID | Requirement | Stage |
 |---|---|---|
-| ANL-1 | The system records the events needed to compute every measure in section 5 and the product measures below. Events carry no coordinates. | S1 |
-| ANL-2 | Product measures: share of started Outings that are finished; share of Stories heard among Places visited; share of people who request a second Route; reliability of automatic starts; difference between planned and actual duration; cost of Preparation per Place. | S1 |
+| ANL-1 | The system records the events needed to compute every measure in section 5 and the product measures below. Events carry no coordinates. | S2 |
+| ANL-2 | Product measures: share of started Outings that are finished; share of Stories heard among Places visited; share of people who request a second Route; reliability of automatic starts; difference between planned and actual duration; cost of Preparation per Place. | S2 |
 | ANL-3 | Party measures: share of invited people who answer; time from Invitation to an agreed Route; share of agreed Outings that are started. | S2 |
-| ANL-4 | The first completed Outing is the activation event. | S1 |
+| ANL-4 | The first completed Outing is the activation event. | S2 |
 
 ---
 
@@ -789,8 +789,8 @@ Scope is ordered by dependency. Each stage ends with a product that works end to
 
 | Stage | Name | What it adds | Scenarios that must pass |
 |---|---|---|---|
-| **S1** | A solo Outing on foot in Minsk | Places and Territories; Preparation, Dossier, Stories and Narration in two languages; the console; Profile; Route request, planner and verifier; the Route on the map with its walking line; editing; handing a Route to another map application; the Outing with triggers, replanning and the Route Pack without the map; ratings and Corrections; web Route Page and Route creation; Plans and entitlements (open access on) | SC-1, SC-5, SC-6, SC-10 |
-| **S2** | The Party | Invitations; combining preferences; voting; Chat; Meeting Point and position sharing; the shared Outing; notifications; Complaints about Chat and the Moderator | SC-2, SC-3 |
+| **S1** | A solo Outing on foot in Minsk | Places and Territories; Preparation, Dossier, Stories and Narration in two languages; the console; Profile; Route request, planner and verifier; the Route on the map with its walking line; editing; handing a Route to another map application; the Outing with triggers, replanning and the Route Pack without the map; web Route Page and Route creation; Plans and entitlements (open access on); registration and sign-in, with a User's data on every device; a Party agreeing on a Route: Invitations answered in a browser, combining preferences, voting and the Organizer's choice | SC-1, SC-5, SC-10 |
+| **S2** | The Party | The local environment as the fullest imitation of the cloud, then the cloud; product events, ratings and Corrections; the daily export and the measures; backups, administration and account deletion; Chat; Meeting Point and position sharing; the shared Outing; notifications; Complaints about Chat and the Moderator | SC-2, SC-3, SC-6 |
 | **S3** | The Catalog | Curator Routes; publishing by Users; ratings and Reviews; Complaints about publications; Recap; personal map of visits; ask the guide; Pass, subscription and the sandbox payment provider | SC-7 |
 
 ### 7.2 Next
@@ -812,12 +812,12 @@ The owner's decision: S4 and S5 come later, but nothing built in S1–S3 may hav
 - **Entitlement checks** exist in every gated feature from S1 (`ENT-2`), so that charging in S3 and beyond is configuration.
 - **Provider independence** (`NFR-23`) is designed in from S1, not added when a provider becomes unavailable.
 - **Parking points and "manual" flags** exist as fields of a Place from S1 (`PLC-9`).
-- **Party of one** (`PTY-1`): the Outing is modelled as belonging to a Party from S1, so that S2 adds members rather than restructuring.
+- **Party of one** (`PTY-1`): the Outing is modelled as belonging to a Party from S1, so that inviting members adds to it rather than restructuring it.
 - **Room for the street network and the map** (`OUT-23`): the paths interface of the routing code and the format of the Route Pack are those S4 needs, so that S4 adds content to the Pack and a source of paths on the device, and restructures neither.
 
 ### 7.4 When a stage is done
 
-A stage is complete when: its scenarios pass without a developer's help; the acceptance criteria of its requirements pass automatically where they can; the non-functional thresholds that apply are measured (not assumed); the system starts locally with one command and is deployed to the cloud by the pipeline — stage S1 is deployed, by the same steps, into the local environment that stands in for the cloud, and the cloud follows it (1.5); and the known limitations are written down.
+A stage is complete when: its scenarios pass without a developer's help; the acceptance criteria of its requirements pass automatically where they can; the non-functional thresholds that apply are measured (not assumed); the system starts locally with one command and is deployed to the cloud by the pipeline — stage S1 is closed in the local environment started with one command, and the imitation of the cloud on the developer's machine, the measurements made with its load harness and with the tools of the field walk, and the cloud itself follow it in S2 (1.5); and the known limitations are written down.
 
 ---
 
@@ -1134,3 +1134,4 @@ The interview that produced this document, in order. "Q" numbers are those used 
 | — | Decisions of the owner of 1 December 2026: the emphasis is on local development — real data is made in the local environment and moved to the cloud afterwards (1.5); language models and voices are free by default, and a paid one is the owner's decision case by case, the voice first of all (1.5); and above all the product must be easy to change and extend, its models in particular — `NFR-39` is added. See [`docs/adr/README.md`](adr/README.md). |
 | — | Decisions of the owner of 3 December 2026: the popularity of a Place is a composite of swappable Sources — an open base that always runs, and restricted Sources above it by configuration ([ADR-0015](adr/0015-interests-fixed-themes-with-precomputed-scores.md), point 7); the rule of 4.3 lets data of commercial map services be kept as a restricted Source of popularity while the product runs only in the local environment. See [`docs/adr/README.md`](adr/README.md). |
 | — | Decision of the owner of 5 December 2026: the minimum viable product is the whole of stage S1 without the cloud. S1 is built and closed in the local environment, which imitates the cloud as fully as one machine can; the cloud comes after it, and the move must add the cloud's own description and accounts and change the application's configuration, not its code (1.5, 7.4). |
+| — | Decision of the owner of 13 December 2026, preparing stage S1 to be shown to investors without lowering the quality of anything built: the stage boundaries move, and no requirement is dropped. S1 gains a Party agreeing on a Route (`PTY-2…12`, `RTE-16`, and `I18N-4` for the answers). The local imitation of the cloud, product events, ratings and Corrections, the notifications of `NTF-1`, the measures, backups, administration and account deletion move to S2 (`ACC-6`, `FBK-1…3`, the collection of `FBK-5`, `FBK-6`, `CUR-7`, `CUR-9`, `NTF-1`, `ANL-1`, `ANL-2`, `ANL-4`), and with the Corrections scenario SC-6 becomes a scenario of S2. Sections 1.5, 4.1, 4.5, 4.8, 4.10–4.12, 4.14, 4.15, 7.1, 7.3 and 7.4 were changed. |

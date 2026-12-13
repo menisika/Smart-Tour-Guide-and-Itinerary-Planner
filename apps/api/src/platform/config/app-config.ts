@@ -108,7 +108,7 @@ export interface AppConfig {
    * The pool of planner threads (ADR-0003, point 4): how many plans run at
    * once, and how many more wait before the next is refused with
    * `server.busy`. Two and eight are starting values, to be set from the load
-   * test of `S1.7-03`. And how long a thread may plan one request before the
+   * test of `S2.0-10`. And how long a thread may plan one request before the
    * run is stopped and answered with `planning.timed-out` (`S1.1-12`).
    */
   readonly plannerPool: {

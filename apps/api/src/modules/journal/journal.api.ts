@@ -12,7 +12,7 @@ import type { Transaction } from '../../platform/database/index.ts';
  * entry itself: the module that owns a type of entry applies it, through the
  * handler it registered here when it was built — Route versions by planning
  * now, edits with S1.2-02, Outings, Visits and skips with S1.6-03, product
- * events and ratings with S1.8-03, Corrections with S1.8-04.
+ * events and ratings with S2.0-13, Corrections with S2.0-14.
  */
 export const JOURNAL_API = Symbol('JournalApi');
 
