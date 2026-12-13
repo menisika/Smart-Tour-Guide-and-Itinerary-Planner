@@ -1,7 +1,9 @@
 import {
   candidateId,
   type CityVersionPlace,
+  CUSTOM_PLACE_KIND,
   isCustomPlace,
+  type PlaceCandidate,
   partyPacePercent,
   type PlannedRoute,
   type PlanningProblem,
@@ -17,6 +19,37 @@ import type { PreparedRequest } from '../prepare-request.ts';
 import { placeOfBreak } from '../prepare-request.ts';
 
 const PERCENT = 100;
+
+/**
+ * A Custom Place (`EDT-5`) as a candidate of a problem: a point with a name,
+ * seen from outside, open, with unknown hours, no Access Rules and no Story
+ * to start (`manual`). No Source knows it, so it stands where the planner
+ * puts a Place of unknown popularity, not among the least known ones.
+ */
+export function customCandidate(placeId: string, visitSeconds: number): PlaceCandidate {
+  return {
+    type: 'place',
+    placeId,
+    kind: CUSTOM_PLACE_KIND,
+    experience: 'outside',
+    status: 'open',
+    visitSeconds,
+    hours: { confidence: 'unknown' },
+    flags: {
+      alcohol: false,
+      inside: false,
+      stairs: false,
+      paidEntry: false,
+      religious: false,
+      cemeteryOrMemorial: false,
+    },
+    themeScores: [],
+    popularity: 0,
+    unknownPopularity: true,
+    manual: true,
+    excludedByDefault: false,
+  };
+}
 
 /** A Place of the version as a map and a list show it (`routePlaceSchema`). */
 export function routePlaceOf(place: CityVersionPlace): RoutePlace {
