@@ -12,6 +12,8 @@ import { applyMigrations } from '../src/migrate.ts';
 import {
   CITY_BUILD_API,
   type CityBuildApi,
+  FIXED_TOWN_SOURCES,
+  type FixedTownSourcesApi,
   PLACES_API,
   type PlacesApi,
   PlacesModule,
@@ -79,6 +81,8 @@ describe('the city version of the fixed town, built against the compose environm
       },
       cityData: {
         fixedCitySeedDir: join(fixtures, 'small-fixed-city/seed'),
+        fixedCityFile: join(fixtures, 'sources/fixed-town-extract/city.json'),
+        fixedCitySources: join(fixtures, 'sources/recordings.json'),
         streetsSource: join(fixtures, 'small-fixed-city/streets/streets.osm.json'),
         mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
         mapTool: toolIsThere ? tool : null,
@@ -186,5 +190,37 @@ describe('the city version of the fixed town, built against the compose environm
 
     expect(town.manifest.cityId).toBe(cities[0]?.cityId);
     expect(town.places.every((place) => place.names.length > 0)).toBe(true);
+  });
+
+  it('builds the same graph and matrix from the snapshot of the map Source as from the fixture extract (S1.3-03)', async () => {
+    const cityId = town.manifest.cityId;
+    // The version above read the streets of the fixture extract: the town recorded no extract.
+    expect(town.manifest.inputs).toEqual([]);
+    const [before] = town.manifest.networks;
+
+    // The map Source of the town, from its double, as `job fixed-city` gathers it.
+    const gathered = await app.get<FixedTownSourcesApi>(FIXED_TOWN_SOURCES).gatherMap(cityId);
+    expect(gathered.line).toMatchObject({
+      sourceId: 'invented-extracts',
+      areaId: cityId,
+      state: 'succeeded',
+      licence: { name: 'ODbL-1.0', class: 'open' },
+    });
+    expect(gathered.line.fullCopies).toEqual([gathered.extractSnapshotId]);
+
+    const rebuilt = await app.get<CityBuildApi>(CITY_BUILD_API).buildCity({
+      cityId,
+      firstDay: '2030-01-07',
+      now: new Date('2030-01-07T08:00:00Z'),
+    });
+    expect(rebuilt.manifest.inputs.map((one) => [one.role, one.snapshotId])).toEqual([
+      ['extract', gathered.extractSnapshotId],
+    ]);
+    const [after] = rebuilt.manifest.networks;
+    // The same bytes: the blobs are named by the hash of their content.
+    expect(after?.graph.sha256).toBe(before?.graph.sha256);
+    expect(after?.matrix.sha256).toBe(before?.matrix.sha256);
+    expect(after?.nodes.sha256).toBe(before?.nodes.sha256);
+    expect(rebuilt.manifest.versionId).not.toBe(versionId);
   });
 });

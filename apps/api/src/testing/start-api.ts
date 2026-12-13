@@ -40,6 +40,8 @@ export const testConfig: AppConfig = {
     mapTool: null,
     streetsSource: null,
     fixedCitySeedDir: null,
+    fixedCityFile: null,
+    fixedCitySources: null,
     sourceCacheDir: '/nonexistent',
     duckdbExtensionDir: '/nonexistent',
     sourcesUserAgent: 'Promenade/0.0 (test)',

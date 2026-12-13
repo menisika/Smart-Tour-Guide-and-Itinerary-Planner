@@ -139,6 +139,8 @@ export async function publishFixedTown(): Promise<FixedTown> {
     },
     cityData: {
       fixedCitySeedDir: join(fixtures, 'small-fixed-city/seed'),
+      fixedCityFile: null,
+      fixedCitySources: null,
       streetsSource: join(fixtures, 'small-fixed-city/streets/streets.osm.json'),
       mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
       mapTool: toolIsThere ? tool : null,

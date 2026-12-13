@@ -42,6 +42,11 @@ export {
   type CityFromExtractApi,
 } from './internal/sources/city-from-extract.ts';
 export {
+  FIXED_TOWN_SOURCES,
+  type FixedTownMapReport,
+  type FixedTownSourcesApi,
+} from './internal/sources/fixed-town-sources.ts';
+export {
   HOURS_API,
   SEED_API,
   TERRITORIES_API,

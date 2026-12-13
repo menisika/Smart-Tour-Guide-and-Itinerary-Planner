@@ -28,6 +28,17 @@ const CITY_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export class CityFiles {
   constructor(private readonly dir: string = DEFAULT_CITY_FILES_DIR) {}
 
+  /** The file of a city at a path of its own: the fixed town's, which lies with its fixtures. */
+  async readAt(path: string): Promise<CityFile> {
+    let content: unknown;
+    try {
+      content = JSON.parse(await readFile(path, 'utf8'));
+    } catch (error) {
+      throw new CityFileError(path, [error instanceof Error ? error.message : String(error)]);
+    }
+    return cityFileOf(content, path);
+  }
+
   async read(cityId: string): Promise<CityFile> {
     if (!CITY_ID.test(cityId)) {
       throw new CityFileError(cityId, [

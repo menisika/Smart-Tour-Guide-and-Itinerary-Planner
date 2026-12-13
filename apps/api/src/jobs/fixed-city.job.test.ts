@@ -64,6 +64,61 @@ describe('the job fixed-city', () => {
     ]);
   });
 
+  it('gathers the map of the town from its Source double before the build, when its Sources are configured', async () => {
+    const order: string[] = [];
+    const line = { state: 'succeeded', records: { fetched: 25 }, failure: null };
+    const job = createFixedCityJob({
+      seedDirOf: () => 'a/seed',
+      seedOf: () => ({
+        ensureLoaded: () => Promise.resolve({ cityId: 'city-a', loaded: false }),
+      }),
+      sourcesOf: () => ({
+        gatherMap: (cityId: string) => {
+          order.push(`map ${cityId}`);
+          return Promise.resolve({
+            cityId,
+            line: line as never,
+            extractSnapshotId: 'extracts/abc',
+          });
+        },
+      }),
+      popularityOf: () => ({
+        replayCity: (cityId: string) => {
+          order.push(`popularity ${cityId}`);
+          return Promise.resolve(replayed(cityId));
+        },
+      }),
+      builderOf: () => ({
+        buildCity: (request: { cityId: string }) => {
+          order.push(`build ${request.cityId}`);
+          return Promise.resolve(summary('published'));
+        },
+      }),
+    });
+
+    await job.run(app, []);
+
+    expect(order).toEqual(['map city-a', 'popularity city-a', 'build city-a']);
+  });
+
+  it('stops before the build when the town has neither its map nor an extract in force', async () => {
+    const buildCity = vi.fn(() => Promise.resolve(summary('published')));
+    const job = createFixedCityJob({
+      seedDirOf: () => 'a/seed',
+      seedOf: () => ({
+        ensureLoaded: () => Promise.resolve({ cityId: 'city-a', loaded: true }),
+      }),
+      sourcesOf: () => ({
+        gatherMap: () => Promise.reject(new Error('no extract is in force')),
+      }),
+      popularityOf: replay,
+      builderOf: () => ({ buildCity }),
+    });
+
+    await expect(job.run(app, [])).rejects.toThrow('no extract is in force');
+    expect(buildCity).not.toHaveBeenCalled();
+  });
+
   it('builds again when the town is there already: a second run is no failure', async () => {
     const buildCity = vi.fn(() => Promise.resolve(summary('already-published')));
     const job = createFixedCityJob({

@@ -46,7 +46,13 @@ const environmentSchema = z.object({
   FIXED_CITY_SEED_DIR: z.string().min(1).optional(),
   SOURCE_CACHE_DIR: z.string().min(1).optional(),
   DUCKDB_EXTENSION_DIR: z.string().min(1).optional(),
-  SOURCES_USER_AGENT: z.string().min(1).max(256).default('Promenade/0.0 (local development)'),
+  SOURCES_USER_AGENT: z
+    .string()
+    .min(1)
+    .max(256)
+    .default('Promenade/0.0 (+https://github.com/menisika/Smart-Tour-Guide-and-Itinerary-Planner)'),
+  FIXED_CITY_FILE: z.string().min(1).optional(),
+  FIXED_CITY_SOURCES: z.string().min(1).optional(),
   LOCAL_SERVICE_ENDPOINTS: z.enum(['true', 'false']).default('false'),
   PMTILES_BIN: z.string().min(1).optional(),
   PLANNER_POOL_SIZE: z.coerce.number().int().min(1).max(64).default(2),
@@ -163,6 +169,14 @@ export interface AppConfig {
     /** The folder of the seed of the fixed town, which the job `fixed-city` loads. */
     readonly fixedCitySeedDir: string | null;
     /**
+     * The city file of the fixed town (S1.3-03): the dated extract its map
+     * Source is read from. With `fixedCitySources`, the job `fixed-city`
+     * gathers the town's map from its double and builds its graph from it.
+     */
+    readonly fixedCityFile: string | null;
+    /** The answers recorded for the Sources of the fixed town: the index its doubles serve. */
+    readonly fixedCitySources: string | null;
+    /**
      * Where the files of Source snapshots are cached on this machine (S1.1-10).
      * Only a cache: every file is kept in the private bucket under its hash,
      * and a missing or changed one is fetched again from there.
@@ -175,8 +189,9 @@ export interface AppConfig {
      */
     readonly duckdbExtensionDir: string;
     /**
-     * How a request to a Source names the client (the `User-Agent`): a name
-     * and nothing personal, unless the owner sets a contact.
+     * How a request to a Source names the client (the `User-Agent`): the
+     * project and the address of its repository, and nothing personal
+     * (ADR-0030, point 6).
      */
     readonly sourcesUserAgent: string;
   };
@@ -271,6 +286,8 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       mapTool: values.PMTILES_BIN ?? null,
       streetsSource: values.CITY_STREETS_SOURCE ?? null,
       fixedCitySeedDir: values.FIXED_CITY_SEED_DIR ?? null,
+      fixedCityFile: values.FIXED_CITY_FILE ?? null,
+      fixedCitySources: values.FIXED_CITY_SOURCES ?? null,
       sourceCacheDir: values.SOURCE_CACHE_DIR ?? join(tmpdir(), 'promenade-sources'),
       duckdbExtensionDir:
         values.DUCKDB_EXTENSION_DIR ??

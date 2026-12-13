@@ -6,13 +6,14 @@ It is invented. Its names name nothing real, it lies at a point of open sea, its
 
 ## What is here
 
-| Path               | Holds                                                                                                          | Since   |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- | ------- |
-| `seed/`            | The town as a seed: six JSON files in the format of `src/modules/places/internal/seed-format.ts`               | S1.1-02 |
-| `expected.json`    | What the base must make of the seed — parents, Territories without an Entrance, which hours are known — by key | S1.1-02 |
-| `streets/`         | The streets of the town, drawn by hand as a map extract                                                        | S1.1-06 |
-| `seed/popularity/` | What each Source of popularity says of the town, one file per Source, by key                                   | S1.1-11 |
-| —                  | One file per Source, in the format its test double reads; the seed is then replaced by gathering and matching  | S1.3-09 |
+| Path               | Holds                                                                                                                                                                           | Since   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `seed/`            | The town as a seed: six JSON files in the format of `src/modules/places/internal/seed-format.ts`                                                                                | S1.1-02 |
+| `expected.json`    | What the base must make of the seed — parents, Territories without an Entrance, which hours are known — by key                                                                  | S1.1-02 |
+| `streets/`         | The streets of the town, drawn by hand as a map extract                                                                                                                         | S1.1-06 |
+| `seed/popularity/` | What each Source of popularity says of the town, one file per Source, by key                                                                                                    | S1.1-11 |
+| `../sources/`      | What the Sources of the town are recorded to answer — the extract of its map, Wikidata — which their doubles serve; the job `fixed-city` builds the town's graph from the map's | S1.3-03 |
+| —                  | The seed replaced by gathering and matching those Sources                                                                                                                       | S1.3-04 |
 
 `SeedApi.loadSeed(tx, '<this folder>/seed')` writes the seed into an empty base. It states no parent: `TerritoriesApi.assignParents` computes them from the boundaries, and `expected.json` says what must come out. A Place has no identifier before the base issues one, so everything here names a Place by its `key`, and `loadSeed` returns the identifier issued for each key.
 
