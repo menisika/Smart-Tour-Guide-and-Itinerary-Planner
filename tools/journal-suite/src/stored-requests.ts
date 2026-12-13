@@ -25,7 +25,7 @@ import type { StoredRequest } from './entry-kind.ts';
 import type { Person } from './people.ts';
 
 /** A point inside a city: the middle of the first ring of its boundary. */
-function middleOf(city: CityListing): { latitude: number; longitude: number } {
+export function middleOf(city: CityListing): { latitude: number; longitude: number } {
   const ring = city.boundary.coordinates[0]?.[0] ?? [];
   if (ring.length === 0) throw new Error(`City ${city.cityId} has an empty boundary.`);
   const sum = ring.reduce(
