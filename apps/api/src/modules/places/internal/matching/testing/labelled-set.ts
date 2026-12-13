@@ -26,7 +26,7 @@ const pairSchema = z.strictObject({
   label: z.enum(['same', 'different']),
   doubtful: z.boolean(),
   why: z.string().min(1),
-  /** The owner's label of a doubtful pair, once he has given it. */
+  /** The owner's label of a doubtful pair, once given. */
   owner: z.enum(['same', 'different']).nullable(),
 });
 export type LabelledPair = z.infer<typeof pairSchema>;

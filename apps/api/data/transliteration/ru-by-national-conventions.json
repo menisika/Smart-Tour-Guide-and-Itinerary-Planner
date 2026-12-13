@@ -1,5 +1,5 @@
 {
-  "about": "Names written in Russian, romanised by the conventions of the Belarusian national system of 2007 — ž, š, č, ć, and ie, io, iu, ia after a consonant — with the Russian letters that Belarusian does not have: г as g, и as i, щ as šč, ъ left out. The national system names only Belarusian letters; this table applies its conventions to a Place whose local name is Russian. A setting of the country in data (ADR-0030, point 19).",
+  "about": "Names written in Russian, romanised by the conventions of the Belarusian national system of 2007 — ž, š, č, ć, and ie, io, iu, ia after a consonant — with the Russian letters that Belarusian does not have: г as g, и as i, щ as šč, ъ left out. The national system names only Belarusian letters; this table applies its conventions to a Place whose local name is Russian, as the owner confirmed on 13 December 2026. A setting of the country in data (ADR-0030, point 19).",
   "from": "ru",
   "into": ["en"],
   "consonants": "бвгджзклмнпрстфхцчшщ",

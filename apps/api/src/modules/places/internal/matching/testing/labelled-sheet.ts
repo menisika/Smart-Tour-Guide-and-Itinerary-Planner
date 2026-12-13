@@ -9,7 +9,7 @@ function cell(text: string): string {
  * The labelled set as a sheet for the owner to read and label
  * (`fixtures/matching/labelled-pairs.md`): the doubtful pairs first, each with
  * its evidence, the label proposed and what matching makes of it; then the
- * rest. His answers go into `owner` of the set.
+ * rest. The owner's answers go into `owner` of the set.
  */
 export function labelledSheet(set: LabelledSet, settings: MatchSettings): string {
   const rows = (doubtful: boolean) =>
@@ -45,7 +45,7 @@ export function labelledSheet(set: LabelledSet, settings: MatchSettings): string
     '',
     `Written from \`labelled-pairs.json\` by \`labelled-set.test.ts\`; do not edit it by hand. Matching links a pair at a score of ${String(settings.strictScore)} or more, queues it for a Curator from ${String(settings.doubtfulScore)} (in an area opened to one), and leaves it alone below. A score is per mille: the likeness of the names, times what the distance leaves of it, halved when the item's classes are known and none fits the kind.`,
     '',
-    '**To label:** for each pair marked **?** in the column "Owner", say "same" when the record and the Place are one thing on the ground, and "different" when they are not. The proposed label is in "Proposed"; "Why" says what it rests on.',
+    '**To label:** a pair marked **?** in the column "Owner" waits for a label from the owner — "same" when the record and the Place are one thing on the ground, "different" when they are not; the column holds the labels the owner gave. The proposed label is in "Proposed"; "Why" says what it rests on.',
     '',
     '## Doubtful pairs: the owner confirms these',
     '',

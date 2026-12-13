@@ -1,5 +1,5 @@
 {
-  "about": "The labelled set of match decisions (ADR-0030, points 7 and 13; ADR-0027, point 11): pairs of a record of a Source and a Place, each with what it is in truth (`label`) and whether its evidence leaves it to a person (`doubtful`). The thresholds of matching are set on it, and `matching/labelled-set.test.ts` checks that matching agrees: a pair that is the same Place is matched, one that is not is left alone, and a doubtful one is at worst queued for the Curator. The real pairs are those of research report 07, §3.4, whose map object is a Place of a kind the base keeps, with their names, classes and distances as the report gives them; the report names classes by their labels, so the classes of the real pairs are those labels. The labels of the doubtful pairs are proposed and are the owner's to confirm: `owner` holds his answer, `null` until he gives one. The sheet beside this file, `labelled-pairs.md`, is written from it for him to read.",
+  "about": "The labelled set of match decisions (ADR-0030, points 7 and 13; ADR-0027, point 11): pairs of a record of a Source and a Place, each with what it is in truth (`label`) and whether its evidence leaves it to a person (`doubtful`). The thresholds of matching are set on it, and `matching/labelled-set.test.ts` checks that matching agrees: a pair that is the same Place is matched, one that is not is left alone, and a doubtful one is at worst queued for the Curator. The real pairs are those of research report 07, §3.4, whose map object is a Place of a kind the base keeps, with their names, classes and distances as the report gives them; the report names classes by their labels, so the classes of the real pairs are those labels. The labels of the doubtful pairs are the owner's: the owner confirmed every proposed label on 13 December 2026, and `owner` holds the owner's answer — `null` for a pair added after, until the owner labels it. The sheet beside this file, `labelled-pairs.md`, is written from it for the owner to read.",
   "classKinds": {
     "building": ["sight"],
     "building complex": ["sight"],
@@ -35,7 +35,7 @@
       "label": "different",
       "doubtful": true,
       "why": "A plaque that names the building, 36 m from the building's item: the subject is right and the object is another — a plaque is not the building it is on.",
-      "owner": null
+      "owner": "different"
     },
     {
       "id": "real-06",
@@ -71,7 +71,7 @@
       "label": "same",
       "doubtful": true,
       "why": "Wikidata has two items for one thing — the building of the museum beside the museum itself; on the ground they are one Place.",
-      "owner": null
+      "owner": "same"
     },
     {
       "id": "real-10",
@@ -143,7 +143,7 @@
       "label": "same",
       "doubtful": true,
       "why": "One hotel: the map's name begins with a Latin O and the item's with А, as Belarusian writes it; a person reads them as one name, a comparison of letters does not.",
-      "owner": null
+      "owner": "same"
     },
     {
       "id": "real-29",
@@ -161,7 +161,7 @@
       "label": "same",
       "doubtful": true,
       "why": "One monument: the item's label is in Russian and the map's name in Belarusian, in the dative of a dedication.",
-      "owner": null
+      "owner": "same"
     },
     {
       "id": "real-30",
@@ -305,7 +305,7 @@
       "label": "same",
       "doubtful": true,
       "why": "\"The tower with the clock\" is very likely the clock tower; the words differ, so a person decides.",
-      "owner": null
+      "owner": "same"
     },
     {
       "id": "town-cafe-far",
@@ -323,7 +323,7 @@
       "label": "different",
       "doubtful": true,
       "why": "A café of the same name 240 m away: a chain's other outlet, or the same café with poor coordinates.",
-      "owner": null
+      "owner": "different"
     },
     {
       "id": "town-plaque-on-hall",
@@ -395,7 +395,7 @@
       "label": "same",
       "doubtful": true,
       "why": "The tavern drawn again under a new name at the same point.",
-      "owner": null
+      "owner": "same"
     },
     {
       "id": "town-other-cafe",
@@ -449,7 +449,7 @@
       "label": "same",
       "doubtful": true,
       "why": "The café drawn again as a bar of the same name: one word of two in common, so a person decides.",
-      "owner": null
+      "owner": "same"
     }
   ]
 }

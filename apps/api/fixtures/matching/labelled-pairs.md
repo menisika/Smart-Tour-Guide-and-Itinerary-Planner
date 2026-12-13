@@ -2,20 +2,20 @@
 
 Written from `labelled-pairs.json` by `labelled-set.test.ts`; do not edit it by hand. Matching links a pair at a score of 850 or more, queues it for a Curator from 550 (in an area opened to one), and leaves it alone below. A score is per mille: the likeness of the names, times what the distance leaves of it, halved when the item's classes are known and none fits the kind.
 
-**To label:** for each pair marked **?** in the column "Owner", say "same" when the record and the Place are one thing on the ground, and "different" when they are not. The proposed label is in "Proposed"; "Why" says what it rests on.
+**To label:** a pair marked **?** in the column "Owner" waits for a label from the owner — "same" when the record and the Place are one thing on the ground, "different" when they are not; the column holds the labels the owner gave. The proposed label is in "Proposed"; "Why" says what it rests on.
 
 ## Doubtful pairs: the owner confirms these
 
 | Pair | Record | Place | Metres | Score | Matching | Proposed | Owner | Why | From |
 | --- | --- | --- | --: | --: | --- | --- | --- | --- | --- |
-| real-03 | Будынак былой Мінскай партыйнай школы (Wikidata: building) | Будынак былой Мінскай партыйнай школы 1957 г. (memorial-plaque) | 36 | 455 | none | different | **?** | A plaque that names the building, 36 m from the building's item: the subject is right and the object is another — a plaque is not the building it is on. | research report 07, §3.4, row 3 |
-| real-09 | Будынак Нацыянальнага мастацкага музея (Wikidata: building) | Нацыянальны мастацкі музей (sight) | 0 | 645 | doubtful | same | **?** | Wikidata has two items for one thing — the building of the museum beside the museum itself; on the ground they are one Place. | research report 07, §3.4, row 9 |
-| real-20 | Арбіта (Wikidata: hotel) | Oрбіта (lodging) | 28 | 800 | doubtful | same | **?** | One hotel: the map's name begins with a Latin O and the item's with А, as Belarusian writes it; a person reads them as one name, a comparison of letters does not. | research report 07, §3.4, row 20 |
-| real-29 | Памятник. Джумаш Асаналиев (Wikidata: monument) | Джумашу Асаналіеву (sight) | 18 | 585 | doubtful | same | **?** | One monument: the item's label is in Russian and the map's name in Belarusian, in the dative of a dedication. | research report 07, §3.4, row 29 |
-| town-tower-of-clock | Башня с часами (Wikidata: Q900000201) | Часовая башня / Clock Tower (sight) | 45 | 560 | doubtful | same | **?** | "The tower with the clock" is very likely the clock tower; the words differ, so a person decides. | the fixed town |
-| town-cafe-far | Кафе «Беседка» (Wikidata: Q900000206) | Кафе «Беседка» / Besedka Café (venue) | 240 | 525 | none | different | **?** | A café of the same name 240 m away: a chain's other outlet, or the same café with poor coordinates. | the fixed town |
-| town-renamed-tavern | Трактир «У моста» / Tavern at the Bridge (map: venue) | Трактир «Старый мост» / Tavern by the Bridge (venue) | 0 | 842 | doubtful | same | **?** | The tavern drawn again under a new name at the same point. | the fixed town |
-| town-cafe-became-bar | Бар «Беседка» (map: venue) | Кафе «Беседка» / Besedka Café (venue) | 5 | 666 | doubtful | same | **?** | The café drawn again as a bar of the same name: one word of two in common, so a person decides. | the fixed town |
+| real-03 | Будынак былой Мінскай партыйнай школы (Wikidata: building) | Будынак былой Мінскай партыйнай школы 1957 г. (memorial-plaque) | 36 | 455 | none | different | different | A plaque that names the building, 36 m from the building's item: the subject is right and the object is another — a plaque is not the building it is on. | research report 07, §3.4, row 3 |
+| real-09 | Будынак Нацыянальнага мастацкага музея (Wikidata: building) | Нацыянальны мастацкі музей (sight) | 0 | 645 | doubtful | same | same | Wikidata has two items for one thing — the building of the museum beside the museum itself; on the ground they are one Place. | research report 07, §3.4, row 9 |
+| real-20 | Арбіта (Wikidata: hotel) | Oрбіта (lodging) | 28 | 800 | doubtful | same | same | One hotel: the map's name begins with a Latin O and the item's with А, as Belarusian writes it; a person reads them as one name, a comparison of letters does not. | research report 07, §3.4, row 20 |
+| real-29 | Памятник. Джумаш Асаналиев (Wikidata: monument) | Джумашу Асаналіеву (sight) | 18 | 585 | doubtful | same | same | One monument: the item's label is in Russian and the map's name in Belarusian, in the dative of a dedication. | research report 07, §3.4, row 29 |
+| town-tower-of-clock | Башня с часами (Wikidata: Q900000201) | Часовая башня / Clock Tower (sight) | 45 | 560 | doubtful | same | same | "The tower with the clock" is very likely the clock tower; the words differ, so a person decides. | the fixed town |
+| town-cafe-far | Кафе «Беседка» (Wikidata: Q900000206) | Кафе «Беседка» / Besedka Café (venue) | 240 | 525 | none | different | different | A café of the same name 240 m away: a chain's other outlet, or the same café with poor coordinates. | the fixed town |
+| town-renamed-tavern | Трактир «У моста» / Tavern at the Bridge (map: venue) | Трактир «Старый мост» / Tavern by the Bridge (venue) | 0 | 842 | doubtful | same | same | The tavern drawn again under a new name at the same point. | the fixed town |
+| town-cafe-became-bar | Бар «Беседка» (map: venue) | Кафе «Беседка» / Besedka Café (venue) | 5 | 666 | doubtful | same | same | The café drawn again as a bar of the same name: one word of two in common, so a person decides. | the fixed town |
 
 ## The other pairs
 
