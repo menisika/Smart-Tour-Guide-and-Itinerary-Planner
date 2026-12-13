@@ -78,7 +78,7 @@ flowchart LR
     direction TB
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
-    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>6 of 8 done"]:::progress
+    S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>0 of 13 done"]:::todo
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
@@ -119,7 +119,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-148 steps in 20 increments: 110 todo · 1 in progress · 0 blocked · 36 done · 1 dropped.
+148 steps in 20 increments: 109 todo · 1 in progress · 0 blocked · 37 done · 1 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.2-05 | Yardsticks of Route quality and walking times on the real city | build | **done** | S1.1-10, S1.1-05, S1.1-07, S1.1-11 |
 | S1.2-06 | check: handed-over Routes on both phones | check | **in progress** | S1.2-04 |
 | S1.2-07 | Walking lines for edited Routes, and copies that can be edited | build | **done** | S1.2-02, S1.2-04 |
-| S1.2-99 | Gate: the critic's review of S1.2 | gate | todo | S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07 |
+| S1.2-99 | Gate: the critic's review of S1.2 | gate | **done** | S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07 |
 | S1.3-01 | Jobs on a schedule, and internal roles | build | todo | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | todo | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
 | S1.3-03 | Sources: the map, Wikidata, popularity, the heritage bank | build | todo | S1.3-02, S1.1-06, S1.0-06 |
@@ -2030,7 +2030,7 @@ flowchart LR
   S1_2_05["<b>S1.2-05</b><br/>Yardsticks of Route quality and walking times on the real city"]:::done
   S1_2_06(["<b>S1.2-06</b><br/>check: handed-over Routes on both phones"]):::progress
   S1_2_07["<b>S1.2-07</b><br/>Walking lines for edited Routes, and copies that can be edited"]:::done
-  S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::todo
+  S1_2_99{{"<b>S1.2-99</b><br/>Gate: the critic's review of S1.2"}}:::done
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -2611,12 +2611,12 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 ### S1.2-99 · Gate: the critic's review of S1.2
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** gate
 - **Depends on:** S1.2-01, S1.2-02, S1.2-04, S1.2-05, S1.2-07
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
+- **Review:** docs/reviews/S1.2.md — 15 findings and 2 suspicions: 3 corrected by the added step S1.2-07 (#68), 9 corrected in #64, #65 and #66, 4 proposed to the owner, 1 not confirmed, the offline banner left to S1.6-06; both suspicions confirmed and dealt with
+- **Asked:** on 8 December 2026 the owner was asked about the screens of #61 (merge them), the Route request a web walk had stored in the owner's environment (keep it) and the numbers of S1.2-05 (acceptable); on 12 December the owner handed the night over with no questions. Nothing at this gate needed the owner's decision; what is the owner's to decide is in the proposals
 
 **Outcome.** An independent critic has used what S1.2 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.2.md`.
 
@@ -2631,10 +2631,10 @@ It also adds `@resvg/resvg-js` to the API's dependencies for the link preview's 
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.2.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
+- [x] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.2.
+- [x] Verify every finding yourself before acting on it; correct the confirmed ones.
+- [x] Bring to the owner what only the owner can decide.
+- [x] Re-read the next increment of this plan and correct it.
 
 ## S1.3 — The base of Places
 
@@ -8980,6 +8980,16 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.2-07                                 | Word a copy's inherited pins for the copier, as the Route Page words them for its reader                                                                                                                                                               | A pinned stop of a copy still tells the copier they put it there; once the copier pins their own, the two cannot be told apart without a mark of who pinned                                                                                                                                                                                                                            |
 | S1.2-07                                 | Stop reading a version again on every opening when the server has no line for a leg of it                                                                                                                                                              | A leg with no path within the budget is read again each time the Route opens or the journal is acknowledged                                                                                                                                                                                                                                                                            |
 | S1.2-04                                 | Transliterate Place names in the handed-over links and files for a map application in another language                                                                                                                                                 | A file opened abroad shows names in the language of the request                                                                                                                                                                                                                                                                                                                        |
+| S1.2-99                                 | Let a version in the history be opened and made current                                                                                                                                                                                                | Finding 3 of the gate: nothing a person made can be got back; S1.2 asked only for the history, and the approved `versions--usual` draws a chevron on each row                                                                                                                                                                                                                          |
+| S1.2-99                                 | Give a row of the edit sheet a visible cue for pin and replace                                                                                                                                                                                         | Finding 5: the cue exists only in the accessible name; the approved `edit--usual` draws none                                                                                                                                                                                                                                                                                           |
+| S1.2-99                                 | Say "Custom place" in English as the glossary does, and make the name of a Custom Place one line                                                                                                                                                       | Finding 7: the English text says "Own place"; the approved `edit--custom` draws a tall field                                                                                                                                                                                                                                                                                           |
+| S1.2-99                                 | Show the link in the open share sheet once the Route reaches the server                                                                                                                                                                                | Finding 9: the sheet keeps "The link will appear…" until it is opened again                                                                                                                                                                                                                                                                                                            |
+| S1.2-99                                 | Tell Routes apart in the collection — the day, the area or the first and last stop — and draw the map under the thumbnail's line                                                                                                                       | Finding 10: three copies read the same; the thumbnail is drawn from the version so that it shows with no network                                                                                                                                                                                                                                                                       |
+| S1.2-99                                 | Answer 404 or 410 for an unknown or deleted Route Page, in the cloud step S2.0-02                                                                                                                                                                      | Finding 12: the page answers 200 while its read answers 404 or 410; no requirement asks for the status                                                                                                                                                                                                                                                                                 |
+| S1.2-99                                 | Name the unpinned Custom Places a rebuild drops                                                                                                                                                                                                        | A rebuild keeps only pinned Places (`EDT-3`), and a Custom Place goes with no word                                                                                                                                                                                                                                                                                                     |
+| S1.2-99                                 | Add the mark of a Place that can be chosen to the design system, and list a spare once when a tap finds it                                                                                                                                             | Built in #65 without a part of the design system; a tapped spare appears under both "Found on the map" and "Places near the route"                                                                                                                                                                                                                                                     |
+| S1.2-99                                 | Give the API's tests one budget for real planner threads, and turn on the compile cache in the planner's thread when it runs from sources                                                                                                              | #67: a thread started from sources costs about 200 ms of a core, and the other API tests that start threads sit at the 5 s default                                                                                                                                                                                                                                                     |
+| S1.2-99                                 | Say in the development guide to export the web with `--clear` after a dev server ran in the same tree; list every test suite in the README                                                                                                             | A stale bundler cache dropped the Route Page's loader from a local export; the README's "Test" names three of the six suites                                                                                                                                                                                                                                                           |
 
 ## Plan change log
 
