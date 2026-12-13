@@ -42,6 +42,7 @@ export const testConfig: AppConfig = {
     fixedCitySeedDir: null,
     fixedCityFile: null,
     fixedCitySources: null,
+    wikidataQueryEndpoint: 'https://query-next.wikidata.org/sparql',
     sourceCacheDir: '/nonexistent',
     duckdbExtensionDir: '/nonexistent',
     sourcesUserAgent: 'Promenade/0.0 (test)',

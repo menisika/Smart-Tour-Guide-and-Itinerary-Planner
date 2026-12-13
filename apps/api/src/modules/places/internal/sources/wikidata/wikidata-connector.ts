@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { z } from 'zod';
 
 import { batchesOf, type WikimediaClient } from '../../popularity/connectors/wikimedia-client.ts';
@@ -30,7 +31,11 @@ export interface WikidataSourceSettings {
   readonly heritageProperties: readonly string[];
 }
 
-/** The interfaces of Wikidata, as its documentation of 13 December 2026 names them. */
+/**
+ * The interfaces of Wikidata, as its documentation of 13 December 2026 names
+ * them. The endpoint of the query service is configuration
+ * (`WIKIDATA_QUERY_ENDPOINT`, `wikidataInterfacesOf`): this is its default.
+ */
 export const WIKIDATA_INTERFACES = {
   entityHost: 'www.wikidata.org',
   queryService: {
@@ -40,6 +45,18 @@ export const WIKIDATA_INTERFACES = {
     deepestSplit: 6,
   },
 } as const;
+
+/** The interfaces of Wikidata with the query service at the endpoint the configuration names. */
+export type WikidataInterfaces = Pick<WikidataSourceSettings, 'entityHost' | 'queryService'>;
+
+export const WIKIDATA_SOURCE_INTERFACES = Symbol('WikidataSourceInterfaces');
+
+export function wikidataInterfacesOf(queryEndpoint: string): WikidataInterfaces {
+  return {
+    entityHost: WIKIDATA_INTERFACES.entityHost,
+    queryService: { ...WIKIDATA_INTERFACES.queryService, endpoint: queryEndpoint },
+  };
+}
 
 /** Instance of (`P31`), coordinates (`P625`), and what says an item is closed. */
 const CLASS = 'P31';
@@ -150,6 +167,7 @@ const NOT_A_WIKIPEDIA = new Set([
 export class WikidataConnector implements SourceConnector<WikidataRecord> {
   readonly sourceId: string;
   readonly licence: SourceLicence = PUBLIC_DOMAIN_DEDICATION;
+  private readonly logger = new Logger('wikidata');
 
   constructor(
     private readonly settings: WikidataSourceSettings,
@@ -172,6 +190,14 @@ export class WikidataConnector implements SourceConnector<WikidataRecord> {
     const previous = new Map((context.previous ?? []).map((one) => [one.recordId, one]));
     const kept: WikidataRecord[] = [];
     const asked: string[] = [];
+    // The query service gives the revision of every item (`query-next-answer.json`). An item
+    // listed without one cannot be told unchanged, so it is fetched again: say how many.
+    const unrevised = listed.filter((one) => one.revision === '').length;
+    if (unrevised > 0) {
+      this.logger.warn(
+        `wikidata.no-revision count=${String(unrevised)}: the query service gave no revision; those items are fetched again`,
+      );
+    }
     for (const one of listed) {
       const known = previous.get(one.item);
       if (known !== undefined && one.revision !== '' && known.retrieval.revision === one.revision) {

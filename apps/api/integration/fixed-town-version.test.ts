@@ -83,6 +83,7 @@ describe('the city version of the fixed town, built against the compose environm
         fixedCitySeedDir: join(fixtures, 'small-fixed-city/seed'),
         fixedCityFile: join(fixtures, 'sources/fixed-town-extract/city.json'),
         fixedCitySources: join(fixtures, 'sources/recordings.json'),
+        wikidataQueryEndpoint: 'https://query-next.wikidata.org/sparql',
         streetsSource: join(fixtures, 'small-fixed-city/streets/streets.osm.json'),
         mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
         mapTool: toolIsThere ? tool : null,

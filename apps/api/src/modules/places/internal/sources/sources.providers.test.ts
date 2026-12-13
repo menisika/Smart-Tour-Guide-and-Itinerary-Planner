@@ -26,6 +26,7 @@ import { SOURCE_LEDGER } from './source-ledger.ts';
 import { SOURCE_RUNS, SourceRuns } from './source-runs.ts';
 import { SOURCE_SNAPSHOTS } from './source-snapshots.ts';
 import { SqlSourceLedger } from './sql-source-ledger.ts';
+import { WIKIDATA_INTERFACES, WIKIDATA_SOURCE_INTERFACES } from './wikidata/wikidata-connector.ts';
 import { SourceSnapshotsStore } from './source-snapshots-store.ts';
 import {
   EXTRACT_DATABASE_SETTINGS,
@@ -51,6 +52,7 @@ describe('the bindings of the snapshots of Sources', () => {
         sourcesUserAgent: 'promenade-tests/1',
         fixedCityFile: null,
         fixedCitySources: null,
+        wikidataQueryEndpoint: 'https://query.example.test/sparql',
       },
     } as AppConfig;
     const fallback: StreetExtractSource = {
@@ -81,6 +83,14 @@ describe('the bindings of the snapshots of Sources', () => {
     expect(moduleRef.get(SOURCE_LEDGER)).toBeInstanceOf(SqlSourceLedger);
     expect(moduleRef.get(SOURCE_RUNS)).toBeInstanceOf(SourceRuns);
     expect(moduleRef.get(FIXED_TOWN_SOURCES)).toBeInstanceOf(FixedTownSources);
+    // The query service of Wikidata is where the configuration says, the rest as the default.
+    expect(moduleRef.get(WIKIDATA_SOURCE_INTERFACES)).toEqual({
+      entityHost: WIKIDATA_INTERFACES.entityHost,
+      queryService: {
+        ...WIKIDATA_INTERFACES.queryService,
+        endpoint: 'https://query.example.test/sparql',
+      },
+    });
     // The configuration names no Sources of the fixed town: asking for its map says which variable.
     await expect(
       moduleRef.get<FixedTownSources>(FIXED_TOWN_SOURCES).gatherMap('a-town'),

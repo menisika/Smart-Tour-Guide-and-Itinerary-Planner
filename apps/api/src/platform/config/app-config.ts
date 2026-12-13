@@ -51,6 +51,7 @@ const environmentSchema = z.object({
     .min(1)
     .max(256)
     .default('Promenade/0.0 (+https://github.com/menisika/Smart-Tour-Guide-and-Itinerary-Planner)'),
+  WIKIDATA_QUERY_ENDPOINT: z.url().default('https://query-next.wikidata.org/sparql'),
   FIXED_CITY_FILE: z.string().min(1).optional(),
   FIXED_CITY_SOURCES: z.string().min(1).optional(),
   LOCAL_SERVICE_ENDPOINTS: z.enum(['true', 'false']).default('false'),
@@ -177,6 +178,12 @@ export interface AppConfig {
     /** The answers recorded for the Sources of the fixed town: the index its doubles serve. */
     readonly fixedCitySources: string | null;
     /**
+     * The SPARQL endpoint of the query service of Wikidata (S1.3-03): the
+     * second version of the service, `query-next`, until the first ends in
+     * June 2027 and the address changes — a setting, not code.
+     */
+    readonly wikidataQueryEndpoint: string;
+    /**
      * Where the files of Source snapshots are cached on this machine (S1.1-10).
      * Only a cache: every file is kept in the private bucket under its hash,
      * and a missing or changed one is fetched again from there.
@@ -288,6 +295,7 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       fixedCitySeedDir: values.FIXED_CITY_SEED_DIR ?? null,
       fixedCityFile: values.FIXED_CITY_FILE ?? null,
       fixedCitySources: values.FIXED_CITY_SOURCES ?? null,
+      wikidataQueryEndpoint: values.WIKIDATA_QUERY_ENDPOINT,
       sourceCacheDir: values.SOURCE_CACHE_DIR ?? join(tmpdir(), 'promenade-sources'),
       duckdbExtensionDir:
         values.DUCKDB_EXTENSION_DIR ??

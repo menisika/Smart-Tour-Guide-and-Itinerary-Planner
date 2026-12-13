@@ -34,6 +34,11 @@ import { SOURCE_RUNS, SourceRuns } from './source-runs.ts';
 import { SOURCE_SNAPSHOTS, type SourceSnapshots } from './source-snapshots.ts';
 import { type HttpGet, SourceSnapshotsStore } from './source-snapshots-store.ts';
 import { SqlSourceLedger } from './sql-source-ledger.ts';
+import {
+  WIKIDATA_SOURCE_INTERFACES,
+  type WikidataInterfaces,
+  wikidataInterfacesOf,
+} from './wikidata/wikidata-connector.ts';
 
 /** The network the Sources are asked through: the `fetch` of the platform; a test binds a double. */
 export const SOURCES_FETCH = Symbol('SourcesFetch');
@@ -150,6 +155,13 @@ export const sourcesProviders: Provider[] = [
         extensionDir: config.cityData.duckdbExtensionDir,
         scratchDir: await cache.scratchDir(),
       }),
+  },
+  {
+    // Where Wikidata is asked, for the gathering of S1.3-04: its query service from the configuration.
+    provide: WIKIDATA_SOURCE_INTERFACES,
+    inject: [APP_CONFIG],
+    useFactory: (config: AppConfig): WikidataInterfaces =>
+      wikidataInterfacesOf(config.cityData.wikidataQueryEndpoint),
   },
   { provide: CITY_FILES, useValue: new CityFiles() },
   {

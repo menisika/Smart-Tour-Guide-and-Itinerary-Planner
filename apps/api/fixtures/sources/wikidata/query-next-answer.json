@@ -1,0 +1,5066 @@
+{
+  "about": "One answer of the second version of the Wikidata query service (QLever), asked once on the date below by a client named generically, with no address of the project: the query the connector sends for a tile of a hundredth of a degree. It settles that the service answers `schema:version`, the revision the connector compares with the snapshot in force: every row carries one. Read by src/modules/places/internal/sources/wikidata/query-service.test.ts.",
+  "recordedAt": "2026-12-13T18:48:22Z",
+  "endpoint": "https://query-next.wikidata.org/sparql",
+  "box": {
+    "west": 27.55,
+    "south": 53.9,
+    "east": 27.56,
+    "north": 53.91
+  },
+  "query": "SELECT ?item ?lat ?lon ?rev WHERE {\n  ?item p:P625 ?statement .\n  ?statement psv:P625 ?value ; wikibase:rank ?rank .\n  FILTER(?rank != wikibase:DeprecatedRank)\n  ?value wikibase:geoLatitude ?lat ; wikibase:geoLongitude ?lon ; wikibase:geoGlobe wd:Q2 .\n  FILTER(?lat >= 53.9000000 && ?lat < 53.9100000\n    && ?lon >= 27.5500000 && ?lon < 27.5600000)\n  OPTIONAL { ?item schema:version ?rev }\n}\nORDER BY ?item ?lat ?lon LIMIT 20001",
+  "answer": {
+    "head": {
+      "vars": ["item", "lat", "lon", "rev"]
+    },
+    "results": {
+      "bindings": [
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q100805813"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904721"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556848"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567718647"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q101576667"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903186"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.553432"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2569664098"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q105441131"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901298"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55975"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556844061"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q105441979"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902141"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557554"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556842891"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q105442435"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901711"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556899"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556842907"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q105455810"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901515"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558426"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556842606"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q105455839"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901163"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557696"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556843243"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q105456239"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90213"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55636"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556842839"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q110491600"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90528"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55352"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1706203353"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q110494007"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9068"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5558"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2529590058"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q111120266"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9090083"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5559871"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1651719508"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q111120269"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9088358"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5563194"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1651719532"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q111826740"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90521893229"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55581412191"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1653323475"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q113858456"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.907705"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55968"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2393653267"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q11785023"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90469444444"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55166666667"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2325363275"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q1189913"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90613"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.554314"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2325399109"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q12337378"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9081"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555250393"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q12859205"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904175"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55567222222"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556860942"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q130285591"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.909312"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556756"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567718985"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q13030641"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90519444444"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55943333333"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2571221778"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q13031037"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90518611111"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55594166667"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556862771"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q13031182"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90122222222"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55434444444"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556838645"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q13031379"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90470277778"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55603888889"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556862033"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q13032906"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90401944444"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55370833333"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556859779"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q13133486"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.906111"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2246303448"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q134628596"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90416666667"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55944444444"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2355602302"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q134887670"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90333292634"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55484235728"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2365638346"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q13614142"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90378"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55894"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2513936772"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141508605"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90222222222"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55111111111"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556839117"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141508687"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90313055556"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55461111111"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2553961482"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141509612"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908132"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558123"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2571174863"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141509884"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901996"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552471"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556835871"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513810"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90507"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55168"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557814544"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513814"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9049"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557814551"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513851"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908861"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556766"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2563487872"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513858"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.907668"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555678"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812632"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513860"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.907774"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555516"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812640"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513862"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90771833333"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55534944444"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812652"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513864"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.907816"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555166"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812660"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513867"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908029"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5553"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2561716852"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513869"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908241"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555471"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2561716811"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513872"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90849"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55557"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2561718174"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513874"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90887194444"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55578083333"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812700"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513877"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.909068"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555992"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2561718205"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513880"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.909371"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556127"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2561717319"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513885"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902056"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.553432"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812321"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513889"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904931"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.559082"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2563480941"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141513962"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901996"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552471"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556835972"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141514120"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90375"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55370833333"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556860680"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141519219"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90857"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558283"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555037476"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141519220"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9075"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555036629"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141519312"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901302"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557492"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556843325"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141519313"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901064"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557843"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556843377"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522800"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902278"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552093"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555326436"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522829"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.900708"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.553198"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555327617"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522837"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901477"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55053"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555328010"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522886"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905971"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55574"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2563474509"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522890"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90503"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558757"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812339"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522898"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905431"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558135"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812344"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522900"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905617"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558305"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812350"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522904"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905196"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556477"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559982914"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522906"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9059"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5569"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2563473898"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522909"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904682"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556935"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559983069"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522912"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556844"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559983074"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522914"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905617"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5571"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559983082"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522922"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9078"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5577"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555037407"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141522923"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908132"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558123"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555037434"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523371"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905787"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558345"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2563473720"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523373"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90575"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558245"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812363"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523376"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902056"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.553732"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812370"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523391"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904784"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.559202"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812380"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523403"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903408"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.551968"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812391"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523405"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90317"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.551824"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812399"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523407"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903064"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.551999"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812411"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523414"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902475"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552956"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812417"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523447"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9026"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5557"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812423"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523449"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902708"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.553998"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812436"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141523451"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903419"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.554633"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812445"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141526486"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.909872"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55775"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557210161"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141526530"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902708"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5517"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556836440"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141526531"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901491"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.553066"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2561721435"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141526532"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90055"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5542"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556834324"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141526533"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.900268"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55446"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559128164"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141531093"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.909938"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555076"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559569098"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141531447"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90077777778"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55397222222"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2554887838"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141531448"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90218"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555801"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556839373"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141531449"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902841"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557708"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556844608"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141565023"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.909206"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557232"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555343372"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q141565024"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.909312"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556756"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555343570"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q14565195"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.906024997"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.554688863"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567592545"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q14620066"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90828611111"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55758333333"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1921471857"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q14916981"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905845"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558752"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555328830"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q1637149"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90313"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55461"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2576437029"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q16664054"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9012"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5544"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2499700709"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17043234"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90418333333"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55631111111"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1951126448"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17043250"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908492"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556895"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555253159"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17043253"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90567"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55594"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1933301433"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17043441"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904243"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557719"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559983043"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17043628"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904466"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55375"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2439443764"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17354969"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90371"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55395"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556860064"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17449902"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903016"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555103"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2553961009"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17449924"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90361666667"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55738333333"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556850647"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17484703"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.906856"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552935"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "550742593"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q17520945"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90441944444"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55684444444"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559983063"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q18015547"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903087"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.554046"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2553961386"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q18693037"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90305555556"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55861111111"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2457169151"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q18941625"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90047222222"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556838508"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q19011365"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908132"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558223"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555034024"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q19284131"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908132"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558123"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2562137131"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q19347350"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90861388889"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55702222222"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555261250"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q19347373"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90846388889"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556925"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812493"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q19347375"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90881388889"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55718888889"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555261271"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q1974198"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2272292236"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2032304"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90277778"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55777778"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567718053"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q20873633"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904603"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556133"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2054287206"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q20962842"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.907472"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556078"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2264410785"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q20991670"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905556"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556111"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1878898898"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q21819366"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90028611111"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55948055556"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2549760742"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q21819371"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.907567"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555504"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1388601399"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2393960"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90583333333"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55388888889"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2499137364"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q24045379"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90003"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5517"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555006885"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q24229122"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90613"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55588"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1871992127"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2500923"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.904682"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556935"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556857675"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2502875"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90471"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55176"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2569742586"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2576493"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90411"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55682"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556850794"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2576505"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902623"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556154"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555246094"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2579175"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90853333333"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55598333333"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555246098"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2588857"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55611111111"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559982912"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2630564"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90666666667"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55472222222"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2297365756"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q2634583"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9053"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5525"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2500817551"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q28110720"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90538"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55798"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1764873243"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q28381656"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90783333333"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55638888889"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812505"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q28381658"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90805555556"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55666666667"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812520"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q28381660"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90807"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55604"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812539"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q28381662"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908129"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556612"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812555"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q28381665"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9084"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55687777778"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812575"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q29113282"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908973"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557331"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812592"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q29113283"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90916666667"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5575"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812609"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q29388685"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9031654"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5528181"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567718930"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q29388749"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90105555556"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55052777778"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2582051058"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q33112960"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90116"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55259"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555263393"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q33112965"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9013"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55293"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555264378"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q33112968"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90058"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55189"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555265843"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q33112969"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90063"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55201"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555265859"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q33112971"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90074"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5523"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555266595"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q33112972"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90087"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55261"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555266624"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3315400"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90282"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55314"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2564784347"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q33292128"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90025"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55536"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1892733020"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q34970639"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.900962"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552782"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555266823"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q34970652"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.900995"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552893"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555268433"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q34970667"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90116"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55331"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555268404"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q34970682"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90121"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55363"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555268603"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q34970695"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90168"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55355"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2571154808"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q34970710"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90181"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55404"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812049"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q34970790"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90235"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55441"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812054"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3692806"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90777777778"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55166666667"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2512691728"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3746178"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90988333333"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55458888889"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2559569167"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3916003"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90507501"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55998057"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812026"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3917482"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902697"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557171"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1682912159"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3917534"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901491"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.554629"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2570146573"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3917580"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.907085"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.551519"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2580021662"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3917693"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9036"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5589"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2570146580"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3918260"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90595"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55577"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2331040028"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3918638"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902675"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55727222222"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2569162687"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3918851"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90949"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55444"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2028380915"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q3919166"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90061"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5596"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2037326456"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q4156440"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908391"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556126"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1951092944"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q4185754"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90727222222"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55307777778"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2570523666"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q4202219"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901656"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552925"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2501215823"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q42276384"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90778"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55551"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2085625307"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q4306317"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903235"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552827"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1936180447"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q4343052"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90332222222"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55631666667"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1764826317"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q4365767"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90329"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556541"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2059066426"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q4391787"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902775"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552232"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555248475"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q445830"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90355"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55612"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812017"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q4472430"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.905317"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.556788"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1764872538"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q45234372"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902672"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.551741"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2581342628"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q45278700"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9044917"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5535795"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567719479"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q47515018"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903916"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.553556"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1917038617"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q487969"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90277"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55185"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1985322047"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q55285017"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90738"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555499"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1912088353"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q55657229"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90474"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55682"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567718639"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q58149831"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90308333333"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55522222222"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2514129385"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q58815895"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90497"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55808"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812063"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q58816550"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90519"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55813"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812068"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q58836034"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90482"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55809"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812075"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q58836907"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90468"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55803"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812086"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q60761382"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90317"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55347"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812093"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q60853564"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90378"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55829"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812101"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q61479431"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902172"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55292"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812115"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q61664686"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90266"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55239"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812123"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q61667564"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90522"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55947"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555342015"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q61871671"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90328"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55249"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812130"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q61929042"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90194"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55067"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555278975"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q61969"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.908958"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5558"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555247612"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518132"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90317"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55148"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555325461"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518134"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9019046"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5532067"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812138"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518143"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90342"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55334"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812145"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518144"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90329"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55304"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812153"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518146"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90319"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55283"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812162"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518147"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90178"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55032"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555280157"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518149"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.902963"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552264"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812168"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518150"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90254"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55144"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555281856"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518154"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90239"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5511"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555281761"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518155"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90224"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55075"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555283692"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q64518157"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90212"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55048"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555283392"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q6468734"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.907753"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.555507"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567718982"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q6482716"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90152"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55489"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2576970181"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q6545929"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90537"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5551"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "1383344368"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q66305836"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90189"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55146"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2512621042"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q687094"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90344"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55463"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2553960167"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q782119"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9037"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5543"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2443879321"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q80010153"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9021"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55471"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812181"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q80434888"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90245"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5519"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555326527"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q80436126"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90235"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55161"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555287970"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q80598046"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90271"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55109"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555287362"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q80598648"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90267"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55072"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555290554"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q80700201"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90347"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55268"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812192"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q80701523"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.903"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.552471"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812208"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q80834239"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90244"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5507"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2555292023"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q83458974"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90449169444"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5535795"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2351191041"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q85938089"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90391"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55875"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812226"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q86080644"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90359"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55295"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812253"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q86081306"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90498"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55954"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2514180137"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q93455067"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.901236"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.558387"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556843842"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q9349066"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90461111111"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55313888889"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2452209286"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q9349229"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90823"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55636"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812486"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q93633103"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.909475"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.557758"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557205409"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q93898900"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90294"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5586"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2549784407"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q93901455"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90225"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55952"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2549784413"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q96105493"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90506"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55243"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2567719009"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97585686"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90436"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55971"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812267"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97585700"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90074"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55149"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557492846"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97585711"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90024"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55185"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557492851"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97585985"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90508"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.5597"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812285"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97593128"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90418"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55938"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812299"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97596140"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90406"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55912"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812312"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97598451"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90002"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55864"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2556878728"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97603135"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.90331"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55176"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2557812316"
+          }
+        },
+        {
+          "item": {
+            "type": "uri",
+            "value": "http://www.wikidata.org/entity/Q97627220"
+          },
+          "lat": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "53.9012"
+          },
+          "lon": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+            "type": "literal",
+            "value": "27.55023"
+          },
+          "rev": {
+            "datatype": "http://www.w3.org/2001/XMLSchema#int",
+            "type": "literal",
+            "value": "2039258231"
+          }
+        }
+      ]
+    },
+    "meta": {
+      "query-time-ms": 6461,
+      "result-size-total": 240,
+      "warnings": []
+    }
+  }
+}
