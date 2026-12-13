@@ -240,6 +240,14 @@ On 13 December 2026, preparing stage S1 to be shown to investors without lowerin
 
 **How it was decided.** The owner decided the layout of the stages; this amendment follows from it.
 
+The same day, when the base of Places was first gathered and matched through change records (step S1.3-04), the owner asked that the origins of a change record be written as the base has them.
+
+| What the owner decided | What follows in the decisions | Records |
+|---|---|---|
+| A change record has six origins: the four of a Source, a Freshness Check, a Correction and a Curator, and two the base gives itself — a value it derives (a transliterated name, a parent the boundaries give) and a name Preparation proposes | Point 2 names the six; point 3 says what the evidence of the two is; point 11 applies a parent the boundaries give, as it applied the two kinds of name already | 0031 |
+
+**What did not change.** One path for every writer of a Place, the states of a record, and the rest of the table of point 11.
+
 ## Changes to the specification
 
 Two clarifications were made in [PRODUCT-SPEC.md](../PRODUCT-SPEC.md) on 23 November 2026, at the owner's instruction, and are recorded in its decision log.

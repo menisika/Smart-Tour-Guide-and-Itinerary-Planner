@@ -92,12 +92,13 @@ export type AttributeValue = z.infer<typeof attributeValueSchema>;
 // ── Origin and evidence ─────────────────────────────────────────────────────
 
 /**
- * Where a change comes from (ADR-0031, point 2): a Source's new state, a
- * Freshness Check, a person's Correction, a Curator. Two more are the base's
- * own: a rule that derives a value from others — the transliteration of a
- * name, the parent a boundary gives — and Preparation, which proposes a name
- * that no Source supplies (ADR-0030, point 19; ADR-0012, point 12). Both are
- * applied without a person and marked as generated (ADR-0031, point 11).
+ * Where a change comes from — the six origins of ADR-0031, point 2: a
+ * Source's new state, a Freshness Check, a person's Correction, a Curator,
+ * and two the base gives itself: a rule that derives a value from others —
+ * the transliteration of a name, the parent a boundary gives — and
+ * Preparation, which proposes a name that no Source supplies (ADR-0030,
+ * point 19; ADR-0012, point 12). Those two are applied without a person, a
+ * name marked as generated (ADR-0031, point 11).
  */
 export const changeOriginKinds = [
   'source',
