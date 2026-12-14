@@ -4,13 +4,13 @@ A planner of city outings; this is its monorepo. One developer owns it, and Clau
 
 ## Where to look
 
-- **Starting any task** → [docs/WORK-PLAN.md](docs/WORK-PLAN.md): the plan is a chain of increments and steps. Take the next ready step and run it with the `run-step` skill: one `step-worker` builds the whole step right the first time and decides how (two only for two truly independent halves). A gate (step `99`) is run with the `stage-gate` skill, which closes the increment with one front review of the screens it built (`ui-review`). No critic, no reviewer between gates. The session only orchestrates: every task of a step goes to a subagent.
+- **Starting any task** → [docs/WORK-PLAN.md](docs/WORK-PLAN.md): the plan is a chain of increments and steps. Take the next ready step and run it with the `run-step` skill, which carries steps to `main` in batches — several steps in their order on one branch and one pull request, the rest of S1 in three, as the plan names them; each step is still claimed, built by one `step-worker` right the first time (two only for two truly independent halves), checked and closed on its own. A stage ends with one gate (step `99`, "Closing stage S1"), run with the `stage-gate` skill: it closes the stage with one front review of every screen the stage built (`ui-review`). An increment has no gate of its own. No critic, no reviewer between gates. The session only orchestrates: every task of a step goes to a subagent.
 - **Drawing or building a screen** → the `build-screen` skill, which a `step-worker` follows: it holds [docs/ui-rules.md](docs/ui-rules.md) (signs where they save reading, a glance, the tells of a machine-made look), the misses reviewers found, and the self-check a screen passes before it is returned.
 - **A capitalised term** (Place, Route, Outing, Party, Dossier, Story…) → [GLOSSARY.md](GLOSSARY.md); use each term in exactly that sense.
 - **What the product must do** → [docs/PRODUCT-SPEC.md](docs/PRODUCT-SPEC.md), by requirement ID.
 - **Why something is built the way it is** → [docs/adr/](docs/adr/README.md).
 - **How the repository works and how each architecture rule is enforced** → [docs/development.md](docs/development.md).
-- **What the front review found at the gate of an increment** → [docs/reviews/](docs/reviews/README.md); the critics' reports up to S1.2 stay there as history.
+- **What the front review found at the gate of a stage** → [docs/reviews/](docs/reviews/README.md); the critics' reports up to S1.2 stay there as history.
 - **Committing, branching, opening a pull request** → [CONTRIBUTING.md](CONTRIBUTING.md). A commit message ends with its `Refs:` line: leave out the `Co-Authored-By` line and any other attribution.
 
 ## Rules no tool checks

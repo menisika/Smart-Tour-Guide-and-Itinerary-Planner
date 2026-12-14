@@ -5,7 +5,7 @@ description: Building or changing a screen, component or state of the Promenade 
 
 # Build a screen right the first time
 
-You follow this when a task draws or changes anything a person sees. No reviewer follows a step: the front review at the gate of the increment (the `ui-review` skill) is the only one, and the misses below are what reviewers found before; each cost a round. Build so that none is left to find. The skill has three parts: read, build against the checklist, check yourself before you return.
+You follow this when a task draws or changes anything a person sees. No reviewer follows a step: the front review at the gate that closes the stage (the `ui-review` skill) is the only one, and the misses below are what reviewers found before; each cost a round. Build so that none is left to find. The skill has three parts: read, build against the checklist, check yourself before you return.
 
 ## 1. Read before you build
 
