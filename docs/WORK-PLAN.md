@@ -116,7 +116,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 79 todo · 1 in progress · 0 blocked · 41 done · 26 dropped.
+147 steps in 19 increments: 78 todo · 2 in progress · 0 blocked · 41 done · 26 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -167,7 +167,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-04 | The base gathered and matched through change records | build | **done** | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | **done** | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
-| S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | todo | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
+| S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | **in progress** | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
 | S1.3-08 | The Curator's queues | build | todo | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
 | S1.3-09 | City versions from the base, refreshed daily | build | **dropped** | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
 | S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-07, S1.2-05 |
@@ -2661,7 +2661,7 @@ flowchart LR
   S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::done
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::done
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
-  S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::todo
+  S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::progress
   S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::todo
   S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::outside
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
@@ -3217,13 +3217,13 @@ The console is a placeholder today (`apps/console/src/App.tsx`). Boundaries, Ent
 
 ### S1.3-07 · The base re-read on the hour, and a change reaching Routes within a day
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04
 - **Requirements:** `NFR-33`, `NFR-34`, `NFR-11`, `NFR-21`, `PLC-7`, `PLC-8`, `PLC-13`, `EDT-1`, `EDT-5`, `CAT-1`
 - **Decisions:** ADR-0003 (points 2, 3), ADR-0024 (rules 1–3), ADR-0031 (points 7–11, 15, 16), ADR-0030 (points 2, 8), ADR-0011 (point 6), ADR-0029 (points 2, 4, 7), ADR-0010 (points 4, 5), ADR-0006 (point 12), ADR-0009 (point 9), ADR-0027 (points 5, 6, 11)
 - **Review:** —
-- **Asked:** —
+- **Asked:** nothing needed asking: ADR-0031 holds the starting values of the signal-to-status table (point 8, the closure properties of Wikidata included) and the routing table of what is applied without a person (point 11); how the pin of the map source moves when the map changes stays the owner's open proposal of S1.1-06, which this step does not need
 - **Was:** `F-05`, `F-10` (part), `S1-OPS-01`, `S1-PLC-08`, `S1-PLC-10`, `S1-PLC-15` (part), `S1-PLC-16`
 
 **Outcome.** The API starts a batch job or the worker through one port and never waits for it, and one hourly tick dispatches whatever is due; the map, Wikidata and the Sources of popularity are re-read by Freshness Checks whose findings become change records or confirmations, by the table of signals and the rules of what is applied without a person; once a day each city's horizon is refreshed and a new version published only when something the planner reads has changed, reusing the map, the graph and the matrix it did not change; and a Route saved or copied on an earlier version stays editable.
