@@ -7,17 +7,17 @@ Four properties, by the owner's decision:
 - **No dates.** The plan holds no deadline, duration or estimate. Order comes from dependencies alone.
 - **A floor.** A step states the least that must exist. Where something can and should be better, make it better, and write it down in the [improvement log](#improvement-log).
 - **Local first.** What can be built, filled with real data and judged in the local environment is, before the cloud. The first city is gathered, prepared and narrated on the developer's machine. Stage S1 — the minimum viable product — is closed there. The first increment of S2 (`S2.0`) then makes the local environment imitate the cloud as fully as one machine can, and takes the product to the cloud; the data is moved there, not made again (the owner's decisions of 5 and 13 December 2026).
-- **Built right the first time.** The agent that builds a step checks it against the step — its outcome, its "Done when", the requirements and decisions it names — and runs the checks before it returns; no independent review follows. At each increment's gate, the screens the increment built get one front review, which looks for what reads as machine-made and for poor UI and has it improved. `pnpm lint` holds a closed step to its ticked tasks and a closed gate to its "Review" field — the outcome of that front review, or "no screens were built" — and lets no increment start before the gate of the one before it is done (the owner's decision of 14 December 2026).
+- **Built right the first time.** The agent that builds a step checks it against the step — its outcome, its "Done when", the requirements and decisions it names — and runs the checks before it returns; no independent review follows. A stage ends with one gate, where every screen the stage built gets one front review, which looks for what reads as machine-made and for poor UI and has it improved. `pnpm lint` holds a closed step to its ticked tasks and a closed gate to its "Review" field — the outcome of that front review, or "no screens were built" — and lets no step start while the gate of an earlier increment is open (the owner's decisions of 14 December 2026).
 
 ## The shape of the plan
 
-| Unit          | Looks like | What it is                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Stage**     | `S1`       | A stage of the specification (§7). Each ends with a product that works end to end.                                                                                                                                                                                                                                                                                                                                                 |
-| **Increment** | `S1.2`     | A part of a stage that ends with something a person can use, and with a **gate**: its close, with the front review of its screens. Increments follow each other; the next one starts when the gate of the one before is closed.                                                                                                                                                                                                    |
-| **Step**      | `S1.2-03`  | One task: one outcome, one branch, one pull request, one session. It is described well and in full — what is to be done, its outcome, its "Done when", the requirements and decisions it serves — and may cut across the server, the clients, the console and the data. Steps are `build` (the default), `check` — a measurement or a verdict that takes the owner, such as a walk with a phone — or `gate`, always numbered `99`. |
+| Unit          | Looks like | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stage**     | `S1`       | A stage of the specification (§7). Each ends with a product that works end to end, and with its **gate** (`Closing stage S1`): its close, with the front review of every screen the stage built.                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Increment** | `S1.2`     | A part of a stage that ends with something a person can use. Increments follow each other in the order of this file, their steps held in order by their dependencies. Since the owner's decision of 14 December 2026 an increment has no gate of its own, except the last of a stage, whose gate closes the stage; the increments of S2–S5, planned before, keep theirs, and no step of a later increment starts while such a gate is open.                                                                                                                                                  |
+| **Step**      | `S1.2-03`  | One task: one outcome, built by one session's `step-worker`, closed in the plan on its own, its commits carrying its ID. Steps reach `main` in batches: several steps in their order share a branch and a pull request. A step is described well and in full — what is to be done, its outcome, its "Done when", the requirements and decisions it serves — and may cut across the server, the clients, the console and the data. Steps are `build` (the default), `check` — a measurement or a verdict that takes the owner, such as a walk with a phone — or `gate`, always numbered `99`. |
 
-A check holds nothing but the steps that depend on its verdict, and never a gate: neither the gate of its increment nor the one that closes its stage. It stands early in the chain on purpose, so that the owner's walk or comparison may be finished by the time its verdict is needed; a check still open when its stage closes goes into the known limitations of the stage as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step (the owner's rule of 14 December 2026).
+A check holds nothing but the steps that depend on its verdict, and never a gate: neither the gate that closes its stage nor, in S2–S5, the gate of its increment. It stands early in the chain on purpose, so that the owner's walk or comparison may be finished by the time its verdict is needed; a check still open when its stage closes goes into the known limitations of the stage as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step (the owner's rule of 14 December 2026).
 
 **What binds and what does not.** What a step says is to be done binds: its outcome, its tasks, its "Done when". How it divides the work does not: a `####` part inside a step (`#### api · …`), its "Owns" and every file path, and the order that "Contract first" and "Integration" imply, were written before the code existed. The tasks of a part are the step's tasks; how to build them is the call of the agent that builds the step, within the project's conventions.
 
@@ -27,12 +27,20 @@ A check holds nothing but the steps that depend on its verdict, and never a gate
 
 The whole procedure, with the brief for the agent, is the skill [`run-step`](../.claude/skills/run-step/SKILL.md). In short:
 
-1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and the gates of all earlier increments are closed. The [status board](#status-board) shows it.
+1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and no gate of an earlier increment is open. The [status board](#status-board) shows it, and its batch is the batch below that holds it.
 2. **Read what it names** — each requirement in the specification, with the rules, edge cases and acceptance criteria of its area; each decision record; the terms in the [glossary](../GLOSSARY.md).
 3. **Decide; never ask.** Whatever the step leaves open, the session decides by the owner's rule of 14 December 2026: it takes the best option — the one that improves the project, or makes it more interesting or faster — builds it, and records what it decided and why under "Decided" in the pull request. When the best option needs the specification, a decision record or the glossary changed, the change is made in the step's own pull request, dated, "under the owner's rule of 14 December 2026". Money, accounts and cloud resources are never decided this way: they go to [proposals for the owner](#proposals-for-the-owner), and the step goes on without them.
-4. **Claim it** — in the first commit of the branch set its status to `in progress` and run `pnpm plan:update`.
+4. **Claim it** — on its batch's branch, in the step's first commit, set its status to `in progress` and run `pnpm plan:update`. The first claim of a batch creates the branch and opens the batch's pull request as a draft.
 5. **Build it and check it** — one agent (the `step-worker`) builds the whole step: what its parts share, the parts, their wiring and every line of "Done when", each with its proof. It decides how within the project's conventions; where it departs from the step's division or paths, the session corrects the step. Before it returns it checks its work against the step, the requirements and decisions it names, and runs `pnpm lint`, `pnpm test`, and `pnpm test:integration` and the smoke test where the step touches the API, the database or the image; a step with screens also passes the self-check of [`build-screen`](../.claude/skills/build-screen/SKILL.md). A second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A worker does not commit; the session checks its work against the step and commits it.
-6. **Close it** — set the status to `done`, run `pnpm plan:update`, open the pull request, merge it when the checks pass. A line of "Done when" that cannot be made to hold without money, an account or the owner's hands moves to the step's "Owner only" with what it needs; one that cannot hold for another reason is rewritten in the same pull request to what can, with the reason under "Decided".
+6. **Close it** — set the status to `done`, run `pnpm plan:update`, commit, push the batch's branch so that the checks run, and fill the step's line in the pull request; then take the next step of the batch. The pull request is merged by squash when the batch's last step is closed and the checks pass. A line of "Done when" that cannot be made to hold without money, an account or the owner's hands moves to the step's "Owner only" with what it needs; one that cannot hold for another reason is rewritten in the same pull request to what can, with the reason under "Decided".
+
+**Batches.** Steps reach `main` in batches, so that the rest of S1 is three pull requests (the owner's decision of 14 December 2026). A batch is one branch, `<type>/<first step>-to-<last step>-<slug>`, and one pull request, opened as a draft at its first claim and listing each step with what it decided, its screens and what it left for the owner. Inside it each step is still claimed, built by one `step-worker`, checked, committed with `Refs: <its ID>` and closed in the plan on its own, in the batch's order; the branch is pushed after each step closes, so that the checks run early, and the pull request is merged by squash when its last step is closed and the four checks pass. A batch may be one step when that is all that is ready. The batches of the rest of S1, in their order:
+
+1. `S1.3-08`, `S1.3-12`, `S1.4-01`, `S1.4-03`, `S1.4-09`, `S1.4-11`, `S1.4-06`;
+2. `S1.8-01`, `S1.10-01`, `S1.10-04`;
+3. `S1.5-01`, `S1.5-05`, `S1.6-02`, `S1.6-04`, `S1.9-01`, `S1.9-02` and the gate `S1.9-99`.
+
+`S1.3-07` is carried to `main` on its own, before the first. When a step of a batch turns `blocked`, the batch goes on with the steps that do not wait for it and is merged when they are closed; the blocked step, and those that wait for it, go into a later batch.
 
 **"Owner only"** marks what a session cannot do: anything on a real phone or in the street, accounts and keys, spending, and the owner's own listening, reading or labelling where it would add to the session's. The session prepares it, writes it into the step, and moves on: an "Owner only" line never blocks a step, a gate or an increment (the owner's rule of 14 December 2026). The owner's list is [below](#what-only-the-owner-can-do).
 
@@ -40,11 +48,13 @@ The whole procedure, with the brief for the agent, is the skill [`run-step`](../
 
 An increment is opened by its first ready step, which the session takes as it takes any other: no critic reshapes the increment first (the owner's decision of 14 December 2026). A step that proves too large, too small or wrong is reshaped by the session in its own pull request, as [improving on the plan](#improving-on-the-plan) says.
 
-## How an increment is closed
+## How a stage is closed
 
-The last step of every increment is its gate, and the skill [`stage-gate`](../.claude/skills/stage-gate/SKILL.md) is its procedure. If the increment built screens, they get one front review by the skill [`ui-review`](../.claude/skills/ui-review/SKILL.md): it looks for what reads as machine-made and for poor UI, and what it finds is corrected in the gate's pull request. The outcome of that review — or "no screens were built" — goes into the gate's "Review" field; only then is the gate `done`, and only then can a step of the next increment start.
+An increment ends when its last step is done: since the owner's decision of 14 December 2026 it has no gate of its own. A stage ends with one gate, the last step of its last increment (`Closing stage S1`), and the skill [`stage-gate`](../.claude/skills/stage-gate/SKILL.md) is its procedure. Every screen the stage built or changed that no gate before it reviewed — in S1, every screen of S1.3 to S1.10, which `S1.9-99` lists — gets one front review by the skill [`ui-review`](../.claude/skills/ui-review/SKILL.md): it looks for what reads as machine-made and for poor UI, and what it finds is corrected in the gate's pull request. The outcome of that review — or "no screens were built" — goes into the gate's "Review" field; only then is the gate `done`, and only then can a step of the next stage start.
 
-The gate that closes a stage (`Closing stage S1`) also applies the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done), and waits for every build step of the stage. It does not wait for the stage's checks: a check still open goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
+The increments of S2–S5 were planned before that decision, each with a gate, and keep them: such a gate is run by the same skill over the screens built since the gate before it, and no step of a later increment starts while it is open. A gate inside a stage may be `dropped` like any step, with a "Dropped" field, and every dependency on it repointed to the last build steps of its increment; the gate of a stage never is.
+
+The gate that closes a stage also applies the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done), and waits for every build step of the stage. It does not wait for the stage's checks: a check still open goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
 
 ## Improving on the plan
 
@@ -53,7 +63,7 @@ A session is expected to think about the product, not only to execute the step.
 - **Do without asking** every improvement that costs nothing and needs no account — inside the step or beside it, with the specification, a decision record or a glossary term changed in the same pull request when the improvement needs it, dated, under the owner's rule of 14 December 2026. Record it in the [improvement log](#improvement-log), and a change of the plan in the [change log](#plan-change-log).
 - **Never spend or create** money, accounts or cloud resources. Name what would need them in [proposals for the owner](#proposals-for-the-owner), with the price where there is one, and go on without it.
 
-**Changing the plan is part of the work.** Split a step that proved too large, merge steps that are one outcome, add one that was missing, reorder when a dependency was wrong, describe a vague step in full, set to `dropped` one that a check or a decision made unnecessary — with a "Dropped" field saying why; a gate is never dropped — and record it in the [change log](#plan-change-log). `pnpm lint` then checks that every requirement of the specification still has a step in its stage, that dependencies exist, point backwards and do not loop, that every increment ends with its gate, that a closed step has every task ticked and a closed gate its "Review" field, and that the maps and the board match the steps (`scripts/check-work-plan.mjs`, proven rule by rule in `tools/architecture-tests/src/work-plan.test.ts`).
+**Changing the plan is part of the work.** Split a step that proved too large, merge steps that are one outcome, add one that was missing, reorder when a dependency was wrong, describe a vague step in full, set to `dropped` one that a check or a decision made unnecessary — with a "Dropped" field saying why; the gate of a stage is never dropped — and record it in the [change log](#plan-change-log). `pnpm lint` then checks that every requirement of the specification still has a step in its stage, that dependencies exist, point backwards, do not loop and rest on no dropped gate, that every stage ends with its gate and an increment has at most one, as its last step, that a closed step has every task ticked and a closed gate its "Review" field, and that the maps and the board match the steps (`scripts/check-work-plan.mjs`, proven rule by rule in `tools/architecture-tests/src/work-plan.test.ts`).
 
 ## The map
 
@@ -77,12 +87,12 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>9 of 13 done"]:::progress
-    S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>8 of 14 done"]:::progress
-    S1_8["<b>S1.8</b> · Accounts<br/>2 of 4 done"]:::progress
-    S1_10["<b>S1.10</b> · A Party agrees on a Route<br/>3 of 6 done"]:::progress
-    S1_5["<b>S1.5</b> · Voice<br/>4 of 7 done"]:::progress
-    S1_6["<b>S1.6</b> · The guided Outing<br/>3 of 6 done"]:::progress
+    S1_3["<b>S1.3</b> · The base of Places<br/>10 of 13 done"]:::progress
+    S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>9 of 14 done"]:::progress
+    S1_8["<b>S1.8</b> · Accounts<br/>3 of 4 done"]:::progress
+    S1_10["<b>S1.10</b> · A Party agrees on a Route<br/>4 of 6 done"]:::progress
+    S1_5["<b>S1.5</b> · Voice<br/>5 of 7 done"]:::progress
+    S1_6["<b>S1.6</b> · The guided Outing<br/>4 of 6 done"]:::progress
     S1_9["<b>S1.9</b> · Closing stage S1<br/>1 of 4 done"]:::progress
   end
   subgraph S2["Stage S2 — the Party"]
@@ -116,7 +126,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 78 todo · 1 in progress · 0 blocked · 42 done · 26 dropped.
+147 steps in 19 increments: 72 todo · 1 in progress · 0 blocked · 42 done · 32 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -171,8 +181,8 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-08 | The Curator's queues | build | todo | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
 | S1.3-09 | City versions from the base, refreshed daily | build | **dropped** | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
 | S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-07, S1.2-05 |
-| S1.3-99 | Gate: closing S1.3 | gate | todo | S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12 |
-| S1.4-01 | Models, sources of facts, and photographs | build | todo | S1.3-99, S1.3-03, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.2-04, S1.1-09, S1.0-06 |
+| S1.3-99 | Gate: closing S1.3 | gate | **dropped** | S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12 |
+| S1.4-01 | Models, sources of facts, and photographs | build | todo | S1.3-12, S1.3-03, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.2-04, S1.1-09, S1.0-06 |
 | S1.4-02 | Model adapters, sources of facts and photos | build | **dropped** | S1.4-01 |
 | S1.4-03 | From a Place to a checked Story | build | todo | S1.4-01, S1.3-04, S1.3-05, S1.3-07, S0.1-99, S1.0-07 |
 | S1.4-04 | Stories in their forms, and the statement check | build | **dropped** | S1.4-03 |
@@ -185,32 +195,32 @@ Generated from the steps; change a status in its step, never here.
 | S1.4-08 | check: the labelled sample of sentence–fact pairs | check | **dropped** | S1.4-06 |
 | S1.4-12 | The chosen model and thresholds applied | build | **dropped** | S1.4-06 |
 | S1.4-13 | The first city prepared as text | build | **dropped** | S1.4-06 |
-| S1.4-99 | Gate: closing S1.4 | gate | todo | S1.4-01, S1.4-03, S1.4-09, S1.4-11, S1.4-06 |
-| S1.8-01 | Registration and sign-in, and a person's data on every device | build | todo | S1.4-99, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
+| S1.4-99 | Gate: closing S1.4 | gate | **dropped** | S1.4-01, S1.4-03, S1.4-09, S1.4-11, S1.4-06 |
+| S1.8-01 | Registration and sign-in, and a person's data on every device | build | todo | S1.4-06, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
 | S1.8-07 | The Profile on every device | build | **dropped** | S1.8-01, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
 | S1.8-02 | A person's data on every device | build | **dropped** | S1.8-01, S1.8-07, S1.2-01, S1.2-02, S1.0-07, S0.1-99 |
-| S1.8-99 | Gate: closing S1.8 | gate | todo | S1.8-01 |
-| S1.10-01 | The Party's screens, the Invitation and the answers | build | todo | S1.8-99, S1.8-01, S1.4-09, S1.2-01, S1.2-04, S1.1-07, S1.0-04, S0.1-99 |
+| S1.8-99 | Gate: closing S1.8 | gate | **dropped** | S1.8-01 |
+| S1.10-01 | The Party's screens, the Invitation and the answers | build | todo | S1.8-01, S1.4-09, S1.2-01, S1.2-04, S1.1-07, S1.0-04, S0.1-99 |
 | S1.10-02 | Outings with an Invitation | build | **dropped** | S1.10-01 |
 | S1.10-03 | Answers of Participants | build | **dropped** | S1.10-01 |
 | S1.10-04 | Planning for the whole Party, voting and the choice | build | todo | S1.10-01 |
 | S1.10-05 | Voting and the choice | build | **dropped** | S1.10-04 |
-| S1.10-99 | Gate: closing S1.10 | gate | todo | S1.10-01, S1.10-04 |
-| S1.5-01 | Narration | build | todo | S1.10-99, S1.4-01, S1.4-03, S1.4-09, S1.3-04, S1.3-10, S1.2-04, S1.0-03, S1.0-06, S0.1-99, S1.0-07 |
+| S1.10-99 | Gate: closing S1.10 | gate | **dropped** | S1.10-01, S1.10-04 |
+| S1.5-01 | Narration | build | todo | S1.10-04, S1.4-01, S1.4-03, S1.4-09, S1.3-04, S1.3-10, S1.2-04, S1.0-03, S1.0-06, S0.1-99, S1.0-07 |
 | S1.5-02 | Narration with back-transcription; the pronunciation editor; the listening harness | build | **dropped** | S1.5-01 |
 | S1.5-03 | check: the listening comparison of voices | check | **dropped** | S1.5-01 |
 | S1.5-04 | The chosen voice applied; listening in the console and on the web | build | **dropped** | S1.5-01 |
 | S1.5-05 | The Curator's listening, introductions, finales and bridges, and the first city narrated | build | todo | S1.5-01, S1.4-03, S1.4-06, S1.4-09, S1.3-05, S1.2-02, S0.1-99, S1.0-07 |
 | S1.5-06 | Narration of the first city | build | **dropped** | S1.5-05 |
-| S1.5-99 | Gate: closing S1.5 | gate | todo | S1.5-01, S1.5-05 |
-| S1.6-02 | The Route Pack, the Outing screen and its lifecycle, and past Outings | build | todo | S1.5-99, S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.10-01, S1.8-01, S1.3-10, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.1-01, S1.0-06, S1.0-07, S0.1-99 |
+| S1.5-99 | Gate: closing S1.5 | gate | **dropped** | S1.5-01, S1.5-05 |
+| S1.6-02 | The Route Pack, the Outing screen and its lifecycle, and past Outings | build | todo | S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.10-01, S1.8-01, S1.3-10, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.1-01, S1.0-06, S1.0-07, S0.1-99 |
 | S1.6-03 | The Outing screen and its lifecycle | build | **dropped** | S1.6-02 |
 | S1.6-04 | The guide on the walk | build | todo | S1.6-02, S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.3-10, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99 |
 | S1.6-05 | Bridges, the introduction and the finale; replanning on the device | build | **dropped** | S1.6-04 |
 | S1.6-06 | When the network drops | build | **dropped** | S1.6-04 |
-| S1.6-99 | Gate: closing S1.6 | gate | todo | S1.6-02, S1.6-04 |
-| S1.9-01 | The native Outing engine — only if the device check failed | build | todo | S1.6-99, S1.3-11 |
-| S1.9-02 | S1 proven | build | todo | S1.6-99, S1.10-01, S1.5-01, S1.5-05, S1.4-09, S1.4-11, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09 |
+| S1.6-99 | Gate: closing S1.6 | gate | **dropped** | S1.6-02, S1.6-04 |
+| S1.9-01 | The native Outing engine — only if the device check failed | build | todo | S1.6-04, S1.3-11 |
+| S1.9-02 | S1 proven | build | todo | S1.6-04, S1.10-01, S1.5-01, S1.5-05, S1.4-09, S1.4-11, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09 |
 | S1.9-04 | The scenarios of S1 automated, and the record of the stage | build | **dropped** | S1.9-02 |
 | S1.9-99 | Closing stage S1 | gate | todo | S1.9-01, S1.9-02 |
 | S2.0-08 | Configuration, secrets and telemetry, as the cloud will mount them | build | todo | S1.9-99, S1.3-07, S1.0-03 |
@@ -2665,7 +2675,7 @@ flowchart LR
   S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::todo
   S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::outside
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
-  S1_3_99{{"<b>S1.3-99</b><br/>Gate: closing S1.3"}}:::todo
+  S1_3_99{{"<b>S1.3-99</b><br/>Gate: closing S1.3"}}:::outside
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -3551,30 +3561,25 @@ It is two halves that touch different files, if the session wants two workers: t
 
 ### S1.3-99 · Gate: closing S1.3
 
-- **Status:** todo
+- **Status:** dropped
 - **Kind:** gate
 - **Depends on:** S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
+- **Dropped:** the owner's decision of 14 December 2026 — one gate at the end of S1, `S1.9-99`; the front review of these screens moves there.
 
-**Outcome.** S1.3 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
+**Outcome.** None of its own: S1.3 ends when its last build step is done, and the front review of its screens is part of `S1.9-99`.
 
 **Done when**
 
-- Every build step of S1.3 is done or dropped.
-- The screens S1.3 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
-- The gate's "Review" field holds the outcome of that review.
-
-**The front review looks at.** The screens of the console that S1.3 builds, each beside its approved image under `design/approved/`, in both themes and both languages: signing in and its two refusals (`console-sign-in`: `usual`, `refused`, `wrongrole`); the list of Places with its filters, the Key Places and the Territories flagged (`console-places`); the Place page and the Place editor, with merge, split and hide (`console-place`); the queue of Proposed Changes and held runs, and the history of a Place with undo (`console-changes`); and the Sources tab with the Freshness Checks, the website fragments and the Places to check in person (`console-sources`). The build of the device check (S1.3-10) is a tool for the owner's walk, not a screen of the product, and is left out.
+- Nothing: what this gate's front review was to look at is listed in `S1.9-99`.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.3.
+- [ ] Nothing to do: see `S1.9-99`.
 
 ## S1.4 — Knowledge: what the guide knows
 
-This increment builds Preparation as text, on the base of Places that S1.3 gathered and the first city it published in the local environment. By the owner's decision of 14 December 2026 it is five build steps and its gate, in the order in which a person sees something first and the long run comes last: the models, the sources of facts and the photographs, which put the first photographs on the stops of a Route (S1.4-01); a Place taken to a checked Story — the Dossier with its verification queue, Stories with the statement check, theme scores, names and Preparation end to end (S1.4-03); what a person reads — the screens of a Place and of a Story in the app and on the web, the Dossier editor, Preparation control, the dashboards — and the Wish (S1.4-09); Venues and stale Dossiers, which the same decision put into S1.4-03 and which stay a step of their own because together the two would be more than one worker builds and proves at once (S1.4-11); and last, the model and the thresholds chosen and the first city prepared as text (S1.4-06). The session runs the comparison of models, chooses the model, labels the sample of sentence–fact pairs and calibrates the thresholds itself, so the two checks that waited for the owner (S1.4-07, S1.4-08) are `dropped`. Every real run is made on the developer's machine with the free-tier keys present in `apps/api/.env`; where none is, the step closes on the recorded doubles and the real run becomes an "Owner only" line of S1.9-99. Which model does which task is configuration, and the harness that compares two of them stays as a tool for every later change (`NFR-39`). Voice — synthesis, the pronunciation dictionary, Narration — is the increment S1.5: where an old package spanned both, its text part is here and its voice part there.
+This increment builds Preparation as text, on the base of Places that S1.3 gathered and the first city it published in the local environment. By the owner's decision of 14 December 2026 it is five build steps, whose screens the gate of the stage reviews (`S1.9-99`), in the order in which a person sees something first and the long run comes last: the models, the sources of facts and the photographs, which put the first photographs on the stops of a Route (S1.4-01); a Place taken to a checked Story — the Dossier with its verification queue, Stories with the statement check, theme scores, names and Preparation end to end (S1.4-03); what a person reads — the screens of a Place and of a Story in the app and on the web, the Dossier editor, Preparation control, the dashboards — and the Wish (S1.4-09); Venues and stale Dossiers, which the same decision put into S1.4-03 and which stay a step of their own because together the two would be more than one worker builds and proves at once (S1.4-11); and last, the model and the thresholds chosen and the first city prepared as text (S1.4-06). The session runs the comparison of models, chooses the model, labels the sample of sentence–fact pairs and calibrates the thresholds itself, so the two checks that waited for the owner (S1.4-07, S1.4-08) are `dropped`. Every real run is made on the developer's machine with the free-tier keys present in `apps/api/.env`; where none is, the step closes on the recorded doubles and the real run becomes an "Owner only" line of S1.9-99. Which model does which task is configuration, and the harness that compares two of them stays as a tool for every later change (`NFR-39`). Voice — synthesis, the pronunciation dictionary, Narration — is the increment S1.5: where an old package spanned both, its text part is here and its voice part there.
 
 In every step of this increment, the files of the `knowledge` module are split between parts by folder under `apps/api/src/modules/knowledge/internal/`; `knowledge/index.ts`, `knowledge.api.ts` and the module class belong to no part — a step changes the interface in its "Contract first" and the wiring in its "Integration". New migration files (`<time>_<module>_…sql`) and new recordings (named by the hash of their request) are added beside the module or port they belong to; they are new files that never collide. At the end of the increment, a person asks for a Route in the real city and gets Places chosen by the themes of their Profile and their Wish, each with its photographs and a Story as text whose every factual sentence shows its source.
 
@@ -3602,7 +3607,7 @@ flowchart LR
   S1_4_08(["<b>S1.4-08</b><br/>check: the labelled sample of sentence–fact pairs"]):::outside
   S1_4_12["<b>S1.4-12</b><br/>The chosen model and thresholds applied"]:::outside
   S1_4_13["<b>S1.4-13</b><br/>The first city prepared as text"]:::outside
-  S1_4_99{{"<b>S1.4-99</b><br/>Gate: closing S1.4"}}:::todo
+  S1_4_99{{"<b>S1.4-99</b><br/>Gate: closing S1.4"}}:::outside
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_06(["S1.0-06"]):::outside
@@ -3618,8 +3623,7 @@ flowchart LR
   S1_3_07(["S1.3-07"]):::outside
   S1_3_08(["S1.3-08"]):::outside
   S1_3_12(["S1.3-12"]):::outside
-  S1_3_99(["S1.3-99"]):::outside
-  S1_3_99 --> S1_4_01
+  S1_3_12 --> S1_4_01
   S1_3_03 --> S1_4_01
   S1_3_05 --> S1_4_01
   S1_3_07 --> S1_4_01
@@ -3680,7 +3684,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.3-99, S1.3-03, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.2-04, S1.1-09, S1.0-06
+- **Depends on:** S1.3-12, S1.3-03, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.2-04, S1.1-09, S1.0-06
 - **Requirements:** `KNW-4`, `KNW-17`, `KNW-19`, `KNW-20`, `ENT-1`, `ENT-2`, `ENT-3`, `ENT-4`, `NFR-19`, `NFR-22`, `NFR-23`, `NFR-39`
 - **Decisions:** ADR-0012 (points 5, 6, 11), ADR-0024 (rules 6, 7), ADR-0004 (points 1, 2, 5, 6, 7, 9–12), ADR-0014 (points 7, 8), ADR-0022 (points 1–4, 7), ADR-0027 (points 6, 12), ADR-0011 (points 3, 4, 5, 9, 11), ADR-0030 (points 5, 9, 16), ADR-0031 (point 15), ADR-0010 (points 3, 5)
 - **Was:** `S1-KNW-02`, `S1-ACC-08`, `S1-KNW-03`, `S1-KNW-05`, `S1-KNW-15`, `S1-PLC-05` (part); on 14 December 2026 it took the whole of the step S1.4-02
@@ -4447,24 +4451,21 @@ By the owner's decision of 14 December 2026 this step holds what were five: the 
 
 ### S1.4-99 · Gate: closing S1.4
 
-- **Status:** todo
+- **Status:** dropped
 - **Kind:** gate
 - **Depends on:** S1.4-01, S1.4-03, S1.4-09, S1.4-11, S1.4-06
 - **Requirements:** —
+- **Dropped:** the owner's decision of 14 December 2026 — one gate at the end of S1, `S1.9-99`; the front review of these screens moves there.
 
-**Outcome.** S1.4 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
+**Outcome.** None of its own: S1.4 ends when its last build step is done, and the front review of its screens is part of `S1.9-99`.
 
 **Done when**
 
-- Every build step of S1.4 is done or dropped.
-- The screens S1.4 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
-- The gate's "Review" field holds the outcome of that review.
-
-**The front review looks at.** The screens S1.4 builds, each beside its approved image under `design/approved/`, in both themes and both languages: in the app and on the web, the photographs on the stops of a Route and on the Route Page, the screen of a Place (`place`), a Story as text with its "More" blocks and its marks (`story`), the source of a sentence (`sentence`) and a Story on the web (`web-story`); the Wish on the request screen and "how I understood your request" (`understood`); and in the console, the verification queue (`console-queue`), the Dossier editor (`console-dossier`), Preparation control (`console-preparation`), the dashboards (`console-dashboards`) and Venue selection (`console-venues`).
+- Nothing: what this gate's front review was to look at is listed in `S1.9-99`.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.4.
+- [ ] Nothing to do: see `S1.9-99`.
 
 ## S1.8 — Accounts
 
@@ -4486,7 +4487,7 @@ flowchart LR
   S1_8_01["<b>S1.8-01</b><br/>Registration and sign-in, and a person's data on every device"]:::todo
   S1_8_07["<b>S1.8-07</b><br/>The Profile on every device"]:::outside
   S1_8_02["<b>S1.8-02</b><br/>A person's data on every device"]:::outside
-  S1_8_99{{"<b>S1.8-99</b><br/>Gate: closing S1.8"}}:::todo
+  S1_8_99{{"<b>S1.8-99</b><br/>Gate: closing S1.8"}}:::outside
   S0_1_99(["S0.1-99"]):::outside
   S1_0_07(["S1.0-07"]):::outside
   S1_1_07(["S1.1-07"]):::outside
@@ -4494,8 +4495,8 @@ flowchart LR
   S1_2_01(["S1.2-01"]):::outside
   S1_2_02(["S1.2-02"]):::outside
   S1_3_08(["S1.3-08"]):::outside
-  S1_4_99(["S1.4-99"]):::outside
-  S1_4_99 --> S1_8_01
+  S1_4_06(["S1.4-06"]):::outside
+  S1_4_06 --> S1_8_01
   S1_3_08 --> S1_8_01
   S1_2_01 --> S1_8_01
   S1_2_02 --> S1_8_01
@@ -4523,7 +4524,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-99, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99
+- **Depends on:** S1.4-06, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99
 - **Requirements:** `ACC-3`, `ACC-4`, `ACC-5`, `PRF-5`, `PRF-7`, `NFR-31`
 - **Decisions:** ADR-0019 (points 2, 3, 4, 5), ADR-0023 (point 4), ADR-0020 (point 2), ADR-0028 (point 3), ADR-0017 (points 4, 5), ADR-0025 (point 3), ADR-0003 (point 5)
 - **Was:** `S1-ACC-04`, `S1-ACC-05`, `S1-ACC-02`, `S1-ACC-06`; on 13 December 2026 it took the whole of the steps S1.8-07 and S1.8-02, and on 14 December 2026 its past Outings went to S1.6-02
@@ -4704,30 +4705,27 @@ By the owner's decision of 13 December 2026 this step holds what were three: reg
 
 ### S1.8-99 · Gate: closing S1.8
 
-- **Status:** todo
+- **Status:** dropped
 - **Kind:** gate
 - **Depends on:** S1.8-01
 - **Requirements:** —
+- **Dropped:** the owner's decision of 14 December 2026 — one gate at the end of S1, `S1.9-99`; the front review of these screens moves there.
 
-**Outcome.** S1.8 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
+**Outcome.** None of its own: S1.8 ends when its last build step is done, and the front review of its screens is part of `S1.9-99`.
 
 **Done when**
 
-- Every build step of S1.8 is done or dropped.
-- The screens S1.8 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
-- The gate's "Review" field holds the outcome of that review.
-
-**The front review looks at.** The screens S1.8 builds, each beside its approved image under `design/approved/`, in both themes and both languages: signing in in the app and on the web — Google, Apple and the e-mail code (`sign-in`, `guest`, `web-sign-in`) — and the letter with the code (`mail`); the Profile kept on every device, in the app and on the web (`profile`, `web-profile`), with the conflict of two edits offered to the person; and the merge question on sign-in with the choice, field by field, between two Profiles.
+- Nothing: what this gate's front review was to look at is listed in `S1.9-99`.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.8.
+- [ ] Nothing to do: see `S1.9-99`.
 
 ## S1.10 — A Party agrees on a Route
 
 By the owner's decision of 13 December 2026 the Party's agreement on a Route is part of stage S1, built as the real module and not as a mockup: the whole of what was increment `S2.1` moved here with its requirements, tasks and "Done when", and its steps were renumbered (`S2.1-01` … `S2.1-05` and `S2.1-99` became `S1.10-01` … `S1.10-05` and `S1.10-99`). It stands after the accounts, because an Organizer has an account (specification §2.1), and — by the owner's decision of 14 December 2026 — before voice and the guided Outing: the Party needs no key of any provider and is the product's main focus, planning walks for a company. The increment that closes the stage, `S1.9`, kept its number: the order of the chain is the order of this file.
 
-By the same decision of 14 December 2026 the increment is two build steps and its gate: the Party's screens, the Invitation and the answers (`S1.10-01`), then planning for the whole Party with voting and the choice (`S1.10-04`). An Outing as a planned event that an Organizer creates is recorded by the `outings` module, whose base — the module, its migration, the Outing and its Party — `S1.10-01` builds, moved from `S1.6-03`; the Outing on the device, its lifecycle and its Visits come with `S1.6-02`. The screens no longer wait for the owner's approval: the front review at the gate covers them. The live phases stay in stage S2 — the real-time gateway, Chat, Complaints, the Meeting Point and position sharing, the shared Outing (`S2.2`) — and so do the Party's notifications, the Organizer's cover, inviting again and the Party measures (`S2.3`). Without the gateway, a member sees the answers, the options, the votes and the choice when the page is opened or refreshed.
+By the same decision of 14 December 2026 the increment is two build steps: the Party's screens, the Invitation and the answers (`S1.10-01`), then planning for the whole Party with voting and the choice (`S1.10-04`). An Outing as a planned event that an Organizer creates is recorded by the `outings` module, whose base — the module, its migration, the Outing and its Party — `S1.10-01` builds, moved from `S1.6-03`; the Outing on the device, its lifecycle and its Visits come with `S1.6-02`. The screens no longer wait for the owner's approval: the front review at the gate of the stage, `S1.9-99`, covers them. The live phases stay in stage S2 — the real-time gateway, Chat, Complaints, the Meeting Point and position sharing, the shared Outing (`S2.2`) — and so do the Party's notifications, the Organizer's cover, inviting again and the Party measures (`S2.3`). Without the gateway, a member sees the answers, the options, the votes and the choice when the page is opened or refreshed.
 
 Until the cloud (`S2.0`), an Invitation is opened over the local network. `compose.lan.yaml` opens to a phone on the same network everything the Invitation needs — the API, which serves the public web that renders the Invitation page, the object store that serves the map, and the Authentication emulator in which a Guest Participant is made (`docs/development.md`, "Opening the environment to a phone") — and a link made there carries this machine's address on that network. A friend on another network, and a messenger's preview of the link, wait for the cloud (`S2.0-02`), as the preview of a Route Page does. The steps are written down to tasks; whoever builds one describes in full, in its own pull request, what is still vague in it.
 
@@ -4747,7 +4745,7 @@ flowchart LR
   S1_10_03["<b>S1.10-03</b><br/>Answers of Participants"]:::outside
   S1_10_04["<b>S1.10-04</b><br/>Planning for the whole Party, voting and the choice"]:::todo
   S1_10_05["<b>S1.10-05</b><br/>Voting and the choice"]:::outside
-  S1_10_99{{"<b>S1.10-99</b><br/>Gate: closing S1.10"}}:::todo
+  S1_10_99{{"<b>S1.10-99</b><br/>Gate: closing S1.10"}}:::outside
   S0_1_99(["S0.1-99"]):::outside
   S1_0_04(["S1.0-04"]):::outside
   S1_1_07(["S1.1-07"]):::outside
@@ -4755,8 +4753,6 @@ flowchart LR
   S1_2_04(["S1.2-04"]):::outside
   S1_4_09(["S1.4-09"]):::outside
   S1_8_01(["S1.8-01"]):::outside
-  S1_8_99(["S1.8-99"]):::outside
-  S1_8_99 --> S1_10_01
   S1_8_01 --> S1_10_01
   S1_4_09 --> S1_10_01
   S1_2_01 --> S1_10_01
@@ -4778,7 +4774,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.8-99, S1.8-01, S1.4-09, S1.2-01, S1.2-04, S1.1-07, S1.0-04, S0.1-99
+- **Depends on:** S1.8-01, S1.4-09, S1.2-01, S1.2-04, S1.1-07, S1.0-04, S0.1-99
 - **Needs:** An Organizer with an account and a User's Profile kept on the server (`S1.8-01`); server-rendered pages of the public web (ADR-0007, the Route Page of `S1.2-04`); the Profile questions and closed lists (PRF); the Wish (`S1.4-09`); the Route versions of the planning module, by identifier through its interface (`S1.2-01`).
 - **Requirements:** `PTY-1`, `PTY-2`, `PTY-3`, `PTY-4`, `PTY-5`, `PTY-6`, `PTY-11`, `PTY-12`, `I18N-4`
 - **Decisions:** ADR-0007, ADR-0018, ADR-0028 (points 3–5), ADR-0019 (point 1), ADR-0003 (point 5), ADR-0026 (point 5)
@@ -4786,7 +4782,7 @@ flowchart LR
 
 **Outcome.** Every screen of the Party exists for iOS, Android and the web, in the approved design system: those of its agreement on a Route, built in this increment, and those of its live phases and of what surrounds them, built in stage S2. An Organizer with an account creates an Outing — a planned event with date, time, duration, area, start, mode and Travel Mode, which the `outings` module records as belonging to a Party — and gets an unguessable, replaceable Invitation link whose page opens in a browser without installation or account; a Party has at most ten members. A Participant answers at most five questions — name, Dealbreakers, liked themes, pace, an optional Wish — pre-filled from their Profile if they have one, each in their own language, within a minute; a late answer offers the Organizer a recalculation.
 
-By the owner's decision of 14 December 2026 this step holds what were three — the screens of the Party in full (its own), Outings with an Invitation (`S1.10-02`) and the answers of Participants (`S1.10-03`) — and the base of the `outings` module, which stood in `S1.6-03` and is needed here first. The screens no longer wait for the owner's walk-through and approval: the front review of `S1.10-99` covers them.
+By the owner's decision of 14 December 2026 this step holds what were three — the screens of the Party in full (its own), Outings with an Invitation (`S1.10-02`) and the answers of Participants (`S1.10-03`) — and the base of the `outings` module, which stood in `S1.6-03` and is needed here first. The screens no longer wait for the owner's walk-through and approval: the front review of `S1.9-99` covers them.
 
 **Contract first.** The session commits before the parts are built: the `outings` module — its class, its `index.ts` and its migration — with the Outing as a planned event and its Party; the `party` module's interface (Party, members with role, Invitation token, answers) and its migration; in `packages/contracts`, the endpoints that create an Outing with a Party, replace its link, hand over the role, remove a member and answer an Invitation, with their error codes; and the texts of the Party's screens in `packages/i18n` in both languages.
 
@@ -4813,7 +4809,7 @@ By the owner's decision of 14 December 2026 this step holds what were three — 
 - [ ] Draw the console's side: Complaints and the Moderator's inbox, and the Party measures.
 - [ ] Link the screens into walks of scenarios SC-2 and SC-3 and check them as in `S0.1-99`; the owner's walk-through, if the owner wants one, blocks nothing.
 
-**Owner only.** The walk-through and the approval of the Party's screens, if the owner wishes; it blocks nothing — the front review of `S1.10-99` covers them.
+**Owner only.** The walk-through and the approval of the Party's screens, if the owner wishes; it blocks nothing — the front review of `S1.9-99` covers them.
 
 #### api · The Outings module and the Outing as a planned event
 
@@ -4942,29 +4938,26 @@ By the owner's decision of 14 December 2026 this step holds what were two: plann
 
 ### S1.10-99 · Gate: closing S1.10
 
-- **Status:** todo
+- **Status:** dropped
 - **Kind:** gate
 - **Depends on:** S1.10-01, S1.10-04
 - **Requirements:** —
+- **Dropped:** the owner's decision of 14 December 2026 — one gate at the end of S1, `S1.9-99`; the front review of these screens moves there.
 - **Was:** step `S2.1-99` until 13 December 2026
 
-**Outcome.** S1.10 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
+**Outcome.** None of its own: S1.10 ends when its last build step is done, and the front review of its screens is part of `S1.9-99`.
 
 **Done when**
 
-- Every build step of S1.10 is done or dropped.
-- The screens S1.10 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
-- The gate's "Review" field holds the outcome of that review.
-
-**The front review looks at.** The screens S1.10 builds, on iOS, Android and the web, each beside its approved image under `design/approved/`, in both themes and both languages: creating an Outing with a Party and its link (`party-create`); the Invitation page, its preview and its answer form (`web-invitation`, `preview-invitation`, `party-answer`); the Party's options with what is in each for whom (`party-options`); voting and the Organizer's choice (`party-vote`); and the drawings of the Party's live phases that `S1.10-01` adds for stage S2.
+- Nothing: what this gate's front review was to look at is listed in `S1.9-99`.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.10.
+- [ ] Nothing to do: see `S1.9-99`.
 
 ## S1.5 — Voice
 
-This increment gives the Stories of S1.4 their voice. By the owner's decision of 14 December 2026 it is two build steps and its gate. First Narration (S1.5-01): the cloud adapters of the speech ports and the pronunciation dictionary with text normalisation, which together turn a Story into a synthesis request; Narration with back-transcription, joined to the Preparation workflow; the voice, which the session chooses itself by the accuracy of back-transcription and the report of the listening harness, so the listening check S1.5-03 is `dropped`; the read side's Narration references; and listening on the web, where a person plays each Story of a Route by hand. With no cloud speech key present, the session may put a free local synthesis behind the same port and narrate with it; the cloud voice stays a change of configuration (`NFR-39`). Then the Curator's listening — the pronunciation editor and listening in the Dossier editor, which stand here so that S1.5-01 stays what one worker builds at once —, the introductions, finales and bridge connectives, voiced per Route, and the Narration of the first city (S1.5-05), under the rule of keys of S1.4-06: with no key present the step closes on the recorded doubles, and the real run becomes an "Owner only" line of S1.9-99. The sizes are measured in the cloud (`S2.0-06`). The voice is where quality is heard first: a paid voice that would be noticeably better is named with its price in "Proposals for the owner", and the provider and the voice stay configuration.
+This increment gives the Stories of S1.4 their voice. By the owner's decision of 14 December 2026 it is two build steps. First Narration (S1.5-01): the cloud adapters of the speech ports and the pronunciation dictionary with text normalisation, which together turn a Story into a synthesis request; Narration with back-transcription, joined to the Preparation workflow; the voice, which the session chooses itself by the accuracy of back-transcription and the report of the listening harness, so the listening check S1.5-03 is `dropped`; the read side's Narration references; and listening on the web, where a person plays each Story of a Route by hand. With no cloud speech key present, the session may put a free local synthesis behind the same port and narrate with it; the cloud voice stays a change of configuration (`NFR-39`). Then the Curator's listening — the pronunciation editor and listening in the Dossier editor, which stand here so that S1.5-01 stays what one worker builds at once —, the introductions, finales and bridge connectives, voiced per Route, and the Narration of the first city (S1.5-05), under the rule of keys of S1.4-06: with no key present the step closes on the recorded doubles, and the real run becomes an "Owner only" line of S1.9-99. The sizes are measured in the cloud (`S2.0-06`). The voice is where quality is heard first: a paid voice that would be noticeably better is named with its price in "Proposals for the owner", and the provider and the voice stay configuration.
 
 The conventions of S1.4 hold here: parts split the `knowledge` module by folder, and new migrations and recordings are new files added beside the module or port they belong to. At the end of the increment, a person opens a Route of the first city on the web and plays each Story by hand with its text following the audio.
 
@@ -4985,12 +4978,12 @@ flowchart LR
   S1_5_04["<b>S1.5-04</b><br/>The chosen voice applied; listening in the console and on the web"]:::outside
   S1_5_05["<b>S1.5-05</b><br/>The Curator's listening, introductions, finales and bridges, and the first city narrated"]:::todo
   S1_5_06["<b>S1.5-06</b><br/>Narration of the first city"]:::outside
-  S1_5_99{{"<b>S1.5-99</b><br/>Gate: closing S1.5"}}:::todo
+  S1_5_99{{"<b>S1.5-99</b><br/>Gate: closing S1.5"}}:::outside
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_06(["S1.0-06"]):::outside
   S1_0_07(["S1.0-07"]):::outside
-  S1_10_99(["S1.10-99"]):::outside
+  S1_10_04(["S1.10-04"]):::outside
   S1_2_02(["S1.2-02"]):::outside
   S1_2_04(["S1.2-04"]):::outside
   S1_3_04(["S1.3-04"]):::outside
@@ -5000,7 +4993,7 @@ flowchart LR
   S1_4_03(["S1.4-03"]):::outside
   S1_4_06(["S1.4-06"]):::outside
   S1_4_09(["S1.4-09"]):::outside
-  S1_10_99 --> S1_5_01
+  S1_10_04 --> S1_5_01
   S1_4_01 --> S1_5_01
   S1_4_03 --> S1_5_01
   S1_4_09 --> S1_5_01
@@ -5033,7 +5026,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.10-99, S1.4-01, S1.4-03, S1.4-09, S1.3-04, S1.3-10, S1.2-04, S1.0-03, S1.0-06, S0.1-99, S1.0-07
+- **Depends on:** S1.10-04, S1.4-01, S1.4-03, S1.4-09, S1.3-04, S1.3-10, S1.2-04, S1.0-03, S1.0-06, S0.1-99, S1.0-07
 - **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-11`, `KNW-12`, `KNW-13`, `KNW-16`, `OUT-20`, `NFR-20`, `NFR-23`, `NFR-27`, `NFR-39`
 - **Decisions:** ADR-0014 (points 1–8), ADR-0027 (points 6, 7, 12), ADR-0010 (points 3, 5), ADR-0012 (points 1, 2, 7, 8, 9, 11), ADR-0003 (point 7), ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0007 (point 1), ADR-0005 (point 2)
 - **Was:** `S1-KNW-04`, `S1-KNW-10`, `S1-KNW-11`, `S1-KNW-12`, `S1-KNW-19`, `C-03`, `S1-KNW-21`, `S1-KNW-16`, `S1-OUT-20`; on 14 December 2026 it took the steps S1.5-02, S1.5-03 and S1.5-04, but their two console parts, which went to S1.5-05
@@ -5343,28 +5336,25 @@ By the owner's decision of 14 December 2026 this step holds what were two: intro
 
 ### S1.5-99 · Gate: closing S1.5
 
-- **Status:** todo
+- **Status:** dropped
 - **Kind:** gate
 - **Depends on:** S1.5-01, S1.5-05
 - **Requirements:** —
+- **Dropped:** the owner's decision of 14 December 2026 — one gate at the end of S1, `S1.9-99`; the front review of these screens moves there.
 
-**Outcome.** S1.5 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
+**Outcome.** None of its own: S1.5 ends when its last build step is done, and the front review of its screens is part of `S1.9-99`.
 
 **Done when**
 
-- Every build step of S1.5 is done or dropped.
-- The screens S1.5 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
-- The gate's "Review" field holds the outcome of that review.
-
-**The front review looks at.** The screens S1.5 builds, each beside its approved image under `design/approved/`, in both themes and both languages: the player on the web — on the Route Page and on the page of a Story, with the text following the voice, speed and rewind, and the end of a Story (`web-story`, `usual` and `ended`) —; and in the console, the pronunciation editor (`console-pronunciation`) and listening in the Dossier editor (`console-dossier`).
+- Nothing: what this gate's front review was to look at is listed in `S1.9-99`.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.5.
+- [ ] Nothing to do: see `S1.9-99`.
 
 ## S1.6 — The guided Outing
 
-This increment turns the engine that S1.3-10 built for the device check into the Outing a person takes with the phone in a pocket. By the owner's decision of 14 December 2026 it is two build steps and its gate, built on the TypeScript engine of S1.3-10 without waiting for the device check of S1.3-11: the native engine that a failed check would call for moved to the end of the stage, as `S1.9-01`. First the Route Pack — its manifest on the server and its download on the device — with the Outing screen and its lifecycle, the Outing's state on the device and its Visits on the server, the estimate of a leg from the person's position that both the pre-Start re-timing and replanning use, and the list of past Outings on every device with the merge of a Guest's Outings, which moved here from `S1.8-01` because Outings first exist here (S1.6-02). Then the guide on the walk: Guided and Quiet Mode with Story playback and the battery, bridges, the introduction and the finale, replanning on the device, the entitlement snapshot that lets downloaded content play without a network, and what happens when the network drops (S1.6-04). The field protocol — the tools with which the owner walks the reference Outing and calibrates from it — comes after stage S1, with the imitation of the cloud (`S2.0-12`).
+This increment turns the engine that S1.3-10 built for the device check into the Outing a person takes with the phone in a pocket. By the owner's decision of 14 December 2026 it is two build steps, built on the TypeScript engine of S1.3-10 without waiting for the device check of S1.3-11: the native engine that a failed check would call for moved to the end of the stage, as `S1.9-01`. First the Route Pack — its manifest on the server and its download on the device — with the Outing screen and its lifecycle, the Outing's state on the device and its Visits on the server, the estimate of a leg from the person's position that both the pre-Start re-timing and replanning use, and the list of past Outings on every device with the merge of a Guest's Outings, which moved here from `S1.8-01` because Outings first exist here (S1.6-02). Then the guide on the walk: Guided and Quiet Mode with Story playback and the battery, bridges, the introduction and the finale, replanning on the device, the entitlement snapshot that lets downloaded content play without a network, and what happens when the network drops (S1.6-04). The field protocol — the tools with which the owner walks the reference Outing and calibrates from it — comes after stage S1, with the imitation of the cloud (`S2.0-12`).
 
 The Route Pack holds no map and no street network until S4 (`OUT-23`): map tiles come from the public bucket as on the web, a leg from the person's position is estimated on the device and stays an estimate — nothing about it is sent to the server (ADR-0009, point 11) — and a leg between two Places that replanning created is drawn straight until the server supplies its walking line. Straying and the way back (`OUT-12`) and the whole Outing in airplane mode are S4's. At the end of this increment an Outing on a Route of the first city, driven by a recorded track in the emulator with the screen off, runs to its end: Stories start by themselves, bridges play between Places, a skip or "40 minutes left" is replanned on the phone, and the guide keeps working when the network drops.
 
@@ -5384,7 +5374,7 @@ flowchart LR
   S1_6_04["<b>S1.6-04</b><br/>The guide on the walk"]:::todo
   S1_6_05["<b>S1.6-05</b><br/>Bridges, the introduction and the finale; replanning on the device"]:::outside
   S1_6_06["<b>S1.6-06</b><br/>When the network drops"]:::outside
-  S1_6_99{{"<b>S1.6-99</b><br/>Gate: closing S1.6"}}:::todo
+  S1_6_99{{"<b>S1.6-99</b><br/>Gate: closing S1.6"}}:::outside
   S0_1_99(["S0.1-99"]):::outside
   S1_0_06(["S1.0-06"]):::outside
   S1_0_07(["S1.0-07"]):::outside
@@ -5400,9 +5390,7 @@ flowchart LR
   S1_4_09(["S1.4-09"]):::outside
   S1_5_01(["S1.5-01"]):::outside
   S1_5_05(["S1.5-05"]):::outside
-  S1_5_99(["S1.5-99"]):::outside
   S1_8_01(["S1.8-01"]):::outside
-  S1_5_99 --> S1_6_02
   S1_5_01 --> S1_6_02
   S1_5_05 --> S1_6_02
   S1_4_01 --> S1_6_02
@@ -5443,7 +5431,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.5-99, S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.10-01, S1.8-01, S1.3-10, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.1-01, S1.0-06, S1.0-07, S0.1-99
+- **Depends on:** S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.10-01, S1.8-01, S1.3-10, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.1-01, S1.0-06, S1.0-07, S0.1-99
 - **Requirements:** `OUT-1`, `OUT-2`, `OUT-8`, `OUT-13`, `OUT-14`, `OUT-15`, `OUT-18`, `OUT-19`, `RTE-12`, `RTE-19`, `NFR-8`, `NFR-10`, `NFR-24`, `NFR-27`, `PTY-1`, `ACC-4`, `ACC-5`, `ACC-10`
 - **Decisions:** ADR-0010 (points 3, 5), ADR-0009 (points 5, 11), ADR-0016 (points 3–5), ADR-0029 (points 4, 5), ADR-0022 (point 4), ADR-0005 (points 4, 5), ADR-0017 (points 2–5), ADR-0003 (point 5), ADR-0026, ADR-0006 (point 11), ADR-0019 (point 5)
 - **Was:** `S1-OUT-11`, `S1-OUT-12`, `S1-OUT-08` (part), `S1-OUT-09` (part), `S1-OUT-13`, `S1-ACC-07`, `S1-ACC-06` (part); on 14 December 2026 it took the step S1.6-03 but the base of the Outings module, which went to S1.10-01, and the past Outings of S1.8-01; its entitlement snapshot went to S1.6-04
@@ -5894,24 +5882,21 @@ By the owner's decision of 14 December 2026 this step holds what were three — 
 
 ### S1.6-99 · Gate: closing S1.6
 
-- **Status:** todo
+- **Status:** dropped
 - **Kind:** gate
 - **Depends on:** S1.6-02, S1.6-04
 - **Requirements:** —
+- **Dropped:** the owner's decision of 14 December 2026 — one gate at the end of S1, `S1.9-99`; the front review of these screens moves there.
 
-**Outcome.** S1.6 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
+**Outcome.** None of its own: S1.6 ends when its last build step is done, and the front review of its screens is part of `S1.9-99`.
 
 **Done when**
 
-- Every build step of S1.6 is done or dropped.
-- The screens S1.6 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
-- The gate's "Review" field holds the outcome of that review.
-
-**The front review looks at.** The screens S1.6 builds, on iOS and Android, each beside its approved image under `design/approved/`, in both themes and both languages: the Route Pack before and during its download (`pack`); the check before Start and the re-timing from the person's position (`preflight`, `retime`); the Outing between two Places (`walk`), a Story playing with its text following the voice (`story`, with the states that need audio), Quiet Mode (`quiet`), the questions and prompts of the trigger rules (`are-you-at`, `skipped`, `prompts`), a Break (`break`), the battery warning and saver mode (`battery`), the lock screen (`lock`) and the finish (`finish`); the Outing with the network cut; and the list of past Outings in the app and on the web (`routes`, `past`).
+- Nothing: what this gate's front review was to look at is listed in `S1.9-99`.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.6.
+- [ ] Nothing to do: see `S1.9-99`.
 
 ## S1.9 — Closing stage S1
 
@@ -5946,10 +5931,10 @@ flowchart LR
   S1_4_11(["S1.4-11"]):::outside
   S1_5_01(["S1.5-01"]):::outside
   S1_5_05(["S1.5-05"]):::outside
-  S1_6_99(["S1.6-99"]):::outside
-  S1_6_99 --> S1_9_01
+  S1_6_04(["S1.6-04"]):::outside
+  S1_6_04 --> S1_9_01
   S1_3_11 --> S1_9_01
-  S1_6_99 --> S1_9_02
+  S1_6_04 --> S1_9_02
   S1_10_01 --> S1_9_02
   S1_5_01 --> S1_9_02
   S1_5_05 --> S1_9_02
@@ -5972,7 +5957,7 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.6-99, S1.3-11
+- **Depends on:** S1.6-04, S1.3-11
 - **Requirements:** `OUT-3`, `OUT-5`, `NFR-25`
 - **Decisions:** ADR-0005 (point 7), ADR-0027 (point 3)
 - **Was:** `S1-OUT-21`; the step S1.6-01 until 14 December 2026
@@ -6009,7 +5994,7 @@ By the owner's decision of 14 December 2026 the guided Outing of S1.6 is built o
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.6-99, S1.10-01, S1.5-01, S1.5-05, S1.4-09, S1.4-11, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09
+- **Depends on:** S1.6-04, S1.10-01, S1.5-01, S1.5-05, S1.4-09, S1.4-11, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09
 - **Requirements:** `CUR-1`, `CUR-2`, `CUR-3`, `CUR-4`, `NFR-4`, `NFR-5`, `NFR-7`, `NFR-27`, `NFR-38`
 - **Decisions:** ADR-0027 (points 5, 10, 13–15), ADR-0007 (point 6), ADR-0023 (point 4), specification §4.11 acceptance
 - **Was:** `S1-CUR-14` (part), `S1-OPS-09`, `S1-GATE-01`; on 14 December 2026 it took the whole of the step S1.9-04
@@ -6111,19 +6096,27 @@ SC-6 through the console left this step on 13 December 2026 with the Corrections
 - **Depends on:** S1.9-01, S1.9-02
 - **Requirements:** —
 
-**Outcome.** Stage S1 is closed by the rule of specification §7.4 — its scenarios pass without a developer's help, its acceptance criteria pass automatically where they can, its thresholds are measured and its known limitations are written down — and the screens of this increment, if it built any, have had their front review.
+**Outcome.** Stage S1 is closed by the rule of specification §7.4 — its scenarios pass without a developer's help, its acceptance criteria pass automatically where they can, its thresholds are measured and its known limitations are written down — and every screen the stage built from S1.3 to S1.10 has had its one front review, with what it found improved. It is the one gate of S1 after `S1.2-99` (the owner's decision of 14 December 2026): the gates of S1.3, S1.4, S1.8, S1.10, S1.5 and S1.6 are `dropped`, and their front reviews are this one.
 
 **Done when**
 
 - Every build step of S1 is done or dropped. An open check does not hold the stage (the owner's rule of 14 December 2026): a check still open at the stage's close goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
 - The record of the stage of `S1.9-02` is read against §7.4: the scenario tests pass in the pipeline, the table of acceptance criteria against its tests, the stage record against its measured values, and the written limitations against the decision records.
-- If S1.9 built screens, they had one front review by `.claude/skills/ui-review/SKILL.md`, and what it found is corrected in the gate's pull request; the gate's "Review" field holds its outcome, or "no screens were built".
+- Every screen and state that S1.3 to S1.10 built or changed — the list below, checked against what their pull requests changed — had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI, with a second pass only under 8; what it found is corrected in the gate's pull request, and the gate's "Review" field holds its outcome and names `docs/reviews/S1.9.md`.
 
-**The front review looks at.** S1.9 builds no screen of its own: the accessibility of the web and the console, and the comparison of every screen of the stage with its approved image, are tasks of `S1.9-02`. If `S1.9-01` is built, the screens of the Outing of `S1.6` are looked at again on the native engine.
+**The front review looks at.** Every screen and state that S1.3 to S1.10 built or changed, each beside its approved image under `design/approved/`, in both themes and both languages — the lists the dropped gates of those increments held:
+
+- **S1.3 — the base of Places**, in the console: signing in and its two refusals (`console-sign-in`: `usual`, `refused`, `wrongrole`); the list of Places with its filters, the Key Places and the Territories flagged (`console-places`); the Place page and the Place editor, with merge, split and hide (`console-place`); the queue of Proposed Changes and held runs, and the history of a Place with undo (`console-changes`); and the Sources tab with the Freshness Checks, the website fragments and the Places to check in person (`console-sources`). The build of the device check (S1.3-10) is a tool for the owner's walk, not a screen of the product, and is left out.
+- **S1.4 — knowledge**: in the app and on the web, the photographs on the stops of a Route and on the Route Page, the screen of a Place (`place`), a Story as text with its "More" blocks and its marks (`story`), the source of a sentence (`sentence`) and a Story on the web (`web-story`); the Wish on the request screen and "how I understood your request" (`understood`); and in the console, the verification queue (`console-queue`), the Dossier editor (`console-dossier`), Preparation control (`console-preparation`), the dashboards (`console-dashboards`) and Venue selection (`console-venues`).
+- **S1.8 — accounts**: signing in in the app and on the web — Google, Apple and the e-mail code (`sign-in`, `guest`, `web-sign-in`) — and the letter with the code (`mail`); the Profile kept on every device, in the app and on the web (`profile`, `web-profile`), with the conflict of two edits offered to the person; and the merge question on sign-in with the choice, field by field, between two Profiles.
+- **S1.10 — the Party**, on iOS, Android and the web: creating an Outing with a Party and its link (`party-create`); the Invitation page, its preview and its answer form (`web-invitation`, `preview-invitation`, `party-answer`); the Party's options with what is in each for whom (`party-options`); voting and the Organizer's choice (`party-vote`); and the drawings of the Party's live phases that `S1.10-01` adds for stage S2.
+- **S1.5 — voice**: the player on the web — on the Route Page and on the page of a Story, with the text following the voice, speed and rewind, and the end of a Story (`web-story`, `usual` and `ended`) —; and in the console, the pronunciation editor (`console-pronunciation`) and listening in the Dossier editor (`console-dossier`).
+- **S1.6 — the guided Outing**, on iOS and Android: the Route Pack before and during its download (`pack`); the check before Start and the re-timing from the person's position (`preflight`, `retime`); the Outing between two Places (`walk`), a Story playing with its text following the voice (`story`, with the states that need audio), Quiet Mode (`quiet`), the questions and prompts of the trigger rules (`are-you-at`, `skipped`, `prompts`), a Break (`break`), the battery warning and saver mode (`battery`), the lock screen (`lock`) and the finish (`finish`); the Outing with the network cut; and the list of past Outings in the app and on the web (`routes`, `past`).
+- **S1.9** builds no screen of its own: the accessibility of the web and the console, and the comparison of every screen of the stage with its approved image, are tasks of `S1.9-02`. If `S1.9-01` is built, the screens of the Outing of `S1.6` are looked at on the native engine.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.9, as the gate that closes the stage.
+- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for stage S1, its front review over every screen listed above.
 
 **Owner only.** Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, noting which Places started their Story by themselves, any false start and the battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start — the export of the device log and the script that measure such a walk come with the field protocol (`S2.0-12`); opening a handed-over Route in each supported map application on both phones (SC-10); answering an Invitation on a phone on the same network; running `SC-5` in the console personally; the screen-reader pass; the real runs of `S1.4-06` and `S1.5-05` — the first city prepared as text and narrated with the providers' keys —, and the scoring of the Wish against the real model (`S1.4-09`), if those steps closed on the recorded doubles; declaring the stage done. None of it holds the gate (the owner's rule of 14 December 2026): what is not done by then is written into the known limitations of the stage.
 
@@ -8452,7 +8445,7 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.4-06** — Verifying Dossiers is the Curator's work, done by the owner; it blocks nothing. (data · The first city prepared as text)
 - **S1.8-01** — Buying a domain and choosing the e-mail provider for the cloud; until then sign-in by code works locally only and the cloud offers Google, as recorded in ADR-0019 and ADR-0024. (api · Sign-in by e-mail one-time code)
 - **S1.8-01** — Creating the OAuth client for Google and the Apple Services identifier and key (Apple needs a developer account, ADR-0023); confirming Sign in with Apple on a real iPhone, which is a recorded limitation until a paid Apple account exists. (client · Sign-in in the app and on the web)
-- **S1.10-01** — The walk-through and the approval of the Party's screens, if the owner wishes; it blocks nothing — the front review of `S1.10-99` covers them. (design · The Party's screens in full)
+- **S1.10-01** — The walk-through and the approval of the Party's screens, if the owner wishes; it blocks nothing — the front review of `S1.9-99` covers them. (design · The Party's screens in full)
 - **S1.10-01** — The usability run with people who have not seen the form: answering takes under a minute. Until the cloud they answer on phones on the same network as the local environment. It blocks nothing. (client · Answers of Participants)
 - **S1.5-01** — Enable the speech service and store the keys in `apps/api/.env`. It blocks nothing: the adapters are built on recordings, a real recording run uses whatever free-tier key is present, and without one the free local synthesis may stand in. (api · Speech cloud adapters and recordings)
 - **S1.5-01** — Producing samples of other open models, listening to the blind set and marking it, if the owner wishes; the cloud account the voices are synthesised with; which paid voices, if any, are bought for a comparison, and whether the chosen voice may cost money. None of it blocks anything — the session chooses by back-transcription and the harness, on free voices. (tools · Listening comparison material and harness)
@@ -8844,6 +8837,7 @@ Steps added, split, reordered or dropped, and why.
 | The increment critic reshaped `S1.3` before its first step, its proposals verified by the session against the code at `fc52b30`: thirteen steps became nine — seven to build, the device check and the gate. `S1.3-10` and `S1.3-11` come first. `S1.3-01`, `S1.3-02`, `S1.3-06` and `S1.3-09` are `dropped`, their work merged by outcome: change records, matching, names and the fixed town gathered from its Source doubles into `S1.3-04`; the internal roles, the guard and the audit log, sign-in, the list of Places and the Place editor into `S1.3-05`; the job launcher, the hourly tick, the Freshness Checks of the map, Wikidata and popularity, the status rules and the daily refresh into `S1.3-07`; the outbox with its e-mail channel, held runs, the queue of Proposed Changes, durable workflows, the website Freshness Check, the Sources tab and the in-person list into `S1.3-08`. Moved out: the heritage bank with its quarterly Freshness Check to `S1.4-02`; Coverage and freshness by area and kind to `S1.4-09`; the cloud adapter of the job launcher, the scheduler's identity and the push channel of Firebase Cloud Messaging to `S1.7-04`; the device's push token and the owner's set-up of Firebase messaging to `S1.8-05`; the endpoints of Administration and the places module's part of account deletion to `S1.8-06`; the intake of a Correction to `S1.8-04`. Dropped: the fault doubles that exist or are planned elsewhere. Added: Routes saved or copied on an earlier city version stay editable, and retention names what refers to a version (`S1.3-07`); a refresh reuses the map, graph and matrix it did not change, and says what a changed horizon is (`S1.3-07`); the list of Places with its Key Places (`S1.3-05`); a base loaded from a seed adopted by matching (`S1.3-04`). `S1.3-03` reuses what `S1.1-10` built; `S1.3-10` takes its Android build from the pipeline and logs audio focus; `S1.3-12` names what its "Done when" proves; the gate walks what was added. Later steps depend on the steps that now hold what they use | The increment critic's proposals of 13 December 2026, verified by the session: the increment was cut by layer, so infrastructure came before anything used it, pieces before what they need, and the device check that decides `S1.6` stood tenth; the gate of `S1.2` asked that Routes stay editable across city versions, which a daily refresh makes daily. No requirement is lost. How a Curator signs in before `S1.8-01`, SC-10 in the device check and where photographs come are put to the owner | —             |
 | Stage S1 reshaped, nothing dropped and nothing made a mockup: steps moved whole, with their requirements, tasks and "Done when", and kept their numbers where the rules allow (the stage of a step is read from its number). `S1.7` moved whole to the start of `S2.0`: `S1.7-01` … `S1.7-05` became `S2.0-08` … `S2.0-12`, and the walk of its gate `S1.7-99` joined `S2.0-99`. The accounts of `S1.8` became one step, `S1.8-01` "Registration and sign-in, and a person's data on every device", which took the whole of `S1.8-07` and `S1.8-02` (both `dropped`). `S1.8-03`, `S1.8-04`, `S1.8-05`, `S1.8-06`, `S1.9-01` and `S1.9-03` moved whole and in their order to `S2.0`, after the imitation of the cloud and before the cloud itself, as `S2.0-13` … `S2.0-18`; `S2.0` is now "Feedback and operations, on this machine and then in the cloud". The whole of `S2.1` moved into S1 as the new increment `S1.10`, after the accounts and before `S1.9`: `S2.1-01` … `S2.1-05` and `S2.1-99` became `S1.10-01` … `S1.10-05` and `S1.10-99`; until the cloud an Invitation opens over the local network that `compose.lan.yaml` opens, and the tally is read when the page is opened. `S1.9-02` lost SC-6, whose console test went with the Corrections to `S2.0-14`; `S1.9-04` and `S1.9-99` hold what stays in S1, and `S2.3-99` closes S2 with SC-6. Dependencies were repointed: `S1.8-01` waits for `S1.6-99`, `S1.10-02` for the account of `S1.8-01`, `S1.9-02` for `S1.10-99`, `S2.0-08` for `S1.9-99`, `S2.2-01` for `S2.0-99`. The specification's stage boundaries changed with it (§1.5, §4, §7.1, §7.3, §7.4): S1 gains the Party's agreement on a Route (`PTY-2…12`, `RTE-16`, `I18N-4` for the answers) and loses the imitation of the cloud, ratings, Corrections, the notifications of `NTF-1`, the measures, backups, administration and account deletion (`ACC-6`, `FBK-1…3`, `FBK-5`, `FBK-6`, `CUR-7`, `CUR-9`, `ANL-1`, `ANL-2`, `ANL-4`); SC-6 is a scenario of S2                                                                                                | The owner's decision of 13 December 2026: S1 is prepared to be shown to investors without mockups and without less care for the architecture, the code and the foundations, so that nothing is rewritten later — "we move, we do not delete". `S2.0-07` needs `S2.0-18`, which needs the imitation, the operations view, events and deletion: all six steps belong in `S2.0`, before the cloud by local first. Every requirement kept its step                                                            | —             |
 | The way of working and the rest of S1, by the owner's decision of 14 December 2026. The increment critic, the gate's critic with its report, and the review after every fifth step are gone: a step is built right the first time and checked by its worker; a gate holds one front review of the screens its increment built, by `ui-review`, whose outcome its "Review" field holds; "Review" and "Asked" are no longer fields of a step. The session asks nothing and takes the best option, amending the specification, a decision record or the glossary in the step's pull request when needed; "Owner only" blocks nothing; a gate that closes a stage waits for its build steps only, and an open check goes into the stage's known limitations. Every open gate became "Gate: closing …" with what its front review looks at. The rest of S1 runs S1.3 → S1.4 → S1.8 → S1.10 → S1.5 → S1.6 → S1.9, merged by outcome with what a person sees first: `S1.4-01` took `S1.4-02`; `S1.4-03` took `S1.4-04` and `S1.4-05`, and `S1.4-11` stays apart for size; `S1.4-09` took `S1.4-10` and gained the screens of a Place and of a Story; `S1.4-06` took `S1.4-12`, `S1.4-13` and the checks `S1.4-07` and `S1.4-08`, now made by the session; `S1.10-01` took `S1.10-02`, `S1.10-03` and the base of the Outings module from `S1.6-03`; `S1.10-04` took `S1.10-05`; `S1.5-01` took `S1.5-02`, `S1.5-04` and the check `S1.5-03`, the voice chosen by back-transcription; `S1.5-05` took `S1.5-06` and, for size, their two console parts; `S1.6-02` took `S1.6-03` and the past Outings of `S1.8-01`; `S1.6-04` took `S1.6-05`, `S1.6-06` and the entitlement snapshot of `S1.6-02`; `S1.6-01` became `S1.9-01`; `S1.9-02` took `S1.9-04`. Nineteen steps are `dropped`, none losing a requirement, and every dependency on them was repointed                                                                                                                                                                                                                                              | The owner's decision of 14 December 2026, in translation: "Time is short; the product must look as ready as possible. Remove the critic entirely, and the review after every fifth step. Ask me no more questions: pick the best option — the one that improves the project or makes it more interesting or faster — and build it. Build the front by best practice; review it once per increment, at its gate, for AI slop and poor UI. Fewer steps, tasks merged; what a person sees first."            | —             |
+| One gate per stage, and steps carried to `main` in batches, by the owner's second decision of 14 December 2026. An increment no longer needs a gate of its own: only the last increment of a stage ends with one, "Closing stage Sx", which holds the front review of every screen the stage built. The gates `S1.3-99`, `S1.4-99`, `S1.8-99`, `S1.10-99`, `S1.5-99` and `S1.6-99` are `dropped`, and what their front reviews were to look at is listed in `S1.9-99`, the one gate of S1 after `S1.2-99`. Every dependency on them was repointed to the last build steps of the increment the gate closed: `S1.4-01` to `S1.3-12` (it already waited for `S1.3-08`; `S1.3-10`, the other last build step of S1.3, is done), `S1.8-01` to `S1.4-06`, `S1.10-01` to `S1.8-01`, which it already named, `S1.5-01` to `S1.10-04`, `S1.6-02` to `S1.5-05`, which it already named, and `S1.9-01` and `S1.9-02` to `S1.6-04`; the order of the chain is unchanged. A pull request may hold several steps in their order — a batch — each still claimed, built by one `step-worker`, checked, committed with its own `Refs:` and closed in the plan on its own; the rest of S1 is three batches, named in "How to work a step", and "How an increment is closed" became "How a stage is closed". The front review of a stage is sent to one reviewer per surface — the app, the web, the console — as one pass, since a stage's screens are more than one reviewer looks at with care. `pnpm lint` now accepts an increment without a gate and a dropped gate inside a stage, and refuses a stage whose last increment has no gate, a dropped gate of a stage and a dependency on a dropped gate. The gates of S2–S5 stay as they are                                                                                                                                                                                                                                                                                                                                                                  | The owner's decision of 14 December 2026, in translation: "Not 7 gates but 1 at the end. Open PRs for several stages at once, so that everything up to the end of S1 is 2–3 big PRs. This is done because the deadlines are really tight."                                                                                                                                                                                                                                                                | —             |
 
 ## Where the work packages of the first plan went
 
