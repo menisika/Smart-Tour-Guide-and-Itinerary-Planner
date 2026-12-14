@@ -126,7 +126,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 72 todo · 1 in progress · 0 blocked · 42 done · 32 dropped.
+147 steps in 19 increments: 71 todo · 2 in progress · 0 blocked · 42 done · 32 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -178,7 +178,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | **done** | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
 | S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | **done** | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
-| S1.3-08 | The Curator's queues | build | todo | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
+| S1.3-08 | The Curator's queues | build | **in progress** | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
 | S1.3-09 | City versions from the base, refreshed daily | build | **dropped** | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
 | S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-07, S1.2-05 |
 | S1.3-99 | Gate: closing S1.3 | gate | **dropped** | S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12 |
@@ -2672,7 +2672,7 @@ flowchart LR
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::done
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
   S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::done
-  S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::todo
+  S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::progress
   S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::outside
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
   S1_3_99{{"<b>S1.3-99</b><br/>Gate: closing S1.3"}}:::outside
@@ -3322,7 +3322,7 @@ It is two halves that touch different files, if the session wants two workers: t
 
 ### S1.3-08 · The Curator's queues
 
-- **Status:** todo
+- **Status:** in progress
 - **Kind:** build
 - **Depends on:** S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99
 - **Requirements:** `PLC-7`, `PLC-13`, `CUR-12`, `NTF-1`, `NFR-6`, `NFR-11`, `NFR-12`, `NFR-17`, `NFR-23`, `KNW-2`, `KNW-3`
