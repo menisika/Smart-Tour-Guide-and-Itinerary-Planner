@@ -143,6 +143,13 @@ jobs:
           EXPO_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: http://127.0.0.1:9099
       - name: Walk the Route request over the hours of the day and the days of the week
         run: pnpm test:e2e:web --sweep
+      # A Curator in the console of this commit, built for the Authentication
+      # emulator of this environment: signed in with Google there, refused
+      # without a role, granted one by `job grant-roles`, then finding,
+      # tracing, editing, undoing, merging and splitting a Place, with one
+      # entry of the audit log for each step read from Postgres (S1.3-05).
+      - name: Walk the console as a Curator
+        run: pnpm test:e2e:console
       - name: Run the worker entry point
         run: docker compose run --rm worker
       - name: Run a batch job entry point
