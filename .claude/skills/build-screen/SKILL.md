@@ -5,7 +5,7 @@ description: Building or changing a screen, component or state of the Promenade 
 
 # Build a screen right the first time
 
-You follow this when a task draws or changes anything a person sees. An independent reviewer used to find the misses below after the work was done; each cost a round. Build so that none is left to find. The skill has three parts: read, build against the checklist, check yourself before you return.
+You follow this when a task draws or changes anything a person sees. No reviewer follows a step: the front review at the gate of the increment (the `ui-review` skill) is the only one, and the misses below are what reviewers found before; each cost a round. Build so that none is left to find. The skill has three parts: read, build against the checklist, check yourself before you return.
 
 ## 1. Read before you build
 
@@ -107,13 +107,13 @@ Each line is a miss that was found and corrected. Hold the screen to all of them
 
 ## 3. Check yourself before you return
 
-Run these on every screen and state you built or changed. Fix each miss you find; report what you could not fix.
+Run these on every screen and state the step built or changed. Fix each miss you find; report what you could not fix. The sun theme and text at 200 % are looked at by the front review at the gate; the checklist of part 2 still holds for them while you build.
 
 1. **Both languages** — Russian and English, at their longest strings.
-2. **Three themes** — light, dark and sunlight.
-3. **Two widths** — 390 and 1280 px; once at 200 % text (640 × 400).
+2. **Two themes** — light and dark.
+3. **Two widths** — 390 and 1280 px.
 4. **The browser tests with axe** at WCAG 2.2 AA: add or extend the `*.browser.test.tsx` of the screen's area for each new state, run it (`pnpm exec vitest run <file>`), and keep it passing.
-5. **The web walk's pictures:** `pnpm build`, `pnpm --filter @promenade/mobile export:web`, then `node apps/mobile/src/routes/request/e2e/request-to-options.mjs --shots <a folder outside the repository>`. For a state the walk does not reach, open the screen in a browser and take its own pictures.
+5. **The web walk's pictures:** `pnpm build`, `pnpm --filter @promenade/mobile export:web`, then `node apps/mobile/src/routes/request/e2e/request-to-options.mjs --shots <a folder outside the repository>`, against the API of your own compose project (`PROMENADE_API`), never the owner's. For a state the walk does not reach, open the screen in a browser and take its own pictures.
 6. **Look at every picture** (open each image) against the checklist of part 2, group by group, and against the approved image. Write down each miss and fix it; take new pictures after a fix.
 
 Done when every group of the checklist holds in every picture, the axe tests pass, and your report lists under "Doubts" every miss left, with its picture and the rule it breaks.
