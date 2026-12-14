@@ -158,13 +158,60 @@ function fill(
   return text;
 }
 
+/** A quotation open while a text is read: its outer or its inner marks, Russian or English. */
+type Quotation = 'outer-ru' | 'inner-ru' | 'outer-en' | 'inner-en';
+
+/**
+ * Quotation marks nested as each language writes them: a quotation inside
+ * another takes the inner marks — «Пекарня „Корица“», “the ‘Cinnamon’
+ * bakery” — and not the outer ones twice, which read as two closings. This is
+ * what a name with quotes of its own needs when a text puts it in quotes:
+ * `К месту «{name}»` with `Пекарня «Корица»`. The outer marks are `«»` and
+ * `“”`, the inner `„“` and `‘’`; an apostrophe (`’`) outside an inner
+ * quotation stays as it is, and so does a mark with nothing to close.
+ */
+export function nestQuotes(text: string): string {
+  if (!/[«»“”„]/.test(text)) return text;
+  const open: Quotation[] = [];
+  const inside = (quotation: Quotation) => open.includes(quotation);
+  let nested = '';
+  for (const character of text) {
+    const last = open.at(-1);
+    if (character === '«') {
+      const inner = inside('outer-ru');
+      open.push(inner ? 'inner-ru' : 'outer-ru');
+      nested += inner ? '„' : '«';
+    } else if (character === '„') {
+      open.push('inner-ru');
+      nested += '„';
+    } else if (character === '»' && (last === 'inner-ru' || last === 'outer-ru')) {
+      open.pop();
+      nested += last === 'inner-ru' ? '“' : '»';
+    } else if (character === '“' && last === 'inner-ru') {
+      open.pop();
+      nested += '“';
+    } else if (character === '“') {
+      const inner = inside('outer-en');
+      open.push(inner ? 'inner-en' : 'outer-en');
+      nested += inner ? '‘' : '“';
+    } else if (character === '”' && (last === 'inner-en' || last === 'outer-en')) {
+      open.pop();
+      nested += last === 'inner-en' ? '’' : '”';
+    } else {
+      nested += character;
+    }
+  }
+  return nested;
+}
+
 /**
  * `text` with `values` in its places, and with each choice of form made by
- * `rules`. Throws when the text cannot be read; the tests of the catalogue
- * read every text of every language.
+ * `rules`; a quotation that a value puts inside another takes the inner
+ * marks ({@link nestQuotes}). Throws when the text cannot be read; the tests
+ * of the catalogue read every text of every language.
  */
 export function formatMessage(text: string, values: MessageValues, rules: PluralRules): string {
-  return fill(partsOf(text), values, rules, undefined);
+  return nestQuotes(fill(partsOf(text), values, rules, undefined));
 }
 
 /** What a text asks to be given: its places, and the forms of each choice it makes. */
