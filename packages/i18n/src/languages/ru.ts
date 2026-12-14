@@ -211,6 +211,7 @@ export const russian: Language = {
     'routes.page.open': 'Открыть в картах',
     'routes.page.open.note': 'или сохранить файлом',
     'routes.page.photo': 'Фото: {author} · {licence}',
+    'routes.photos.credits': 'Авторы фотографий',
     'routes.page.description':
       '{count, plural, one {# остановка} few {# остановки} many {# остановок} other {# остановки}}: {stops}',
     'routes.page.loading': 'Открываем маршрут',

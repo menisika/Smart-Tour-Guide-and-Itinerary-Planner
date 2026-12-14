@@ -253,6 +253,8 @@ const messages = {
   'routes.page.open': 'Open in maps',
   'routes.page.open.note': 'or save as a file',
   'routes.page.photo': 'Photo: {author} · {licence}',
+  // Whom the photographs of a list of stops are to be credited to, one tap away behind the camera.
+  'routes.photos.credits': 'Photo credits',
   'routes.page.description': '{count, plural, one {# stop} other {# stops}}: {stops}',
   'routes.page.loading': 'Opening the route',
   'routes.page.unknown': 'There is no route at this link',
