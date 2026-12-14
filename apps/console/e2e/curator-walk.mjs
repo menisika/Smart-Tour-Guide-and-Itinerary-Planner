@@ -61,6 +61,8 @@ const API_PACKAGE = fileURLToPath(new URL('../../api/package.json', import.meta.
 /** WCAG 2.2 level AA, as axe-core tags its rules. */
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const STEP_MS = 30_000;
+/** What the emulator's window fetches from the internet and does without. */
+const EMULATOR_WINDOW_HOSTS = new Set(['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com']);
 const LANGUAGE = 'ru';
 const say = (/** @type {string} */ key, /** @type {object} */ values = {}) =>
   translate(LANGUAGE, /** @type {never} */ (key), values);
@@ -160,6 +162,16 @@ try {
     locale: LANGUAGE,
     viewport: { width: 1440, height: 900 },
   });
+  // The Authentication emulator's window pulls its styles, its component
+  // script and its fonts from the internet. Its own script sits behind the
+  // component script in the page, so while that one is slow to arrive no button
+  // of the window works yet — and a walk that clicked sooner lost the click and
+  // failed 30 seconds later, with a field that never showed. The window does
+  // without them, so they are not fetched at all.
+  await context.route(
+    (url) => EMULATOR_WINDOW_HOSTS.has(url.hostname),
+    (route) => route.abort('blockedbyclient'),
+  );
   const page = await context.newPage();
   page.on('pageerror', (error) => failures.push(`The page failed: ${error.message}`));
   page.setDefaultTimeout(STEP_MS);
@@ -173,6 +185,8 @@ try {
     page.waitForEvent('popup'),
     page.getByRole('button', { name: say('console.sign-in.google') }).click(),
   ]);
+  // The window answers a click once its page has loaded, scripts included.
+  await popup.waitForLoadState('load');
   await popup.getByRole('button', { name: 'Add new account' }).click();
   await popup.getByLabel('Email').fill(address);
   await popup.getByRole('button', { name: /Sign in with Google/ }).click();
