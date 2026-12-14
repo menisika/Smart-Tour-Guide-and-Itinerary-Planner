@@ -156,6 +156,15 @@ module.exports = {
         pathNot: '^apps/api/src/ports/object-store/index\\.ts$',
       },
     },
+    // ── ADR-0012 ─────────────────────────────────────────────────────────
+    {
+      name: 'api-workflow-library-only-in-platform-workflows',
+      comment:
+        'A module defines and starts durable workflows through `platform/workflows` — its registry and its starter; only that folder talks to the library beneath, so that the worker owns its tables and the library can be replaced (ADR-0012; ADR-0026, point 6).',
+      severity: 'error',
+      from: { path: '^apps/api/', pathNot: '^apps/api/src/platform/workflows/' },
+      to: { path: ['(^|/)node_modules/@dbos-inc/', '^@dbos-inc/'] },
+    },
     // ── ADR-0019 ─────────────────────────────────────────────────────────
     {
       name: 'api-firebase-only-in-identity-provider',
@@ -179,10 +188,49 @@ module.exports = {
         pathNot: '^apps/api/src/ports/identity-provider/index\\.ts$',
       },
     },
+    // ── ADR-0020, points 1 and 2 ─────────────────────────────────────────
+    {
+      name: 'api-notifier-only-in-notifications',
+      comment:
+        'A module notifies by writing an intent to the outbox of the notifications module (`NOTIFICATIONS_API`), in the transaction of its change: only that module reaches the `Notifier` port, so nothing is sent for a change that was rolled back and nothing is lost when a channel is down (ADR-0020, point 1). Tests may take the doubles of `ports/notifier/testing`.',
+      severity: 'error',
+      from: {
+        path: '^apps/api/',
+        pathNot: [
+          '^apps/api/src/ports/notifier/',
+          '^apps/api/src/modules/notifications/',
+          '\\.test\\.ts$',
+          '^apps/api/integration/',
+        ],
+      },
+      to: { path: '^apps/api/src/ports/notifier/' },
+    },
+    {
+      name: 'api-notifier-through-index',
+      comment:
+        'The notifications module uses the `Notifier` port through `ports/notifier/index.ts` — the port and its module — never through the adapter (ADR-0020, point 2).',
+      severity: 'error',
+      from: { path: '^apps/api/src/modules/notifications/', pathNot: '\\.test\\.ts$' },
+      to: {
+        path: '^apps/api/src/ports/notifier/',
+        pathNot: '^apps/api/src/ports/notifier/index\\.ts$',
+      },
+    },
+    {
+      name: 'api-smtp-only-in-notifier',
+      comment:
+        'Only the e-mail adapter of the `Notifier` port talks to the SMTP library: a module that sent mail itself would go round the outbox (ADR-0020, points 1 and 2).',
+      severity: 'error',
+      from: {
+        path: '^apps/api/',
+        pathNot: '^apps/api/src/ports/notifier/smtp-notifier\\.adapter\\.ts$',
+      },
+      to: { path: ['(^|/)node_modules/nodemailer/', '^nodemailer($|/)'] },
+    },
     {
       name: 'api-modules-not-to-filesystem',
       comment:
-        "A module or a batch job keeps no file on the disk of the container, which is gone with the instance: what it writes goes through the `ObjectStore` port (ADR-0010, points 3 and 5). Nine files are the exception. Five only read what came with the image or was fetched for the build: the reader of a seed (S1.1-02), the reader of the recordings of popularity kept beside a seed (S1.1-11), the reader of the extract of streets (S1.1-06), and the readers of the configuration of a city and of the requests of a run of Routes under `apps/api/data/` (S1.1-10). The sixth runs the `pmtiles` tool, which can write its cut only to a file: it uses a directory of its own under the temporary folder, reads the cut back and removes it, and keeps nothing (S1.1-06). The seventh is the cache of Source snapshots, which holds copies of what the private bucket keeps under their hashes and fills itself again from there (S1.1-10). The eighth reads the answers recorded for the Sources of the fixed town, which its Source doubles serve in the local environment, and only reads what came with the image (S1.3-03). The ninth reads the gathering file of a country, the transliteration schemes it names under `apps/api/data/`, and the decisions of the fixed town's Curator beside its fixtures, and only reads what came with the image (S1.3-04). Doubles under `testing/` run in tests only.",
+        "A module or a batch job keeps no file on the disk of the container, which is gone with the instance: what it writes goes through the `ObjectStore` port (ADR-0010, points 3 and 5). Ten files are the exception. Five only read what came with the image or was fetched for the build: the reader of a seed (S1.1-02), the reader of the recordings of popularity kept beside a seed (S1.1-11), the reader of the extract of streets (S1.1-06), and the readers of the configuration of a city and of the requests of a run of Routes under `apps/api/data/` (S1.1-10). The sixth runs the `pmtiles` tool, which can write its cut only to a file: it uses a directory of its own under the temporary folder, reads the cut back and removes it, and keeps nothing (S1.1-06). The seventh is the cache of Source snapshots, which holds copies of what the private bucket keeps under their hashes and fills itself again from there (S1.1-10). The eighth reads the answers recorded for the Sources of the fixed town, which its Source doubles serve in the local environment, and only reads what came with the image (S1.3-03). The ninth reads the gathering file of a country, the transliteration schemes it names under `apps/api/data/`, and the decisions of the fixed town's Curator beside its fixtures, and only reads what came with the image (S1.3-04). The tenth reads the list of hosts that are no Place's own website, `apps/api/data/website-hosts.json`, and only reads what came with the image (S1.3-08). Doubles under `testing/` run in tests only.",
       severity: 'error',
       from: {
         path: '^apps/api/src/(modules|jobs)/',
@@ -196,6 +244,7 @@ module.exports = {
           '^apps/api/src/modules/places/internal/sources/city-files\\.ts$',
           '^apps/api/src/modules/places/internal/sources/source-recordings\\.ts$',
           '^apps/api/src/modules/places/internal/gathering/gathering-files\\.ts$',
+          '^apps/api/src/modules/places/internal/websites/website-data\\.ts$',
           '^apps/api/src/modules/planning/internal/runs/run-file\\.ts$',
           '^apps/api/src/modules/[a-z-]+/internal/[a-z/-]*testing/',
         ],
