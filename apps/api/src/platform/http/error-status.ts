@@ -70,6 +70,14 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'console.undo-refused': 409,
   'console.merge-refused': 409,
   'console.split-refused': 409,
+  'console.change-decided': 409,
+  'console.group-refused': 409,
+  'console.held-run-unknown': 404,
+  'console.held-run-decided': 409,
+  'console.check-unknown': 404,
+  'console.reading-unknown': 404,
+  'console.reading-decided': 409,
+  'console.hours-unreadable': 422,
 
   // The scheduler (`packages/contracts/src/scheduler.ts`).
   'scheduler.launch-unknown': 404,

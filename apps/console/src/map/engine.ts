@@ -23,7 +23,7 @@ import {
 } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
 
-import { type MapScene, type MapTool, POINT_TOOLS } from './scene.ts';
+import { type MapScene, type MapTip, type MapTool, POINT_TOOLS } from './scene.ts';
 import { consoleStyle } from './style.ts';
 
 /**
@@ -107,7 +107,7 @@ function sceneFeatures(scene: MapScene): GeoJSON.FeatureCollection {
   for (const dot of scene.dots ?? []) {
     features.push({
       type: 'Feature',
-      properties: { part: 'dot', id: dot.id },
+      properties: { part: 'dot', id: dot.id, name: dot.name },
       geometry: { type: 'Point', coordinates: [dot.at.longitude, dot.at.latitude] },
     });
   }
@@ -121,7 +121,12 @@ export interface MapEvents {
   readonly cancel: () => void;
   readonly choose: (id: string) => void;
   readonly drawn: () => void;
+  /** The name of a dot to show, or none: on hover, and on the focus of the keyboard. */
+  readonly tip: (tip: MapTip | null) => void;
 }
+
+/** How far from the middle of the map, in pixels, the keyboard finds a dot. */
+const KEYBOARD_REACH = 48;
 
 /** The polygons of a boundary, each a feature of terra-draw, which keeps no MultiPolygon. */
 function polygonsOf(boundary: Boundary): GeoJSONStoreFeatures[] {
@@ -183,6 +188,12 @@ export async function startMap(options: {
     });
   });
 
+  // A page left while its map loaded: nothing is drawn on a map no longer on it.
+  if (!container.isConnected) {
+    map.remove();
+    throw new Error('The map was taken off the page before it loaded.');
+  }
+
   const accent = token(container, '--accent');
   const ink = token(container, '--ink');
   const surface = token(container, '--surface');
@@ -221,6 +232,20 @@ export async function startMap(options: {
       'circle-stroke-width': 1.5,
     },
   });
+  // The dot the keyboard is on: a ring in the colour of focus, as every focus of the console has.
+  map.addLayer({
+    id: `${SCENE}-dot-focus`,
+    type: 'circle',
+    source: SCENE,
+    filter: ['==', ['get', 'id'], ''],
+    paint: {
+      'circle-radius': 10,
+      'circle-color': surface,
+      'circle-opacity': 0,
+      'circle-stroke-color': token(container, '--focus'),
+      'circle-stroke-width': 3,
+    },
+  });
   map.addLayer({
     id: `${SCENE}-parking`,
     type: 'circle',
@@ -252,9 +277,75 @@ export async function startMap(options: {
   map.on('mouseenter', `${SCENE}-dots`, () => {
     map.getCanvas().style.cursor = 'pointer';
   });
+
+  // The name of a dot: over the dot the pointer is on, and over the one nearest the middle of a
+  // map the keyboard has reached — whose Enter opens it.
+  let keyboardDot: MapTip | null = null;
+  const tipOf = (feature: GeoJSON.Feature, by: MapTip['by']): MapTip | null => {
+    const id: unknown = feature.properties?.['id'];
+    const name: unknown = feature.properties?.['name'];
+    if (typeof id !== 'string' || typeof name !== 'string' || feature.geometry.type !== 'Point') {
+      return null;
+    }
+    const [longitude = 0, latitude = 0] = feature.geometry.coordinates;
+    const at = map.project([longitude, latitude]);
+    return {
+      id,
+      name,
+      x: at.x,
+      y: at.y,
+      width: container.clientWidth,
+      height: container.clientHeight,
+      by,
+    };
+  };
+  const findByKeyboard = (): void => {
+    const middle = map.project(map.getCenter());
+    let nearest: { tip: MapTip; distance: number } | null = null;
+    for (const feature of map.queryRenderedFeatures(
+      [
+        [middle.x - KEYBOARD_REACH, middle.y - KEYBOARD_REACH],
+        [middle.x + KEYBOARD_REACH, middle.y + KEYBOARD_REACH],
+      ],
+      { layers: [`${SCENE}-dots`] },
+    )) {
+      const found = tipOf(feature, 'keyboard');
+      if (found === null) continue;
+      const distance = Math.hypot(found.x - middle.x, found.y - middle.y);
+      if (nearest === null || distance < nearest.distance) nearest = { tip: found, distance };
+    }
+    keyboardDot = nearest?.tip ?? null;
+    map.setFilter(`${SCENE}-dot-focus`, ['==', ['get', 'id'], keyboardDot?.id ?? '']);
+    events.tip(keyboardDot);
+  };
+  let keyboard = false;
+  map.on('mousemove', `${SCENE}-dots`, (event) => {
+    const feature = event.features?.[0];
+    const found = feature === undefined ? null : tipOf(feature, 'pointer');
+    if (found !== null) events.tip(found);
+  });
   map.on('mouseleave', `${SCENE}-dots`, () => {
     map.getCanvas().style.cursor = '';
+    events.tip(keyboard ? keyboardDot : null);
   });
+  container.addEventListener('focus', () => {
+    // A click focuses the map too; only the keyboard's focus looks for a dot.
+    if (!container.matches(':focus-visible')) return;
+    keyboard = true;
+    findByKeyboard();
+  });
+  container.addEventListener('blur', () => {
+    keyboard = false;
+    keyboardDot = null;
+    map.setFilter(`${SCENE}-dot-focus`, ['==', ['get', 'id'], '']);
+    events.tip(null);
+  });
+  map.on('move', () => {
+    if (keyboard) findByKeyboard();
+    else events.tip(null);
+  });
+  // A map made again while the keyboard is on it — the theme changed — goes on where it was.
+  if (container.matches(':focus-visible')) keyboard = true;
 
   const hexAccent = hex(accent);
   const hexWarn = hex(warn);
@@ -308,6 +399,8 @@ export async function startMap(options: {
   container.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && tool !== 'look') {
       events.cancel();
+    } else if (event.key === 'Enter' && tool === 'look' && keyboardDot !== null) {
+      events.choose(keyboardDot.id);
     } else if (event.key === 'Enter' && POINT_TOOLS.includes(tool)) {
       const center = map.getCenter();
       events.point(tool, { latitude: center.lat, longitude: center.lng });
@@ -315,11 +408,17 @@ export async function startMap(options: {
   });
   map.once('idle', () => {
     events.drawn();
+    if (keyboard) findByKeyboard();
   });
 
   return {
     show(scene: MapScene): void {
-      void map.getSource<GeoJSONSource>(SCENE)?.setData(sceneFeatures(scene));
+      void map
+        .getSource<GeoJSONSource>(SCENE)
+        ?.setData(sceneFeatures(scene))
+        .then(() => {
+          if (keyboard) findByKeyboard();
+        });
       for (const mark of marks.splice(0)) mark.remove();
       for (const entrance of scene.entrances ?? []) {
         const element = document.createElement('i');

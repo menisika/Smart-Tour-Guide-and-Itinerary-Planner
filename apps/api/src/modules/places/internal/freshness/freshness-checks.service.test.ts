@@ -115,6 +115,15 @@ function world(
     launcher: new IdempotentJobLauncher(new InMemoryLaunchRecords(), executions, () =>
       NOW.getTime(),
     ),
+    website: {
+      start: (runKey: string, now: Date) => {
+        asked.push(`website ${runKey} ${now.toISOString()}`);
+        return Promise.resolve({
+          workflowId: `places.website-check@${runKey}`,
+          launch: { launchId: `launch-of-${runKey}`, launched: true },
+        });
+      },
+    },
   };
   return { checks: new FreshnessChecks(parts), asked, ran, executions };
 }
@@ -178,13 +187,29 @@ describe('the Freshness Checks (S1.3-07)', () => {
     ]);
   });
 
+  it('starts the website check as a durable workflow: from its job by the hour, by hand at once from the API', async () => {
+    const given = world();
+
+    const done = await given.checks.run('website', NOBODY, NOW);
+    const byHand = await given.checks.startByHand('website', NOW);
+
+    expect(given.asked).toEqual([
+      'website tick@2030-01-07T10 2030-01-07T10:05:00.000Z',
+      'website by-hand@2030-01-07T10:05 2030-01-07T10:05:00.000Z',
+    ]);
+    expect(done).toMatchObject({ checkId: 'website', outcome: 'succeeded' });
+    expect(byHand).toEqual({ launchId: 'launch-of-by-hand@2030-01-07T10:05', launched: true });
+    // No job is launched for it: the worker is, by the starter of workflows.
+    expect(given.executions.started).toEqual([]);
+  });
+
   it('knows no check the table does not hold', async () => {
     const given = world();
 
     await expect(given.checks.run('heritage', NOBODY, NOW)).rejects.toThrow(
       UnknownFreshnessCheckError,
     );
-    await expect(given.checks.startByHand('website', NOW)).rejects.toThrow(
+    await expect(given.checks.startByHand('heritage', NOW)).rejects.toThrow(
       UnknownFreshnessCheckError,
     );
   });

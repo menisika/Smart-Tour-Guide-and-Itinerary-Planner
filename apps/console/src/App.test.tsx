@@ -113,9 +113,11 @@ describe('the console states its version and hears "update required" (ADR-0025, 
     // The list is asked for once the city is known: its answer is the empty town.
     await screen.findByText(translate('ru', 'console.places.empty.title'));
 
+    // The navigation asks how many changes wait, once per city (S1.3-08).
     expect(requests.map((request) => request.path.split('?')[0]).sort()).toEqual([
       '/api/cities',
       '/api/compatibility',
+      '/api/console/cities/city-a/changes',
       '/api/console/cities/city-a/places',
       '/api/console/me',
     ]);

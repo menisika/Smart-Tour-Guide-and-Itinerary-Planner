@@ -275,3 +275,16 @@ describe('a third language is added by its texts alone (I18N-3)', () => {
     expect(() => createCatalogue({ [thirdLanguageCode]: thirdLanguage }, 'ru')).toThrow(/fallback/);
   });
 });
+
+describe('quotations a value puts inside another', () => {
+  it('nest as each language writes them, on every surface that takes texts from the catalogue', () => {
+    expect(
+      textOf(interfaceCatalogue, 'ru', 'routes.violation.no-path', { name: 'Пекарня «Корица»' }),
+    ).toBe('К месту «Пекарня „Корица“» не пройти пешком');
+    expect(
+      createTranslator(interfaceCatalogue, 'en').t('routes.versions.option', {
+        character: 'the “Quiet” one',
+      }),
+    ).toBe('option “the ‘Quiet’ one”');
+  });
+});

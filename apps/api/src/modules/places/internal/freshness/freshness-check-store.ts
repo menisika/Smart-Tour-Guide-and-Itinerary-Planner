@@ -64,6 +64,52 @@ export class FreshnessCheckStore {
     return found.rows.map(checkOf);
   }
 
+  /**
+   * A Curator switches a check on or off, or changes how often it runs
+   * (ADR-0031, point 15; S1.3-08), in the caller's transaction: the row as it
+   * was and as it is, or `null` for a check the table does not hold. A check
+   * switched off keeps its next run, and runs at the first tick after it is
+   * switched on again, if that is past. When the interval changes, the next
+   * run is one new interval after the last launch; a check never launched
+   * keeps its next run, brought forward to one interval from now if that is
+   * sooner.
+   */
+  async change(
+    on: Queryable,
+    checkId: string,
+    change: { readonly enabled?: boolean; readonly everyDays?: number },
+    now: Date,
+  ): Promise<{ readonly before: FreshnessCheck; readonly after: FreshnessCheck } | null> {
+    const before = await on.query<CheckRow>(sql`
+      select check_id, every_days, enabled, next_run_at, last_launched_at,
+             last_launch_id::text as last_launch_id, last_run_at, last_outcome, last_failure
+        from places.freshness_check
+       where check_id = ${checkId}
+         for update
+    `);
+    const [held] = before.rows;
+    if (held === undefined) return null;
+    const enabled = change.enabled ?? held.enabled;
+    const everyDays = change.everyDays ?? held.every_days;
+    const after = await on.query<CheckRow>(sql`
+      update places.freshness_check
+         set enabled = ${enabled},
+             every_days = ${everyDays}::integer,
+             next_run_at = case
+               when ${everyDays}::integer = every_days then next_run_at
+               when last_launched_at is not null
+                 then last_launched_at + make_interval(days => ${everyDays}::integer)
+               else least(next_run_at,
+                          ${now}::timestamptz + make_interval(days => ${everyDays}::integer))
+             end
+       where check_id = ${checkId}
+       returning check_id, every_days, enabled, next_run_at, last_launched_at,
+                 last_launch_id::text as last_launch_id, last_run_at, last_outcome, last_failure
+    `);
+    const [row] = after.rows;
+    return row === undefined ? null : { before: checkOf(held), after: checkOf(row) };
+  }
+
   /** The check's job was launched: its next run is one interval from now, so it runs once in each. */
   async launched(checkId: string, launchId: string, now: Date): Promise<void> {
     await this.database.query(sql`

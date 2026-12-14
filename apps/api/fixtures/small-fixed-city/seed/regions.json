@@ -1,10 +1,30 @@
 [
   {
     "regionId": "arkelia",
-    "parentRegionId": null
+    "parentRegionId": null,
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Аркелия"
+      },
+      {
+        "locale": "en",
+        "name": "Arkelia"
+      }
+    ]
   },
   {
     "regionId": "arkelia-north",
-    "parentRegionId": "arkelia"
+    "parentRegionId": "arkelia",
+    "names": [
+      {
+        "locale": "ru",
+        "name": "Северная Аркелия"
+      },
+      {
+        "locale": "en",
+        "name": "North Arkelia"
+      }
+    ]
   }
 ]

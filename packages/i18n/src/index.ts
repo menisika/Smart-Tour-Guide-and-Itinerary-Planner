@@ -36,7 +36,13 @@ export {
 export { formatDate, formatDateTime, formatTime, type DateLength, type Instant } from './format.ts';
 export type { Language } from './language.ts';
 export { messageAreas, type MessageArea, type MessageKey } from './languages/en.ts';
-export { formatMessage, shapeOf, type MessageShape, type MessageValues } from './message.ts';
+export {
+  formatMessage,
+  nestQuotes,
+  shapeOf,
+  type MessageShape,
+  type MessageValues,
+} from './message.ts';
 export {
   categoriesOf,
   pluralCategories,

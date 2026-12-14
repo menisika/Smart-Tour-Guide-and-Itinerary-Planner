@@ -100,10 +100,21 @@ export function describeSeedLoader(context: () => SeedLoaderContext): void {
         );
       });
 
-      it('leaves the regions, the city and its areas as the files state them', async () => {
+      it('leaves the regions with their names, the city and its areas as the files state them', async () => {
+        // The base gives the names of a region in ascending order of language (S1.3-08).
         expect(await base.listRegions()).toEqual(
-          [...town.regions].sort((a, b) => a.regionId.localeCompare(b.regionId)),
+          [...town.regions]
+            .sort((a, b) => a.regionId.localeCompare(b.regionId))
+            .map((region) =>
+              region.names === undefined
+                ? region
+                : {
+                    ...region,
+                    names: [...region.names].sort((a, b) => a.locale.localeCompare(b.locale)),
+                  },
+            ),
         );
+        expect(town.regions.every((region) => (region.names?.length ?? 0) > 0)).toBe(true);
         const { names: _cityNames, ...city } = cityOfTown();
         expect(await base.findCity(city.cityId)).toEqual(city);
         for (const { names: _areaNames, ...area } of town.areas) {

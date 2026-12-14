@@ -23,6 +23,7 @@ export type SeedBase = Pick<
   | 'listKinds'
   | 'addHolidayCalendar'
   | 'addRegion'
+  | 'addRegionNames'
   | 'addCity'
   | 'addCityNames'
   | 'addArea'
@@ -125,8 +126,14 @@ export class SeedLoader implements SeedApi {
     const [city] = seed.cities;
     if (city === undefined) throw new InconsistentSeedError(seedDir, seedProblems(seed));
     if ((await this.base.findCity(city.cityId)) !== null) {
-      // A base loaded before the names of cities and areas were kept (S1.1-10)
-      // takes the names it lacks from its seed; a name it holds stays as it is.
+      // A base loaded before the names of cities and areas were kept (S1.1-10),
+      // or of regions (S1.3-08), takes the names it lacks from its seed; a
+      // name it holds stays as it is.
+      for (const { regionId, names } of seed.regions) {
+        if (names !== undefined && names.length > 0) {
+          await this.base.addRegionNames(tx, regionId, names);
+        }
+      }
       await this.base.addCityNames(tx, city.cityId, city.names);
       for (const area of seed.areas) await this.base.addAreaNames(tx, area.areaId, area.names);
       return { cityId: city.cityId, loaded: false };
@@ -166,7 +173,14 @@ export class SeedLoader implements SeedApi {
       await this.calendars.putHolidayCalendarDays(tx, calendar.holidayCalendarId, calendar.days);
     }
     for (const region of seed.regions) {
-      if (!sharedRegions.has(region.regionId)) await this.base.addRegion(tx, region);
+      // A region shared with a city the base holds takes the names it lacks.
+      if (sharedRegions.has(region.regionId)) {
+        if (region.names !== undefined && region.names.length > 0) {
+          await this.base.addRegionNames(tx, region.regionId, region.names);
+        }
+      } else {
+        await this.base.addRegion(tx, region);
+      }
     }
     const { names: cityNames, ...cityItself } = city;
     await this.base.addCity(tx, cityItself);

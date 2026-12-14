@@ -37,12 +37,54 @@ export const auditActions = [
   'place.move',
   /** A change of a Place undone (`PLC-12`). */
   'place.undo',
+  /** A Place confirmed as it stands, from the list of Places to check in person (ADR-0031, point 19). */
+  'place.confirm',
+  /** A Proposed Change accepted (`PLC-13`). */
+  'change.accept',
+  /** A Proposed Change rejected; its origin does not propose the value again. */
+  'change.reject',
+  /** A Proposed Change edited and accepted: the Curator's value. */
+  'change.edit-accept',
+  /** Every Proposed Change of a low-risk group accepted at once (ADR-0031, point 13). */
+  'change.accept-group',
+  /** A held run released: its changes are applied (ADR-0031, point 12). */
+  'run.release',
+  /** A held run discarded: nothing of it is applied. */
+  'run.discard',
+  /** A doubtful pair decided as one Place: the record is linked to it (ADR-0030, point 7). */
+  'match.same',
+  /** A doubtful pair decided as two different things, remembered. */
+  'match.different',
+  /** A Freshness Check switched on. */
+  'check.switch-on',
+  /** A Freshness Check switched off. */
+  'check.switch-off',
+  /** How often a Freshness Check runs, changed. */
+  'check.interval',
+  /** A Freshness Check started by hand. */
+  'check.start',
+  /** Hours a website showed, entered by a Curator with the fragment as evidence. */
+  'website.enter-hours',
+  /** A fragment of a website dismissed. */
+  'website.dismiss',
 ] as const;
 export const auditActionSchema = z.enum(auditActions);
 export type AuditAction = z.infer<typeof auditActionSchema>;
 
-/** What an entry is about: the kind of thing and its identifier — a person whose roles changed, a Place. */
-export const auditEntityTypes = ['person', 'place'] as const;
+/**
+ * What an entry is about: the kind of thing and its identifier — a person
+ * whose roles changed, a Place, a held run, a group of the queue, a doubtful
+ * pair, a Freshness Check, a reading of a website.
+ */
+export const auditEntityTypes = [
+  'person',
+  'place',
+  'held-run',
+  'change-group',
+  'doubtful-match',
+  'freshness-check',
+  'website-reading',
+] as const;
 export const auditEntityTypeSchema = z.enum(auditEntityTypes);
 export type AuditEntityType = z.infer<typeof auditEntityTypeSchema>;
 

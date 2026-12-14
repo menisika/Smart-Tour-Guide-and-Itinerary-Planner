@@ -140,6 +140,21 @@ export class SqlGatheringStore {
     return new Map(found.rows.map((row) => [row.place_id, row.area_id]));
   }
 
+  /** Of these Places, the area each lies in, the smallest one; a Place in none is left out. */
+  async areasOf(
+    placeIds: readonly string[],
+    queryable: Queryable = this.database,
+  ): Promise<ReadonlyMap<string, string>> {
+    const found = await queryable.query<{ place_id: string; area_id: string }>(sql`
+      select distinct on (place.place_id) place.place_id::text as place_id, area.area_id
+        from places.place place
+        join places.area area on ST_Covers(area.boundary, place.location)
+       where place.place_id = any(${[...placeIds]}::bigint[])
+       order by place.place_id, ST_Area(area.boundary), area.area_id
+    `);
+    return new Map(found.rows.map((row) => [row.place_id, row.area_id]));
+  }
+
   /** Of these Places, those that have a first record: made by a gathering, or adopted by one. */
   async recorded(
     placeIds: readonly string[],

@@ -11,6 +11,12 @@ describe('the addresses of the console', () => {
     { kind: 'merge', placeId: '41' },
     { kind: 'split', placeId: '41' },
     { kind: 'place', placeId: 'a b/c', tab: 'place' },
+    { kind: 'changes', chosen: { kind: 'none' } },
+    { kind: 'changes', chosen: { kind: 'change', recordId: '903' } },
+    { kind: 'changes', chosen: { kind: 'held', heldRunId: '7' } },
+    { kind: 'sources', tab: 'sources' },
+    { kind: 'sources', tab: 'freshness' },
+    { kind: 'sources', tab: 'websites' },
   ];
 
   it.each(pages)('reads back the page it writes: %o', (page) => {
@@ -22,10 +28,17 @@ describe('the addresses of the console', () => {
     expect(pageOf('/places/')).toEqual({ kind: 'places' });
   });
 
-  it.each(['/nowhere', '/places/41/unknown', '/places/41/merge/more', '/places/%E0%A4%A'])(
-    'names no page at "%s"',
-    (path) => {
-      expect(pageOf(path)).toEqual({ kind: 'unknown' });
-    },
-  );
+  it.each([
+    '/nowhere',
+    '/places/41/unknown',
+    '/places/41/merge/more',
+    '/places/%E0%A4%A',
+    '/changes/903/more',
+    '/changes/held',
+    '/changes/held/7/more',
+    '/sources/nowhere',
+    '/sources/freshness/more',
+  ])('names no page at "%s"', (path) => {
+    expect(pageOf(path)).toEqual({ kind: 'unknown' });
+  });
 });

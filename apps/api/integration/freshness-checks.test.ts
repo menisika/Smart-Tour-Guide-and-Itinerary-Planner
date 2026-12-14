@@ -317,7 +317,9 @@ describe('a tick fired by hand launches the map Freshness Check, which reads a l
 
   it('launches the due map Freshness Check as a job through the port, and the daily refresh', () => {
     expect(first.outcome).toBe('ticked');
+    // The outbox's hourly task runs inside the tick: the places module writes alerts to it (S1.3-08).
     expect(first.dispatched.map((one) => `${one.taskId} ${one.outcome}`).sort()).toEqual([
+      'notifications.outbox ran',
       'places.city-refresh launched',
       'places.freshness-check:map launched',
     ]);
@@ -397,7 +399,9 @@ describe('a tick fired by hand launches the map Freshness Check, which reads a l
 
   it('a second tick in the same hour launches nothing', () => {
     expect(second).toEqual({ hour: first.hour, outcome: 'already-ticked', dispatched: [] });
-    expect(running.executor.started).toHaveLength(first.dispatched.length);
+    expect(running.executor.started).toHaveLength(
+      first.dispatched.filter((one) => one.outcome === 'launched').length,
+    );
   });
 });
 

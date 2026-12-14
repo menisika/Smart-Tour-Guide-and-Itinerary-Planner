@@ -25,6 +25,32 @@ import {
   consoleSplitSchema,
   consoleUndoSchema,
 } from './console.ts';
+import {
+  consoleChangeSchema,
+  consoleChangesQuerySchema,
+  consoleChangesSchema,
+  consoleDecisionAnswerSchema,
+  consoleDecisionSchema,
+  consoleEditAcceptSchema,
+  consoleGroupAcceptSchema,
+  consoleHeldRunAnswerSchema,
+  consoleHeldRunSchema,
+} from './console-changes.ts';
+import {
+  consoleCheckChangeSchema,
+  consoleCheckRunsSchema,
+  consoleCheckStartAnswerSchema,
+  consoleConfirmAnswerSchema,
+  consoleConfirmSchema,
+  consoleDoubtfulAnswerSchema,
+  consoleDoubtfulDecisionSchema,
+  consoleEnterHoursSchema,
+  consoleFreshnessCheckSchema,
+  consoleFreshnessChecksSchema,
+  consoleReadingAnswerSchema,
+  consoleSourcesSchema,
+  consoleWebsitesSchema,
+} from './console-sources.ts';
 import type { ErrorCode } from './errors.ts';
 import { type InternalRole, internalRoles } from './internal-roles.ts';
 import { healthReportSchema, livenessReportSchema } from './health.ts';
@@ -624,6 +650,281 @@ export const consoleMoveEndpoint = defineEndpoint({
   roles: ['curator'],
 });
 
+// The Curator's queues (S1.3-08): the Proposed Changes and the held runs, the
+// Sources and their doubtful matches, the Freshness Checks, what the website
+// check found and the Places to check in person.
+
+const recordParams = z.strictObject({ recordId: z.string().min(1).max(128) });
+const heldRunParams = z.strictObject({ heldRunId: z.string().min(1).max(128) });
+const checkParams = z.strictObject({ checkId: z.string().min(1).max(64) });
+const readingParams = z.strictObject({ readingId: z.string().min(1).max(128) });
+
+export const consoleChangesEndpoint = defineEndpoint({
+  operationId: 'consoleChanges',
+  method: 'GET',
+  path: '/api/console/cities/:cityId/changes',
+  summary:
+    "The open Proposed Changes of a city grouped by run and by sort, a Place's together, ordered by Key Place, popularity and age; the held runs; and what was applied without a person in the last thirty days.",
+  params: cityParams,
+  query: consoleChangesQuerySchema,
+  response: consoleChangesSchema,
+  errors: ['console.city-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleChangeEndpoint = defineEndpoint({
+  operationId: 'consoleChange',
+  method: 'GET',
+  path: '/api/console/changes/:recordId',
+  summary:
+    'One change record with its evidence beside the current value, the other origins that propose something else for the same attribute, and whether it can be undone.',
+  params: recordParams,
+  response: consoleChangeSchema,
+  errors: ['console.change-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleAcceptChangeEndpoint = defineEndpoint({
+  operationId: 'consoleAcceptChange',
+  method: 'POST',
+  path: '/api/console/changes/:recordId/accept',
+  summary: 'Accepts a Proposed Change, in one transaction with one entry of the audit log.',
+  params: recordParams,
+  body: consoleDecisionSchema,
+  response: consoleDecisionAnswerSchema,
+  errors: ['console.change-unknown', 'console.change-decided', 'console.place-merged'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleRejectChangeEndpoint = defineEndpoint({
+  operationId: 'consoleRejectChange',
+  method: 'POST',
+  path: '/api/console/changes/:recordId/reject',
+  summary:
+    'Rejects a Proposed Change: its origin does not propose the value again until it says another. One entry of the audit log.',
+  params: recordParams,
+  body: consoleDecisionSchema,
+  response: consoleDecisionAnswerSchema,
+  errors: ['console.change-unknown', 'console.change-decided', 'console.place-merged'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleEditAcceptChangeEndpoint = defineEndpoint({
+  operationId: 'consoleEditAcceptChange',
+  method: 'POST',
+  path: '/api/console/changes/:recordId/edit-accept',
+  summary:
+    "Accepts a Proposed Change with the Curator's value in place of the one proposed, which is rejected in favour of it. One entry of the audit log.",
+  params: recordParams,
+  body: consoleEditAcceptSchema,
+  response: consoleDecisionAnswerSchema,
+  errors: [
+    'console.change-unknown',
+    'console.change-decided',
+    'console.place-merged',
+    'console.edit-refused',
+  ],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleAcceptGroupEndpoint = defineEndpoint({
+  operationId: 'consoleAcceptChangeGroup',
+  method: 'POST',
+  path: '/api/console/change-groups/accept',
+  summary:
+    'Accepts at once every Proposed Change of an open group of a low-risk sort, as the Curator saw it; refused when the records are not all of that group, or the group is not of low risk. One entry of the audit log.',
+  body: consoleGroupAcceptSchema,
+  response: consoleDecisionAnswerSchema,
+  errors: ['console.group-refused'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleHeldRunEndpoint = defineEndpoint({
+  operationId: 'consoleHeldRun',
+  method: 'GET',
+  path: '/api/console/held-runs/:heldRunId',
+  summary:
+    'A run held because it would have changed too much: what it would have done by sort, the limits it passed, and the runs of its Sources before it.',
+  params: heldRunParams,
+  response: consoleHeldRunSchema,
+  errors: ['console.held-run-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleReleaseHeldRunEndpoint = defineEndpoint({
+  operationId: 'consoleReleaseHeldRun',
+  method: 'POST',
+  path: '/api/console/held-runs/:heldRunId/release',
+  summary:
+    'Releases a held run: the job that applies its changes, as its Sources said them, is launched. One entry of the audit log.',
+  params: heldRunParams,
+  body: consoleDecisionSchema,
+  response: consoleHeldRunAnswerSchema,
+  status: 202,
+  errors: ['console.held-run-unknown', 'console.held-run-decided'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleDiscardHeldRunEndpoint = defineEndpoint({
+  operationId: 'consoleDiscardHeldRun',
+  method: 'POST',
+  path: '/api/console/held-runs/:heldRunId/discard',
+  summary:
+    'Discards a held run: nothing of it is applied. A later run of its Sources is judged again. One entry of the audit log.',
+  params: heldRunParams,
+  body: consoleDecisionSchema,
+  response: consoleHeldRunAnswerSchema,
+  errors: ['console.held-run-unknown', 'console.held-run-decided'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleSourcesEndpoint = defineEndpoint({
+  operationId: 'consoleSources',
+  method: 'GET',
+  path: '/api/console/cities/:cityId/sources',
+  summary:
+    'Each Source with its licence, its last run, its records, the share matched and its errors; the Places counted by country, region and city; and the doubtful matches of the city.',
+  params: cityParams,
+  response: consoleSourcesSchema,
+  errors: ['console.city-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleDecideDoubtfulEndpoint = defineEndpoint({
+  operationId: 'consoleDecideDoubtfulMatch',
+  method: 'POST',
+  path: '/api/console/doubtful-matches/decide',
+  summary:
+    'Decides a doubtful pair: one Place links the record to it; two different ones is remembered, and the pair is never queued again. One entry of the audit log.',
+  body: consoleDoubtfulDecisionSchema,
+  response: consoleDoubtfulAnswerSchema,
+  errors: ['console.place-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleFreshnessChecksEndpoint = defineEndpoint({
+  operationId: 'consoleFreshnessChecks',
+  method: 'GET',
+  path: '/api/console/freshness-checks',
+  summary:
+    'The table of Freshness Checks: what, how often, on or off, last and next run, and what each found.',
+  response: consoleFreshnessChecksSchema,
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleCheckRunsEndpoint = defineEndpoint({
+  operationId: 'consoleFreshnessCheckRuns',
+  method: 'GET',
+  path: '/api/console/freshness-checks/:checkId/runs',
+  summary:
+    'The runs of a Freshness Check, newest first: what each read, proposed and applied, and how it ended.',
+  params: checkParams,
+  response: consoleCheckRunsSchema,
+  errors: ['console.check-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleChangeCheckEndpoint = defineEndpoint({
+  operationId: 'consoleChangeFreshnessCheck',
+  method: 'POST',
+  path: '/api/console/freshness-checks/:checkId',
+  summary:
+    'Switches a Freshness Check on or off, or changes how often it runs. One entry of the audit log.',
+  params: checkParams,
+  body: consoleCheckChangeSchema,
+  response: consoleFreshnessCheckSchema,
+  errors: ['console.check-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleStartCheckEndpoint = defineEndpoint({
+  operationId: 'consoleStartFreshnessCheck',
+  method: 'POST',
+  path: '/api/console/freshness-checks/:checkId/start',
+  summary:
+    'Starts a Freshness Check by hand, through the JobLauncher port, and does not wait for it; two starts within a minute launch one run. One entry of the audit log.',
+  params: checkParams,
+  body: consoleDecisionSchema,
+  response: consoleCheckStartAnswerSchema,
+  status: 202,
+  errors: ['console.check-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleWebsitesEndpoint = defineEndpoint({
+  operationId: 'consoleWebsites',
+  method: 'GET',
+  path: '/api/console/cities/:cityId/websites',
+  summary:
+    'What the website Freshness Check found in the areas of a city opened to a Curator — the fragments beside the current hours — and the Places to check in person, never confirmed first.',
+  params: cityParams,
+  response: consoleWebsitesSchema,
+  errors: ['console.city-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleEnterHoursEndpoint = defineEndpoint({
+  operationId: 'consoleEnterWebsiteHours',
+  method: 'POST',
+  path: '/api/console/website-readings/:readingId/hours',
+  summary:
+    'Enters the hours a website showed: an accepted change of the hours with the fragment as its evidence. One entry of the audit log.',
+  params: readingParams,
+  body: consoleEnterHoursSchema,
+  response: consoleReadingAnswerSchema,
+  errors: [
+    'console.reading-unknown',
+    'console.reading-decided',
+    'console.hours-unreadable',
+    'console.place-merged',
+  ],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleDismissReadingEndpoint = defineEndpoint({
+  operationId: 'consoleDismissWebsiteReading',
+  method: 'POST',
+  path: '/api/console/website-readings/:readingId/dismiss',
+  summary: 'Dismisses a fragment a website showed. One entry of the audit log.',
+  params: readingParams,
+  body: consoleDecisionSchema,
+  response: consoleReadingAnswerSchema,
+  errors: ['console.reading-unknown', 'console.reading-decided'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleConfirmPlaceEndpoint = defineEndpoint({
+  operationId: 'consoleConfirmPlace',
+  method: 'POST',
+  path: '/api/console/places/:placeId/confirm',
+  summary:
+    'Confirms a Place as it stands, checked in person: a confirmation of its status, and of its hours when it states them. One entry of the audit log.',
+  params: consolePlaceParams,
+  body: consoleConfirmSchema,
+  response: consoleConfirmAnswerSchema,
+  errors: ['console.place-unknown', 'console.place-merged'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
 export const hourlyTickEndpoint = defineEndpoint({
   operationId: 'hourlyTick',
   method: 'POST',
@@ -690,6 +991,25 @@ export const endpoints: readonly Endpoint[] = [
   consoleMergeEndpoint,
   consoleSplitEndpoint,
   consoleMoveEndpoint,
+  consoleChangesEndpoint,
+  consoleChangeEndpoint,
+  consoleAcceptChangeEndpoint,
+  consoleRejectChangeEndpoint,
+  consoleEditAcceptChangeEndpoint,
+  consoleAcceptGroupEndpoint,
+  consoleHeldRunEndpoint,
+  consoleReleaseHeldRunEndpoint,
+  consoleDiscardHeldRunEndpoint,
+  consoleSourcesEndpoint,
+  consoleDecideDoubtfulEndpoint,
+  consoleFreshnessChecksEndpoint,
+  consoleCheckRunsEndpoint,
+  consoleChangeCheckEndpoint,
+  consoleStartCheckEndpoint,
+  consoleWebsitesEndpoint,
+  consoleEnterHoursEndpoint,
+  consoleDismissReadingEndpoint,
+  consoleConfirmPlaceEndpoint,
   hourlyTickEndpoint,
   jobLaunchEndpoint,
   jobLaunchStateEndpoint,

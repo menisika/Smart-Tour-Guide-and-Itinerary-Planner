@@ -2,6 +2,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { defaultLocale, supportedLocales } from '@promenade/i18n';
 import { z } from 'zod';
 
 /**
@@ -71,6 +72,21 @@ const environmentSchema = z.object({
   PUBLIC_WEB_DIR: z.string().min(1).optional(),
   PREVIEW_FONT_DIR: z.string().min(1).optional(),
   SCHEDULER_SECRET: z.string().min(16).max(256).optional(),
+  SMTP_URL: z
+    .string()
+    .regex(
+      /^smtps?:\/\/[^\s]+$/,
+      'an SMTP server is smtp://host:port or smtps://user:key@host:port',
+    )
+    .optional(),
+  NOTIFICATIONS_FROM: z
+    .string()
+    .min(3)
+    .max(256)
+    .default('Promenade <notifications@promenade.test>'),
+  NOTIFICATIONS_LANGUAGE: z.enum(supportedLocales).default(defaultLocale),
+  PROMENADE_ALERT_EMAIL: z.email().max(254).optional(),
+  WEBSITE_RECORDINGS: z.string().min(1).optional(),
 });
 
 /** At most `maxRequests` in every `windowSeconds`. */
@@ -230,6 +246,39 @@ export interface AppConfig {
    * identity token of the cloud's scheduler.
    */
   readonly scheduler: { readonly secret: string | null };
+  /**
+   * Notifications (ADR-0020): the e-mail channel of the `Notifier` port and
+   * who the alerts of the base go to.
+   */
+  readonly notifications: {
+    /**
+     * The SMTP server of the e-mail channel: the mail catcher locally, a
+     * provider's relay with its credentials in the cloud. `null` — nothing is
+     * sent, and every outbox entry waits until one is named.
+     */
+    readonly smtpUrl: string | null;
+    /** The sender, `Name <address>`. */
+    readonly from: string;
+    /**
+     * The address of the Administrators, whom the alerts of the base go to
+     * (ADR-0031, point 12): `identity.person` holds no address of a person
+     * before S1.8-01. `null` — an alert waits in the outbox until one is named.
+     */
+    readonly alertEmail: string | null;
+    /**
+     * The language a notification is written in. Its readers are the
+     * Administrators of one deployment, whose language no record holds yet;
+     * a person's own language comes with their address and preferences (S1.8-01, `NTF-5`).
+     */
+    readonly language: (typeof supportedLocales)[number];
+  };
+  /**
+   * The website Freshness Check (ADR-0031, point 17): where its client reads
+   * the Places' own websites. `null` — the websites themselves, one request
+   * each under `SOURCES_USER_AGENT`; a file — the pages recorded in it,
+   * replayed with no request leaving the machine (`WEBSITE_RECORDINGS`).
+   */
+  readonly websites: { readonly recordings: string | null };
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -321,5 +370,12 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
     publicWebDir: values.PUBLIC_WEB_DIR ?? null,
     previewFontDir: values.PREVIEW_FONT_DIR ?? defaultPreviewFontDir,
     scheduler: { secret: values.SCHEDULER_SECRET ?? null },
+    notifications: {
+      smtpUrl: values.SMTP_URL ?? null,
+      from: values.NOTIFICATIONS_FROM,
+      alertEmail: values.PROMENADE_ALERT_EMAIL ?? null,
+      language: values.NOTIFICATIONS_LANGUAGE,
+    },
+    websites: { recordings: values.WEBSITE_RECORDINGS ?? null },
   };
 }

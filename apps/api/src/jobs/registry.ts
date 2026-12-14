@@ -12,6 +12,8 @@ import {
   type CityVersionReferrers,
   FRESHNESS_CHECKS_API,
   type FreshnessChecksApi,
+  HELD_RUN_RELEASER,
+  type HeldRunReleaser,
   type CityFromExtractApi,
   cityMeasureLines,
   KEY_PLACES_API,
@@ -45,6 +47,7 @@ import { environmentReportJob } from './environment-report.job.ts';
 import { createFixedCityJob } from './fixed-city.job.ts';
 import { createFreshnessCheckJob } from './freshness-check.job.ts';
 import { createGrantRolesJob } from './grant-roles.job.ts';
+import { createHeldRunReleaseJob } from './held-run-release.job.ts';
 import { createPlacesGatherJob } from './places-gather.job.ts';
 import { createRouteBenchJob } from './route-bench.job.ts';
 import { createRouteRunJob } from './route-run.job.ts';
@@ -117,6 +120,10 @@ export const batchJobs: readonly BatchJob[] = [
   }),
   createFreshnessCheckJob({
     runnerOf: (app) => app.get<FreshnessChecksApi>(FRESHNESS_CHECKS_API, { strict: false }),
+    referrersOf,
+  }),
+  createHeldRunReleaseJob({
+    releaserOf: (app) => app.get<HeldRunReleaser>(HELD_RUN_RELEASER, { strict: false }),
     referrersOf,
   }),
   createCityRefreshJob({

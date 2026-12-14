@@ -6,6 +6,7 @@ import {
   transliterationSchemeSchema,
   type TransliterationScheme,
 } from '../names/transliteration.ts';
+import { type LowRiskChanges, lowRiskChangesSchema } from '../queue/low-risk.ts';
 import { type StatusSignals, statusSignalsSchema } from '../status/status-signals.ts';
 import {
   type CuratorDecisions,
@@ -15,6 +16,7 @@ import {
   GatheringFileError,
   parsedAs,
 } from './gathering-file.ts';
+import { type RunLimits, runLimitsSchema } from './routing-settings.ts';
 
 async function jsonAt(path: string): Promise<unknown> {
   try {
@@ -34,6 +36,16 @@ export interface ReadGathering {
 /** The table of signals and statuses of the image: `apps/api/data/status-signals.json`. */
 export const STATUS_SIGNALS_FILE = fileURLToPath(
   new URL('../../../../../data/status-signals.json', import.meta.url),
+);
+
+/** How much one run may change before it is held: `apps/api/data/run-limits.json`. */
+export const RUN_LIMITS_FILE = fileURLToPath(
+  new URL('../../../../../data/run-limits.json', import.meta.url),
+);
+
+/** Which Proposed Changes are of low risk: `apps/api/data/low-risk-changes.json`. */
+export const LOW_RISK_CHANGES_FILE = fileURLToPath(
+  new URL('../../../../../data/low-risk-changes.json', import.meta.url),
 );
 
 /**
@@ -61,5 +73,15 @@ export const gatheringFiles = {
 
   async readStatusSignals(path: string = STATUS_SIGNALS_FILE): Promise<StatusSignals> {
     return parsedAs(statusSignalsSchema, await jsonAt(path), path);
+  },
+
+  /** The limits of one run (S1.3-08; ADR-0031, point 12). */
+  async readRunLimits(path: string = RUN_LIMITS_FILE): Promise<RunLimits> {
+    return parsedAs(runLimitsSchema, await jsonAt(path), path);
+  },
+
+  /** The sorts of change a Curator may accept as a group (S1.3-08; ADR-0031, point 13). */
+  async readLowRiskChanges(path: string = LOW_RISK_CHANGES_FILE): Promise<LowRiskChanges> {
+    return parsedAs(lowRiskChangesSchema, await jsonAt(path), path);
   },
 };

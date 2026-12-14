@@ -1,0 +1,837 @@
+{
+  "about": "The change records the release of a held run writes (S1.3-08; integration/held-runs.test.ts): the fixed town gathered with its Curator's decisions, then a later extract of its map in which every Place says its hours are \"off\". The run is held, released by a Curator, and applies these, by the key of each Place in the seed — what the same run applies with the limits off: a closure for a time and the hours \"off\", applied where no Curator looks, proposed to the Curator in the old town and for the Places its decisions protect.",
+  "records": [
+    {
+      "place": "arcade-mosaic",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "arcade-mosaic",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "arcade-mosaic",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Мозаика в Старом пассаже",
+        "indoor": "yes",
+        "name:en": "Mosaic in the Old Arcade",
+        "tourism": "artwork",
+        "artwork_type": "mosaic",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "bakery",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "bakery",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "bakery",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Пекарня «Корица»",
+        "shop": "bakery",
+        "amenity": "cafe",
+        "name:en": "Cinnamon Bakery",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "botanical-garden",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "botanical-garden",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "botanical-garden",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "fee": "yes",
+        "name": "Тальверинский ботанический сад",
+        "leisure": "garden",
+        "name:en": "Talverin Botanical Garden",
+        "garden:type": "botanical",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "cinema",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "cinema",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "cinema",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Кинотеатр «Заря»",
+        "amenity": "cinema",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "city-park",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "city-park",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "city-park",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Парк на Холме",
+        "leisure": "park",
+        "name:en": "Hill Park",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "clock-tower",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "clock-tower",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "clock-tower",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Часовая башня",
+        "name:en": "Clock Tower",
+        "historic": "yes",
+        "man_made": "tower",
+        "tower:type": "clock",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "covered-market",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "covered-market",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "covered-market",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Крытый рынок",
+        "amenity": "marketplace",
+        "name:en": "Covered Market",
+        "building": "yes",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "fountain",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "fountain",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "fountain",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Фонтан «Три цапли»",
+        "amenity": "fountain",
+        "name:en": "Three Herons Fountain",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "greenhouse",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "greenhouse",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "greenhouse",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "fee": "yes",
+        "name": "Пальмовая оранжерея",
+        "leisure": "garden",
+        "name:en": "Palm Greenhouse",
+        "tourism": "attraction",
+        "building": "greenhouse",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "herbarium-hall",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "herbarium-hall",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "herbarium-hall",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Гербарный зал",
+        "indoor": "room",
+        "name:en": "Herbarium Hall",
+        "tourism": "attraction",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "history-museum",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "history-museum",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "history-museum",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "fee": "yes",
+        "name": "Музей истории Тальверина",
+        "museum": "history",
+        "name:en": "Talverin History Museum",
+        "tourism": "museum",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "hostel",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "hostel",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "applied"
+    },
+    {
+      "place": "hostel",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Хостел «Причал»",
+        "tourism": "hostel",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "hotel",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "hotel",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "hotel",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Гостиница «Аркелия»",
+        "name:en": "Arkelia Hotel",
+        "tourism": "hotel",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "market-square",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "market-square",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "market-square",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "area": "yes",
+        "name": "Рыночная площадь",
+        "place": "square",
+        "name:en": "Market Square",
+        "tourism": "attraction",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "memorial-plaque",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "memorial-plaque",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "memorial-plaque",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Мемориальная доска на доме часовщика",
+        "name:en": "Plaque on the Clockmaker's House",
+        "historic": "memorial",
+        "memorial": "plaque",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "old-bathhouse",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "old-bathhouse",
+      "subject": "attribute",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "old-bathhouse",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Старые бани",
+        "name:en": "Old Bathhouse",
+        "historic": "yes",
+        "opening_hours": "off",
+        "disused:amenity": "public_bath"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "old-bridge",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "old-bridge",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "old-bridge",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Старый мост",
+        "historic": "bridge",
+        "man_made": "bridge",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "old-well",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "old-well",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "old-well",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Старый колодец",
+        "historic": "well",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "park-cafe",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "park-cafe",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "park-cafe",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Кафе «Беседка»",
+        "amenity": "cafe",
+        "opening_hours": "off",
+        "outdoor_seating": "yes"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "planetarium",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "planetarium",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "planetarium",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "fee": "yes",
+        "name": "Планетарий",
+        "amenity": "planetarium",
+        "name:en": "Planetarium",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "rose-garden",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "rose-garden",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "rose-garden",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Розарий",
+        "leisure": "garden",
+        "name:en": "Rose Garden",
+        "garden:type": "rosarium",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "sundial",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "sundial",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "sundial",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Солнечные часы",
+        "amenity": "clock",
+        "display": "sundial",
+        "name:en": "Sundial",
+        "tourism": "attraction",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "tavern",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "tavern",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "tavern",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Трактир «У моста»",
+        "amenity": "restaurant",
+        "cuisine": "regional",
+        "name:en": "Tavern by the Bridge",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "tea-room",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "tea-room",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "tea-room",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Чайная «Самовар»",
+        "amenity": "cafe",
+        "cuisine": "tea",
+        "name:en": "Samovar Tea Room",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "town-hall",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "town-hall",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "town-hall",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Ратуша",
+        "amenity": "townhall",
+        "name:en": "Town Hall",
+        "historic": "yes",
+        "wikidata": "Q900000011",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "viewpoint",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "viewpoint",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "applied"
+    },
+    {
+      "place": "viewpoint",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Смотровая площадка на Холме",
+        "name:en": "Hilltop Viewpoint",
+        "tourism": "viewpoint",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "war-memorial",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "war-memorial",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "war-memorial",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "name": "Мемориал павшим",
+        "name:en": "Memorial to the Fallen",
+        "historic": "memorial",
+        "memorial": "war_memorial",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "watchtower",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "off",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "watchtower",
+      "subject": "attribute",
+      "attribute": "tags",
+      "to": {
+        "fee": "yes",
+        "name": "Пожарная каланча",
+        "name:en": "Fire Watchtower",
+        "historic": "yes",
+        "man_made": "tower",
+        "tower:type": "observation",
+        "opening_hours": "off"
+      },
+      "state": "applied"
+    }
+  ]
+}

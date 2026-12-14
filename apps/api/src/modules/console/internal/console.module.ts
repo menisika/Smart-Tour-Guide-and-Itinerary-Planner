@@ -5,7 +5,10 @@ import { PlacesModule } from '../../places/index.ts';
 import { PlanningModule } from '../../planning/index.ts';
 import { ConsoleActions } from './console-actions.ts';
 import { ConsoleMeController } from './me.controller.ts';
+import { ConsoleChangesController } from './proposed-changes/changes.controller.ts';
 import { ConsolePlacesController } from './places/places.controller.ts';
+import { ConsoleSourcesController } from './sources/sources.controller.ts';
+import { ConsoleWebsitesController } from './sources/websites.controller.ts';
 
 /**
  * The endpoints of the internal console (S1.3-05; ADR-0007, points 4 and 5):
@@ -18,7 +21,13 @@ import { ConsolePlacesController } from './places/places.controller.ts';
  */
 @Module({
   imports: [PlacesModule, PlanningModule, KnowledgeModule],
-  controllers: [ConsoleMeController, ConsolePlacesController],
+  controllers: [
+    ConsoleMeController,
+    ConsolePlacesController,
+    ConsoleSourcesController,
+    ConsoleChangesController,
+    ConsoleWebsitesController,
+  ],
   providers: [ConsoleActions],
 })
 export class ConsoleModule {}

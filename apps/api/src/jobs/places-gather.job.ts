@@ -38,6 +38,19 @@ export function gatheringLines(report: GatheringReport): {
       ],
     };
   }
+  if (report.heldRun != null) {
+    const { heldRunId, verdict } = report.heldRun;
+    return {
+      lines,
+      warnings: [
+        `Held for a Curator as run ${heldRunId}: it would close ${String(verdict.closures)} Places (limit ${String(verdict.limits.closures)})` +
+          (verdict.area === null
+            ? ''
+            : ` and change ${String(verdict.area.changed)} of the ${String(verdict.area.places)} Places of ${verdict.area.areaId}`) +
+          '. Nothing of it was applied; the Administrators were alerted, and a Curator releases or discards it in the console.',
+      ],
+    };
+  }
   const { changes } = report;
   return {
     lines: [

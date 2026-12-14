@@ -68,6 +68,14 @@ class RecordingBase implements SeedBase {
     return this.note(tx, `region ${region.regionId}`);
   }
 
+  addRegionNames(
+    tx: Transaction,
+    regionId: string,
+    names: readonly LocalizedName[],
+  ): Promise<void> {
+    return this.note(tx, `names of ${regionId}: ${names.map(({ name }) => name).join(', ')}`);
+  }
+
   addCity(tx: Transaction, city: City): Promise<void> {
     expect(city).not.toHaveProperty('names');
     return this.note(tx, `city ${city.cityId}`);
@@ -291,6 +299,28 @@ describe('loading a seed', () => {
 
       expect(base.log.filter((line) => line.startsWith('region '))).toEqual(['region province-a1']);
       expect(base.log).toContain('city city-a');
+    });
+
+    it('names a region shared with a city of the base in the languages it lacks, and a new one when it is added (S1.3-08)', async () => {
+      setUp();
+      base.regions = [{ regionId: 'country-a', parentRegionId: null }];
+      const named = smallSeedWith('regions.json', [
+        {
+          regionId: 'country-a',
+          parentRegionId: null,
+          names: [
+            { locale: 'xx', name: 'Local name of the country' },
+            { locale: 'en', name: 'Country A' },
+          ],
+        },
+        { regionId: 'province-a1', parentRegionId: 'country-a' },
+      ]);
+
+      await loader.loadSeed(tx, await folderOf(named));
+
+      expect(base.log).toContain('names of country-a: Local name of the country, Country A');
+      expect(base.log.filter((line) => line.startsWith('region '))).toEqual(['region province-a1']);
+      expect(base.log.some((line) => line.startsWith('names of province-a1'))).toBe(false);
     });
 
     it('shares the calendar of another city of the base when it holds the same days', async () => {
