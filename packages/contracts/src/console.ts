@@ -58,6 +58,22 @@ export const consoleErrorCodes = [
   'console.merge-refused',
   /** The records named cannot be split off: none is the Place's, or all of them are. */
   'console.split-refused',
+  /** The change record is not a Proposed Change any more: a Curator or a newer record decided it. */
+  'console.change-decided',
+  /** The records named are not one open group of a low-risk sort, or not all of it. */
+  'console.group-refused',
+  /** No run with this identifier was held. */
+  'console.held-run-unknown',
+  /** The held run was released, discarded or superseded already. */
+  'console.held-run-decided',
+  /** No Freshness Check with this identifier. */
+  'console.check-unknown',
+  /** No reading of a website with this identifier. */
+  'console.reading-unknown',
+  /** The reading of a website was answered already. */
+  'console.reading-decided',
+  /** The hours given cannot be read: the planner would not know when the Place is open. */
+  'console.hours-unreadable',
 ] as const;
 export type ConsoleErrorCode = (typeof consoleErrorCodes)[number];
 

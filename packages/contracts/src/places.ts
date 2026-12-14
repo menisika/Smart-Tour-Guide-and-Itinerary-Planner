@@ -58,18 +58,6 @@ export type Boundary = z.infer<typeof boundarySchema>;
 // ── Regions, cities, areas ──────────────────────────────────────────────────
 
 /**
- * A region: a country, or a part of one. A country is a region without a
- * parent, so the tree can be as deep as the data needs.
- */
-export const regionSchema = z
-  .strictObject({
-    regionId: identifierSchema,
-    parentRegionId: identifierSchema.nullable(),
-  })
-  .readonly();
-export type Region = z.infer<typeof regionSchema>;
-
-/**
  * The name of a city or of an area in one language (`PLC-8`, `NFR-26`): what a
  * person reads where a request names the city, or the part of it a Route
  * starts in. A language is any BCP 47 code, and which languages a city has is
@@ -88,6 +76,23 @@ export const localizedNamesSchema = z
     'A language has one name.',
   )
   .readonly();
+
+/**
+ * A region: a country, or a part of one. A country is a region without a
+ * parent, so the tree can be as deep as the data needs. Its names per
+ * language are kept as those of cities and areas are (S1.3-08, closing the
+ * proposal of S1.1-01): from the boundary relation of the map, else in the
+ * country's official romanisation; a region loaded before has none until its
+ * data gives them.
+ */
+export const regionSchema = z
+  .strictObject({
+    regionId: identifierSchema,
+    parentRegionId: identifierSchema.nullable(),
+    names: localizedNamesSchema.optional(),
+  })
+  .readonly();
+export type Region = z.infer<typeof regionSchema>;
 
 /** A city, with everything about it that code would otherwise assume (ADR-0029, point 1). */
 export const citySchema = z
