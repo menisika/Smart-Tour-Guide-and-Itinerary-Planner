@@ -9,10 +9,11 @@ import { repositoryRoot } from './repository.ts';
 
 /**
  * `scripts/check-work-plan.mjs` is what makes the plan's process leave traces:
- * a step cannot be closed with a task open, an increment cannot be closed
- * without the outcome of the front review of its screens, and the next one
- * cannot start before that. Each rule is proven here on a small plan that
- * breaks exactly that rule.
+ * a step cannot be closed with a task open, a stage cannot be closed without
+ * the outcome of the front review of its screens, and no step of a later
+ * increment starts while an earlier gate is open. Since 14 December 2026 an
+ * increment needs no gate of its own; a stage still ends with one. Each rule
+ * is proven here on a small plan that breaks exactly that rule.
  */
 const script = join(repositoryRoot, 'scripts/check-work-plan.mjs');
 const scratch = mkdtempSync(join(tmpdir(), 'promenade-work-plan-'));
@@ -130,10 +131,12 @@ const REQUIREMENTS = '`RTE-1`, `OUT-15`, `NFR-1`';
 interface Overrides {
   readonly first?: StepOptions;
   readonly firstExtra?: string[];
-  readonly firstGate?: StepOptions;
+  /** `null` leaves the first increment without a gate. */
+  readonly firstGate?: StepOptions | null;
   readonly second?: StepOptions;
   readonly secondExtra?: string[];
-  readonly secondGate?: StepOptions;
+  /** `null` leaves the stage's last increment without its gate. */
+  readonly secondGate?: StepOptions | null;
   readonly beta?: StepOptions;
   readonly betaGate?: StepOptions;
 }
@@ -147,7 +150,8 @@ const betaIncrement = (beta: StepOptions = {}, betaGate: StepOptions = {}): stri
 
 /**
  * A plan that passes: two increments of S1, the second closing the stage, and
- * one of S4. Each test changes one thing in it.
+ * one of S4. The first increment keeps a gate of its own, as those of S2–S5
+ * still do. Each test changes one thing in it.
  */
 function soundPlan(overrides: Overrides = {}): string {
   return plan(
@@ -155,13 +159,17 @@ function soundPlan(overrides: Overrides = {}): string {
       'S1.1',
       step('S1.1-01', { requirements: REQUIREMENTS, ...overrides.first }),
       ...(overrides.firstExtra ?? []),
-      step('S1.1-99', { kind: 'gate', dependsOn: 'S1.1-01', ...overrides.firstGate }),
+      ...(overrides.firstGate === null
+        ? []
+        : [step('S1.1-99', { kind: 'gate', dependsOn: 'S1.1-01', ...overrides.firstGate })]),
     ),
     increment(
       'S1.2',
       step('S1.2-01', { dependsOn: 'S1.1-01', ...overrides.second }),
       ...(overrides.secondExtra ?? []),
-      step('S1.2-99', { kind: 'gate', title: 'Closing stage S1', ...overrides.secondGate }),
+      ...(overrides.secondGate === null
+        ? []
+        : [step('S1.2-99', { kind: 'gate', title: 'Closing stage S1', ...overrides.secondGate })]),
     ),
     betaIncrement(overrides.beta, overrides.betaGate),
   );
@@ -252,7 +260,7 @@ describe('the work plan is checked', () => {
     });
   });
 
-  describe('an increment is closed only by its gate', () => {
+  describe('a gate is closed with the front review of its screens', () => {
     const closedIncrement = { first: closed(), firstGate: closedGate('S1.1') };
 
     it('accepts a gate closed with the outcome of the front review of its screens', () => {
@@ -315,20 +323,6 @@ describe('the work plan is checked', () => {
       expect(result.ok).toBe(true);
     });
 
-    it('refuses a dropped gate', () => {
-      const result = check(
-        soundPlan({ first: closed(), firstGate: { status: 'dropped', dropped: 'no time' } }),
-      );
-      expect(result.ok).toBe(false);
-      expect(result.output).toContain('S1.1-99: a gate closes its increment, never dropped');
-    });
-
-    it('refuses work in the next increment while the gate is open', () => {
-      const result = check(soundPlan({ first: closed(), second: { status: 'in progress' } }));
-      expect(result.ok).toBe(false);
-      expect(result.output).toContain('the gate S1.1-99 of S1.1 is not closed');
-    });
-
     it('refuses an increment whose gate is not its last step', () => {
       const result = check(
         plan(
@@ -341,17 +335,14 @@ describe('the work plan is checked', () => {
         ),
       );
       expect(result.ok).toBe(false);
-      expect(result.output).toContain(
-        'S1.1: an increment ends with exactly one step of kind "gate"',
-      );
+      expect(result.output).toContain('S1.1-99: a gate is the last step of its increment');
     });
 
-    it('refuses a gate that is not numbered 99', () => {
+    it('refuses a gate that is not numbered 99, and a second gate in an increment', () => {
       const result = check(soundPlan({ firstExtra: [step('S1.1-02', { kind: 'gate' })] }));
       expect(result.ok).toBe(false);
-      expect(result.output).toContain(
-        'S1.1-02: the gate of an increment, and only the gate, is numbered 99',
-      );
+      expect(result.output).toContain('S1.1-02: a gate, and only a gate, is numbered 99');
+      expect(result.output).toContain('S1.1: an increment has at most one gate (found 2)');
     });
 
     it('refuses an increment that is nothing but a gate', () => {
@@ -368,6 +359,88 @@ describe('the work plan is checked', () => {
       );
       expect(result.ok).toBe(false);
       expect(result.output).toContain('S1.2: an increment has at least one step before its gate');
+    });
+  });
+
+  describe('an increment needs no gate of its own; a stage ends with one', () => {
+    it('accepts an increment without a gate when it does not close a stage', () => {
+      const result = check(soundPlan({ firstGate: null }));
+      expect(result.output).toContain('Work plan: 5 steps');
+      expect(result.ok).toBe(true);
+    });
+
+    it('lets the next increment start when the one before has no gate', () => {
+      const result = check(
+        soundPlan({ first: closed(), firstGate: null, second: { status: 'in progress' } }),
+      );
+      expect(result.ok).toBe(true);
+    });
+
+    it("refuses a stage's last increment without its gate", () => {
+      const result = check(soundPlan({ secondGate: null }));
+      expect(result.ok).toBe(false);
+      expect(result.output).toContain(
+        'S1.2: the last increment of stage S1 ends with the gate that closes the stage, "Closing stage S1"',
+      );
+    });
+
+    it('accepts a dropped gate with a "Dropped" field, and counts it as closed', () => {
+      const dropped = { status: 'dropped', dropped: 'one gate at the end of S1' };
+      const result = check(
+        soundPlan({ first: closed(), firstGate: dropped, second: { status: 'in progress' } }),
+      );
+      expect(result.regenerated).toContain('| S1.1-99 | A step | gate | **dropped** |');
+      expect(result.ok).toBe(true);
+    });
+
+    it('refuses a dropped gate without a "Dropped" field', () => {
+      const result = check(soundPlan({ firstGate: { status: 'dropped' } }));
+      expect(result.ok).toBe(false);
+      expect(result.output).toContain('S1.1-99 is dropped, but has no "Dropped" field');
+    });
+
+    it('refuses a dropped gate of a stage', () => {
+      const result = check(soundPlan({ secondGate: { status: 'dropped', dropped: 'no time' } }));
+      expect(result.ok).toBe(false);
+      expect(result.output).toContain(
+        'S1.2-99 closes stage S1: the gate of a stage is never dropped',
+      );
+    });
+
+    it('refuses a step that depends on a dropped gate', () => {
+      const result = check(
+        soundPlan({
+          firstGate: { status: 'dropped', dropped: 'one gate at the end of S1' },
+          second: { dependsOn: 'S1.1-99' },
+        }),
+      );
+      expect(result.ok).toBe(false);
+      expect(result.output).toContain(
+        'S1.2-01 depends on S1.1-99, a dropped gate: depend on the last build steps of S1.1 instead',
+      );
+    });
+
+    it('refuses work in the next increment while the gate before it is open', () => {
+      const result = check(soundPlan({ first: closed(), second: { status: 'in progress' } }));
+      expect(result.ok).toBe(false);
+      expect(result.output).toContain(
+        'S1.2-01 is in progress, but the gate S1.1-99 of S1.1 is not closed',
+      );
+    });
+
+    it('refuses a step of a later stage under way while an earlier gate is open, past a dropped one', () => {
+      const result = check(
+        soundPlan({
+          first: closed(),
+          firstGate: { status: 'dropped', dropped: 'one gate at the end of S1' },
+          second: closed(),
+          beta: { status: 'in progress' },
+        }),
+      );
+      expect(result.ok).toBe(false);
+      expect(result.output).toContain(
+        'S4.1-01 is in progress, but the gate S1.2-99 of S1.2 is not closed',
+      );
     });
   });
 

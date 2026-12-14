@@ -20,19 +20,28 @@
  * It fails when:
  *  - a requirement of the specification has no step in its stage;
  *  - a step names a requirement or a dependency that does not exist;
- *  - dependencies form a cycle, point forward to a later increment, or a
- *    `done` step rests on one that is not done;
+ *  - dependencies form a cycle, point forward to a later increment, rest on a
+ *    dropped gate, or a `done` step rests on one that is not done;
  *  - a step is `done` with a task still open;
- *  - a step is `dropped` without a reason, or a gate is dropped at all;
- *  - an increment does not end with exactly one gate numbered 99, a gate is
- *    closed while a step it guards is open, or it is closed without the
- *    outcome of the front review of the increment's screens in its "Review"
- *    field — or the words that no screens were built;
- *  - a stage does not end with the gate that closes it, or that gate is closed
- *    while a build step of the stage is open — an owner's check never holds it;
- *  - work is under way in an increment before the gates before it are done;
+ *  - a step is `dropped` without a reason, or the gate that closes a stage is
+ *    dropped at all;
+ *  - an increment has no step but a gate, more than one gate, or a gate that
+ *    is not its last step or not numbered 99;
+ *  - a gate is closed while a build step it guards is open, or without the
+ *    outcome of the front review of the screens in its "Review" field — or the
+ *    words that no screens were built;
+ *  - the last increment of a stage does not end with the gate that closes the
+ *    stage, titled "Closing stage S…", or that gate is closed while a build step
+ *    of the stage is open — an owner's check never holds it;
+ *  - a step of an increment is under way while the gate of an earlier
+ *    increment is open; a dropped gate counts as closed;
  *  - a step lacks a field, a part's heading is malformed, or a generated block
  *    is out of date.
+ *
+ * Since the owner's decisions of 14 December 2026 a stage has one gate, at its
+ * end, with the front review of the screens the stage built; an increment has
+ * no gate of its own. The gates that increments inside S2–S5 were planned with
+ * are allowed, and one that does not close a stage may be dropped.
  *
  * A build step has had no "Review" and no "Asked" field since 14 December 2026,
  * when the owner dropped the review between gates and the questions before a
@@ -79,7 +88,9 @@ const started = (status) => status === 'in progress' || status === 'done';
  * the gate of its increment nor the gate of its stage: it holds only the steps
  * that depend on it. One still open when its stage closes is a known limitation
  * of the stage, pending the owner's check.
- * `gate` closes an increment, with the front review of the screens it built.
+ * `gate` closes a stage, with the front review of the screens built since the
+ * gate before it; it is the last step of the stage's last increment. An
+ * increment inside a stage may still end with one, as those of S2–S5 do.
  */
 const KINDS = ['build', 'check', 'gate'];
 
@@ -299,7 +310,7 @@ for (let index = 0; index < planLines.length; index += 1) {
     problems.push(`${id}: no task ("- [ ] …").`);
   }
   if (/-99$/.test(id) !== (step.kind === 'gate')) {
-    problems.push(`${id}: the gate of an increment, and only the gate, is numbered 99.`);
+    problems.push(`${id}: a gate, and only a gate, is numbered 99.`);
   }
 
   // What a tool can hold a closed step to. Whether the front review was a good
@@ -309,7 +320,7 @@ for (let index = 0; index < planLines.length; index += 1) {
     if (step.kind === 'gate') {
       if (isEmpty(step.review)) {
         problems.push(
-          `${id} is done, but its "Review" field is empty: a gate is closed with the outcome of the front review of its increment's screens, or "No screens were built — nothing to review".`,
+          `${id} is done, but its "Review" field is empty: a gate is closed with the outcome of the front review of the screens built since the gate before it, or "No screens were built — nothing to review".`,
         );
       } else if (
         !step.review.includes(`docs/reviews/${increment}.md`) &&
@@ -321,8 +332,9 @@ for (let index = 0; index < planLines.length; index += 1) {
       }
     }
   }
+  // A gate inside a stage may be dropped like any step; the gate that closes a
+  // stage may not, which needs the whole plan and is held below.
   if (step.status === 'dropped') {
-    if (step.kind === 'gate') problems.push(`${id}: a gate closes its increment, never dropped.`);
     if (isEmpty(step.dropped)) {
       problems.push(`${id} is dropped, but has no "Dropped" field saying why.`);
     }
@@ -369,6 +381,13 @@ for (const step of steps) {
     if (step.status === 'done' && !settled(target.status)) {
       problems.push(`${step.id} is done but depends on ${dependency}, which is not.`);
     }
+    // A dropped gate holds nothing back: whoever waited for it waits instead for
+    // the last build steps of the increment it would have closed.
+    if (target.kind === 'gate' && target.status === 'dropped' && step.status !== 'dropped') {
+      problems.push(
+        `${step.id} depends on ${dependency}, a dropped gate: depend on the last build steps of ${target.increment} instead.`,
+      );
+    }
   }
 }
 
@@ -390,7 +409,7 @@ function visit(id, path) {
 }
 for (const { id } of steps) visit(id, []);
 
-// ── Gates: every increment ends with one, and it closes the increment ───────
+// ── Gates: a stage ends with one; an increment has at most one, as its last step
 
 /** @param {string} incrementId */
 const stepsOf = (incrementId) => steps.filter((step) => step.increment === incrementId);
@@ -399,26 +418,51 @@ if (!fragment) {
   for (const increment of increments) {
     const own = stepsOf(increment.id);
     const gates = own.filter((step) => step.kind === 'gate');
-    if (gates.length !== 1 || own.at(-1)?.kind !== 'gate') {
+    const closesStage =
+      increments.filter((other) => other.stage === increment.stage).at(-1) === increment;
+
+    if (own.length === gates.length) {
       problems.push(
-        `${increment.id}: an increment ends with exactly one step of kind "gate" (found ${gates.length}).`,
+        gates.length === 0
+          ? `${increment.id}: an increment has at least one step.`
+          : `${increment.id}: an increment has at least one step before its gate.`,
       );
+    }
+    if (gates.length > 1) {
+      problems.push(`${increment.id}: an increment has at most one gate (found ${gates.length}).`);
       continue;
     }
-    const gate = /** @type {Step} */ (gates[0]);
-    if (own.length < 2) {
-      problems.push(`${increment.id}: an increment has at least one step before its gate.`);
+
+    const gate = gates[0];
+    if (!gate) {
+      // Since 14 December 2026 an increment inside a stage needs no gate; the
+      // last increment of a stage still ends with the gate that closes it.
+      if (closesStage) {
+        problems.push(
+          `${increment.id}: the last increment of stage ${increment.stage} ends with the gate that closes the stage` +
+            (increment.stage === 'S0' ? '.' : `, "Closing stage ${increment.stage}".`),
+        );
+      }
+      continue;
+    }
+    if (own.at(-1) !== gate) {
+      problems.push(`${gate.id}: a gate is the last step of its increment.`);
+      continue;
     }
 
     // A stage ends with the gate that closes it, and no other gate claims to.
     const closes = /^Closing stage (S[0-5])$/.exec(gate.title)?.[1];
-    const lastOfStage = increments.filter((other) => other.stage === increment.stage).at(-1);
-    if (closes && (closes !== increment.stage || lastOfStage !== increment)) {
+    if (closes && (closes !== increment.stage || !closesStage)) {
       problems.push(`${gate.id}: only the last gate of stage ${closes} is titled "${gate.title}".`);
     }
-    if (!closes && lastOfStage === increment && increment.stage !== 'S0') {
+    if (!closes && closesStage && increment.stage !== 'S0') {
       problems.push(
         `${gate.id}: the last gate of stage ${increment.stage} is titled "Closing stage ${increment.stage}".`,
+      );
+    }
+    if (closesStage && gate.status === 'dropped') {
+      problems.push(
+        `${gate.id} closes stage ${increment.stage}: the gate of a stage is never dropped.`,
       );
     }
     if (gate.status !== 'done') continue;
@@ -446,16 +490,18 @@ if (!fragment) {
     }
   }
 
-  // An increment starts only when the gates of every increment before it are closed.
+  // No step of an increment is under way while the gate of an earlier increment
+  // is open. A dropped gate holds nothing; an increment without one holds by
+  // its steps' dependencies alone.
   for (const step of steps) {
     if (!started(step.status)) continue;
     for (const earlier of increments) {
       if ((incrementOrder.get(earlier.id) ?? 0) >= orderOf(step)) break;
       const gate = stepsOf(earlier.id).find((candidate) => candidate.kind === 'gate');
-      if (gate && gate.status !== 'done') {
+      if (gate && !settled(gate.status)) {
         problems.push(
           `${step.id} is ${step.status}, but the gate ${gate.id} of ${earlier.id} is not closed: ` +
-            'an increment starts after the gate of the one before it is closed.',
+            'no step of a later increment is under way while an earlier gate is open.',
         );
         break;
       }

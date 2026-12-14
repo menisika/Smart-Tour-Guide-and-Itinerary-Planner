@@ -2,7 +2,7 @@
 
 What every screen of Promenade does, beyond being made of the design system's components: in the mockups of `design/`, in the application and the public web (`apps/mobile`), and in the console. Read it before drawing or building a screen.
 
-A screen is built to these rules by the `build-screen` skill and closes when it passes that skill's self-check. The front review — the `ui-review` skill and its rubric in [`.claude/agents/ui-reviewer.md`](../.claude/agents/ui-reviewer.md) — runs once per increment, at its gate, over the screens the increment built or changed.
+A screen is built to these rules by the `build-screen` skill and closes when it passes that skill's self-check. The front review — the `ui-review` skill and its rubric in [`.claude/agents/ui-reviewer.md`](../.claude/agents/ui-reviewer.md) — runs once per stage, at the gate that closes it, over every screen the stage built or changed.
 
 These rules sit beside three other sources, and do not repeat them:
 

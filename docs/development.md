@@ -31,8 +31,8 @@ How the repository is put together and how to work in it. The decisions behind i
 
 ```
 .claude/
-  agents/     who builds a step of the work plan, and who reviews the screens of an increment at its gate
-  skills/     the procedures of the work plan: run a step, close an increment at its gate, build a screen, review an increment's screens
+  agents/     who builds a step of the work plan, and who reviews the screens of a stage at its gate
+  skills/     the procedures of the work plan: run a batch of steps, close a stage at its gate, build a screen, review a stage's screens
 apps/
   api/        NestJS modular monolith; also the worker, the batch jobs and the migrations
   mobile/     Expo application: iOS, Android and the public web
