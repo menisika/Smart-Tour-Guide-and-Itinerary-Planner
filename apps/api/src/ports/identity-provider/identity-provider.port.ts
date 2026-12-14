@@ -78,6 +78,25 @@ export interface IdentityProvider {
    * error.
    */
   deleteUser(personId: string): Promise<void>;
+
+  /**
+   * Mirrors the internal roles of the user into the claims of its tokens
+   * (ADR-0019, point 6): `{ "roles": [...] }`, none for an empty list. The
+   * user's next token carries them; they shape what the console shows and
+   * nothing else — the API reads roles from its database, never from a
+   * token. A user the provider does not know fails with an
+   * {@link UnknownUserError}.
+   */
+  setInternalRoles(personId: string, roles: readonly string[]): Promise<void>;
+
+  /**
+   * The user whose account has this e-mail address — the address of the
+   * account the person signs in with, Google's or one our code verified — or
+   * `null` when no user has it. The one-off job that grants the first roles
+   * names a person by their account this way, since our database keeps no
+   * address (ADR-0019; S1.3-05).
+   */
+  findPersonByAddress(address: string): Promise<string | null>;
 }
 
 /** Why a token was refused. For the log and for developers; clients get one code for all. */

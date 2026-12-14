@@ -12,6 +12,8 @@ export const identityProviderOperations = [
   'createCustomToken',
   'link',
   'deleteUser',
+  'setInternalRoles',
+  'findPersonByAddress',
 ] as const;
 export type IdentityProviderOperation = (typeof identityProviderOperations)[number];
 
@@ -82,6 +84,14 @@ export class FaultyIdentityProvider implements IdentityProvider {
 
   deleteUser(personId: string): Promise<void> {
     return this.through('deleteUser', () => this.inner.deleteUser(personId));
+  }
+
+  setInternalRoles(personId: string, roles: readonly string[]): Promise<void> {
+    return this.through('setInternalRoles', () => this.inner.setInternalRoles(personId, roles));
+  }
+
+  findPersonByAddress(address: string): Promise<string | null> {
+    return this.through('findPersonByAddress', () => this.inner.findPersonByAddress(address));
   }
 
   private async through<Answer>(

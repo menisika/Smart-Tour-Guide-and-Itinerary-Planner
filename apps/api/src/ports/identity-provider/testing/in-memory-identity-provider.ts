@@ -15,6 +15,8 @@ export interface SignedIn {
 
 interface User {
   address: string | null;
+  /** The internal roles mirrored into the user's tokens. */
+  roles: readonly string[];
   disabled: boolean;
   /** Tokens issued before this moment of the provider's own clock are revoked. */
   validAfter: number;
@@ -57,7 +59,22 @@ export class InMemoryIdentityProvider implements IdentityProvider {
   /** A new anonymous user — a Guest — and a token of it. */
   signInAnonymously(): SignedIn {
     const personId = `person-${this.tick()}`;
-    this.users.set(personId, { address: null, disabled: false, validAfter: 0 });
+    this.users.set(personId, { address: null, roles: [], disabled: false, validAfter: 0 });
+    return { personId, token: this.tokenOf(personId) };
+  }
+
+  /**
+   * A user signed in through a provider that gives an address — Google — as
+   * an account of the console's person is: permanent, with that address.
+   */
+  signInWithAddress(address: string): SignedIn {
+    const personId = `person-${this.tick()}`;
+    this.users.set(personId, {
+      address: address.toLowerCase(),
+      roles: [],
+      disabled: false,
+      validAfter: 0,
+    });
     return { personId, token: this.tokenOf(personId) };
   }
 
@@ -67,7 +84,7 @@ export class InMemoryIdentityProvider implements IdentityProvider {
     if (personId === undefined) throw new Error('Not a custom token of this provider.');
 
     if (!this.users.has(personId)) {
-      this.users.set(personId, { address: null, disabled: false, validAfter: 0 });
+      this.users.set(personId, { address: null, roles: [], disabled: false, validAfter: 0 });
     }
     return { personId, token: this.tokenOf(personId) };
   }
@@ -101,6 +118,11 @@ export class InMemoryIdentityProvider implements IdentityProvider {
   /** The address linked to the user, in lower case, or `null` for one that is still anonymous or is gone. */
   addressOf(personId: string): string | null {
     return this.users.get(personId)?.address ?? null;
+  }
+
+  /** The roles mirrored into the user's claims; none for a user that is gone. */
+  claimedRolesOf(personId: string): readonly string[] {
+    return this.users.get(personId)?.roles ?? [];
   }
 
   /** How many users the provider keeps. */
@@ -153,6 +175,22 @@ export class InMemoryIdentityProvider implements IdentityProvider {
   deleteUser(personId: string): Promise<void> {
     return attempt(() => {
       this.users.delete(personId);
+    });
+  }
+
+  setInternalRoles(personId: string, roles: readonly string[]): Promise<void> {
+    return attempt(() => {
+      const user = this.users.get(personId);
+      if (user === undefined) throw new UnknownUserError();
+      user.roles = [...roles];
+    });
+  }
+
+  findPersonByAddress(address: string): Promise<string | null> {
+    return attempt(() => {
+      const wanted = address.toLowerCase();
+      for (const [personId, user] of this.users) if (user.address === wanted) return personId;
+      return null;
     });
   }
 

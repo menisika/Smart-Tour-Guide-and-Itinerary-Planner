@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import { InMemoryIdentityProvider } from '../../ports/identity-provider/testing/in-memory-identity-provider.ts';
 import { registeredRoutes, startApi } from '../../testing/start-api.ts';
+import { InMemoryInternalRoles } from '../auth/testing/in-memory-internal-roles.ts';
 import { startApiWithIdentities } from '../auth/testing/start-api-with-identities.ts';
 import { ApiError } from './api-error.ts';
 import { Contract, Input, type InputOf } from './contract.ts';
@@ -96,21 +97,26 @@ describe('every route is bound to an endpoint of contracts', () => {
 describe('validation errors, on every endpoint', () => {
   let baseUrl: string;
   /**
-   * The current client with the token of a Guest: who is asking is checked
-   * before the request is read, so an endpoint that serves a person only
-   * would refuse a request without one before its query or its body.
+   * The current client with the token of a person who holds every internal
+   * role: who is asking is checked before the request is read, so an
+   * endpoint that serves a person only, or an internal role only, would
+   * refuse a request without one before its query or its body.
    */
   let signedIn: Record<string, string>;
 
   beforeAll(async () => {
     const identities = new InMemoryIdentityProvider();
-    const started = await startApiWithIdentities(identities);
+    const person = identities.signInAnonymously();
+    const roles = new InMemoryInternalRoles().grant(
+      person.personId,
+      'curator',
+      'moderator',
+      'administrator',
+    );
+    const started = await startApiWithIdentities(identities, { roles });
     running.push(started.app);
     baseUrl = started.baseUrl;
-    signedIn = {
-      ...CURRENT,
-      [AUTHORIZATION_HEADER]: `Bearer ${identities.signInAnonymously().token}`,
-    };
+    signedIn = { ...CURRENT, [AUTHORIZATION_HEADER]: `Bearer ${person.token}` };
   });
 
   it.each(required)('$method $path: a query it does not know', async (endpoint) => {

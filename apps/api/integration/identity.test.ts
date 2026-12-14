@@ -94,7 +94,8 @@ describe('the record of a person, against the compose database and Authenticatio
   });
 
   beforeEach(async () => {
-    await observer.query('truncate identity.person');
+    // A grant of a role refers to its person, so the two go together.
+    await observer.query('truncate identity.internal_role, identity.person');
   });
 
   afterAll(async () => {

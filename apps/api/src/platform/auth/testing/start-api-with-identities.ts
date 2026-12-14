@@ -14,11 +14,15 @@ import { poolWithPostgis, type RunningApi, testConfig } from '../../../testing/s
 import { APP_CONFIG, type AppConfig } from '../../config/app-config.ts';
 import { DATABASE_POOL } from '../../database/pool.ts';
 import { AuthenticationModule } from '../authentication.module.ts';
+import { INTERNAL_ROLES, type InternalRolesReader } from '../internal-roles.ts';
+import { InMemoryInternalRoles } from './in-memory-internal-roles.ts';
 
 /**
  * Starts the whole API as `startApi` does, with the given identity provider
  * in place of Firebase — usually an `InMemoryIdentityProvider`, or a
- * `FaultyIdentityProvider` around one.
+ * `FaultyIdentityProvider` around one — and the internal roles of `roles`
+ * in place of the database's (an `InMemoryInternalRoles`; nobody holds one
+ * by default).
  *
  * `AuthenticationModule` is named beside `AppModule` on purpose: a module is
  * one module however often it is imported, so the guard is registered once,
@@ -29,6 +33,7 @@ export async function startApiWithIdentities(
   options: {
     readonly config?: Partial<AppConfig>;
     readonly extra?: ModuleMetadata['imports'];
+    readonly roles?: InternalRolesReader;
   } = {},
 ): Promise<RunningApi> {
   const config = { ...testConfig, ...options.config };
@@ -41,6 +46,8 @@ export async function startApiWithIdentities(
     .useValue(poolWithPostgis('3.6.1'))
     .overrideProvider(IDENTITY_PROVIDER)
     .useValue(identities)
+    .overrideProvider(INTERNAL_ROLES)
+    .useValue(options.roles ?? new InMemoryInternalRoles())
     .compile();
 
   const app = moduleRef.createNestApplication<NestExpressApplication>();

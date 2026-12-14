@@ -18,6 +18,7 @@ import {
   type SignedIn,
 } from '../../ports/identity-provider/testing/in-memory-identity-provider.ts';
 import { Caller, Contract, type RequestCaller } from '../http/index.ts';
+import { InMemoryInternalRoles } from './testing/in-memory-internal-roles.ts';
 import { startApiWithIdentities } from './testing/start-api-with-identities.ts';
 
 /**
@@ -54,6 +55,7 @@ const internalEndpoint = defineEndpoint({
   summary: 'Test only.',
   response: whoever,
   access: 'internal',
+  roles: ['curator', 'administrator'],
 });
 
 /** How often a handler ran: a refused request must not reach one. */
@@ -98,14 +100,22 @@ const REFUSED = { status: 403, code: 'access.refused' };
 
 let users: InMemoryIdentityProvider;
 let identities: FaultyIdentityProvider;
+let roles: InMemoryInternalRoles;
 let guest: SignedIn;
+/** A person who holds an internal role the test endpoint accepts, and one who holds another. */
+let curator: SignedIn;
+let moderator: SignedIn;
 let expired: string;
 const FORGED = 'in-memory-token.0.someone-else';
 
 const running: NestExpressApplication[] = [];
 
 async function start(options: Parameters<typeof startApiWithIdentities>[1] = {}): Promise<string> {
-  const started = await startApiWithIdentities(identities, { extra: [TestModule], ...options });
+  const started = await startApiWithIdentities(identities, {
+    extra: [TestModule],
+    roles,
+    ...options,
+  });
   running.push(started.app);
   return started.baseUrl;
 }
@@ -128,6 +138,11 @@ beforeAll(() => {
   users = new InMemoryIdentityProvider();
   identities = new FaultyIdentityProvider(users);
   guest = users.signInAnonymously();
+  curator = users.signInWithAddress('curator@example.test');
+  moderator = users.signInWithAddress('moderator@example.test');
+  roles = new InMemoryInternalRoles()
+    .grant(curator.personId, 'curator')
+    .grant(moderator.personId, 'moderator');
   expired = users.tokenOf(guest.personId);
   users.expire(expired);
 });
@@ -322,7 +337,7 @@ describe('a person-required endpoint', () => {
   });
 });
 
-describe('an internal endpoint, while nobody has a role', () => {
+describe('an internal endpoint', () => {
   let baseUrl: string;
   const warned = vi.spyOn(Logger.prototype, 'warn');
 
@@ -346,10 +361,23 @@ describe('an internal endpoint, while nobody has a role', () => {
     },
   );
 
-  it.each(withAccess('internal'))('$method $path refuses a person', async (endpoint) => {
-    expect(await errorOf(await call(baseUrl, endpoint, bearer(guest.token)))).toEqual(REFUSED);
-    expect(handled).toBe(0);
-  });
+  it.each(withAccess('internal'))(
+    '$method $path refuses a person with no internal role',
+    async (endpoint) => {
+      expect(await errorOf(await call(baseUrl, endpoint, bearer(guest.token)))).toEqual(REFUSED);
+      expect(handled).toBe(0);
+    },
+  );
+
+  it.each(withAccess('internal').filter((endpoint) => !endpoint.roles.includes('moderator')))(
+    '$method $path refuses a person with another internal role',
+    async (endpoint) => {
+      expect(await errorOf(await call(baseUrl, endpoint, bearer(moderator.token)))).toEqual(
+        REFUSED,
+      );
+      expect(handled).toBe(0);
+    },
+  );
 
   it.each(withAccess('internal'))(
     '$method $path refuses a forged token as unauthenticated',
@@ -358,18 +386,68 @@ describe('an internal endpoint, while nobody has a role', () => {
     },
   );
 
-  it('logs the refusal with the endpoint, and with neither the token nor the identifier of the person', async () => {
+  it('serves a person who holds one of the roles it names, read from the database and not from the token', async () => {
+    const response = await call(baseUrl, internalEndpoint, bearer(curator.token));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ personId: curator.personId });
+    expect(handled).toBe(1);
+    // Nothing was mirrored into the token: the roles came from the reader of the database.
+    expect(users.claimedRolesOf(curator.personId)).toEqual([]);
+    expect(roles.asked).toContain(curator.personId);
+  });
+
+  it('refuses a person whose role was taken away, from the next request on', async () => {
+    const leaving = users.signInWithAddress('leaving@example.test');
+    roles.grant(leaving.personId, 'curator');
+    expect((await call(baseUrl, internalEndpoint, bearer(leaving.token))).status).toBe(200);
+
+    roles.revoke(leaving.personId);
+
+    expect(await errorOf(await call(baseUrl, internalEndpoint, bearer(leaving.token)))).toEqual(
+      REFUSED,
+    );
+  });
+
+  it('walks every route marked internal and finds every refusal of it logged, by its endpoint', async () => {
+    const internal = withAccess('internal');
+    expect(internal.length).toBeGreaterThan(1);
+    for (const endpoint of internal) {
+      warned.mockClear();
+      const refusals = [CURRENT, bearer(guest.token)];
+      if (!endpoint.roles.includes('moderator')) refusals.push(bearer(moderator.token));
+
+      for (const headers of refusals) {
+        expect(await errorOf(await call(baseUrl, endpoint, headers))).toEqual(REFUSED);
+      }
+
+      const lines = warned.mock.calls
+        .map((arguments_) => String(arguments_[0]))
+        .filter((line) => line.startsWith(`Refused ${endpoint.operationId} (`));
+      expect(lines, `${endpoint.method} ${endpoint.path}`).toHaveLength(refusals.length);
+    }
+    expect(handled).toBe(0);
+  });
+
+  it('logs each refusal with the endpoint, the roles it needs, the time, and neither the token nor the identifier of the person', async () => {
     await call(baseUrl, internalEndpoint, bearer(guest.token));
     await call(baseUrl, internalEndpoint);
+    await call(baseUrl, internalEndpoint, bearer(moderator.token));
 
     const lines = warned.mock.calls.map((arguments_) => String(arguments_[0]));
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain('testInternal');
-    expect(lines[0]).toMatch(/person #[0-9a-f]{16}/);
-    expect(lines[1]).toContain('nobody known');
+    expect(lines).toHaveLength(3);
     for (const line of lines) {
-      expect(line).not.toContain(guest.token);
-      expect(line).not.toContain(guest.personId);
+      expect(line).toContain('testInternal');
+      expect(line).toContain('curator or administrator');
+      expect(line).toMatch(/ at \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\.$/);
+    }
+    expect(lines[0]).toMatch(/person #[0-9a-f]{16} holding no internal role/);
+    expect(lines[1]).toContain('nobody known');
+    expect(lines[2]).toMatch(/person #[0-9a-f]{16} holding moderator/);
+    for (const line of lines) {
+      for (const secret of [guest.token, guest.personId, moderator.token, moderator.personId]) {
+        expect(line).not.toContain(secret);
+      }
     }
   });
 });

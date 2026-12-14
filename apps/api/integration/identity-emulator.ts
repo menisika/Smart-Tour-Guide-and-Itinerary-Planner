@@ -39,6 +39,8 @@ export interface EmulatorDevice {
   forgedToken(): string;
   /** An address nobody has, different on every call. */
   freshAddress(): string;
+  /** The claims a token of the emulator carries, read without verifying anything. */
+  claimsOf(token: string): { readonly roles?: readonly string[] };
   /** Removes from the emulator every user this device created, and no other. */
   removeCreatedUsers(): Promise<void>;
 }
@@ -127,6 +129,11 @@ export function emulatorDevice(): EmulatorDevice {
     forgedToken: () => tokenWith(`forged-${randomBytes(8).toString('hex')}`),
 
     freshAddress: () => `${randomBytes(8).toString('hex')}@example.test`,
+
+    claimsOf: (token) =>
+      JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as {
+        roles?: readonly string[];
+      },
 
     removeCreatedUsers: async () => {
       for (const personId of created) {

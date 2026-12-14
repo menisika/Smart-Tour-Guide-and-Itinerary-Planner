@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { IdentityModule } from './modules/identity/index.ts';
 import { PlacesModule } from './modules/places/index.ts';
 import { PlanningModule } from './modules/planning/index.ts';
 import { ConfigModule } from './platform/config/config.module.ts';
@@ -29,6 +30,8 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     PlannerPoolModule,
     RateLimitsModule,
     PlanningModule,
+    // The job that grants the first internal roles (S1.3-05).
+    IdentityModule,
   ],
 })
 export class WorkerModule {}
