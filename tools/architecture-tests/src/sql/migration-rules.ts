@@ -13,7 +13,14 @@ import { schemaBreaches } from './schema-rule.ts';
  *    `COMMENT ON … IS 'deprecated: <why>'`; a new column of an existing table
  *    is nullable or has a default; nothing is renamed or tightened in place.
  * 3. **Safe to apply twice.** Every statement says `IF NOT EXISTS` or
- *    `IF EXISTS`.
+ *    `IF EXISTS`, or `OR REPLACE` for a function and a trigger; a `GRANT` or
+ *    a `REVOKE` changes nothing the second time by its nature.
+ *
+ * A function, a trigger and a right on a table belong to a module like its
+ * tables do: a migration creates a function in its own schema only, puts a
+ * trigger only on a table of its own schema with a function of it, and grants
+ * or revokes rights only on its own tables, named one by one. What the body of
+ * a function does is not read by the check: it is reviewed.
  *
  * The check fails closed: a statement it does not know is a breach, and the
  * message says to teach the check in the same pull request.
@@ -146,6 +153,21 @@ function statementBreaches(
     case 'DeleteStmt':
       return [];
 
+    case 'GrantStmt':
+      return grantBreaches(node);
+
+    case 'CreateFunctionStmt':
+      return [
+        ...orReplace(node, 'CREATE FUNCTION'),
+        ...ownName(node.funcname, owner, 'creates the function'),
+      ];
+
+    case 'CreateTrigStmt':
+      return [
+        ...orReplace(node, 'CREATE TRIGGER'),
+        ...ownName(node.funcname, owner, 'runs the function'),
+      ];
+
     case 'RenameStmt':
       return [
         'the migration renames in place, which breaks the image that is still running; add the new name, copy, switch, and drop the old one in a later release (ADR-0026, point 2)',
@@ -162,6 +184,43 @@ function ifNotExists(node: Node, statement: string): readonly string[] {
     : [
         `${statement} without IF NOT EXISTS: a migration must be safe to apply twice (write ${statement} IF NOT EXISTS)`,
       ];
+}
+
+function orReplace(node: Node, statement: string): readonly string[] {
+  return node.replace === true
+    ? []
+    : [
+        `${statement} without OR REPLACE: a migration must be safe to apply twice (write CREATE OR REPLACE ${statement.slice('CREATE '.length)})`,
+      ];
+}
+
+/** A function the migration names is of its own schema, written out. */
+function ownName(name: unknown, owner: string, what: string): readonly string[] {
+  const parts = nameParts(name);
+  if (parts.length === 2 && parts[0] === owner) return [];
+  return [
+    `the migration ${what} \`${parts.join('.')}\`; module \`${owner}\` writes its functions as \`${owner}.…\`, in its own schema`,
+  ];
+}
+
+/**
+ * A right granted or taken away, on tables named one by one: `ALL TABLES IN
+ * SCHEMA` would reach tables a later migration adds, and a right on anything
+ * else than a table is not known to the check. Whose tables they are is the
+ * schema rule's.
+ */
+function grantBreaches(node: Node): readonly string[] {
+  if (node.targtype !== 'ACL_TARGET_OBJECT') {
+    return [
+      `${node.is_grant === true ? 'GRANT' : 'REVOKE'} on every object of a schema reaches what later migrations add; name the tables one by one`,
+    ];
+  }
+  if (node.objtype !== 'OBJECT_TABLE') {
+    return [
+      `${node.is_grant === true ? 'GRANT' : 'REVOKE'} on \`${String(node.objtype)}\` is not known to the migration check. ${TEACH}`,
+    ];
+  }
+  return [];
 }
 
 function tableOf(node: Node): string {

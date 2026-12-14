@@ -29,6 +29,7 @@ type Field =
   | 'extname'
   | 'funcname'
   | 'if_not_exists'
+  | 'is_grant'
   | 'items'
   | 'missing_ok'
   | 'name'
@@ -39,9 +40,11 @@ type Field =
   | 'relation'
   | 'relname'
   | 'removeType'
+  | 'replace'
   | 'schemaname'
   | 'subtype'
   | 'sval'
+  | 'targtype'
   | 'typeName';
 
 export type Node = Readonly<Partial<Record<Field, unknown>>>;
