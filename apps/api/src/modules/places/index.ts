@@ -42,16 +42,24 @@ export {
   type CityFromExtractApi,
 } from './internal/sources/city-from-extract.ts';
 export {
-  FIXED_TOWN_SOURCES,
-  type FixedTownMapReport,
-  type FixedTownSourcesApi,
-} from './internal/sources/fixed-town-sources.ts';
+  PLACES_GATHERING_API,
+  type CuratorDecisionsReport,
+  type GatherRequest,
+  type PlacesGatheringApi,
+} from './internal/gathering/places-gathering.service.ts';
+export type { GatheringReport } from './internal/gathering/places-gathering.ts';
+export type { DoubtfulMatch } from './internal/gathering/sql-gathering-store.ts';
+export { UndoRefusedError } from './internal/changes/change-records.ts';
 export {
   HOURS_API,
+  PLACE_CHANGES_API,
   SEED_API,
   TERRITORIES_API,
   type AccessLevel,
   type CombinedAccessRules,
+  type CuratorRef,
+  type PlaceChangesApi,
+  type PlaceReferrers,
   type HolidayCalendarDay,
   type HoursApi,
   type HoursHorizon,

@@ -20,10 +20,9 @@ export const fixedTownExtractDir = join(fixturesDir, 'sources/fixed-town-extract
 export const fixedTownStreetsFile = join(fixturesDir, 'small-fixed-city/streets/streets.osm.json');
 /**
  * The town's extract as a file, written from the elements below and kept
- * beside them: what the double of the map Source serves in the local
- * environment (`fixtures/sources/recordings.json`). A test draws it again
- * and compares it byte for byte; after a change of the elements, write it
- * again and commit it:
+ * beside them: what the double of the map Source serves in the tests of the
+ * connectors. A test draws it again and compares it byte for byte; after a
+ * change of the elements, write it again and commit it:
  *
  *     UPDATE_FIXED_TOWN_EXTRACT=1 pnpm vitest run fixed-town-extract
  */

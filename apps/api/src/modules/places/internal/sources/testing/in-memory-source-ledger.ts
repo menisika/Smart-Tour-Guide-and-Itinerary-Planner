@@ -15,6 +15,18 @@ export class InMemorySourceLedger implements SourceLedger {
     return Promise.resolve(line);
   }
 
+  recordMatching(
+    runId: string,
+    counts: { readonly matched: number; readonly unmatched: number },
+  ): Promise<void> {
+    const index = this.kept.findIndex((line) => line.runId === runId);
+    const line = this.kept[index];
+    if (line?.state === 'succeeded' && line.matched === null && line.unmatched === null) {
+      this.kept[index] = { ...line, matched: counts.matched, unmatched: counts.unmatched };
+    }
+    return Promise.resolve();
+  }
+
   lastSucceeded(sourceId: string, areaId: string): Promise<SourceRunLine | null> {
     return Promise.resolve(
       this.newestFirst().find(

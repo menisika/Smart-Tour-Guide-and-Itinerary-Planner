@@ -1,0 +1,309 @@
+{
+  "about": "The decisions the fixed town's Curator made on its Places (S1.3-04): what its seed of S1.1-02 carried beside what its Sources say — a Venue selected for Routes, a hall whose Story is offered by a prompt, a radius of arrival, the time a visit takes, a price, a parking point, a theme score, a status. The job fixed-city writes each one the Place does not hold already through the Curator's path, as a change record accepted as it is made, after the town is gathered from its Source doubles; a Place is named by the record of the map it is linked to, and `seedKey` names it in the seed for whoever reads this file. A Source then never changes these attributes by itself (ADR-0030, point 3).",
+  "decisions": [
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "way/9001"
+      },
+      "set": {
+        "parking:bicycle": {
+          "latitude": 1.0063,
+          "longitude": 2.0024
+        },
+        "parking:car": {
+          "latitude": 1.0062,
+          "longitude": 2.0029
+        },
+        "price": {
+          "amountMinor": 800,
+          "currency": "XTS"
+        },
+        "theme:nature": 1000,
+        "typicalVisitSeconds": 3600
+      },
+      "note": "Set by the Curator: where a bicycle is left, where a car is left, the price, its themes, the time a visit takes.",
+      "seedKey": "botanical-garden"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8007"
+      },
+      "set": {
+        "experience": "inside",
+        "kindId": "nature",
+        "price": {
+          "amountMinor": 500,
+          "currency": "XTS"
+        },
+        "typicalVisitSeconds": 1500
+      },
+      "note": "Set by the Curator: visited inside, counted among the gardens, the price, the time a visit takes.",
+      "seedKey": "greenhouse"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "way/9002"
+      },
+      "set": {
+        "typicalVisitSeconds": 900
+      },
+      "note": "Set by the Curator: the time a visit takes.",
+      "seedKey": "rose-garden"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8013"
+      },
+      "set": {
+        "typicalVisitSeconds": 300
+      },
+      "note": "Set by the Curator: the time a visit takes.",
+      "seedKey": "sundial"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8014"
+      },
+      "set": {
+        "experience": "inside",
+        "manual": true,
+        "typicalVisitSeconds": 900
+      },
+      "note": "Set by the Curator: visited inside, its Story offered by a prompt, the time a visit takes.",
+      "seedKey": "herbarium-hall"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "way/9003"
+      },
+      "set": {
+        "price": {
+          "amountMinor": 0,
+          "currency": "XTS"
+        },
+        "ticketRequired": false,
+        "typicalVisitSeconds": 1800
+      },
+      "note": "Set by the Curator: the price, whether a ticket is needed, the time a visit takes.",
+      "seedKey": "city-park"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8019"
+      },
+      "set": {
+        "curatorSelected": true,
+        "ticketRequired": false,
+        "typicalVisitSeconds": 1800
+      },
+      "note": "Set by the Curator: selected for Routes, whether a ticket is needed, the time a visit takes.",
+      "seedKey": "park-cafe"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "way/9004"
+      },
+      "set": {
+        "typicalVisitSeconds": 600
+      },
+      "note": "Set by the Curator: the time a visit takes.",
+      "seedKey": "market-square"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8028"
+      },
+      "set": {
+        "ticketRequired": false,
+        "typicalVisitSeconds": 1500
+      },
+      "note": "Set by the Curator: whether a ticket is needed, the time a visit takes.",
+      "seedKey": "covered-market"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8029"
+      },
+      "set": {
+        "theme:architecture": 900,
+        "theme:history": 800
+      },
+      "note": "Set by the Curator: its themes.",
+      "seedKey": "town-hall"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8031"
+      },
+      "set": {
+        "price": {
+          "amountMinor": 600,
+          "currency": "XTS"
+        }
+      },
+      "note": "Set by the Curator: the price.",
+      "seedKey": "history-museum"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8033"
+      },
+      "set": {
+        "theme:history": 900
+      },
+      "note": "Set by the Curator: its themes.",
+      "seedKey": "war-memorial"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8034"
+      },
+      "set": {
+        "manual": true
+      },
+      "note": "Set by the Curator: its Story offered by a prompt.",
+      "seedKey": "arcade-mosaic"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8035"
+      },
+      "set": {
+        "typicalVisitSeconds": 180
+      },
+      "note": "Set by the Curator: the time a visit takes.",
+      "seedKey": "old-well"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8036"
+      },
+      "set": {
+        "curatorSelected": true,
+        "ticketRequired": false,
+        "typicalVisitSeconds": 1500
+      },
+      "note": "Set by the Curator: selected for Routes, whether a ticket is needed, the time a visit takes.",
+      "seedKey": "bakery"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8037"
+      },
+      "set": {
+        "ticketRequired": false,
+        "typicalVisitSeconds": 2700
+      },
+      "note": "Set by the Curator: whether a ticket is needed, the time a visit takes.",
+      "seedKey": "tavern"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8038"
+      },
+      "set": {
+        "typicalVisitSeconds": 1800
+      },
+      "note": "Set by the Curator: the time a visit takes.",
+      "seedKey": "tea-room"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8039"
+      },
+      "set": {
+        "parking:car": {
+          "latitude": 1.0033,
+          "longitude": 2.0045
+        }
+      },
+      "note": "Set by the Curator: where a car is left.",
+      "seedKey": "hotel"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8041"
+      },
+      "set": {
+        "price": {
+          "amountMinor": 600,
+          "currency": "XTS"
+        },
+        "typicalVisitSeconds": 3000
+      },
+      "note": "Set by the Curator: the price, the time a visit takes.",
+      "seedKey": "planetarium"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8042"
+      },
+      "set": {
+        "ticketRequired": true
+      },
+      "note": "Set by the Curator: whether a ticket is needed.",
+      "seedKey": "cinema"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8043"
+      },
+      "set": {
+        "triggerRadiusMeters": 40,
+        "typicalVisitSeconds": 420
+      },
+      "note": "Set by the Curator: the radius of its arrival, the time a visit takes.",
+      "seedKey": "old-bridge"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8044"
+      },
+      "set": {
+        "experience": "inside",
+        "price": {
+          "amountMinor": 300,
+          "currency": "XTS"
+        },
+        "status": "temporarily-closed",
+        "typicalVisitSeconds": 1200
+      },
+      "note": "Set by the Curator: visited inside, the price, its status, the time a visit takes.",
+      "seedKey": "watchtower"
+    },
+    {
+      "place": {
+        "sourceId": "invented-extracts",
+        "recordId": "node/8045"
+      },
+      "set": {
+        "status": "permanently-closed",
+        "typicalVisitSeconds": 300
+      },
+      "note": "Set by the Curator: its status, the time a visit takes.",
+      "seedKey": "old-bathhouse"
+    }
+  ]
+}

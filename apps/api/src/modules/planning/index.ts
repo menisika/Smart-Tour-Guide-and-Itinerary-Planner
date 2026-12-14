@@ -3,6 +3,7 @@ export { PlanningModule } from './internal/planning.module.ts';
 export {
   PLANNING_API,
   ROUTE_PAGES_API,
+  ROUTE_PLACE_REFERENCES,
   type PlanningApi,
   type StoredOfferedRoute,
   type StoredRouteRequest,

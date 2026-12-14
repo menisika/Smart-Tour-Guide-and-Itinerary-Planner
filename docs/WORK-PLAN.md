@@ -79,7 +79,7 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>6 of 13 done"]:::progress
+    S1_3["<b>S1.3</b> · The base of Places<br/>7 of 13 done"]:::progress
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
     S1_6["<b>S1.6</b> · The guided Outing<br/>0 of 7 done"]:::todo
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 100 todo · 1 in progress · 0 blocked · 39 done · 7 dropped.
+147 steps in 19 increments: 99 todo · 1 in progress · 0 blocked · 40 done · 7 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -166,7 +166,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-01 | Jobs on a schedule, and internal roles | build | **dropped** | S1.2-99, S1.1-07 |
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | **dropped** | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
 | S1.3-03 | Sources: the map, Wikidata and popularity on one connector framework | build | **done** | S1.2-99, S1.1-06, S1.1-10, S1.0-06 |
-| S1.3-04 | The base gathered and matched through change records | build | todo | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
+| S1.3-04 | The base gathered and matched through change records | build | **done** | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | todo | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
 | S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | todo | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
@@ -2660,7 +2660,7 @@ flowchart LR
   S1_3_01["<b>S1.3-01</b><br/>Jobs on a schedule, and internal roles"]:::outside
   S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::outside
   S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata and popularity on one connector framework"]:::done
-  S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::todo
+  S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::done
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::todo
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
   S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::todo
@@ -2983,20 +2983,20 @@ Much of it was built in S1.1-10 and is reused, not written again: the fixed town
 
 ### S1.3-04 · The base gathered and matched through change records
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.3-03, S1.1-01, S1.1-02, S1.1-06
 - **Requirements:** `PLC-1`, `PLC-2`, `PLC-5`, `PLC-8`, `PLC-11`, `PLC-12`, `PLC-13`, `NFR-2`, `NFR-11`, `NFR-21`, `NFR-26`, `I18N-2`
 - **Decisions:** ADR-0030 (points 1–4, 7, 8, 13, 15, 19), ADR-0031 (points 1–7, 11), ADR-0027 (points 6, 11, 12), ADR-0012 (point 12), ADR-0010 (point 1), ADR-0029 (point 2), ADR-0003 (point 1)
-- **Review:** —
-- **Asked:** —
+- **Review:** covered by the next review (1 of 5) — #74
+- **Asked:** how a name with no English in any Source is transliterated (ADR-0030 point 19 names no scheme): the owner chose the official Belarusian romanisation, the one on the city's street signs, over plain BGN/PCGN — a setting of the country in data, not code (13 December 2026); after the build the owner confirmed the proposed labels of the eight doubtful pairs of the labelled set and the table for local names in Russian, and asked to amend ADR-0031 point 2 with the two origins the base gives itself, `derived` and `preparation` (13 December 2026)
 - **Was:** `S1-PLC-02`, `S1-PLC-03` (part), `S1-PLC-06`, `S1-PLC-07`, `S1-PLC-18` (part)
 
 **Outcome.** One job, `places-gather`, gathers every Source and matches its records to Places of our own, writing each Place it creates and each change it finds as an append-only change record — the one path every writer of the base uses, with a history and undo; every Place is named in each output language; and `job fixed-city` gathers the fixed town from its Source doubles, the path a real city takes, keeping the identifiers of a base that was loaded from a seed.
 
 The city version already reads the base: it leaves out hidden, permanently closed and unnamed Places, and makes a Venue no Curator selected the place of a Break only (`places/internal/city-version/version-places.ts`); of building it from the base only the names by rank remain, and they are here. A change record keeps no text and no author of a Correction, only its identifier, which the account-deletion workflow of S2.0-16 clears.
 
-**Contract first.** The session commits the change-record types (subject, origin, evidence, state) and the history and Proposed Change calls of `places/index.ts` as signatures; the migrations of the change records' columns and of the table that links source records to Places; and the planning module's interface that says whether a saved Route version, a copy or a Route Page refers to a Place.
+**Contract first.** The step's first commits hold the change-record types (subject, origin, evidence, state) and the history and Proposed Change calls of `places/index.ts` as signatures; the migrations of the change records' columns and of the table that links source records to Places; and the planning module's interface that says whether a saved Route version, a copy or a Route Page refers to a Place. The worker wrote them with the rest; they come first in the branch.
 
 **Done when**
 
@@ -3015,32 +3015,32 @@ The city version already reads the base: it leaves out hidden, permanently close
 
 **Tasks**
 
-- [ ] Extend the change-record table — `places.change_record` exists since S1.1-01 with its identifier alone, because every attribute of a Place already refers to it; add its columns with `ADD COLUMN IF NOT EXISTS`, each nullable or with a default. A record holds the subject (an attribute from one value to another, or a Place created, closed, reopened, merged or split), its origin (Source, Freshness Check, Correction, Curator), its evidence, its time and its state. Records are only ever added.
-- [ ] Check that the evidence matches the origin. A Source gives its record and revision or date. A Freshness Check gives the address, time, hash and fragment, never a copy of the page. A Correction is referred to by its identifier only, with no text and no author. A Curator may add a note.
-- [ ] Implement applying a record. It updates the Place, sets the attribute's "set by" reference, and renews "last confirmed" only when the confirming origin's value equals the current one.
-- [ ] Keep at most one open Proposed Change per Place, attribute and origin; a newer one supersedes it. Remember a rejection by Place, attribute, origin and value, and propose the value again only when that origin's value changes.
-- [ ] Implement undo as a new record that restores the earlier value. Refuse undo when a later record changed the same thing.
-- [ ] Expose through `places/index.ts`: read the history of a Place; list, accept, reject, and edit-and-accept Proposed Changes; and record a Curator's edit, accepted as it is made. The console shows the history with undo in S1.3-05 and the queue in S1.3-08.
-- [ ] Recompute parents when a boundary changes, and write each change of parent as a change record.
+- [x] Extend the change-record table — `places.change_record` exists since S1.1-01 with its identifier alone, because every attribute of a Place already refers to it; add its columns with `ADD COLUMN IF NOT EXISTS`, each nullable or with a default. A record holds the subject (an attribute from one value to another, or a Place created, closed, reopened, merged or split), its origin (Source, Freshness Check, Correction, Curator — and, by the owner's amendment of ADR-0031 point 2, `derived` for a transliteration or a change of parent and `preparation` for a name from Preparation), its evidence, its time and its state. Records are only ever added.
+- [x] Check that the evidence matches the origin. A Source gives its record and revision or date. A Freshness Check gives the address, time, hash and fragment, never a copy of the page. A Correction is referred to by its identifier only, with no text and no author. A Curator may add a note.
+- [x] Implement applying a record. It updates the Place, sets the attribute's "set by" reference, and renews "last confirmed" only when the confirming origin's value equals the current one.
+- [x] Keep at most one open Proposed Change per Place, attribute and origin; a newer one supersedes it. Remember a rejection by Place, attribute, origin and value, and propose the value again only when that origin's value changes.
+- [x] Implement undo as a new record that restores the earlier value. Refuse undo when a later record changed the same thing.
+- [x] Expose through `places/index.ts`: read the history of a Place; list, accept, reject, and edit-and-accept Proposed Changes; and record a Curator's edit, accepted as it is made. The console shows the history with undo in S1.3-05 and the queue in S1.3-08.
+- [x] Recompute parents when a boundary changes, and write each change of parent as a change record.
 
 #### data · Matching and the gathering job
 
 - **Owns:** `apps/api/src/modules/places/**`, `apps/api/src/jobs/**`, `apps/api/fixtures/matching/**`
 - **Was:** `S1-PLC-06`
-- **Needs:** The planning module answers, through an interface it exposes, whether a saved Route version, a copy or a Route Page refers to a Place; the Outings module answers for Visits once it records them (S1.6-03).
+- **Needs:** The planning module answers, through an interface it exposes (`ROUTE_PLACE_REFERENCES`; the places module declares the port `PlaceReferrers`, and the jobs hand one to the other, since the two modules may not import each other), whether a saved Route version, a copy or a Route Page refers to a Place; the Outings module answers for Visits once it records them (S1.6-03).
 
 **Goal.** One batch job gathers every Source for the country and matches records to Places of our own. It creates Places only for named records of a kept kind, and never overrides a Curator or touches a protected Place.
 
 **Tasks**
 
-- [ ] Add the table linking source records to Places, kept between runs.
-- [ ] Implement matching in three steps. First, explicit links, accepted only when the linked item's class fits the Place's kind. Second, position and name, accepted above a strict threshold. Third, pairs between the two thresholds go to the queue of doubtful matches in areas opened to a Curator (shown in the Sources tab of S1.3-08), and stay unmatched records elsewhere.
-- [ ] Create a new Place only for a record of a kind the base keeps that has a name in at least one Source. Write one creation record per Place that refers to the snapshot it came from.
-- [ ] Fill only what no Curator has set. Everything else becomes a Proposed Change through the change records above.
-- [ ] Never merge, split or remove a protected Place by the job; propose instead. A Place is protected (ADR-0030, point 2) when it has a Dossier, a decision of a Curator, a Visit, or a Route referring to it — and a Route that refers to it is a saved Route version, a copy or a Route Page, not every offered Route kept with its request in `planning.route_request`: those name nearly every Place of the first city, which a job could then never close, merge or split. Leave a marker on a merged or removed Place so that old identifiers resolve.
-- [ ] Adopt a base loaded from a seed: the first gathering over the fixed town or the first city matches their source records to the Places already there, so that no Place is created twice and every identifier stays.
-- [ ] Build a labelled set of match decisions from the fixture and from a sample of real pairs, with thresholds set on it.
-- [ ] Register the job `places-gather` in the job registry: gather for the country, match, then recompute the tree.
+- [x] Add the table linking source records to Places, kept between runs.
+- [x] Implement matching in three steps. First, explicit links, accepted only when the linked item's class fits the Place's kind. Second, position and name, accepted above a strict threshold. Third, pairs between the two thresholds go to the queue of doubtful matches in areas opened to a Curator (shown in the Sources tab of S1.3-08), and stay unmatched records elsewhere.
+- [x] Create a new Place only for a record of a kind the base keeps that has a name in at least one Source. Write one creation record per Place that refers to the snapshot it came from.
+- [x] Fill only what no Curator has set. Everything else becomes a Proposed Change through the change records above.
+- [x] Never merge, split or remove a protected Place by the job; propose instead. A Place is protected (ADR-0030, point 2) when it has a Dossier, a decision of a Curator, a Visit, or a Route referring to it — and a Route that refers to it is a saved Route version, a copy or a Route Page, not every offered Route kept with its request in `planning.route_request`: those name nearly every Place of the first city, which a job could then never close, merge or split. Leave a marker on a merged or removed Place so that old identifiers resolve.
+- [x] Adopt a base loaded from a seed: the first gathering over the fixed town or the first city matches their source records to the Places already there, so that no Place is created twice and every identifier stays.
+- [x] Build a labelled set of match decisions from the fixture and from a sample of real pairs, with thresholds set on it — 24 pairs, 11 of them real from research report 07 §3.4, in `apps/api/fixtures/matching/`; thresholds 850 and 550.
+- [x] Register the job `places-gather` in the job registry: gather for the country, match, then recompute the tree. The country's area is a boundary in its gathering file (`gathering/gathering-file.ts`), not read from the extract on every run; the first country's file is S1.3-12's.
 
 **Lane done when**
 
@@ -3058,10 +3058,10 @@ The city version already reads the base: it leaves out hidden, permanently close
 
 **Tasks**
 
-- [ ] Implement the rank of Sources per language as configuration, and the choice of name from it.
-- [ ] Implement a deterministic transliteration from the local name, marked as transliterated, for a language with no name.
-- [ ] Accept a name proposed by Preparation as a change record that is applied and marked as generated. Never let it replace a name set by a Curator.
-- [ ] Expose the name and its mark per language through `places/index.ts`, and build the city version's names from them in place of the seed's.
+- [x] Implement the rank of Sources per language as configuration, and the choice of name from it.
+- [x] Implement a deterministic transliteration from the local name, marked as transliterated, for a language with no name.
+- [x] Accept a name proposed by Preparation as a change record that is applied and marked as generated. Never let it replace a name set by a Curator.
+- [x] Expose the name and its mark per language through `places/index.ts`, and build the city version's names from them in place of the seed's.
 
 **Lane done when**
 
@@ -3078,8 +3078,8 @@ The city version already reads the base: it leaves out hidden, permanently close
 
 **Tasks**
 
-- [ ] Bundle the fixtures of every Source double as the fixed town's data. It has the garden Territory, Venues, lodging, a plaque, a sensitive memorial and a Place without facts — the Places of the seed of S1.1-02, now as source records.
-- [ ] Re-point the job `fixed-city` so that it runs gather, match and city-build against the doubles with no network, replacing the seed loader of S1.1-06.
+- [x] Bundle the fixtures of every Source double as the fixed town's data. It has the garden Territory, Venues, lodging, a plaque, a sensitive memorial and a Place without facts — the Places of the seed of S1.1-02, now as source records.
+- [x] Re-point the job `fixed-city` so that it runs gather, match and city-build against the doubles with no network, replacing the seed loader of S1.1-06. The seed loader keeps only the town's frame (`SeedApi.ensureFrameLoaded`); what the map cannot say about the town — visit times, prices, selection, statuses — is its Curator's, written through the Curator's path from `curator-decisions.json`. `FixedTownSources` and the recordings of S1.3-03 gave way to the gathering.
 
 ### S1.3-05 · The console: a Curator signs in, finds, traces and edits Places
 
@@ -3520,6 +3520,7 @@ It is two halves that touch different files, if the session wants two workers: t
 **Tasks**
 
 - [ ] Write the configuration data of the country, its regions and the first city (boundary, margin, time zone, calendar, languages), as data only, completing the file of the first city that S1.1-10 began.
+- [ ] Write the country's gathering file for `places-gather` (S1.3-04): its boundary, written once from the extract, and the table of real Wikidata classes to the kinds the base keeps — the fixed town's file under `apps/api/fixtures/small-fixed-city/sources/` shows its shape.
 - [ ] Give the real data a home of its own: a compose project with its own name and volumes, apart from the one that tests and the worktrees of other sessions start, so that no branch's unmerged migration and no `down --volumes` reaches it. Document how to start it.
 - [ ] Before the run, tell the owner what becomes of the environment the first city lives in now — its Places loaded from the seed of S1.1-10, the Routes of S1.1-10 and S1.1-11, and the Routes saved in S1.2. By default it stays as it is, a working environment, and the home starts empty; whatever the owner wants carried over is moved, its Places' identifiers adopted by the gathering's matching (S1.3-04). Write the answer in `docs/development.md`.
 - [ ] Write a backup command for that home — a dump of the database and a copy of both buckets into a folder outside the repository — and a restore that is rehearsed once. It is run before every real run from here on (gathering, Preparation, Narration): until the data is moved to the cloud (`S2.0-05`) this is the only copy.
@@ -8831,6 +8832,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.3-03 | The API keeps serving the cities, the map address and the Places already read while the object store is down (tested)                                                                                                                                                                                                                                                                             | #73          |
 | S1.3-03 | The query service's address is configuration (`WIKIDATA_QUERY_ENDPOINT`), so its change of 2027 is a setting                                                                                                                                                                                                                                                                                      | #73          |
 | S1.3-03 | The web walks and the smoke test refuse to write into an environment that publishes a city other than the fixed town, and the smoke test honours `PROMENADE_API`                                                                                                                                                                                                                                  | #73          |
+| S1.3-04 | Recorded answers serve an endpoint by its query parameters, so the Wikidata query service and the Action API are doubled from one recording                                                                                                                                                                                                                                                       | #74          |
+| S1.3-04 | Each ledger line of a run gets its counts of matched and unmatched records                                                                                                                                                                                                                                                                                                                        | #74          |
+| S1.3-04 | A Place outside every city gets the region of the area it lies in, and a city loaded after its Places takes them in                                                                                                                                                                                                                                                                               | #74          |
+| S1.3-04 | A change of parent is a change record in the city build too, not only in the gathering                                                                                                                                                                                                                                                                                                            | #74          |
 
 ## Proposals for the owner
 
@@ -8934,6 +8939,9 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.3-10                                 | Let S1.6-03 take over the stop of a location session left by a killed app, resuming the Outing instead (`OUT-13`)                                                                                                                                                                                                                                                                                                                                         | The check build stops such a session at start; an Outing in progress should be resumed, not stopped                                                                                                                                                                                                                                                                                    |
 | S1.3-03                                 | Leave settlement classes out of the query service's tile query, behind an option in data                                                                                                                                                                                                                                                                                                                                                                  | It would roughly halve the first Wikidata run of the country; settlements are not Places of the base                                                                                                                                                                                                                                                                                   |
 | S1.3-03                                 | Add a licence column to the popularity observations                                                                                                                                                                                                                                                                                                                                                                                                       | Today the licence of an observation is read from its records snapshot and the ledger, not from the row                                                                                                                                                                                                                                                                                 |
+| S1.3-04                                 | When one Source fails, match the other against the failed Source's snapshot in force instead of holding the whole gathering                                                                                                                                                                                                                                                                                                                               | Today a failing Source changes nothing in the base, as `NFR-11` asks, but a Source that keeps failing also stops the updates of the other                                                                                                                                                                                                                                              |
+| S1.3-04                                 | Fill `lastCheckedOn` of a city version from the confirmation records (`PLC-1`, `RTE-12`)                                                                                                                                                                                                                                                                                                                                                                  | The version's check date does not yet come from what was confirmed                                                                                                                                                                                                                                                                                                                     |
+| S1.3-04                                 | A GIN index on the Places of `planning.route_version` once saved Routes grow                                                                                                                                                                                                                                                                                                                                                                              | The question "does a kept Route refer to this Place" scans the versions                                                                                                                                                                                                                                                                                                                |
 
 ## Plan change log
 

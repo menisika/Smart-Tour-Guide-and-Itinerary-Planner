@@ -159,7 +159,7 @@ export function assembleVersionPlaces(input: {
       visitSeconds: place.typicalVisitSeconds,
       manual: place.manual,
       location: { latitude: place.location.latitude, longitude: place.location.longitude },
-      names: place.names.map(({ locale, name }) => ({ locale, name })),
+      names: place.names.map(({ locale, name, origin }) => ({ locale, name, origin })),
       hoursConfidence: hours.confidence,
       intervals:
         hours.intervals === null

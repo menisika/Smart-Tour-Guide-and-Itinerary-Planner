@@ -69,6 +69,16 @@ export interface SourceLedger {
   /** The last line of a Source and an area that succeeded: whose snapshot is in force. */
   lastSucceeded(sourceId: string, areaId: string): Promise<SourceRunLine | null>;
 
+  /**
+   * Fills the records a line's run matched to Places and left unmatched
+   * (S1.3-04): matching runs after the line is written. A line holds them
+   * once; a line that holds them already, or that failed, is left as it is.
+   */
+  recordMatching(
+    runId: string,
+    counts: { readonly matched: number; readonly unmatched: number },
+  ): Promise<void>;
+
   /** The lines of a Source, the newest first; of every Source when it is left out. */
   lines(query?: {
     readonly sourceId?: string;

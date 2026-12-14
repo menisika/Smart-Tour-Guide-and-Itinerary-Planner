@@ -18,7 +18,11 @@ export interface AttributeReferences {
   readonly confirmedBy: string | null;
 }
 
-/** The attributes kept on the row of the Place itself, by their names in `Place`. */
+/**
+ * The attributes kept on the row of the Place itself, by their names in
+ * `Place` — and its Entrances, which are rows of their own that one change
+ * record sets together.
+ */
 export const placeAttributes = [
   'kindId',
   'experience',
@@ -31,8 +35,11 @@ export const placeAttributes = [
   'curatorSelected',
   'location',
   'boundary',
+  'tags',
 ] as const satisfies readonly (keyof Place)[];
-export type PlaceAttribute = (typeof placeAttributes)[number];
+
+/** What the references of a Place hold for its own row: its attributes and its Entrances. */
+export type PlaceAttribute = (typeof placeAttributes)[number] | 'entrances';
 
 /** The Access Rules that are referred to one by one; the confidence belongs to the hours. */
 export const accessRuleAttributes = [

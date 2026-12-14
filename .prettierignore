@@ -46,3 +46,6 @@ apps/*/src/ui/**/*.generated.*
 # Written by tools/planner-suites/src/write-timing-fixture.ts: the planning
 # problem the check build times the planner on, kept byte for byte
 apps/mobile/src/outing/check/timing/fixture-problem.json
+
+# Written from apps/api/fixtures/matching/labelled-pairs.json by its test
+apps/api/fixtures/matching/labelled-pairs.md

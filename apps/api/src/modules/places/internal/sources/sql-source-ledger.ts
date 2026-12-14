@@ -104,6 +104,20 @@ export class SqlSourceLedger implements SourceLedger {
     return lineOf(row);
   }
 
+  async recordMatching(
+    runId: string,
+    counts: { readonly matched: number; readonly unmatched: number },
+  ): Promise<void> {
+    await this.database.query(sql`
+      UPDATE places.source_run
+         SET records_matched = ${counts.matched}, records_unmatched = ${counts.unmatched}
+       WHERE run_id = ${runId}::bigint
+         AND state = 'succeeded'
+         AND records_matched IS NULL
+         AND records_unmatched IS NULL
+    `);
+  }
+
   async lastSucceeded(sourceId: string, areaId: string): Promise<SourceRunLine | null> {
     const { rows } = await this.database.query<LineRow>(sql`
       SELECT run_id::text AS run_id, source_id, area_id, licence, licence_class, state, started_at,

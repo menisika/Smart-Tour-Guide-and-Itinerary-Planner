@@ -1,9 +1,19 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PopularityRunReport } from '../modules/places/index.ts';
+import type {
+  GatheringReport,
+  GatherRequest,
+  PlaceReferrers,
+  PopularityRunReport,
+} from '../modules/places/index.ts';
 import type { CityBuildSummary } from './city-build.job.ts';
-import { createFixedCityJob, FixedCitySeedNotConfiguredError } from './fixed-city.job.ts';
+import {
+  createFixedCityJob,
+  FixedCityNotConfiguredError,
+  FixedTownNotGatheredError,
+  type FixedTownFiles,
+} from './fixed-city.job.ts';
 
 const app = {} as INestApplicationContext;
 
@@ -28,122 +38,128 @@ const replayed = (cityId: string): PopularityRunReport => ({
   sources: [{ sourceId: 'source-a', state: 'fresh', found: 2, absent: 0, failure: null }],
   placeCount: 3,
 });
-const replay = () => ({
-  replayCity: vi.fn((cityId: string) => Promise.resolve(replayed(cityId))),
+
+const gathered = (applied: boolean): GatheringReport => ({
+  regionId: 'region-a',
+  lines: [],
+  applied,
+  failures: applied ? [] : ['map-a: unreachable'],
+  created: applied ? 3 : 0,
+  adopted: 0,
+  linked: applied ? 3 : 0,
+  unnamed: 0,
+  queued: 0,
+  doubtfulElsewhere: 0,
+  changes: { unchanged: 0, confirmed: 0, applied: 0, proposed: 0, kept: 0 },
+  parentsChanged: 0,
+  extractSnapshotId: applied ? 'map-a/extract' : null,
+  placesHeld: applied ? 3 : 0,
 });
 
+const files: FixedTownFiles = {
+  seedDir: 'a/seed',
+  gatheringFile: 'a/gathering.json',
+  recordings: 'a/recordings.json',
+  decisions: 'a/decisions.json',
+};
+const nobody: PlaceReferrers = { referredPlaces: () => Promise.resolve(new Set()) };
+
+function jobWith(options: {
+  readonly files?: FixedTownFiles;
+  readonly loaded?: boolean;
+  readonly applied?: boolean;
+  /** How many Places of the town the base holds after the gathering. */
+  readonly held?: number;
+  readonly order?: string[];
+}) {
+  const order = options.order ?? [];
+  const gather = vi.fn((request: GatherRequest) => {
+    order.push(`gather ${request.gatheringFile} ${request.recordings ?? 'network'}`);
+    const report = gathered(options.applied ?? true);
+    return Promise.resolve({ ...report, placesHeld: options.held ?? report.placesHeld });
+  });
+  const applyCuratorDecisions = vi.fn((file: string) => {
+    order.push(`decisions ${file}`);
+    return Promise.resolve({ written: 2, held: 0, unlinked: [] });
+  });
+  const buildCity = vi.fn((request: { cityId: string; now: Date }) => {
+    order.push(`build ${request.cityId} ${request.now.toISOString()}`);
+    return Promise.resolve(summary('published'));
+  });
+  const job = createFixedCityJob({
+    filesOf: () => options.files ?? files,
+    frameOf: () => ({
+      ensureLoaded: (seedDir) => {
+        order.push(`frame ${seedDir}`);
+        return Promise.resolve({ cityId: 'city-a', loaded: options.loaded ?? true });
+      },
+    }),
+    gathererOf: () => ({ gather, applyCuratorDecisions }),
+    referrersOf: () => nobody,
+    popularityOf: () => ({
+      replayCity: (cityId: string, seedDir: string) => {
+        order.push(`popularity ${cityId} ${seedDir}`);
+        return Promise.resolve(replayed(cityId));
+      },
+    }),
+    builderOf: () => ({ buildCity }),
+    now: () => new Date('2030-01-07T08:00:00Z'),
+  });
+  return { job, gather, buildCity, order };
+}
+
 describe('the job fixed-city', () => {
-  it('loads the seed, composes the popularity it records, then builds the city it names, on the day of the clock', async () => {
-    const order: string[] = [];
-    const ensureLoaded = vi.fn((seedDir: string) => {
-      order.push(`seed ${seedDir}`);
-      return Promise.resolve({ cityId: 'city-a', loaded: true });
-    });
-    const replayCity = vi.fn((cityId: string, seedDir: string) => {
-      order.push(`popularity ${cityId} ${seedDir}`);
-      return Promise.resolve(replayed(cityId));
-    });
-    const buildCity = vi.fn((request: { cityId: string; now: Date }) => {
-      order.push(`build ${request.cityId} ${request.now.toISOString()}`);
-      return Promise.resolve(summary('published'));
-    });
-    const job = createFixedCityJob({
-      seedDirOf: () => 'a/seed',
-      seedOf: () => ({ ensureLoaded }),
-      popularityOf: () => ({ replayCity }),
-      builderOf: () => ({ buildCity }),
-      now: () => new Date('2030-01-07T08:00:00Z'),
-    });
+  it('loads the frame, gathers the town from its doubles, writes its Curator’s decisions, composes its popularity, then builds it on the day of the clock', async () => {
+    const { job, gather, order } = jobWith({});
 
     await job.run(app, []);
 
     expect(order).toEqual([
-      'seed a/seed',
+      'frame a/seed',
+      'gather a/gathering.json a/recordings.json',
+      'decisions a/decisions.json',
       'popularity city-a a/seed',
       'build city-a 2030-01-07T08:00:00.000Z',
     ]);
+    // The Routes people keep are asked which Places they refer to.
+    expect(gather.mock.calls[0]?.[0].referrers).toBe(nobody);
   });
 
-  it('gathers the map of the town from its Source double before the build, when its Sources are configured', async () => {
-    const order: string[] = [];
-    const line = { state: 'succeeded', records: { fetched: 25 }, failure: null };
-    const job = createFixedCityJob({
-      seedDirOf: () => 'a/seed',
-      seedOf: () => ({
-        ensureLoaded: () => Promise.resolve({ cityId: 'city-a', loaded: false }),
-      }),
-      sourcesOf: () => ({
-        gatherMap: (cityId: string) => {
-          order.push(`map ${cityId}`);
-          return Promise.resolve({
-            cityId,
-            line: line as never,
-            extractSnapshotId: 'extracts/abc',
-          });
-        },
-      }),
-      popularityOf: () => ({
-        replayCity: (cityId: string) => {
-          order.push(`popularity ${cityId}`);
-          return Promise.resolve(replayed(cityId));
-        },
-      }),
-      builderOf: () => ({
-        buildCity: (request: { cityId: string }) => {
-          order.push(`build ${request.cityId}`);
-          return Promise.resolve(summary('published'));
-        },
-      }),
-    });
+  it('builds again over a town that is there already, its Sources failing: the base keeps what it holds', async () => {
+    const { job, buildCity } = jobWith({ loaded: false, applied: false, held: 28 });
 
     await job.run(app, []);
 
-    expect(order).toEqual(['map city-a', 'popularity city-a', 'build city-a']);
+    expect(buildCity).toHaveBeenCalledOnce();
   });
 
-  it('stops before the build when the town has neither its map nor an extract in force', async () => {
-    const buildCity = vi.fn(() => Promise.resolve(summary('published')));
-    const job = createFixedCityJob({
-      seedDirOf: () => 'a/seed',
-      seedOf: () => ({
-        ensureLoaded: () => Promise.resolve({ cityId: 'city-a', loaded: true }),
-      }),
-      sourcesOf: () => ({
-        gatherMap: () => Promise.reject(new Error('no extract is in force')),
-      }),
-      popularityOf: replay,
-      builderOf: () => ({ buildCity }),
-    });
+  it('stops before the build while its Sources have never been gathered: there is nothing to build', async () => {
+    for (const loaded of [true, false]) {
+      const { job, buildCity } = jobWith({ loaded, applied: false, held: 0 });
 
-    await expect(job.run(app, [])).rejects.toThrow('no extract is in force');
-    expect(buildCity).not.toHaveBeenCalled();
+      await expect(job.run(app, [])).rejects.toThrow(FixedTownNotGatheredError);
+      expect(buildCity).not.toHaveBeenCalled();
+    }
   });
 
-  it('builds again when the town is there already: a second run is no failure', async () => {
-    const buildCity = vi.fn(() => Promise.resolve(summary('already-published')));
-    const job = createFixedCityJob({
-      seedDirOf: () => 'a/seed',
-      seedOf: () => ({
-        ensureLoaded: () => Promise.resolve({ cityId: 'city-a', loaded: false }),
-      }),
-      popularityOf: replay,
-      builderOf: () => ({ buildCity }),
-    });
-
-    await expect(job.run(app, [])).resolves.toBeUndefined();
-    expect(buildCity).toHaveBeenCalledTimes(1);
+  it('says which variable is missing when the configuration names no file of the town', async () => {
+    for (const [field, variable] of [
+      ['seedDir', 'FIXED_CITY_SEED_DIR'],
+      ['gatheringFile', 'FIXED_CITY_GATHERING'],
+      ['recordings', 'FIXED_CITY_SOURCES'],
+    ] as const) {
+      const { job } = jobWith({ files: { ...files, [field]: null } });
+      await expect(job.run(app, [])).rejects.toThrow(FixedCityNotConfiguredError);
+      await expect(job.run(app, [])).rejects.toThrow(variable);
+    }
   });
 
-  it('says which variable is missing when the configuration names no seed', async () => {
-    const ensureLoaded = vi.fn();
-    const job = createFixedCityJob({
-      seedDirOf: () => null,
-      seedOf: () => ({ ensureLoaded }),
-      popularityOf: replay,
-      builderOf: () => ({ buildCity: vi.fn() }),
-    });
+  it('writes no decisions when the configuration names none', async () => {
+    const order: string[] = [];
+    const { job } = jobWith({ files: { ...files, decisions: null }, order });
 
-    await expect(job.run(app, [])).rejects.toBeInstanceOf(FixedCitySeedNotConfiguredError);
-    expect(ensureLoaded).not.toHaveBeenCalled();
+    await job.run(app, []);
+
+    expect(order.some((step) => step.startsWith('decisions'))).toBe(false);
   });
 });

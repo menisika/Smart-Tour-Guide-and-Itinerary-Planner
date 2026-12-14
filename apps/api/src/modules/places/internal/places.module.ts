@@ -15,6 +15,7 @@ import {
   cityVersionExports,
   cityVersionProviders,
 } from './city-version/city-version.providers.ts';
+import { gatheringExports, gatheringProviders } from './gathering/gathering.providers.ts';
 import { HoursService } from './hours/hours.service.ts';
 import { PlacesService } from './places.service.ts';
 import { popularityExports, popularityProviders } from './popularity/popularity.providers.ts';
@@ -84,6 +85,7 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...cityVersionProviders,
     ...sourcesProviders,
     ...popularityProviders,
+    ...gatheringProviders,
   ],
   exports: [
     PLACES_API,
@@ -93,6 +95,7 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...cityVersionExports,
     ...sourcesExports,
     ...popularityExports,
+    ...gatheringExports,
   ],
 })
 export class PlacesModule {}

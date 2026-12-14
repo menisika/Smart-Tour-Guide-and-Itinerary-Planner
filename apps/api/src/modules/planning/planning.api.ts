@@ -31,6 +31,14 @@ export const PLANNING_API = Symbol('PlanningApi');
  */
 export const ROUTE_PAGES_API = Symbol('RoutePagesApi');
 
+/**
+ * Which Places a saved Route version, a copy or a Route Page refers to
+ * (S1.3-04; ADR-0030, point 2): what the gathering of the base asks before it
+ * changes what or where a Place is. It answers as `PlaceReferrers` of the
+ * places module asks.
+ */
+export const ROUTE_PLACE_REFERENCES = Symbol('RoutePlaceReferences');
+
 /** A Route as it was offered and stored. */
 export interface StoredOfferedRoute {
   readonly optionNumber: number;
