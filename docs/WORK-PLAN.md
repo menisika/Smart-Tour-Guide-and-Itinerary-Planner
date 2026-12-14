@@ -7,55 +7,53 @@ Four properties, by the owner's decision:
 - **No dates.** The plan holds no deadline, duration or estimate. Order comes from dependencies alone.
 - **A floor.** A step states the least that must exist. Where something can and should be better, make it better, and write it down in the [improvement log](#improvement-log).
 - **Local first.** What can be built, filled with real data and judged in the local environment is, before the cloud. The first city is gathered, prepared and narrated on the developer's machine. Stage S1 — the minimum viable product — is closed there. The first increment of S2 (`S2.0`) then makes the local environment imitate the cloud as fully as one machine can, and takes the product to the cloud; the data is moved there, not made again (the owner's decisions of 5 and 13 December 2026).
-- **Reviewed as it goes.** The agent that builds a step checks it against the step before it returns; every fifth closed build step brings an independent review of everything merged since the last one; and every increment ends with a critic who uses what was built. `pnpm lint` holds a closed step to the traces of that — every task ticked, its pull request and the review that holds or covers it, what the owner was asked — and a closed gate to the critic's report with its findings; it lets no increment start before the gate of the one before it is done. Whether a review was a good one no tool can tell: that is what the critic at the gate is for.
+- **Built right the first time.** The agent that builds a step checks it against the step — its outcome, its "Done when", the requirements and decisions it names — and runs the checks before it returns; no independent review follows. At each increment's gate, the screens the increment built get one front review, which looks for what reads as machine-made and for poor UI and has it improved. `pnpm lint` holds a closed step to its ticked tasks and a closed gate to its "Review" field — the outcome of that front review, or "no screens were built" — and lets no increment start before the gate of the one before it is done (the owner's decision of 14 December 2026).
 
 ## The shape of the plan
 
 | Unit          | Looks like | What it is                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Stage**     | `S1`       | A stage of the specification (§7). Each ends with a product that works end to end.                                                                                                                                                                                                                                                                                                                                                 |
-| **Increment** | `S1.2`     | A part of a stage that ends with something a person can use, and with a **gate**: the critic's review. Increments follow each other; the next one starts when the gate of the one before is closed.                                                                                                                                                                                                                                |
+| **Increment** | `S1.2`     | A part of a stage that ends with something a person can use, and with a **gate**: its close, with the front review of its screens. Increments follow each other; the next one starts when the gate of the one before is closed.                                                                                                                                                                                                    |
 | **Step**      | `S1.2-03`  | One task: one outcome, one branch, one pull request, one session. It is described well and in full — what is to be done, its outcome, its "Done when", the requirements and decisions it serves — and may cut across the server, the clients, the console and the data. Steps are `build` (the default), `check` — a measurement or a verdict that takes the owner, such as a walk with a phone — or `gate`, always numbered `99`. |
 
-A check does not hold the gate of its increment: it holds only the steps that depend on it. It stands early in the chain on purpose, so that the owner's walk or comparison is finished by the time its verdict is needed.
+A check holds nothing but the steps that depend on its verdict, and never a gate: neither the gate of its increment nor the one that closes its stage. It stands early in the chain on purpose, so that the owner's walk or comparison may be finished by the time its verdict is needed; a check still open when its stage closes goes into the known limitations of the stage as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step (the owner's rule of 14 December 2026).
 
 **What binds and what does not.** What a step says is to be done binds: its outcome, its tasks, its "Done when". How it divides the work does not: a `####` part inside a step (`#### api · …`), its "Owns" and every file path, and the order that "Contract first" and "Integration" imply, were written before the code existed. The tasks of a part are the step's tasks; how to build them is the call of the agent that builds the step, within the project's conventions.
 
-**Detail thins with distance.** Stage S1 is written down to tasks, S2 and S3 down to steps with tasks, S4 and S5 are large blocks. Each increment is reshaped by its critic when it is reached ([how an increment is opened](#how-an-increment-is-opened)).
+**Detail thins with distance.** Stage S1 is written down to tasks, S2 and S3 down to steps with tasks, S4 and S5 are large blocks. Whoever reaches a step that is not yet written down to tasks writes it down in full first, in the step's own pull request; no critic reshapes an increment before it starts.
 
 ## How to work a step
 
-The whole procedure, with the briefs for the agents, is the skill [`run-step`](../.claude/skills/run-step/SKILL.md). In short:
+The whole procedure, with the brief for the agent, is the skill [`run-step`](../.claude/skills/run-step/SKILL.md). In short:
 
-1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and the gates of all earlier increments are closed. The [status board](#status-board) shows it. At the first step of an increment, its critic comes first ([how an increment is opened](#how-an-increment-is-opened)).
+1. **Pick the next ready step** — its status is `todo`, every step under "Depends on" is `done` or `dropped`, and the gates of all earlier increments are closed. The [status board](#status-board) shows it.
 2. **Read what it names** — each requirement in the specification, with the rules, edge cases and acceptance criteria of its area; each decision record; the terms in the [glossary](../GLOSSARY.md).
-3. **Ask and propose before building.** Whatever the step leaves unclear, and whatever would make the product better, is put to the owner now, not discovered at the end. What needs no decision is simply done (see [improving on the plan](#improving-on-the-plan)). What was asked and what was answered — or that nothing needed asking, and why — goes into the step's "Asked" field.
+3. **Decide; never ask.** Whatever the step leaves open, the session decides by the owner's rule of 14 December 2026: it takes the best option — the one that improves the project, or makes it more interesting or faster — builds it, and records what it decided and why under "Decided" in the pull request. When the best option needs the specification, a decision record or the glossary changed, the change is made in the step's own pull request, dated, "under the owner's rule of 14 December 2026". Money, accounts and cloud resources are never decided this way: they go to [proposals for the owner](#proposals-for-the-owner), and the step goes on without them.
 4. **Claim it** — in the first commit of the branch set its status to `in progress` and run `pnpm plan:update`.
-5. **Build it** — one agent (the `step-worker`) builds the whole step: what its parts share, the parts, their wiring and every line of "Done when", each with its proof. It decides how within the project's conventions; where it departs from the step's division or paths, the session corrects the step. Before it returns it checks its work against the step, the requirements and decisions it names, and runs `pnpm lint`, `pnpm test`, and `pnpm test:integration` and the smoke test where the step touches the API, the database or the image. A second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A worker does not commit; the session checks its work and commits it.
-6. **Review, every fifth build step** — when the step is the fifth build step closed since the last review, the `step-reviewer` agent reads everything merged since then against the steps, the requirements and the decisions, with no knowledge of how it was built. Check each finding yourself, have the confirmed ones corrected on this step's branch or in a fix pull request, and write the outcome into the pull request and one line of it, with the pull request's number, into the step's "Review" field; the steps it covers say `covered by the review after <this step> — #<their pull request>`. A step that is not the fifth says `covered by the next review (<n> of 5) — #<its pull request>`.
-7. **Close it** — set the status to `done`, run `pnpm plan:update`, open the pull request, merge it when the checks pass. A line of "Done when" that cannot be made to hold is a reason to stop: set the status to `blocked`, say why in the pull request, and tell the owner.
+5. **Build it and check it** — one agent (the `step-worker`) builds the whole step: what its parts share, the parts, their wiring and every line of "Done when", each with its proof. It decides how within the project's conventions; where it departs from the step's division or paths, the session corrects the step. Before it returns it checks its work against the step, the requirements and decisions it names, and runs `pnpm lint`, `pnpm test`, and `pnpm test:integration` and the smoke test where the step touches the API, the database or the image; a step with screens also passes the self-check of [`build-screen`](../.claude/skills/build-screen/SKILL.md). A second worker only for two halves that are truly independent, touch different files and clearly go faster side by side. A worker does not commit; the session checks its work against the step and commits it.
+6. **Close it** — set the status to `done`, run `pnpm plan:update`, open the pull request, merge it when the checks pass. A line of "Done when" that cannot be made to hold without money, an account or the owner's hands moves to the step's "Owner only" with what it needs; one that cannot hold for another reason is rewritten in the same pull request to what can, with the reason under "Decided".
 
-**"Owner only"** marks what a session cannot do: anything on a real phone or in the street, listening and reading comparisons, accounts, spending, a change to the specification or to a decision record. Prepare everything around it, then hand it over. The owner's list is [below](#what-only-the-owner-can-do).
+**"Owner only"** marks what a session cannot do: anything on a real phone or in the street, accounts and keys, spending, and the owner's own listening, reading or labelling where it would add to the session's. The session prepares it, writes it into the step, and moves on: an "Owner only" line never blocks a step, a gate or an increment (the owner's rule of 14 December 2026). The owner's list is [below](#what-only-the-owner-can-do).
 
 ## How an increment is opened
 
-Before the first step of an increment is claimed, the `increment-critic` agent reads its steps against the specification, the decision records, the code as it is, the report of the last gate and the owner's decisions recorded here, and proposes a smaller, better increment: steps merged, dropped, added, reordered or described better, each with its reason and whether it loses a requirement. The session verifies every proposal, takes to the owner one that loses a requirement or changes the specification, a decision record or the glossary (the owner's rule of 5 December 2026), and applies the rest in a pull request of the plan alone, recorded in the [change log](#plan-change-log). The procedure is part 1 of [`run-step`](../.claude/skills/run-step/SKILL.md).
+An increment is opened by its first ready step, which the session takes as it takes any other: no critic reshapes the increment first (the owner's decision of 14 December 2026). A step that proves too large, too small or wrong is reshaped by the session in its own pull request, as [improving on the plan](#improving-on-the-plan) says.
 
 ## How an increment is closed
 
-The last step of every increment is its gate, and the skill [`stage-gate`](../.claude/skills/stage-gate/SKILL.md) is its procedure. The `stage-critic` agent starts the system, uses what the increment built as a person would, holds it to the requirements its steps claimed, and reports findings with their evidence. The session then verifies every finding itself, corrects the confirmed ones, takes to the owner what only the owner can decide, and writes the report to `docs/reviews/<increment>.md`, which the critic of the next increment reads. Only then is the gate `done` — and only then can a step of the next increment start.
+The last step of every increment is its gate, and the skill [`stage-gate`](../.claude/skills/stage-gate/SKILL.md) is its procedure. If the increment built screens, they get one front review by the skill [`ui-review`](../.claude/skills/ui-review/SKILL.md): it looks for what reads as machine-made and for poor UI, and what it finds is corrected in the gate's pull request. The outcome of that review — or "no screens were built" — goes into the gate's "Review" field; only then is the gate `done`, and only then can a step of the next increment start.
 
-The gate that closes a stage (`Closing stage S1`) also applies the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done), and waits for every step of the stage, checks included.
+The gate that closes a stage (`Closing stage S1`) also applies the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done), and waits for every build step of the stage. It does not wait for the stage's checks: a check still open goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
 
 ## Improving on the plan
 
 A session is expected to think about the product, not only to execute the step.
 
-- **Do without asking** what stays inside the step, changes no requirement, decision record or glossary term, costs nothing, adds no dependency and does not move a line of "Done when". Record it in the [improvement log](#improvement-log).
-- **Ask first** for everything else: a requirement that looks wrong, a better way that changes a decision, a new dependency, anything that costs money or creates an account. Ask before the step is built, or the moment it comes up.
-- **Write down what can wait** in [proposals for the owner](#proposals-for-the-owner): an idea that is not urgent and not the step's business.
+- **Do without asking** every improvement that costs nothing and needs no account — inside the step or beside it, with the specification, a decision record or a glossary term changed in the same pull request when the improvement needs it, dated, under the owner's rule of 14 December 2026. Record it in the [improvement log](#improvement-log), and a change of the plan in the [change log](#plan-change-log).
+- **Never spend or create** money, accounts or cloud resources. Name what would need them in [proposals for the owner](#proposals-for-the-owner), with the price where there is one, and go on without it.
 
-**Changing the plan is part of the work.** Split a step that proved too large, merge steps that are one outcome, add one that was missing, reorder when a dependency was wrong, describe a vague step in full, set to `dropped` one that a check or the owner made unnecessary — with a "Dropped" field saying why; a gate is never dropped — and record it in the [change log](#plan-change-log). `pnpm lint` then checks that every requirement of the specification still has a step in its stage, that dependencies exist, point backwards and do not loop, that every increment ends with its gate, and that the maps and the board match the steps (`scripts/check-work-plan.mjs`, proven rule by rule in `tools/architecture-tests/src/work-plan.test.ts`).
+**Changing the plan is part of the work.** Split a step that proved too large, merge steps that are one outcome, add one that was missing, reorder when a dependency was wrong, describe a vague step in full, set to `dropped` one that a check or a decision made unnecessary — with a "Dropped" field saying why; a gate is never dropped — and record it in the [change log](#plan-change-log). `pnpm lint` then checks that every requirement of the specification still has a step in its stage, that dependencies exist, point backwards and do not loop, that every increment ends with its gate, that a closed step has every task ticked and a closed gate its "Review" field, and that the maps and the board match the steps (`scripts/check-work-plan.mjs`, proven rule by rule in `tools/architecture-tests/src/work-plan.test.ts`).
 
 ## The map
 
@@ -80,12 +78,12 @@ flowchart LR
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
     S1_3["<b>S1.3</b> · The base of Places<br/>8 of 13 done"]:::progress
-    S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
-    S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
-    S1_6["<b>S1.6</b> · The guided Outing<br/>0 of 7 done"]:::todo
+    S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>8 of 14 done"]:::progress
     S1_8["<b>S1.8</b> · Accounts<br/>2 of 4 done"]:::progress
-    S1_10["<b>S1.10</b> · A Party agrees on a Route<br/>0 of 6 done"]:::todo
-    S1_9["<b>S1.9</b> · Closing stage S1<br/>0 of 3 done"]:::todo
+    S1_10["<b>S1.10</b> · A Party agrees on a Route<br/>3 of 6 done"]:::progress
+    S1_5["<b>S1.5</b> · Voice<br/>4 of 7 done"]:::progress
+    S1_6["<b>S1.6</b> · The guided Outing<br/>3 of 6 done"]:::progress
+    S1_9["<b>S1.9</b> · Closing stage S1<br/>1 of 4 done"]:::progress
   end
   subgraph S2["Stage S2 — the Party"]
     direction TB
@@ -118,7 +116,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 98 todo · 1 in progress · 0 blocked · 41 done · 7 dropped.
+147 steps in 19 increments: 79 todo · 1 in progress · 0 blocked · 41 done · 26 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -173,93 +171,93 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-08 | The Curator's queues | build | todo | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
 | S1.3-09 | City versions from the base, refreshed daily | build | **dropped** | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
 | S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-07, S1.2-05 |
-| S1.3-99 | Gate: the critic's review of S1.3 | gate | todo | S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12 |
-| S1.4-01 | The cost ledger, and Plans with open access | build | todo | S1.3-99, S1.3-05, S1.3-08 |
-| S1.4-02 | Model adapters, sources of facts and photos | build | todo | S1.4-01, S1.3-03, S1.3-07, S1.3-08, S1.0-06, S1.2-04 |
-| S1.4-03 | The Dossier of atomic facts, and the verification queue | build | todo | S1.4-02, S1.3-04, S1.3-05, S0.1-99, S1.0-07 |
-| S1.4-04 | Stories in their forms, and the statement check | build | todo | S1.4-03, S1.4-02 |
-| S1.4-05 | Theme scores, names, and Preparation of a Place end to end | build | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.3-04, S1.3-07 |
-| S1.4-06 | The harness for comparing models, and the labelled sample | build | todo | S1.4-02, S1.4-03, S1.4-04 |
-| S1.4-07 | check: comparison of language models on ten Places | check | todo | S1.4-06 |
-| S1.4-08 | check: the labelled sample of sentence–fact pairs | check | todo | S1.4-06, S1.4-07 |
-| S1.4-09 | What clients read of a Story; the Dossier editor; Preparation control; dashboards | build | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.3-04, S1.3-05, S1.3-07, S1.0-03, S0.1-99, S1.0-07 |
-| S1.4-10 | The Wish | build | todo | S1.4-01, S1.4-02, S1.1-07, S1.1-09, S1.0-08 |
-| S1.4-11 | Venues, and stale Dossiers | build | todo | S1.4-05, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S0.1-99, S1.0-07 |
-| S1.4-12 | The chosen model and thresholds applied | build | todo | S1.4-05, S1.4-06, S1.4-07, S1.4-08 |
-| S1.4-13 | The first city prepared as text | build | todo | S1.4-02, S1.4-05, S1.4-09, S1.4-11, S1.4-12, S1.3-12 |
-| S1.4-99 | Gate: the critic's review of S1.4 | gate | todo | S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.4-06, S1.4-09, S1.4-10, S1.4-11, S1.4-12, S1.4-13 |
-| S1.5-01 | Speech adapters and the pronunciation dictionary | build | todo | S1.4-99, S1.4-01, S1.4-03, S1.4-05 |
-| S1.5-02 | Narration with back-transcription; the pronunciation editor; the listening harness | build | todo | S1.5-01, S1.4-01, S1.4-05, S1.3-04, S1.0-06, S0.1-99, S1.0-07 |
-| S1.5-03 | check: the listening comparison of voices | check | todo | S1.5-02 |
-| S1.5-04 | The chosen voice applied; listening in the console and on the web | build | todo | S1.5-02, S1.5-03, S1.4-09, S1.2-04, S1.3-10, S1.0-03, S0.1-99, S1.0-07 |
-| S1.5-05 | Introductions, finales and bridge connectives | build | todo | S1.5-02, S1.5-04, S1.4-05, S1.2-02 |
-| S1.5-06 | Narration of the first city | build | todo | S1.5-04, S1.5-05, S1.4-13 |
-| S1.5-99 | Gate: the critic's review of S1.5 | gate | todo | S1.5-01, S1.5-02, S1.5-04, S1.5-05, S1.5-06 |
-| S1.6-01 | The native Outing engine — only if the device check failed | build | todo | S1.3-11 |
-| S1.6-02 | The Route Pack: its manifest on the server, its download on the device | build | todo | S1.5-99, S1.5-04, S1.5-05, S1.4-01, S1.4-02, S1.4-09, S1.2-01, S1.2-02, S1.1-07, S1.1-01, S1.0-06 |
-| S1.6-03 | The Outing screen and its lifecycle | build | todo | S1.6-02, S1.3-10, S1.3-11, S1.2-01, S1.1-09, S1.0-07, S0.1-99 |
-| S1.6-04 | Guided Mode, Quiet Mode and Story playback; the battery | build | todo | S1.6-03, S1.3-10, S1.3-11, S1.5-04, S1.4-09, S1.0-07, S0.1-99 |
-| S1.6-05 | Bridges, the introduction and the finale; replanning on the device | build | todo | S1.6-03, S1.6-04, S1.5-05, S1.3-11, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99 |
-| S1.6-06 | When the network drops | build | todo | S1.6-02, S1.6-04, S1.6-05, S1.0-07, S0.1-99 |
-| S1.6-99 | Gate: the critic's review of S1.6 | gate | todo | S1.6-01, S1.6-02, S1.6-03, S1.6-04, S1.6-05, S1.6-06 |
-| S1.8-01 | Registration and sign-in, and a person's data on every device | build | todo | S1.6-99, S1.6-03, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
+| S1.3-99 | Gate: closing S1.3 | gate | todo | S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12 |
+| S1.4-01 | Models, sources of facts, and photographs | build | todo | S1.3-99, S1.3-03, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.2-04, S1.1-09, S1.0-06 |
+| S1.4-02 | Model adapters, sources of facts and photos | build | **dropped** | S1.4-01 |
+| S1.4-03 | From a Place to a checked Story | build | todo | S1.4-01, S1.3-04, S1.3-05, S1.3-07, S0.1-99, S1.0-07 |
+| S1.4-04 | Stories in their forms, and the statement check | build | **dropped** | S1.4-03 |
+| S1.4-05 | Theme scores, names, and Preparation of a Place end to end | build | **dropped** | S1.4-03 |
+| S1.4-09 | What a person reads, and the Wish | build | todo | S1.4-03, S1.4-01, S1.3-04, S1.3-05, S1.3-07, S1.2-02, S1.2-04, S1.1-07, S1.1-09, S1.0-03, S1.0-08, S0.1-99, S1.0-07 |
+| S1.4-10 | The Wish | build | **dropped** | S1.4-09 |
+| S1.4-11 | Venues, and stale Dossiers | build | todo | S1.4-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S0.1-99, S1.0-07 |
+| S1.4-06 | The model and thresholds chosen, and the first city prepared as text | build | todo | S1.4-01, S1.4-03, S1.4-09, S1.4-11, S1.3-12 |
+| S1.4-07 | check: comparison of language models on ten Places | check | **dropped** | S1.4-06 |
+| S1.4-08 | check: the labelled sample of sentence–fact pairs | check | **dropped** | S1.4-06 |
+| S1.4-12 | The chosen model and thresholds applied | build | **dropped** | S1.4-06 |
+| S1.4-13 | The first city prepared as text | build | **dropped** | S1.4-06 |
+| S1.4-99 | Gate: closing S1.4 | gate | todo | S1.4-01, S1.4-03, S1.4-09, S1.4-11, S1.4-06 |
+| S1.8-01 | Registration and sign-in, and a person's data on every device | build | todo | S1.4-99, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
 | S1.8-07 | The Profile on every device | build | **dropped** | S1.8-01, S1.1-07, S1.1-09, S1.0-07, S0.1-99 |
-| S1.8-02 | A person's data on every device | build | **dropped** | S1.8-01, S1.8-07, S1.6-03, S1.2-01, S1.2-02, S1.0-07, S0.1-99 |
-| S1.8-99 | Gate: the critic's review of S1.8 | gate | todo | S1.8-01 |
-| S1.10-01 | Screens of the Party in full | build | todo | S1.8-99, S0.1-99 |
-| S1.10-02 | Outings with an Invitation | build | todo | S1.10-01, S1.8-01, S1.6-03, S1.2-04, S1.1-07 |
-| S1.10-03 | Answers of Participants | build | todo | S1.10-02, S1.10-01, S1.8-01, S1.4-10 |
-| S1.10-04 | Planning for the whole Party | build | todo | S1.10-03, S1.10-01 |
-| S1.10-05 | Voting and the choice | build | todo | S1.10-04, S1.10-01 |
-| S1.10-99 | Gate: the critic's review of S1.10 | gate | todo | S1.10-01, S1.10-02, S1.10-03, S1.10-04, S1.10-05 |
-| S1.9-02 | SC-5 through the console; accessibility of the web | build | todo | S1.10-99, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09 |
-| S1.9-04 | The scenarios of S1 automated, and the record of the stage | build | todo | S1.9-02 |
-| S1.9-99 | Closing stage S1 | gate | todo | S1.9-02, S1.9-04 |
+| S1.8-02 | A person's data on every device | build | **dropped** | S1.8-01, S1.8-07, S1.2-01, S1.2-02, S1.0-07, S0.1-99 |
+| S1.8-99 | Gate: closing S1.8 | gate | todo | S1.8-01 |
+| S1.10-01 | The Party's screens, the Invitation and the answers | build | todo | S1.8-99, S1.8-01, S1.4-09, S1.2-01, S1.2-04, S1.1-07, S1.0-04, S0.1-99 |
+| S1.10-02 | Outings with an Invitation | build | **dropped** | S1.10-01 |
+| S1.10-03 | Answers of Participants | build | **dropped** | S1.10-01 |
+| S1.10-04 | Planning for the whole Party, voting and the choice | build | todo | S1.10-01 |
+| S1.10-05 | Voting and the choice | build | **dropped** | S1.10-04 |
+| S1.10-99 | Gate: closing S1.10 | gate | todo | S1.10-01, S1.10-04 |
+| S1.5-01 | Narration | build | todo | S1.10-99, S1.4-01, S1.4-03, S1.4-09, S1.3-04, S1.3-10, S1.2-04, S1.0-03, S1.0-06, S0.1-99, S1.0-07 |
+| S1.5-02 | Narration with back-transcription; the pronunciation editor; the listening harness | build | **dropped** | S1.5-01 |
+| S1.5-03 | check: the listening comparison of voices | check | **dropped** | S1.5-01 |
+| S1.5-04 | The chosen voice applied; listening in the console and on the web | build | **dropped** | S1.5-01 |
+| S1.5-05 | The Curator's listening, introductions, finales and bridges, and the first city narrated | build | todo | S1.5-01, S1.4-03, S1.4-06, S1.4-09, S1.3-05, S1.2-02, S0.1-99, S1.0-07 |
+| S1.5-06 | Narration of the first city | build | **dropped** | S1.5-05 |
+| S1.5-99 | Gate: closing S1.5 | gate | todo | S1.5-01, S1.5-05 |
+| S1.6-02 | The Route Pack, the Outing screen and its lifecycle, and past Outings | build | todo | S1.5-99, S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.10-01, S1.8-01, S1.3-10, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.1-01, S1.0-06, S1.0-07, S0.1-99 |
+| S1.6-03 | The Outing screen and its lifecycle | build | **dropped** | S1.6-02 |
+| S1.6-04 | The guide on the walk | build | todo | S1.6-02, S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.3-10, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99 |
+| S1.6-05 | Bridges, the introduction and the finale; replanning on the device | build | **dropped** | S1.6-04 |
+| S1.6-06 | When the network drops | build | **dropped** | S1.6-04 |
+| S1.6-99 | Gate: closing S1.6 | gate | todo | S1.6-02, S1.6-04 |
+| S1.9-01 | The native Outing engine — only if the device check failed | build | todo | S1.6-99, S1.3-11 |
+| S1.9-02 | S1 proven | build | todo | S1.6-99, S1.10-01, S1.5-01, S1.5-05, S1.4-09, S1.4-11, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09 |
+| S1.9-04 | The scenarios of S1 automated, and the record of the stage | build | **dropped** | S1.9-02 |
+| S1.9-99 | Closing stage S1 | gate | todo | S1.9-01, S1.9-02 |
 | S2.0-08 | Configuration, secrets and telemetry, as the cloud will mount them | build | todo | S1.9-99, S1.3-07, S1.0-03 |
 | S2.0-09 | Release and rollback by digest on this machine, and the reachability page | build | todo | S2.0-08, S1.2-04, S1.0-03 |
 | S2.0-10 | Compatibility suites and the load harness | build | todo | S2.0-09, S1.1-04, S1.1-07, S1.2-01, S1.2-04, S1.0-03, S1.0-04 |
 | S2.0-11 | What else the cloud does, imitated | build | todo | S2.0-08, S2.0-10, S1.3-07, S1.3-08 |
-| S2.0-12 | Field protocol and calibration | build | todo | S2.0-09, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06 |
+| S2.0-12 | Field protocol and calibration | build | todo | S2.0-09, S1.6-04, S1.4-06, S1.5-05 |
 | S2.0-13 | Product events and ratings | build | todo | S1.8-01, S1.6-04, S1.2-01, S1.1-07, S1.0-04, S1.0-07, S0.1-99 |
-| S2.0-14 | Corrections, their outcome and their inbox | build | todo | S2.0-13, S1.9-02, S1.5-04, S1.4-03, S1.4-09, S1.3-07, S1.3-08, S1.0-07, S0.1-99 |
+| S2.0-14 | Corrections, their outcome and their inbox | build | todo | S2.0-13, S1.9-02, S1.5-01, S1.4-03, S1.4-09, S1.3-07, S1.3-08, S1.0-07, S0.1-99 |
 | S2.0-15 | Notifications, the daily export, and measures in the console | build | todo | S2.0-13, S2.0-14, S1.5-05, S1.4-01, S1.4-09, S2.0-11, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.0-06, S1.0-07, S0.1-99 |
 | S2.0-16 | Backups, administration and account deletion | build | todo | S1.8-01, S2.0-13, S2.0-14, S1.4-01, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99 |
-| S2.0-17 | Budgets and alerts; privacy tests | build | todo | S2.0-13, S2.0-16, S1.4-01, S1.4-09, S1.4-10, S2.0-08, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.0-07, S0.1-99 |
+| S2.0-17 | Budgets and alerts; privacy tests | build | todo | S2.0-13, S2.0-16, S1.4-01, S1.4-09, S2.0-08, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.0-07, S0.1-99 |
 | S2.0-18 | Sizing from the measurements | build | todo | S2.0-17, S2.0-10, S2.0-11 |
 | S2.0-01 | The cloud environment in Terraform | build | todo | S2.0-08, S2.0-11 |
 | S2.0-02 | Deployment by the pipeline, and the reachability page in the cloud | build | todo | S2.0-01, S2.0-09 |
 | S2.0-03 | check: reachability from Belarus | check | todo | S2.0-02 |
 | S2.0-04 | check: idle cost and latency | check | todo | S2.0-02, S2.0-10 |
-| S2.0-05 | What was gathered and prepared locally, moved to the cloud | build | todo | S2.0-02, S2.0-04, S1.3-12, S1.4-13, S1.5-06 |
-| S2.0-06 | check: sizes once a city is published and prepared, in the cloud | check | todo | S2.0-05, S1.5-06 |
+| S2.0-05 | What was gathered and prepared locally, moved to the cloud | build | todo | S2.0-02, S2.0-04, S1.3-12, S1.4-06, S1.5-05 |
+| S2.0-06 | check: sizes once a city is published and prepared, in the cloud | check | todo | S2.0-05, S1.5-05 |
 | S2.0-07 | Platform alerts, billing budgets and sizes in the cloud | build | todo | S2.0-04, S2.0-06, S2.0-18 |
-| S2.0-99 | Gate: the critic's review of S2.0 | gate | todo | S2.0-08, S2.0-09, S2.0-10, S2.0-11, S2.0-12, S2.0-13, S2.0-14, S2.0-15, S2.0-16, S2.0-17, S2.0-18, S2.0-01, S2.0-02, S2.0-05, S2.0-07 |
-| S2.2-01 | Real-time gateway | build | todo | S2.0-99, S1.10-02, S2.0-04 |
+| S2.0-99 | Gate: closing S2.0 | gate | todo | S2.0-08, S2.0-09, S2.0-10, S2.0-11, S2.0-12, S2.0-13, S2.0-14, S2.0-15, S2.0-16, S2.0-17, S2.0-18, S2.0-01, S2.0-02, S2.0-05, S2.0-07 |
+| S2.2-01 | Real-time gateway | build | todo | S2.0-99, S1.10-01, S2.0-04 |
 | S2.2-02 | Chat | build | todo | S2.2-01, S1.10-01 |
 | S2.2-03 | Complaints and the Moderator | build | todo | S2.2-02, S1.3-05, S1.10-01 |
 | S2.2-04 | Meeting Point and position sharing | build | todo | S2.2-01, S1.10-01 |
 | S2.2-05 | The shared Outing | build | todo | S2.2-01, S1.10-01 |
-| S2.2-99 | Gate: the critic's review of S2.2 | gate | todo | S2.2-01, S2.2-02, S2.2-03, S2.2-04, S2.2-05 |
-| S2.3-01 | Party notifications | build | todo | S2.2-99, S1.10-05, S1.3-08, S1.10-01 |
+| S2.2-99 | Gate: closing S2.2 | gate | todo | S2.2-01, S2.2-02, S2.2-03, S2.2-04, S2.2-05 |
+| S2.3-01 | Party notifications | build | todo | S2.2-99, S1.10-04, S1.3-08, S1.10-01 |
 | S2.3-02 | Organizer's cover, ratings and inviting again | build | todo | S2.2-05, S1.4-01, S1.10-01 |
-| S2.3-03 | Party measures | build | todo | S1.10-05, S2.0-15, S1.10-01 |
+| S2.3-03 | Party measures | build | todo | S1.10-04, S2.0-15, S1.10-01 |
 | S2.3-99 | Closing stage S2 | gate | todo | S2.2-03, S2.2-04, S2.3-01, S2.3-02, S2.3-03 |
 | S3.1-01 | Screens of the Catalog in full | build | todo | S2.3-99, S0.1-99 |
 | S3.1-02 | Curator Routes and Catalog filters | build | todo | S2.3-99, S3.1-01 |
 | S3.1-03 | Publishing by Users | build | todo | S3.1-02, S2.2-03, S3.1-01 |
 | S3.1-04 | Ratings, Reviews and Catalog order | build | todo | S3.1-03, S3.1-01 |
 | S3.1-05 | Complaints about publications | build | todo | S3.1-04, S3.1-01 |
-| S3.1-99 | Gate: the critic's review of S3.1 | gate | todo | S3.1-01, S3.1-02, S3.1-03, S3.1-04, S3.1-05 |
+| S3.1-99 | Gate: closing S3.1 | gate | todo | S3.1-01, S3.1-02, S3.1-03, S3.1-04, S3.1-05 |
 | S3.2-01 | Learning from ratings | build | todo | S3.1-99, S3.1-04, S2.0-15, S3.1-01 |
 | S3.2-02 | Recap and the personal map | build | todo | S2.3-99, S3.1-01 |
 | S3.2-03 | Ask the guide | build | todo | S2.3-99, S1.4-01, S3.1-01 |
 | S3.2-04 | Story text in Belarusian | build | todo | S2.3-99, S3.1-01 |
 | S3.2-05 | Pass, subscription and sandbox payments | build | todo | S1.6-02, S3.1-01 |
 | S3.2-99 | Closing stage S3 | gate | todo | S3.2-01, S3.1-05, S3.2-02, S3.2-03, S3.2-04, S3.2-05 |
-| S4.1-01 | The map and the street network in the Route Pack | build | todo | S3.2-99, S1.6-02, S1.6-05, S1.1-01, S1.1-09 |
-| S4.1-02 | Straying, the way back, and triggers on the approach | build | todo | S4.1-01, S1.3-10, S1.6-03 |
-| S4.1-03 | The whole Outing in airplane mode | build | todo | S4.1-01, S4.1-02, S1.6-06, S2.0-12 |
-| S4.1-99 | Gate: the critic's review of S4.1 | gate | todo | S4.1-01, S4.1-02, S4.1-03 |
+| S4.1-01 | The map and the street network in the Route Pack | build | todo | S3.2-99, S1.6-02, S1.6-04, S1.1-01, S1.1-09 |
+| S4.1-02 | Straying, the way back, and triggers on the approach | build | todo | S4.1-01, S1.3-10, S1.6-02 |
+| S4.1-03 | The whole Outing in airplane mode | build | todo | S4.1-01, S4.1-02, S1.6-04, S2.0-12 |
+| S4.1-99 | Gate: closing S4.1 | gate | todo | S4.1-01, S4.1-02, S4.1-03 |
 | S4.2-01 | Screens of bicycle and car, and of other cities | build | todo | S4.1-99, S0.1-99 |
 | S4.2-02 | Travel times for bicycle and car | build | todo | S3.2-99 |
 | S4.2-03 | Planning by bicycle and car across Territories | build | todo | S4.2-02 |
@@ -2667,7 +2665,7 @@ flowchart LR
   S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::todo
   S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::outside
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
-  S1_3_99{{"<b>S1.3-99</b><br/>Gate: the critic's review of S1.3"}}:::todo
+  S1_3_99{{"<b>S1.3-99</b><br/>Gate: closing S1.3"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -3531,7 +3529,7 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Owner only.** Open the first city's area to a Curator.
 
-### S1.3-99 · Gate: the critic's review of S1.3
+### S1.3-99 · Gate: closing S1.3
 
 - **Status:** todo
 - **Kind:** gate
@@ -3540,31 +3538,27 @@ It is two halves that touch different files, if the session wants two workers: t
 - **Review:** —
 - **Asked:** —
 
-**Outcome.** An independent critic has used what S1.3 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.3.md`.
+**Outcome.** S1.3 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
 
 **Done when**
 
 - Every build step of S1.3 is done or dropped.
-- `docs/reviews/S1.3.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S1.3 really built, and corrected where it no longer fits.
+- The screens S1.3 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** Start the local environment with `docker compose up` and run `docker compose run --rm job fixed-city`; confirm from the ledger of runs in the console's Sources tab that the fixed town was gathered and matched from its Source doubles, not seeded. Sign in to the console without an internal role, and see the refusal and nothing of the base. Signed in as a Curator, find a Place in the list of Places and among the Key Places, trace every attribute to its Source, edit its hours, see the resolved intervals change, undo the edit, merge two Places and split them back, and find each step in the Place's history and in the audit log. Save a Route on the fixed town and take a copy of it, one of the two with a Custom Place. Swap in a fixture extract with a changed café, fire the hourly tick until the map Freshness Check runs, and answer the Proposed Changes it produced in the queue; generate a run that exceeds the limit, find its alert in the mail catcher and release it in the console; start the website Freshness Check on the recorded pages, decide one of its fragments and confirm a Place from the in-person list. Then hide a Place, run the daily refresh, ask for a Route on the fixed town to see that the Place is gone, and edit the Route and the copy saved before the refresh. Read, without writing to it, the owner's real-data environment, and the first city published there from the base (S1.3-12). Hold it to `ACC-8`, `ACC-9`, `CUR-5`, `CUR-9`, `CUR-12`, `PLC-1`, `PLC-7`, `PLC-8`, `PLC-11`, `PLC-12`, `PLC-13` and `NFR-11`. Finally, run the device-check build in the Android emulator with a played-back track and the screen off, and see Stories start by themselves at the test Places and the log fill, audio focus included.
+**The front review looks at.** The screens of the console that S1.3 builds, each beside its approved image under `design/approved/`, in both themes and both languages: signing in and its two refusals (`console-sign-in`: `usual`, `refused`, `wrongrole`); the list of Places with its filters, the Key Places and the Territories flagged (`console-places`); the Place page and the Place editor, with merge, split and hide (`console-place`); the queue of Proposed Changes and held runs, and the history of a Place with undo (`console-changes`); and the Sources tab with the Freshness Checks, the website fragments and the Places to check in person (`console-sources`). The build of the device check (S1.3-10) is a tool for the owner's walk, not a screen of the product, and is left out.
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.3.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 
 ## S1.4 — Knowledge: what the guide knows
 
-This increment builds Preparation as text, on the base of Places that S1.3 gathered and the first city it published in the local environment. Every real run of this increment — the comparison of models, the Preparation of the first city — is made on the developer's machine with the owner's keys; free tiers come first, and a paid model is named with its price for the owner to decide. Which model does which task is configuration, and the harness that compares two of them stays as a tool for every later change (`NFR-39`). It goes in this order: the cost ledger and the entitlement check first, because every paid call is metered and Preparation beyond the free quota is a gated capability; then the cloud adapters of the language-model port, the sources of facts and the photos; then the Dossier of atomic facts with the Curator's verification queue, Stories in their forms with the statement check, and theme scores, names and the workflow that chains every step of Preparation of a Place. The harnesses of the two checks follow, so that the owner can choose the model (S1.4-07) and label the sample that sets the thresholds (S1.4-08) while the read side, the Dossier editor, Preparation control, dashboards, the Wish, Venues and stale Dossiers are built. The chosen model and thresholds are then applied, and the first city is prepared as text. Voice — synthesis, the pronunciation dictionary, Narration — is the next increment, S1.5: where an old package spanned both, its text part is here and its voice part there.
+This increment builds Preparation as text, on the base of Places that S1.3 gathered and the first city it published in the local environment. By the owner's decision of 14 December 2026 it is five build steps and its gate, in the order in which a person sees something first and the long run comes last: the models, the sources of facts and the photographs, which put the first photographs on the stops of a Route (S1.4-01); a Place taken to a checked Story — the Dossier with its verification queue, Stories with the statement check, theme scores, names and Preparation end to end (S1.4-03); what a person reads — the screens of a Place and of a Story in the app and on the web, the Dossier editor, Preparation control, the dashboards — and the Wish (S1.4-09); Venues and stale Dossiers, which the same decision put into S1.4-03 and which stay a step of their own because together the two would be more than one worker builds and proves at once (S1.4-11); and last, the model and the thresholds chosen and the first city prepared as text (S1.4-06). The session runs the comparison of models, chooses the model, labels the sample of sentence–fact pairs and calibrates the thresholds itself, so the two checks that waited for the owner (S1.4-07, S1.4-08) are `dropped`. Every real run is made on the developer's machine with the free-tier keys present in `apps/api/.env`; where none is, the step closes on the recorded doubles and the real run becomes an "Owner only" line of S1.9-99. Which model does which task is configuration, and the harness that compares two of them stays as a tool for every later change (`NFR-39`). Voice — synthesis, the pronunciation dictionary, Narration — is the increment S1.5: where an old package spanned both, its text part is here and its voice part there.
 
-In every step of this increment, the files of the `knowledge` module are split between lanes by folder under `apps/api/src/modules/knowledge/internal/`; `knowledge/index.ts`, `knowledge.api.ts` and the module class belong to no lane — the session changes the interface in "Contract first" and the wiring in "Integration". New migration files (`<time>_<module>_…sql`) and new recordings (named by the hash of their request) are added by the lane whose module or port they belong to; they are new files that never collide, so no lane owns `apps/api/migrations/` or `apps/api/recordings/` as a whole. At the end of the increment, a person asks for a Route in the real city and gets Places chosen by the themes of their Profile and their Wish, each with a Story as text whose every factual sentence shows its source.
+In every step of this increment, the files of the `knowledge` module are split between parts by folder under `apps/api/src/modules/knowledge/internal/`; `knowledge/index.ts`, `knowledge.api.ts` and the module class belong to no part — a step changes the interface in its "Contract first" and the wiring in its "Integration". New migration files (`<time>_<module>_…sql`) and new recordings (named by the hash of their request) are added beside the module or port they belong to; they are new files that never collide. At the end of the increment, a person asks for a Route in the real city and gets Places chosen by the themes of their Profile and their Wish, each with its photographs and a Story as text whose every factual sentence shows its source.
 
-**Outcome.** For the Places of the first city a Curator sees Dossiers of sourced facts and Stories as text in the console and verifies them, and the same request with different Profiles or a different Wish gives visibly different Routes of that city.
+**Outcome.** For the Places of the first city a Curator sees Dossiers of sourced facts and Stories as text in the console and verifies them; a person reads a Place, its photographs and its Story with the source of every factual sentence, in the app and on the web; and the same request with different Profiles or a different Wish gives visibly different Routes of that city.
 
 <!-- generated:increment S1.4 -->
 <!-- prettier-ignore-start -->
@@ -3575,20 +3569,20 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_4_01["<b>S1.4-01</b><br/>The cost ledger, and Plans with open access"]:::todo
-  S1_4_02["<b>S1.4-02</b><br/>Model adapters, sources of facts and photos"]:::todo
-  S1_4_03["<b>S1.4-03</b><br/>The Dossier of atomic facts, and the verification queue"]:::todo
-  S1_4_04["<b>S1.4-04</b><br/>Stories in their forms, and the statement check"]:::todo
-  S1_4_05["<b>S1.4-05</b><br/>Theme scores, names, and Preparation of a Place end to end"]:::todo
-  S1_4_06["<b>S1.4-06</b><br/>The harness for comparing models, and the labelled sample"]:::todo
-  S1_4_07(["<b>S1.4-07</b><br/>check: comparison of language models on ten Places"]):::todo
-  S1_4_08(["<b>S1.4-08</b><br/>check: the labelled sample of sentence–fact pairs"]):::todo
-  S1_4_09["<b>S1.4-09</b><br/>What clients read of a Story; the Dossier editor; Preparation control; dashboards"]:::todo
-  S1_4_10["<b>S1.4-10</b><br/>The Wish"]:::todo
+  S1_4_01["<b>S1.4-01</b><br/>Models, sources of facts, and photographs"]:::todo
+  S1_4_02["<b>S1.4-02</b><br/>Model adapters, sources of facts and photos"]:::outside
+  S1_4_03["<b>S1.4-03</b><br/>From a Place to a checked Story"]:::todo
+  S1_4_04["<b>S1.4-04</b><br/>Stories in their forms, and the statement check"]:::outside
+  S1_4_05["<b>S1.4-05</b><br/>Theme scores, names, and Preparation of a Place end to end"]:::outside
+  S1_4_09["<b>S1.4-09</b><br/>What a person reads, and the Wish"]:::todo
+  S1_4_10["<b>S1.4-10</b><br/>The Wish"]:::outside
   S1_4_11["<b>S1.4-11</b><br/>Venues, and stale Dossiers"]:::todo
-  S1_4_12["<b>S1.4-12</b><br/>The chosen model and thresholds applied"]:::todo
-  S1_4_13["<b>S1.4-13</b><br/>The first city prepared as text"]:::todo
-  S1_4_99{{"<b>S1.4-99</b><br/>Gate: the critic's review of S1.4"}}:::todo
+  S1_4_06["<b>S1.4-06</b><br/>The model and thresholds chosen, and the first city prepared as text"]:::todo
+  S1_4_07(["<b>S1.4-07</b><br/>check: comparison of language models on ten Places"]):::outside
+  S1_4_08(["<b>S1.4-08</b><br/>check: the labelled sample of sentence–fact pairs"]):::outside
+  S1_4_12["<b>S1.4-12</b><br/>The chosen model and thresholds applied"]:::outside
+  S1_4_13["<b>S1.4-13</b><br/>The first city prepared as text"]:::outside
+  S1_4_99{{"<b>S1.4-99</b><br/>Gate: closing S1.4"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_06(["S1.0-06"]):::outside
@@ -3596,6 +3590,7 @@ flowchart LR
   S1_0_08(["S1.0-08"]):::outside
   S1_1_07(["S1.1-07"]):::outside
   S1_1_09(["S1.1-09"]):::outside
+  S1_2_02(["S1.2-02"]):::outside
   S1_2_04(["S1.2-04"]):::outside
   S1_3_03(["S1.3-03"]):::outside
   S1_3_04(["S1.3-04"]):::outside
@@ -3605,101 +3600,84 @@ flowchart LR
   S1_3_12(["S1.3-12"]):::outside
   S1_3_99(["S1.3-99"]):::outside
   S1_3_99 --> S1_4_01
+  S1_3_03 --> S1_4_01
   S1_3_05 --> S1_4_01
+  S1_3_07 --> S1_4_01
   S1_3_08 --> S1_4_01
+  S1_2_02 --> S1_4_01
+  S1_2_04 --> S1_4_01
+  S1_1_09 --> S1_4_01
+  S1_0_06 --> S1_4_01
   S1_4_01 --> S1_4_02
-  S1_3_03 --> S1_4_02
-  S1_3_07 --> S1_4_02
-  S1_3_08 --> S1_4_02
-  S1_0_06 --> S1_4_02
-  S1_2_04 --> S1_4_02
-  S1_4_02 --> S1_4_03
+  S1_4_01 --> S1_4_03
   S1_3_04 --> S1_4_03
   S1_3_05 --> S1_4_03
+  S1_3_07 --> S1_4_03
   S0_1_99 --> S1_4_03
   S1_0_07 --> S1_4_03
   S1_4_03 --> S1_4_04
-  S1_4_02 --> S1_4_04
-  S1_4_01 --> S1_4_05
-  S1_4_02 --> S1_4_05
   S1_4_03 --> S1_4_05
-  S1_4_04 --> S1_4_05
-  S1_3_04 --> S1_4_05
-  S1_3_07 --> S1_4_05
-  S1_4_02 --> S1_4_06
-  S1_4_03 --> S1_4_06
-  S1_4_04 --> S1_4_06
-  S1_4_06 --> S1_4_07
-  S1_4_06 --> S1_4_08
-  S1_4_07 --> S1_4_08
-  S1_4_01 --> S1_4_09
-  S1_4_02 --> S1_4_09
   S1_4_03 --> S1_4_09
-  S1_4_04 --> S1_4_09
-  S1_4_05 --> S1_4_09
+  S1_4_01 --> S1_4_09
   S1_3_04 --> S1_4_09
   S1_3_05 --> S1_4_09
   S1_3_07 --> S1_4_09
+  S1_2_02 --> S1_4_09
+  S1_2_04 --> S1_4_09
+  S1_1_07 --> S1_4_09
+  S1_1_09 --> S1_4_09
   S1_0_03 --> S1_4_09
+  S1_0_08 --> S1_4_09
   S0_1_99 --> S1_4_09
   S1_0_07 --> S1_4_09
-  S1_4_01 --> S1_4_10
-  S1_4_02 --> S1_4_10
-  S1_1_07 --> S1_4_10
-  S1_1_09 --> S1_4_10
-  S1_0_08 --> S1_4_10
-  S1_4_05 --> S1_4_11
+  S1_4_09 --> S1_4_10
+  S1_4_03 --> S1_4_11
   S1_3_04 --> S1_4_11
   S1_3_05 --> S1_4_11
   S1_3_07 --> S1_4_11
   S1_3_08 --> S1_4_11
   S0_1_99 --> S1_4_11
   S1_0_07 --> S1_4_11
-  S1_4_05 --> S1_4_12
+  S1_4_01 --> S1_4_06
+  S1_4_03 --> S1_4_06
+  S1_4_09 --> S1_4_06
+  S1_4_11 --> S1_4_06
+  S1_3_12 --> S1_4_06
+  S1_4_06 --> S1_4_07
+  S1_4_06 --> S1_4_08
   S1_4_06 --> S1_4_12
-  S1_4_07 --> S1_4_12
-  S1_4_08 --> S1_4_12
-  S1_4_02 --> S1_4_13
-  S1_4_05 --> S1_4_13
-  S1_4_09 --> S1_4_13
-  S1_4_11 --> S1_4_13
-  S1_4_12 --> S1_4_13
-  S1_3_12 --> S1_4_13
+  S1_4_06 --> S1_4_13
   S1_4_01 --> S1_4_99
-  S1_4_02 --> S1_4_99
   S1_4_03 --> S1_4_99
-  S1_4_04 --> S1_4_99
-  S1_4_05 --> S1_4_99
-  S1_4_06 --> S1_4_99
   S1_4_09 --> S1_4_99
-  S1_4_10 --> S1_4_99
   S1_4_11 --> S1_4_99
-  S1_4_12 --> S1_4_99
-  S1_4_13 --> S1_4_99
+  S1_4_06 --> S1_4_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
 
-### S1.4-01 · The cost ledger, and Plans with open access
+### S1.4-01 · Models, sources of facts, and photographs
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.3-99, S1.3-05, S1.3-08
-- **Requirements:** `KNW-19`, `NFR-22`, `ENT-1`, `ENT-2`, `ENT-3`, `ENT-4`, `NFR-39`
-- **Decisions:** ADR-0012 (points 5, 6), ADR-0024 (rules 6, 7), ADR-0004 (point 7), ADR-0014 (points 7, 8), ADR-0022 (points 1–4, 7)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-02`, `S1-ACC-08`
+- **Depends on:** S1.3-99, S1.3-03, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.2-04, S1.1-09, S1.0-06
+- **Requirements:** `KNW-4`, `KNW-17`, `KNW-19`, `KNW-20`, `ENT-1`, `ENT-2`, `ENT-3`, `ENT-4`, `NFR-19`, `NFR-22`, `NFR-23`, `NFR-39`
+- **Decisions:** ADR-0012 (points 5, 6, 11), ADR-0024 (rules 6, 7), ADR-0004 (points 1, 2, 5, 6, 7, 9–12), ADR-0014 (points 7, 8), ADR-0022 (points 1–4, 7), ADR-0027 (points 6, 12), ADR-0011 (points 3, 4, 5, 9, 11), ADR-0030 (points 5, 9, 16), ADR-0031 (point 15), ADR-0010 (points 3, 5)
+- **Was:** `S1-KNW-02`, `S1-ACC-08`, `S1-KNW-03`, `S1-KNW-05`, `S1-KNW-15`, `S1-PLC-05` (part); on 14 December 2026 it took the whole of the step S1.4-02
 
-**Outcome.** Every paid call through a model or speech port is metered and stops at its budget, and one function answers whether a person may use a gated capability, with open access on.
+**Outcome.** Every paid call through a model or speech port is metered and stops at its budget, and one function answers whether a person may use a gated capability, with open access on; the language-model port has cloud adapters and a recorder, and the model of every task is a row of configuration; the "collect" step of Preparation stores a Place's sources with revision and licence, the state heritage bank among them; and the Places of the fixed town have photographs with author and licence, shown on every stop of a Route in the app and on the Route Page — a stop is never an empty grey square.
 
-**Contract first.** The interface of the ledger in `modules/costs/costs.api.ts` (meter a call, check a budget, read cost per Place and per component, the state of every budget) and of `entitlements` in `entitlements.api.ts` (`may`, `limit`); the shapes of the console's endpoints for budgets, Plans and open access in `packages/contracts`. The metering decorator lives in `ports/metering/` and writes through an interface that the `costs` module implements, so that `ports/` imports no module.
+By the owner's decision of 14 December 2026 this step holds what were two: the cost ledger with Plans and open access (its own), and the model adapters, the sources of facts and the photos (S1.4-02). The ledger comes first inside it, because the configuration of models is a table of the ledger and every adapter is metered; the photographs come last, because they are what a person sees.
 
-**Integration.** Import both modules in `app.module.ts`; wrap the replay adapters of the three ports in the metering decorator in the local environment; run both suites together.
+**Contract first.** The interface of the ledger in `modules/costs/costs.api.ts` (meter a call, check a budget, read cost per Place and per component, the state of every budget) and of `entitlements` in `entitlements.api.ts` (`may`, `limit`); the shapes of the console's endpoints for budgets, Plans and open access in `packages/contracts`. The metering decorator lives in `ports/metering/` and writes through an interface that the `costs` module implements, so that `ports/` imports no module. The `knowledge` module's skeleton and schema, if S1.3 did not leave one; its interface for collected sources and for photos with attribution in `knowledge.api.ts`; the shape of a photo with author, licence and source page in `packages/contracts`, as the Route Page of S1.2-04 and the screens that show a Place read it. The configuration of models and voices — which adapter, host, model and parameters serve each task — is rows of a table of the cost ledger, read through one function; this step fixes that function's signature and the rows it expects.
+
+**Integration.** Import both modules in `app.module.ts`; wrap the replay adapters of the three ports in the metering decorator in the local environment; wire the sources and photos into the `knowledge` module; make the Route Page and every screen that shows a Place — the stops of the Routes offered, of a saved Route and of its editing, in the app and on the web — read the photos of the fixed town through the read path of S1.2-04 instead of its fixture photo; run the suites together.
 
 **Done when**
 
 - In the local environment a replayed call through the language-model port writes one ledger row, and with open access switched off through the console's endpoint, the entitlement check for Preparation beyond the free quota answers no for a Free person (integration test across both modules).
+- The Route Page (S1.2-04) and every screen that shows a Place show the real photos of the fixed town with author and licence (end-to-end test on the web build against the compose environment).
+- In the app and on the web, every stop of a Route shows its photograph with author and licence as the approved `route` and `place` draw it, and a stop without a photograph shows the sign of its category on its colour, never an empty grey square (component tests, and the end-to-end test above).
 
 #### api · Cost ledger and monthly budgets
 
@@ -3747,27 +3725,6 @@ flowchart LR
 - The tests above pass and the Plan-name check fails on a deliberate violation (architecture test).
 - An Administrator changes what Free grants through the console's endpoint and the next request sees it, with an audit entry (integration test).
 
-### S1.4-02 · Model adapters, sources of facts and photos
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.4-01, S1.3-03, S1.3-07, S1.3-08, S1.0-06, S1.2-04
-- **Requirements:** `NFR-23`, `KNW-4`, `KNW-17`, `KNW-20`, `NFR-19`, `NFR-39`
-- **Decisions:** ADR-0004 (points 1, 2, 5, 6, 9–12), ADR-0027 (points 6, 12), ADR-0011 (points 3, 4, 5, 9, 11), ADR-0012 (point 11), ADR-0030 (points 5, 9, 16), ADR-0031 (point 15), ADR-0010 (points 3, 5)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-03`, `S1-KNW-05`, `S1-KNW-15`, `S1-PLC-05` (part)
-
-**Outcome.** The language-model port has cloud adapters and a recorder; the "collect" step of Preparation stores a Place's sources with revision and licence, the state heritage bank among them; the Places of the fixed town have photos with author and licence, shown on the Route Page and every screen that shows a Place.
-
-**Contract first.** The `knowledge` module's skeleton and schema, if S1.3 did not leave one; its interface for collected sources and for photos with attribution in `knowledge.api.ts`; the shape of a photo with author, licence and source page in `packages/contracts`, as the Route Page of S1.2-04 and the screens that show a Place read it. The configuration of models and voices — which adapter, host, model and parameters serve each task — is rows of a table of the cost-ledger module of S1.4-01, read through one function; this step fixes that function's signature and the rows it expects.
-
-**Integration.** Wire the sources and photos into the `knowledge` module; make the Route Page and every screen that shows a Place read the photos of the fixed town through the read path of S1.2-04 instead of its fixture photo.
-
-**Done when**
-
-- The Route Page (S1.2-04) and every screen that shows a Place show the real photos of the fixed town with author and licence (end-to-end test on the web build against the compose environment).
-
 #### api · Language-model cloud adapters and recordings
 
 - **Owns:** `apps/api/src/ports/language-model/**`, `apps/api/src/ports/model-ports.module.ts`
@@ -3793,7 +3750,7 @@ flowchart LR
 - Switching a task from one adapter to the other is a configuration change, with a test that runs the same task through both on recordings.
 - A test proves that the recorder refuses a request carrying an e-mail address or coordinates.
 
-**Owner only.** Create the Groq account, enable Vertex AI, and store the keys. Any real recording run is started by the owner with their key.
+**Owner only.** Create the Groq account, enable Vertex AI, and store the keys in `apps/api/.env`. It blocks nothing: the adapters are built and tested on recordings, and a real recording run uses whatever free-tier key is present there.
 
 #### api · Sources of facts, then photos
 
@@ -3814,6 +3771,7 @@ flowchart LR
 - [ ] Fetch Commons file metadata (author, licence, page) for the Place's linked image, and refuse files without a licence that allows reuse.
 - [ ] Resize to fixed sizes and store under content hashes.
 - [ ] Expose photos with attribution through `knowledge/index.ts`.
+- [ ] Show each photograph with its author and licence where it stands, on every screen of the app and the web that shows a Place, as the approved `route` and `place` draw it; a Place with no photograph shows the sign of its category on its colour, never an empty grey square (`KNW-17`, `NFR-19`).
 
 **Lane done when**
 
@@ -3824,26 +3782,46 @@ flowchart LR
 
 **Owner only.** Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it.
 
-### S1.4-03 · The Dossier of atomic facts, and the verification queue
+### S1.4-02 · Model adapters, sources of facts and photos
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.4-01
+- **Requirements:** —
+- **Decisions:** ADR-0004 (points 1, 2, 5, 6, 9–12), ADR-0027 (points 6, 12), ADR-0011 (points 3, 4, 5, 9, 11), ADR-0012 (point 11), ADR-0030 (points 5, 9, 16), ADR-0031 (point 15), ADR-0010 (points 3, 5)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, contract, "Done when", both parts and their "Owner only" went whole to S1.4-01, with its requirements (`NFR-23`, `KNW-4`, `KNW-17`, `KNW-20`, `NFR-19`, `NFR-39`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.4-01; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.4-01.
+
+- [ ] Nothing to do: see S1.4-01.
+
+### S1.4-03 · From a Place to a checked Story
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-02, S1.3-04, S1.3-05, S0.1-99, S1.0-07
-- **Requirements:** `KNW-4`, `KNW-5`, `KNW-14`, `KNW-20`, `CUR-1`, `PLC-10`
-- **Decisions:** ADR-0012 (points 2, 9), ADR-0004 (points 4, 9), ADR-0015 (point 7), ADR-0030 (point 17), specification §3.3 and the edge cases of §4.4
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-06`, `S1-CUR-07`
+- **Depends on:** S1.4-01, S1.3-04, S1.3-05, S1.3-07, S0.1-99, S1.0-07
+- **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-4`, `KNW-5`, `KNW-6`, `KNW-7`, `KNW-8`, `KNW-9`, `KNW-10`, `KNW-14`, `KNW-16`, `KNW-20`, `CUR-1`, `PLC-10`, `NFR-18`, `NFR-23`, `NFR-26`
+- **Decisions:** ADR-0012 (points 1, 2, 7, 9, 11, 12), ADR-0004 (points 4, 5, 9), ADR-0013 (points 1–7), ADR-0015 (points 1, 2, 6, 7), ADR-0016 (point 1), ADR-0027 (points 7, 12), ADR-0030 (points 17, 19), specification §3.3 and the edge cases of §4.4
+- **Was:** `S1-KNW-06`, `S1-CUR-07`, `S1-KNW-08`, `S1-KNW-09`, `S1-KNW-07`, `S1-KNW-12`; on 14 December 2026 it took the whole of the steps S1.4-04 and S1.4-05
 
-**Outcome.** Preparation extracts a draft Dossier of sourced atomic facts for a Place, a Curator sees the draft Dossiers of opened areas in the console's verification queue with Key Places first, and the knowledge module answers the share of Key Places whose Dossier is verified, which Coverage reads (S1.4-09).
+**Outcome.** One durable workflow per Place and Dossier version takes a Place to a checked Story — collect, extract, score, name, generate, check. It extracts a draft Dossier of sourced atomic facts, which a Curator finds in the console's verification queue with Key Places first; from the Dossier alone it generates, per language, a Place Story, "More" blocks and bridge fragments as labelled sentences, and every factual sentence is checked against its cited facts before the Story is available; and the next city version carries the model's theme scores, so the planner chooses Places by interest from them. The knowledge module answers the share of Key Places whose Dossier is verified, which Coverage reads (S1.4-09).
 
-**Contract first.** In `knowledge.api.ts`: the Dossier with its version and state, and the list of draft Dossiers with what the queue orders by (Place, area, kind, Key Place, expected popularity, sensitivity); the share of Key Places (S1.3-05) with a verified Dossier, which Coverage reads in S1.4-09. In `packages/contracts`: the console's endpoint of the queue, with the reason for each Place's rank.
+By the owner's decision of 14 December 2026 this step holds what were three, built in this order inside it: the Dossier and its verification queue (its own), Stories in their forms with the statement check (S1.4-04), and theme scores, names and Preparation of a Place end to end (S1.4-05). The same decision put Venues and stale Dossiers here too; they stay the step S1.4-11, because with them this step would hold some forty tasks, more than one worker builds and proves at once.
 
-**Integration.** Wire the Dossier and the queue into the module.
+**Contract first.** In `knowledge.api.ts`: the Dossier with its version and state, and the list of draft Dossiers with what the queue orders by (Place, area, kind, Key Place, expected popularity, sensitivity); the share of Key Places (S1.3-05) with a verified Dossier, which Coverage reads in S1.4-09; the sentence of a Story (text, label factual or non-factual, cited fact identifiers, the hook marked) and the Story's state and reason when withheld; the signature of each Preparation step as the workflow calls it — collect, extract, score, name, generate, check — and the workflow identifier "Place plus Dossier version". The statement-verifier port's signature (a sentence and its cited facts in; a verdict, a score and which step decided out), and a shared fixture of recorded sentences — supported, contradicted, a smuggled date in a non-factual sentence; the check removes sentences and withholds Stories through the stories interface, not through its tables. In the places module's interface (S1.3-04, S1.3-07), how a city version reads model scores with their model version and how a generated name is received. In `packages/contracts`: the console's endpoint of the queue, with the reason for each Place's rank.
+
+**Integration.** Wire the Dossier and the queue into the module; chain extraction, generation and the check for the fixture Places on replay; compose the scoring and naming steps into the workflow; run the Preparation suite on the whole chain, and build a city version of the fixed town from the result.
 
 **Done when**
 
 - On the fixed town, replayed extraction fills the console's verification queue with draft Dossiers in the configured order, and the knowledge module answers the share of Key Places with a verified Dossier (integration test through the console API).
+- On replay for the fixed town's fixture Places, generated Stories go through the statement check, and every Story left available in either language has each factual sentence citing a fact of its own Dossier that the check accepted (integration test).
+- A replayed Preparation of the fixed town started for the city runs every step for each Place, the next city version carries the model scores, and the same request with two Profiles that like different themes returns different Routes (end-to-end test against the compose environment).
 
 #### api · Dossier of atomic facts
 
@@ -3885,27 +3863,6 @@ flowchart LR
 
 - On the fixed town, the queue order matches the configured rule, and a sensitive Key Place comes first.
 
-### S1.4-04 · Stories in their forms, and the statement check
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.4-03, S1.4-02
-- **Requirements:** `KNW-6`, `KNW-7`, `KNW-8`, `KNW-9`, `KNW-10`, `KNW-16`, `KNW-20`, `NFR-18`, `NFR-23`
-- **Decisions:** ADR-0013 (points 1–7), ADR-0016 (point 1), ADR-0015 (point 6), ADR-0004 (points 5, 9), ADR-0027 (point 12)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-08`, `S1-KNW-09`
-
-**Outcome.** From a Dossier alone, Preparation generates per language a Place Story, "More" blocks and bridge fragments as labelled sentences, and every factual sentence is checked against its cited facts before the Story is available.
-
-**Contract first.** The sentence of a Story (text, label factual or non-factual, cited fact identifiers, the hook marked) and the Story's state and reason when withheld, in `knowledge.api.ts`; the statement-verifier port's signature (a sentence and its cited facts in; a verdict, a score and which step decided out); a shared fixture of recorded sentences — supported, contradicted, a smuggled date in a non-factual sentence — that both lanes test against. The check removes sentences and withholds Stories through the stories interface, not through its tables.
-
-**Integration.** Chain generation and the check for the fixture Places on replay; run both lanes' suites on the chained result.
-
-**Done when**
-
-- On replay for the fixed town's fixture Places, generated Stories go through the statement check, and every Story left available in either language has each factual sentence citing a fact of its own Dossier that the check accepted (integration test).
-
 #### api · Stories in their forms
 
 - **Owns:** `apps/api/src/modules/knowledge/internal/stories/**`
@@ -3939,7 +3896,7 @@ flowchart LR
 
 - [ ] Define the statement-verifier port, and write its entailment-then-judge implementation.
 - [ ] Run the multilingual entailment model under ONNX Runtime for Node in the worker. Pin the model file by hash, and load it from the image or from the private bucket.
-- [ ] Make both thresholds and the minimum Story length configuration, with provisional values until S1.4-08.
+- [ ] Make both thresholds and the minimum Story length configuration, with provisional values until S1.4-06 calibrates them.
 - [ ] Route sentences between the thresholds to the judge task through the `LanguageModel` port, with the sentence and cited facts only.
 - [ ] Remove failed sentences. Withhold a Story that falls below the minimum or loses its hook, and record the reason.
 - [ ] Spot-check non-factual sentences for numbers, dates and names with the entailment model.
@@ -3952,27 +3909,6 @@ flowchart LR
 - The judge runs on a model family different from the generator's, by configuration, and a test fails if they are the same.
 
 **Room to improve.** Cache entailment results by sentence and fact hash, so that regenerated Stories recheck only new sentences.
-
-### S1.4-05 · Theme scores, names, and Preparation of a Place end to end
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.3-04, S1.3-07
-- **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-20`, `NFR-26`
-- **Decisions:** ADR-0015 (points 1, 2), ADR-0012 (points 1, 2, 7, 9, 11, 12), ADR-0030 (point 19), ADR-0027 (point 7)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-07`, `S1-KNW-12`
-
-**Outcome.** One durable workflow per Place and Dossier version collects, extracts, scores, names, generates and checks; the next city version carries the model's theme scores, so the planner chooses Places by interest from them.
-
-**Contract first.** The signature of each Preparation step as the workflow calls it — collect, extract, score, name, generate, check — and the workflow identifier "Place plus Dossier version", in `knowledge.api.ts`; in the places module's interface (S1.3-04, S1.3-07), how a city version reads model scores with their model version and how a generated name is received. The scoring and naming steps are composed into the workflow against these signatures; until the scoring lane lands, the workflow lane tests with a stub of the same signature.
-
-**Integration.** Replace the stubs with the scoring and naming steps; run the Preparation suite on the whole chain; build a city version of the fixed town from the result.
-
-**Done when**
-
-- A replayed Preparation of the fixed town started for the city runs every step for each Place, the next city version carries the model scores, and the same request with two Profiles that like different themes returns different Routes (end-to-end test against the compose environment).
 
 #### api · Theme scores, popularity and proposed names
 
@@ -3998,7 +3934,7 @@ flowchart LR
 - **Was:** `S1-KNW-12`
 - **Needs:** The entitlement check for "Preparation beyond the free quota" exists as an interface (open access on).
 
-**Goal.** One durable workflow per Place and Dossier version chains collect, extract, score, name, generate and check; synthesise and transcribe join it in S1.5-02. It can be started for a city, an area or a list of Places, shows progress and failures, and resumes after a failure.
+**Goal.** One durable workflow per Place and Dossier version chains collect, extract, score, name, generate and check; synthesise and transcribe join it in S1.5-01. It can be started for a city, an area or a list of Places, shows progress and failures, and resumes after a failure.
 
 **Tasks**
 
@@ -4013,141 +3949,66 @@ flowchart LR
 - The Preparation suite of ADR-0027 point 7 passes on the real workflow with replayed ports: ten concurrent starts yield exactly one Dossier and one set of Stories, and killing the worker at each step and restarting it finishes without duplicates or corruption.
 - A batch of the fixed town's Places where one Place's double fails completes for the rest.
 
-### S1.4-06 · The harness for comparing models, and the labelled sample
+### S1.4-04 · Stories in their forms, and the statement check
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.4-03
+- **Requirements:** —
+- **Decisions:** ADR-0013 (points 1–7), ADR-0016 (point 1), ADR-0015 (point 6), ADR-0004 (points 5, 9), ADR-0027 (point 12)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, contract, "Done when" and both parts went whole to S1.4-03, with its requirements (`KNW-6`, `KNW-7`, `KNW-8`, `KNW-9`, `KNW-10`, `KNW-16`, `KNW-20`, `NFR-18`, `NFR-23`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.4-03; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.4-03.
+
+- [ ] Nothing to do: see S1.4-03.
+
+### S1.4-05 · Theme scores, names, and Preparation of a Place end to end
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.4-03
+- **Requirements:** —
+- **Decisions:** ADR-0015 (points 1, 2), ADR-0012 (points 1, 2, 7, 9, 11, 12), ADR-0030 (point 19), ADR-0027 (point 7)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, contract, "Done when" and both parts went whole to S1.4-03, with its requirements (`KNW-1`, `KNW-2`, `KNW-3`, `KNW-20`, `NFR-26`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.4-03; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.4-03.
+
+- [ ] Nothing to do: see S1.4-03.
+
+### S1.4-09 · What a person reads, and the Wish
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-02, S1.4-03, S1.4-04
-- **Requirements:** `KNW-9`, `KNW-20`, `NFR-18`, `NFR-39`
-- **Decisions:** ADR-0004 (points 4, 11), ADR-0013 (point 6), ADR-0027 (point 13)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-18`, `S1-KNW-20`
+- **Depends on:** S1.4-03, S1.4-01, S1.3-04, S1.3-05, S1.3-07, S1.2-02, S1.2-04, S1.1-07, S1.1-09, S1.0-03, S1.0-08, S0.1-99, S1.0-07
+- **Requirements:** `KNW-6`, `KNW-8`, `KNW-10`, `KNW-14`, `KNW-15`, `KNW-16`, `KNW-17`, `NFR-19`, `NFR-20`, `NFR-27`, `CUR-2`, `CUR-4`, `CUR-8`, `PLC-10`, `PLC-14`, `NFR-22`, `RTE-2`, `PRF-6`, `NFR-36`, `NFR-11`
+- **Decisions:** ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0012 (points 7, 9), ADR-0015 (points 1, 3), ADR-0030 (points 11, 15, 20), ADR-0031 (point 21), ADR-0024 (rule 7), ADR-0004 (points 3, 9–12), ADR-0028 (point 3), ADR-0027 (points 6, 12, 13), ADR-0006 (point 11), ADR-0007 (points 1, 2, 6), ADR-0011 (points 3, 4), specification §4.4 rules
+- **Was:** `S1-KNW-16`, `S1-CUR-08`, `S1-CUR-11`, `S1-CUR-12`, `S1-PLC-17` (part), `S1-RTE-10`, `S1-RTE-14`; on 14 December 2026 it took the whole of the step S1.4-10, and gained the screens of a Place and of a Story
 
-**Outcome.** One command runs the comparison of two models on the ten Places and writes the report the owner reads; a second draws sentence–fact pairs from its output into a labelling sheet; a third sets the thresholds of the statement check from the labels.
+**Outcome.** A person reads a Place in the app and on the public web as the approved drawings show it: its photographs with author and licence, why it is here, and its Story as text — every factual sentence with its source one tap away, the "More" blocks, the mark "generated automatically" with "verified by a Curator" or "not verified" — and, for a sensitive Place whose Dossier is not verified, no Story and the reason in words. A person writes a Wish with a Route request on the app or the web, sees "how I understood your request", corrects it, and gets Routes built from the corrected interpretation; with no model reachable, the Routes are built from the Profile alone. In the console a Curator starts and follows Preparation, edits and verifies a Dossier, and reads Coverage, freshness and cost per Place.
 
-**Contract first.** The format of the comparison's output that the sample is drawn from — per Place and model: the Stories with their sentences, cited facts, the source passage of each fact and the check's outcome — with a small synthetic output file that both lanes test against; the two new workspace packages in `pnpm-workspace.yaml` and `pnpm-lock.yaml`.
+By the owner's decision of 14 December 2026 this step holds what were two — what clients read of a Story, with the console's Dossier editor, Preparation control and dashboards (its own), and the Wish (S1.4-10) — and adds what no step built before: the screens of a Place and of a Story in the app and on the public web, built by their approved images under `design/approved/` (`place`, `story`, `sentence`, `web-story`; see `design/approved/README.md`). It stands before the long run of S1.4-06, so that what a person reads is built first. Narration and its player join these screens in S1.5-01; the Outing's own states of a Story, in S1.6-04.
 
-**Integration.** Draw a sample from the replayed comparison's real output and run the calibration on a synthetically labelled copy of it.
+**Contract first.** The read contract in `packages/contracts`: sentences, the facts and sources behind each, labels and photos; Narration blob hashes and timings join it in S1.5-01. The console's endpoints of the three console parts in `packages/contracts`; in `knowledge.api.ts`, editing facts, theme scores and proposed names, regenerating Stories, marking a Dossier verified, starting, following and resuming Preparation, and opening an area to a Curator; in `places/index.ts`, Coverage and freshness by area and kind. The closed interpretation schema of a Wish in `contracts`: theme weight changes, Dealbreaker-like exclusions for this request only, inside allowed, kinds asked for (memorial plaques included), a requested Break, and "not understood" parts; the shape of `POST /api/routes/wish-interpretations` and the field of the Route request that carries the corrected interpretation; one recorded interpretation, and one "not understood", that the client's tests replay. The texts of the screens of a Place, a Story and a sentence's source in `packages/i18n` in both languages.
 
-**Done when**
-
-- From replayed responses with no network, the comparison report is produced, a labelling sheet is drawn from its output, and the calibration command runs on a synthetically labelled copy of that sheet.
-
-#### tools · Model comparison harness and the ten Places
-
-- **Owns:** `tools/model-comparison/**`
-- **Was:** `S1-KNW-18`
-
-**Goal.** A command runs extraction, generation and the statement check for the ten Places of report 06 §8.2 (and its reserve) on two configured models. It writes a report the owner reads: facts from Belarusian sources, the share of statements surviving the check, the Stories side by side, and cost.
-
-**Tasks**
-
-- [ ] Build the harness as a tool that stays, not as the script of one check: it takes any two entries of the model configuration and any fixed sample, runs each task on both — from recordings, or live with the owner's key and word — and writes one report side by side, with the cost of each. It is how a model is tried before it replaces the current one (`NFR-39`), and a free candidate and a paid one are compared the same way.
-- [ ] Add the ten Places and the reserve as a data file outside the product's code (data, not code).
-- [ ] Write the harness that runs both configurations, caches responses by model and prompt, and refuses to run past a cost cap.
-- [ ] Write a Markdown report of facts per source language, surviving share, Stories in both languages and cost (a document, not a page).
-- [ ] Test the harness on replayed responses.
-
-**Lane done when**
-
-- The harness produces the full report from replayed responses with no network.
-- A real run is one command, needs only the owner's keys, and stops at its cost cap.
-
-**Owner only.** Run the comparison with real models (cents) and read the report; this is check S1.4-07.
-
-#### tools · Labelled sample material and threshold calibration
-
-- **Owns:** `tools/labelled-sample/**`
-- **Was:** `S1-KNW-20`
-
-**Goal.** Sentence–fact pairs in Russian and English are drawn from the comparison output into a labelling sheet. A calibration command sets the two thresholds from the labels and reports agreement and the first reading of `NFR-18`.
-
-**Tasks**
-
-- [ ] Draw a stratified sample of sentence–fact pairs in both languages from the comparison's output, covering pass, fail and borderline cases.
-- [ ] Write the labelling sheet as a CSV file with, in each row, the sentence, its cited facts and the passage of the source each fact came from. Two links are labelled (supports, does not support, partly): sentence to fact, and fact to source — `NFR-18` asks whether the source supports the statement. Build no page: this is data only.
-- [ ] Write the calibration command, which picks thresholds for the target precision and reports agreement of the automatic check with the labels and the lower bound of the confidence interval.
-
-**Lane done when**
-
-- The calibration command runs on a synthetic labelled file and outputs thresholds and agreement.
-
-**Owner only.** Label the sample; this is check S1.4-08.
-
-### S1.4-07 · check: comparison of language models on ten Places
-
-- **Status:** todo
-- **Kind:** check
-- **Depends on:** S1.4-06
-- **Requirements:** —
-- **Decisions:** ADR-0004 (points 2, 4, 5, 7, 11), ADR-0013
-- **Review:** —
-- **Asked:** —
-- **Was:** `C-02`
-
-**Outcome.** The model for Preparation is chosen by the owner from results on ten Places.
-
-**Done when**
-
-- The results show all three compared things for every candidate on all ten Places.
-- The chosen model is the configured one, and what was spent is in the ledger and within its budget.
-
-**Tasks**
-
-- [ ] Prepare the run so that the owner starts it with one command and their own keys: once per candidate, inside the budget set in the cost ledger, every response kept as a recording.
-- [ ] Assemble the reading pack in `docs/checks/S1.4-07-model-comparison.md`: for each Place and candidate — the facts taken from Belarusian-language sources, the share of statements that survive the statement check, the Stories side by side in Russian and English, tokens and cost.
-- [ ] Record the owner's choice in configuration and in the results; name the judge model, which must be of another family than the generator.
-
-**Owner only.** Accounts and keys of the model providers, approval of the spend, reading the Stories and choosing.
-
-### S1.4-08 · check: the labelled sample of sentence–fact pairs
-
-- **Status:** todo
-- **Kind:** check
-- **Depends on:** S1.4-06, S1.4-07
-- **Requirements:** —
-- **Decisions:** ADR-0013 (point 6)
-- **Review:** —
-- **Asked:** —
-- **Was:** `C-04`
-
-**Outcome.** The thresholds of the statement check are set on sentences a person has labelled, and `NFR-18` has its first reading.
-
-**Done when**
-
-- Every pair of the sample carries a label made by a person.
-- The thresholds are in configuration, and the results in `docs/checks/S1.4-08-labelled-sample.md` state both measures of `NFR-18` against their targets.
-
-**Tasks**
-
-- [ ] Draw the sample from the Stories of the model comparison: sentence–fact pairs in Russian and English, including sentences labelled non-factual.
-- [ ] Prepare the labelling sheet: for each pair, does the cited fact support the sentence, and does the passage of the source support the fact.
-- [ ] From the labels, set the upper and the lower threshold of the entailment step and report both measures of `NFR-18` with their confidence interval.
-- [ ] Keep the labelled sample in the repository as the fixed set that tests and later readings reuse.
-
-**Owner only.** Labelling the sample.
-
-### S1.4-09 · What clients read of a Story; the Dossier editor; Preparation control; dashboards
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.3-04, S1.3-05, S1.3-07, S1.0-03, S0.1-99, S1.0-07
-- **Requirements:** `KNW-14`, `KNW-15`, `KNW-16`, `NFR-20`, `CUR-2`, `CUR-4`, `CUR-8`, `PLC-10`, `PLC-14`, `NFR-22`
-- **Decisions:** ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0012 (points 7, 9), ADR-0015 (point 1), ADR-0030 (points 11, 15, 20), ADR-0031 (point 21), ADR-0024 (rule 7), specification §4.4 rules
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-16`, `S1-CUR-08`, `S1-CUR-11`, `S1-CUR-12`, `S1-PLC-17` (part)
-
-**Outcome.** A client reads a Place's Story as sentences with their sources one tap away, the automatic-origin and verification marks and photos, and nothing for a sensitive Place whose Dossier is not verified; in the console a Curator starts and follows Preparation, edits and verifies a Dossier, and reads Coverage, freshness and cost per Place.
-
-**Contract first.** The read contract in `packages/contracts`: sentences, the facts and sources behind each, labels and photos; Narration blob hashes and timings join it in S1.5-04. The console's endpoints of the three console lanes in `packages/contracts`; in `knowledge.api.ts`, editing facts, theme scores and proposed names, regenerating Stories, marking a Dossier verified, starting, following and resuming Preparation, and opening an area to a Curator; in `places/index.ts`, Coverage and freshness by area and kind.
-
-**Integration.** Wire the read side and the console's endpoints into the modules; walk the scenario below end to end; show the read side in the app and the web wherever they already show a Place.
+**Integration.** Wire the read side and the console's endpoints into the modules; walk the scenario below end to end; show the read side in the app and the web wherever they show a Place — the stops of a Route open the screen of a Place, and the screen of a Place opens its Story. Connect the request screen of S1.1-09 to the endpoint of the Wish and the corrected interpretation to the Route request, and run the end-to-end tests.
 
 **Done when**
 
 - On the fixed town in the local environment, a Curator starts Preparation from the console on replay, verifies the Dossier of the sensitive fixture Place in the Dossier editor, and the read side then returns its Stories, while the dashboards show the cost of every prepared Place (end-to-end test through the console API).
+- On the web build and in the Android emulator, a request with a Wish goes from form to saved option against the compose environment (end-to-end test with the replayed model).
+- In the app (the web build, and the Android build in the emulator) and on the public web, the screen of a Place of the fixed town and its Story match their approved images in every state that needs no audio — `place` (`usual`, `unknown`, `replace`, `closed`), `story` (`usual`, `full`, `more`, `unverified`), `sentence` (`usual`, `offline`) and `web-story` (`usual`): the Story's text, every factual sentence leading in one tap to its fact and source — the work or article, its revision or retrieval date and its licence —, the "More" blocks, the photographs with author and licence, and the marks of automatic origin and verification (component tests per state, and an end-to-end test on the web build against the compose environment).
+- A Place without confirmed facts, and a sensitive Place whose Dossier is not verified, show no Story in either language and say why in words, in the app and on the web (component tests).
+- The automated WCAG 2.2 AA check passes on the web's pages of a Place and of a Story, and in the app every Story's text is read by a screen reader (tests).
 
 #### api · Story read side for clients
 
@@ -4155,7 +4016,7 @@ flowchart LR
 - **Was:** `S1-KNW-16`
 - **Needs:** The error envelope and API versioning; the Route Pack and Route Page tracks consume this read side.
 
-**Goal.** The knowledge module offers what clients show of a Place: Story text per sentence with its sources one tap away, the "generated automatically" mark with "verified by a Curator" or "not verified", and photos; Narration references with timings join in S1.5-04. It holds nothing for a sensitive Place whose Dossier is not verified.
+**Goal.** The knowledge module offers what clients show of a Place: Story text per sentence with its sources one tap away, the "generated automatically" mark with "verified by a Curator" or "not verified", and photos; Narration references with timings join in S1.5-01. It holds nothing for a sensitive Place whose Dossier is not verified.
 
 **Tasks**
 
@@ -4172,7 +4033,7 @@ flowchart LR
 - **Owns:** `apps/console/src/screens/dossier-editor/**`, `apps/api/src/modules/knowledge/internal/console/dossier-editor/**`
 - **Was:** `S1-CUR-08`
 
-**Goal.** A Curator sees facts with their sources one click away, themes and sensitivity. The Curator adds, edits and removes facts, adjusts theme scores and proposed names, previews Stories per language with each sentence's facts and check result, regenerates Stories, and marks the Dossier verified; regenerating and listening to the Narration join in S1.5-04.
+**Goal.** A Curator sees facts with their sources one click away, themes and sensitivity. The Curator adds, edits and removes facts, adjusts theme scores and proposed names, previews Stories per language with each sentence's facts and check result, regenerates Stories, and marks the Dossier verified; regenerating and listening to the Narration join in S1.5-01.
 
 **Tasks**
 
@@ -4226,26 +4087,26 @@ flowchart LR
 - On the fixed town after a replayed Preparation, every panel shows values equal to those the modules report, and a Place whose cost is above the budget per Place of S1.4-01 is marked as such.
 - On the fixture, Coverage and the freshness table match values computed by hand, and changing one confirmation changes exactly one cell.
 
-### S1.4-10 · The Wish
+#### client · The screens of a Place and of a Story
 
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.4-01, S1.4-02, S1.1-07, S1.1-09, S1.0-08
-- **Requirements:** `RTE-2`, `PRF-6`, `NFR-36`, `NFR-11`
-- **Decisions:** ADR-0004 (points 3, 9–12), ADR-0015 (point 3), ADR-0028 (point 3), ADR-0027 (points 6, 12, 13), ADR-0006 (point 11), ADR-0025 (point 5)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-RTE-10`, `S1-RTE-14`
+- **Owns:** `apps/mobile/src/place/**`, `apps/mobile/src/story/**`, `apps/mobile/src/route-page/**`, `apps/mobile/src/ui/story/**`
+- **Was:** —
 
-**Outcome.** A person writes a Wish with a Route request on the app or the web, sees "how I understood your request", corrects it, and gets Routes built from the corrected interpretation; with no model reachable, the Routes are built from the Profile alone.
+**Goal.** A person reads what the guide knows about a Place before and after the walk: in the app and on the public web, the screen of a Place and its Story as text, with the source of every factual sentence one tap away and the photographs credited where they stand, as the approved `place`, `story`, `sentence` and `web-story` draw them.
 
-**Contract first.** The closed interpretation schema in `contracts`: theme weight changes, Dealbreaker-like exclusions for this request only, inside allowed, kinds asked for (memorial plaques included), a requested Break, and "not understood" parts. The shape of `POST /api/routes/wish-interpretations` and the field of the Route request that carries the corrected interpretation; one recorded interpretation, and one "not understood", that the client lane's tests replay.
+**Tasks**
 
-**Integration.** Connect the request screen of S1.1-09 to the endpoint and the corrected interpretation to the Route request; run the end-to-end test.
+- [ ] Build the screen of a Place in the app as the approved `place` draws it (D-03: `usual`, `unknown`, `replace`, `closed`), opened from every stop of a Route: its photographs with author and licence where they stand, why it is here, its hours with their confidence, and its Story. The state `wrong` waits for the Corrections of S2.0-14.
+- [ ] Build the Story as text as the approved `story` draws it (D-03: `usual`, `full`, `more`, `unverified`): the text in the guide's face, the "More" blocks whose theme the Profile likes added after it and the others offered on request (`KNW-10`), and the mark "generated automatically" with "verified by a Curator" or "not verified" (`KNW-15`, `NFR-20`). The player and the states that need audio join in S1.5-01, and the Outing's own states in S1.6-04.
+- [ ] Build the source of a sentence as the approved `sentence` draws it (D-03: `usual`, `offline`): a tap on a factual sentence shows its fact and the source behind it — the work or article, its revision or retrieval date and its licence — and only opening the article itself needs a network (`KNW-16`, `NFR-19`). A non-factual sentence leads nowhere (`KNW-8`).
+- [ ] Build the same on the public web: the Route Page shows each Place with its photograph and its credit and opens its Story as the approved `web-story` draws it (D-04: `usual`), as text with its sources one tap away; the player joins in S1.5-01.
+- [ ] Say in words why a Place has no Story — no confirmed facts (`KNW-6`), or a sensitive Place whose Dossier is not verified (`KNW-14`) — in the app and on the web, as the approved `story` absent state describes it.
+- [ ] Show the Story in the Story language of the Profile, put every text of these screens in `packages/i18n` in both languages, and make the Story's text available to screen readers (`NFR-27`).
+- [ ] Run the self-check of `.claude/skills/build-screen/SKILL.md` on every screen and state, in both themes and both languages, before the step returns.
 
-**Done when**
+**Lane done when**
 
-- On the web build and in the Android emulator, a request with a Wish goes from form to saved option against the compose environment (end-to-end test with the replayed model).
+- Each state above is drawn from the fixed town's replayed Preparation, not from a fixture written for the screen (component tests).
 
 #### api · Wish interpretation through the language-model port
 
@@ -4262,6 +4123,7 @@ flowchart LR
 - [ ] Add `POST /api/routes/wish-interpretations`, returning the interpretation as editable fields. The Route request carries the corrected interpretation, not the text.
 - [ ] Inject faults with a test double that times out, fails or answers slowly: the answer is "not understood" and the Route is built from the Profile alone.
 - [ ] Draft a labelled set of Wishes in Russian and English with their expected fields, and a by-hand script that scores a model against it field by field. Record its responses as replay recordings.
+- [ ] Review the labelled set and run the scoring script against the real model with a free-tier key present in `apps/api/.env`, inside the budget; below the ≥ 90 % field-by-field result of `NFR-36`, change the prompt and run it again. With no key present, the replayed set stands, and the real run is an "Owner only" line of S1.9-99.
 
 **Lane done when**
 
@@ -4269,7 +4131,7 @@ flowchart LR
 - Each fault of the double produces "not understood" and a Route from the Profile (named tests).
 - A Wish that tries to lift a Dealbreaker leaves it in force (named test).
 
-**Owner only.** Review and approve the labelled set. Run the scoring script against the real model with the owner's key, inside the budget, and accept the ≥ 90 % field-by-field result of `NFR-36` or ask for a prompt change.
+**Owner only.** Reading the labelled set and the result of the scoring run, if the owner wishes; it blocks nothing.
 
 #### client · Entering and correcting a Wish
 
@@ -4282,20 +4144,38 @@ flowchart LR
 **Tasks**
 
 - [ ] Add to the request screen of S1.1-09 its last field: an optional Wish.
-- [ ] Show "how I understood your request" as editable fields before planning, and "not understood" honestly.
+- [ ] Show "how I understood your request" as editable fields before planning, and "not understood" honestly, as the approved `understood` draws it (D-03: `usual`, `loading`, `offline`, `error`).
+
+### S1.4-10 · The Wish
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.4-09
+- **Requirements:** —
+- **Decisions:** ADR-0004 (points 3, 9–12), ADR-0015 (point 3), ADR-0028 (point 3), ADR-0027 (points 6, 12, 13), ADR-0006 (point 11), ADR-0025 (point 5)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, contract, "Done when", both parts and their "Owner only" went whole to S1.4-09, with its requirements (`RTE-2`, `PRF-6`, `NFR-36`, `NFR-11`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.4-09; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.4-09.
+
+- [ ] Nothing to do: see S1.4-09.
 
 ### S1.4-11 · Venues, and stale Dossiers
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-05, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S0.1-99, S1.0-07
+- **Depends on:** S1.4-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S0.1-99, S1.0-07
 - **Requirements:** `KNW-1`, `KNW-3`, `KNW-18`, `CUR-6`, `PLC-6`
 - **Decisions:** specification §3.3, specification §4.4 rules on freshness, ADR-0030 (point 3), ADR-0031 (point 22), ADR-0011 (point 6), ADR-0012 (point 9)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-KNW-14`, `S1-CUR-06`, `S1-KNW-13`
 
 **Outcome.** A Curator selects Venues in the console and each selected Venue gets a practical Dossier and a "why here" and appears in the next city version; a material change of a source article marks a Dossier stale, which is re-prepared, or proposed to the Curator when verified.
+
+By the owner's decision of 14 December 2026 this step was to join S1.4-03; it stays a step of its own, because together the two would hold some forty tasks, more than one worker builds and proves at once. It comes after what a person reads (S1.4-09) and before the first city is prepared (S1.4-06), whose Venues it prepares.
 
 **Contract first.** In `knowledge.api.ts`: "prepare this Venue" and "Venue deselected", and the practical Dossier as the console shows it; in the places module's interface (S1.3-05, S1.3-07), the Curator operation that selects a Venue and the kind of Freshness Check row for article revisions.
 
@@ -4356,1084 +4236,223 @@ flowchart LR
 
 - Two recorded revisions, one cosmetic and one material, mark only the material one stale, and a verified Dossier is not changed by the re-preparation.
 
-### S1.4-12 · The chosen model and thresholds applied
+### S1.4-06 · The model and thresholds chosen, and the first city prepared as text
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.4-05, S1.4-06, S1.4-07, S1.4-08
-- **Requirements:** `KNW-9`, `NFR-18`
-- **Decisions:** ADR-0004 (points 4, 5), ADR-0013 (point 6)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-21`
+- **Depends on:** S1.4-01, S1.4-03, S1.4-09, S1.4-11, S1.3-12
+- **Requirements:** `KNW-1`, `KNW-9`, `KNW-19`, `KNW-20`, `NFR-18`, `NFR-22`, `NFR-39`
+- **Decisions:** ADR-0004 (points 2, 4, 5, 7, 11), ADR-0013 (point 6), ADR-0027 (point 13), ADR-0012, ADR-0024 (spending envelope)
+- **Was:** `S1-KNW-18`, `S1-KNW-20`, `C-02`, `C-04`, `S1-KNW-21`, `S1-KNW-22`; on 14 December 2026 it took the whole of the steps S1.4-07, S1.4-08, S1.4-12 and S1.4-13
+- **Needs:** The local environment with the worker, the first city published in it (S1.3-12), and the free-tier keys of the providers in `apps/api/.env` when they are there.
 
-**Outcome.** Preparation runs with the model the owner chose in S1.4-07 and the thresholds set in S1.4-08, and the fixed town's recordings match them.
+**Outcome.** One command compares two models on the ten Places and writes the report; the session runs it on free tiers, reads it and chooses the model, with a judge of another family; it draws sentence–fact pairs from the comparison, labels them itself and sets the thresholds of the statement check from its labels, with the first reading of `NFR-18`; Preparation runs with that model and those thresholds; and the first city's area is prepared as text in the local environment inside the monthly budgets, its Dossiers waiting for the Curator in the verification queue. With no free-tier key present, the step closes on the recorded doubles, and the real run becomes an "Owner only" line of S1.9-99.
+
+By the owner's decision of 14 December 2026 this step holds what were five: the harness and the labelled sample (its own); the two checks that waited for the owner — the comparison of models on ten Places (S1.4-07) and the labelled sample of sentence–fact pairs (S1.4-08) —, which the session now makes itself; the chosen model and thresholds applied (S1.4-12); and the first city prepared as text (S1.4-13). It is the last step of the increment, so that what a person reads (S1.4-09) is built before the long run.
+
+**Contract first.** The format of the comparison's output that the sample is drawn from — per Place and model: the Stories with their sentences, cited facts, the source passage of each fact and the check's outcome — with a small synthetic output file that both tools test against; the two new workspace packages in `pnpm-workspace.yaml` and `pnpm-lock.yaml`.
+
+**Integration.** Draw a sample from the replayed comparison's real output and run the calibration on a synthetically labelled copy of it; then run the comparison for real, choose, label, calibrate and apply, and prepare the first city with what was chosen.
 
 **Done when**
 
-- A replayed Preparation of the fixed town runs with the configured model and thresholds, and the measure of `NFR-18` it reports is the one recorded in S1.4-08 for that configuration.
+- From replayed responses with no network, the comparison report is produced, a labelling sheet is drawn from its output, and the calibration command runs on a synthetically labelled copy of that sheet.
+- The comparison report shows, for every candidate on all ten Places, the facts taken from Belarusian-language sources, the share of statements that survive the statement check, the Stories side by side in Russian and English, and tokens and cost; the chosen model is the configured one, with its reasons in `docs/checks/S1.4-07-model-comparison.md`, and what was spent is in the ledger and within its budget. With no free-tier key present, the report is the replayed one and says so.
+- Every pair of the sample carries a label, made by the session and marked as such; the thresholds are in configuration, and `docs/checks/S1.4-08-labelled-sample.md` states both measures of `NFR-18` against their targets.
+- A replayed Preparation of the fixed town runs with the configured model and thresholds, and the measure of `NFR-18` it reports is the one recorded in `docs/checks/S1.4-08-labelled-sample.md` for that configuration.
+- With a free-tier key present: the console shows cost per Place and component for the prepared Places of the first city, no budget was exceeded, and the measured figures are written down beside the estimates. Without one: the step says so in its pull request, the replayed Preparation of the fixed town stands in for the run, and the real run is an "Owner only" line of S1.9-99.
+
+#### tools · Model comparison harness and the ten Places
+
+- **Owns:** `tools/model-comparison/**`
+- **Was:** `S1-KNW-18`
+
+**Goal.** A command runs extraction, generation and the statement check for the ten Places of report 06 §8.2 (and its reserve) on two configured models. It writes a report the owner reads: facts from Belarusian sources, the share of statements surviving the check, the Stories side by side, and cost.
+
+**Tasks**
+
+- [ ] Build the harness as a tool that stays, not as the script of one check: it takes any two entries of the model configuration and any fixed sample, runs each task on both — from recordings, or live with the owner's key and word — and writes one report side by side, with the cost of each. It is how a model is tried before it replaces the current one (`NFR-39`), and a free candidate and a paid one are compared the same way.
+- [ ] Add the ten Places and the reserve as a data file outside the product's code (data, not code).
+- [ ] Write the harness that runs both configurations, caches responses by model and prompt, and refuses to run past a cost cap.
+- [ ] Write a Markdown report of facts per source language, surviving share, Stories in both languages and cost (a document, not a page).
+- [ ] Test the harness on replayed responses.
+
+**Lane done when**
+
+- The harness produces the full report from replayed responses with no network.
+- A real run is one command, needs only the owner's keys, and stops at its cost cap.
+
+**Owner only.** A real run with a key the owner adds later, if the free tiers left a candidate out; it blocks nothing. The session runs the comparison itself (below).
+
+#### tools · Labelled sample material and threshold calibration
+
+- **Owns:** `tools/labelled-sample/**`
+- **Was:** `S1-KNW-20`
+
+**Goal.** Sentence–fact pairs in Russian and English are drawn from the comparison output into a labelling sheet. A calibration command sets the two thresholds from the labels and reports agreement and the first reading of `NFR-18`.
+
+**Tasks**
+
+- [ ] Draw a stratified sample of sentence–fact pairs in both languages from the comparison's output, covering pass, fail and borderline cases.
+- [ ] Write the labelling sheet as a CSV file with, in each row, the sentence, its cited facts and the passage of the source each fact came from. Two links are labelled (supports, does not support, partly): sentence to fact, and fact to source — `NFR-18` asks whether the source supports the statement. Build no page: this is data only.
+- [ ] Write the calibration command, which picks thresholds for the target precision and reports agreement of the automatic check with the labels and the lower bound of the confidence interval.
+
+**Lane done when**
+
+- The calibration command runs on a synthetic labelled file and outputs thresholds and agreement.
+
+**Owner only.** Labelling the sample again by hand, if the owner wishes: a person's labels then replace the session's. It blocks nothing; the session labels it (below).
+
+#### tools · The comparison run, the choice and the labels
+
+- **Was:** `C-02`, `C-04`
+
+**Goal.** The session runs the comparison of models on the ten Places itself, chooses the model, and labels the sample that sets the thresholds of the statement check — the two checks the owner was to make until 14 December 2026.
+
+**Tasks**
+
+- [ ] Run the comparison once per candidate with the free-tier keys present in `apps/api/.env`, inside the budget set in the cost ledger, every response kept as a recording. A paid candidate is not run: name it in "Proposals for the owner" with its price, if it looks noticeably better.
+- [ ] Assemble the reading pack in `docs/checks/S1.4-07-model-comparison.md`: for each Place and candidate — the facts taken from Belarusian-language sources, the share of statements that survive the statement check, the Stories side by side in Russian and English, tokens and cost.
+- [ ] Choose the model by the harness's scores and the session's own reading of the Stories; record the choice and its reasons in configuration and in the results, and name the judge model, which must be of another family than the generator.
+- [ ] Draw the sample from the Stories of the model comparison: sentence–fact pairs in Russian and English, including sentences labelled non-factual.
+- [ ] Label the sheet: for each pair, does the cited fact support the sentence, and does the passage of the source support the fact. Every label says that the session made it.
+- [ ] From the labels, set the upper and the lower threshold of the entailment step, and report both measures of `NFR-18` with their confidence interval in `docs/checks/S1.4-08-labelled-sample.md`.
+- [ ] Keep the labelled sample in the repository as the fixed set that tests and later readings reuse.
+
+**Owner only.** Accounts and keys of the model providers. Reading the comparison and the Stories, and labelling the sample again by hand, if the owner wishes: a person's labels then replace the session's. None of it blocks anything.
 
 #### api · Chosen model and thresholds applied
 
 - **Owns:** `apps/api/src/ports/language-model/**`, `apps/api/src/modules/knowledge/internal/statement-check/**`
 - **Was:** `S1-KNW-21`
 
-**Goal.** The model of S1.4-07 and the thresholds of S1.4-08 are the configuration of Preparation, and the recordings of the fixed town are regenerated to match; the voice of S1.5-03 is applied in S1.5-04.
+**Goal.** The model the session chose and the thresholds it calibrated (above) are the configuration of Preparation, and the recordings of the fixed town are regenerated to match; the voice is chosen and applied in S1.5-01.
 
 **Tasks**
 
 - [ ] Set the task-to-model configuration for extraction, scoring, naming and generation, and set the judge to a different family — as rows of the configuration table and in its file of defaults, not in code.
-- [ ] Set the thresholds and minimum length from S1.4-08, and record the first reading of `NFR-18` in the ADR's "measured since" list through a pull request the owner approves.
+- [ ] Set the thresholds and minimum length from the labelled sample, and record the first reading of `NFR-18` in the "measured since" list of ADR-0013 in the step's own pull request, dated, under the owner's rule of 14 December 2026.
 - [ ] Replace the synthetic recordings the fixed town's tests rely on with ones shaped like the chosen model's outputs.
 
 **Lane done when**
 
-- Every suite passes with the new configuration on replay, and the configuration names the S1.4-07 model and the S1.4-08 thresholds.
+- Every suite passes with the new configuration on replay, and the configuration names the chosen model and the calibrated thresholds.
 
-### S1.4-13 · The first city prepared as text
+#### data · The first city prepared as text
 
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.4-02, S1.4-05, S1.4-09, S1.4-11, S1.4-12, S1.3-12
-- **Requirements:** `KNW-1`, `KNW-19`, `NFR-22`
-- **Decisions:** ADR-0012, ADR-0024 (spending envelope), ADR-0004
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-KNW-22`
-- **Needs:** The local environment with the worker, the first city published in it (S1.3-12), and the owner's keys of the providers.
+- **Needs:** The local environment with the worker, the first city published in it (S1.3-12), and the free-tier keys of the providers in `apps/api/.env` when they are there.
 
-**Outcome.** Preparation of the first city's area runs in the local environment with real providers inside the monthly budgets, up to Stories as text, and the Curator receives Dossiers in the verification queue.
-
-**Done when**
-
-- The console shows cost per Place and component for the prepared Places, and no budget was exceeded.
-- The measured figures are written down beside the estimates.
+**Goal.** Preparation of the first city's area runs in the local environment with real providers inside the monthly budgets, up to Stories as text, and the Curator receives Dossiers in the verification queue.
 
 **Tasks**
 
 - [ ] Set the monthly budgets per provider from the spending envelope of ADR-0024.
-- [ ] Start Preparation for the first area from the console.
+- [ ] Start Preparation for the first area from the console, with the free-tier keys present; without them, record in the pull request that the run waits for the owner, and add it to the "Owner only" of S1.9-99.
 - [ ] Measure the cost per Place and per component, the database size after the run and the compute hours used, and record them beside the estimates of ADR-0004, ADR-0010 and ADR-0012.
 
-**Owner only.** Approve the spend and start the run. Verifying Dossiers is the Curator's work, done by the owner.
+**Owner only.** Verifying Dossiers is the Curator's work, done by the owner; it blocks nothing.
 
-### S1.4-99 · Gate: the critic's review of S1.4
+### S1.4-07 · check: comparison of language models on ten Places
+
+- **Status:** dropped
+- **Kind:** check
+- **Depends on:** S1.4-06
+- **Requirements:** —
+- **Decisions:** ADR-0004 (points 2, 4, 5, 7, 11), ADR-0013
+- **Dropped:** the owner's rule of 14 December 2026 — the session chooses the model and labels the sample, in S1.4-06. Its tasks and "Done when" went whole to S1.4-06; a check holds no requirement, so none was lost.
+- **Was:** —
+
+**Outcome.** Made by the session in S1.4-06; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this check are in S1.4-06.
+
+- [ ] Nothing to do: see S1.4-06.
+
+### S1.4-08 · check: the labelled sample of sentence–fact pairs
+
+- **Status:** dropped
+- **Kind:** check
+- **Depends on:** S1.4-06
+- **Requirements:** —
+- **Decisions:** ADR-0013 (point 6)
+- **Dropped:** the owner's rule of 14 December 2026 — the session chooses the model and labels the sample, in S1.4-06. Its tasks and "Done when" went whole to S1.4-06; a check holds no requirement, so none was lost.
+- **Was:** —
+
+**Outcome.** Made by the session in S1.4-06; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this check are in S1.4-06.
+
+- [ ] Nothing to do: see S1.4-06.
+
+### S1.4-12 · The chosen model and thresholds applied
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.4-06
+- **Requirements:** —
+- **Decisions:** ADR-0004 (points 4, 5), ADR-0013 (point 6)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, "Done when" and its part went whole to S1.4-06, with its requirements (`KNW-9`, `NFR-18`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.4-06; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.4-06.
+
+- [ ] Nothing to do: see S1.4-06.
+
+### S1.4-13 · The first city prepared as text
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.4-06
+- **Requirements:** —
+- **Decisions:** ADR-0012, ADR-0024 (spending envelope), ADR-0004
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, "Done when", tasks, "Needs" and "Owner only" went whole to S1.4-06, with its requirements (`KNW-1`, `KNW-19`, `NFR-22`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.4-06; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.4-06.
+
+- [ ] Nothing to do: see S1.4-06.
+
+### S1.4-99 · Gate: closing S1.4
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.4-01, S1.4-02, S1.4-03, S1.4-04, S1.4-05, S1.4-06, S1.4-09, S1.4-10, S1.4-11, S1.4-12, S1.4-13
+- **Depends on:** S1.4-01, S1.4-03, S1.4-09, S1.4-11, S1.4-06
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 
-**Outcome.** An independent critic has used what S1.4 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.4.md`.
+**Outcome.** S1.4 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
 
 **Done when**
 
 - Every build step of S1.4 is done or dropped.
-- `docs/reviews/S1.4.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S1.4 really built, and corrected where it no longer fits.
+- The screens S1.4 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** In the local environment, with the first city prepared, the critic asks for Routes of the first city with the same request and two or three different Profiles, then with a Wish, and checks that the Routes differ visibly and that "how I understood your request" matches the Wish (`RTE-2`, `NFR-36`). For each Place of a Route, the critic reads the "why it is here" line and judges whether it is true of that Place (`RTE-9`). The critic reads the Stories of several Places in Russian and English, opens the source of every factual sentence and checks that it supports the sentence (`KNW-8`, `KNW-16`, `NFR-18`), and that the automatic-origin and verification marks are shown (`KNW-15`). The critic finds a sensitive Place whose Dossier is not verified and confirms it is in a Route with no Story in either language (`KNW-14`), then verifies it in the console and sees the Stories appear. The critic reads the cost per Place on the console's dashboard (`KNW-19`).
+**The front review looks at.** The screens S1.4 builds, each beside its approved image under `design/approved/`, in both themes and both languages: in the app and on the web, the photographs on the stops of a Route and on the Route Page, the screen of a Place (`place`), a Story as text with its "More" blocks and its marks (`story`), the source of a sentence (`sentence`) and a Story on the web (`web-story`); the Wish on the request screen and "how I understood your request" (`understood`); and in the console, the verification queue (`console-queue`), the Dossier editor (`console-dossier`), Preparation control (`console-preparation`), the dashboards (`console-dashboards`) and Venue selection (`console-venues`).
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.4.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
-
-## S1.5 — Voice
-
-This increment gives the Stories of S1.4 their voice. It goes in this order: the cloud adapters of the speech ports and the pronunciation dictionary with text normalisation, which together turn a Story into a synthesis request; then Narration with back-transcription, joined to the Preparation workflow, beside the Curator's pronunciation editor and the harness of the listening comparison. The owner then chooses the voice by ear (S1.5-03), and the chosen voice is applied while the read side gains Narration references, the Dossier editor gains listening, and the web gains manual play of Stories on the Route Page. Introductions, finales and bridge connectives come next, because they are voiced per Route; the Narration of the first city follows. The sizes are measured in the cloud (`S2.0-06`). The voice is where quality is heard first: the listening comparison takes paid voices beside the free ones when the owner agrees to try them, and the provider and the voice stay configuration (`NFR-39`). The first city is narrated in the local environment.
-
-The conventions of S1.4 hold here: lanes split the `knowledge` module by folder, and new migrations and recordings are new files added by the lane whose module or port they belong to. At the end of the increment, a person opens a Route of the first city on the web and plays each Story by hand with its text following the audio.
-
-**Outcome.** Every Story of the first city has a Narration in Russian and English in the chosen voice, with names stressed as the pronunciation dictionary says; a Curator listens and corrects a stress in the console; a person plays a Story by hand on the web with the text following.
-
-<!-- generated:increment S1.5 -->
-<!-- prettier-ignore-start -->
-```mermaid
-flowchart LR
-  classDef done fill:#d3f9d8,stroke:#2b8a3e,color:#000
-  classDef progress fill:#fff3bf,stroke:#e67700,color:#000
-  classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
-  classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
-  classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_5_01["<b>S1.5-01</b><br/>Speech adapters and the pronunciation dictionary"]:::todo
-  S1_5_02["<b>S1.5-02</b><br/>Narration with back-transcription; the pronunciation editor; the listening harness"]:::todo
-  S1_5_03(["<b>S1.5-03</b><br/>check: the listening comparison of voices"]):::todo
-  S1_5_04["<b>S1.5-04</b><br/>The chosen voice applied; listening in the console and on the web"]:::todo
-  S1_5_05["<b>S1.5-05</b><br/>Introductions, finales and bridge connectives"]:::todo
-  S1_5_06["<b>S1.5-06</b><br/>Narration of the first city"]:::todo
-  S1_5_99{{"<b>S1.5-99</b><br/>Gate: the critic's review of S1.5"}}:::todo
-  S0_1_99(["S0.1-99"]):::outside
-  S1_0_03(["S1.0-03"]):::outside
-  S1_0_06(["S1.0-06"]):::outside
-  S1_0_07(["S1.0-07"]):::outside
-  S1_2_02(["S1.2-02"]):::outside
-  S1_2_04(["S1.2-04"]):::outside
-  S1_3_04(["S1.3-04"]):::outside
-  S1_3_10(["S1.3-10"]):::outside
-  S1_4_01(["S1.4-01"]):::outside
-  S1_4_03(["S1.4-03"]):::outside
-  S1_4_05(["S1.4-05"]):::outside
-  S1_4_09(["S1.4-09"]):::outside
-  S1_4_13(["S1.4-13"]):::outside
-  S1_4_99(["S1.4-99"]):::outside
-  S1_4_99 --> S1_5_01
-  S1_4_01 --> S1_5_01
-  S1_4_03 --> S1_5_01
-  S1_4_05 --> S1_5_01
-  S1_5_01 --> S1_5_02
-  S1_4_01 --> S1_5_02
-  S1_4_05 --> S1_5_02
-  S1_3_04 --> S1_5_02
-  S1_0_06 --> S1_5_02
-  S0_1_99 --> S1_5_02
-  S1_0_07 --> S1_5_02
-  S1_5_02 --> S1_5_03
-  S1_5_02 --> S1_5_04
-  S1_5_03 --> S1_5_04
-  S1_4_09 --> S1_5_04
-  S1_2_04 --> S1_5_04
-  S1_3_10 --> S1_5_04
-  S1_0_03 --> S1_5_04
-  S0_1_99 --> S1_5_04
-  S1_0_07 --> S1_5_04
-  S1_5_02 --> S1_5_05
-  S1_5_04 --> S1_5_05
-  S1_4_05 --> S1_5_05
-  S1_2_02 --> S1_5_05
-  S1_5_04 --> S1_5_06
-  S1_5_05 --> S1_5_06
-  S1_4_13 --> S1_5_06
-  S1_5_01 --> S1_5_99
-  S1_5_02 --> S1_5_99
-  S1_5_04 --> S1_5_99
-  S1_5_05 --> S1_5_99
-  S1_5_06 --> S1_5_99
-```
-<!-- prettier-ignore-end -->
-<!-- /generated -->
-
-### S1.5-01 · Speech adapters and the pronunciation dictionary
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.4-99, S1.4-01, S1.4-03, S1.4-05
-- **Requirements:** `NFR-23`, `KNW-11`, `KNW-12`, `NFR-39`
-- **Decisions:** ADR-0014 (points 1–7), ADR-0027 (points 6, 12)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-04`, `S1-KNW-10`
-
-**Outcome.** The synthesis and recognition ports have cloud adapters with recorders, and a Story's text, normalised and carrying the dictionary's pronunciation hints, becomes a synthesis request.
-
-**Contract first.** `PronunciationHint` and the synthesis request as `apps/api/src/ports/speech-synthesis/speech-synthesis.port.ts` defines them — any change to them is made and committed here, before the lanes start; the pronunciation dictionary's interface in `knowledge.api.ts` (look up entries for a text and language, correct an entry, the event "entry corrected").
-
-**Integration.** Run the normaliser and the dictionary's hints through the replayed synthesis adapter in both hint modes.
-
-**Done when**
-
-- For a fixture Story containing a name with a dictionary entry, the normalised text and its hints go through the replay adapter of the synthesis port, and the request carries the hint in the configured mode, SSML or respelling (integration test).
-
-#### api · Speech cloud adapters and recordings
-
-- **Owns:** `apps/api/src/ports/speech-synthesis/**`, `apps/api/src/ports/speech-recognition/**`
-- **Was:** `S1-KNW-04`
-- **Needs:** The Text-to-Speech service enabled in the Google Cloud project of S1.4-02, the owner's application-default credentials on the developer's machine, and the owner's keys of any other provider as local configuration that is never committed.
-
-**Goal.** `SpeechSynthesis` has a Google Cloud Text-to-Speech adapter that turns pronunciation hints into SSML (with respelling as the fallback inside the adapter). `SpeechRecognition` has a hosted Whisper adapter on Groq that returns word timings. Both have recorder modes and fault doubles.
-
-**Tasks**
-
-- [ ] Keep the provider and the voice of each language behind `SpeechSynthesis`, and the recogniser behind `SpeechRecognition`, in the same configuration that is data as the models of S1.4-02. Write the port, the recorder and the fault double so that an adapter for another provider — a paid one, when the owner says yes to it — is one file and one entry of that configuration (`NFR-39`).
-- [ ] Write the synthesis adapter, which returns AAC mono in M4A and translates hints into `<phoneme>` or stressed spelling according to configuration.
-- [ ] Implement the respelling fallback, switched by configuration, which keeps the displayed text unchanged.
-- [ ] Write the recognition adapter, returning the text and word-level timings.
-- [ ] Add recorder modes that write `recordings/speech-synthesis` and `recordings/speech-recognition` in the documented format.
-- [ ] Add test doubles with failure, timeout and slow-answer modes.
-
-**Lane done when**
-
-- The fault-injection suite of ADR-0027 point 6 passes for both speech ports.
-- The adapters pass tests against recorded HTTP exchanges, and the replay adapters serve the recorder's output unchanged.
-
-**Owner only.** Enable the speech service and store the keys. Real recordings are made by the owner.
-
-**Room to improve.** An adapter for an open speech model as the second, replaceability-proving synthesis adapter of ADR-0014 point 1.
-
-#### api · Pronunciation dictionary and text normalisation
-
-- **Owns:** `apps/api/src/modules/knowledge/internal/pronunciation/**`, `apps/api/src/modules/knowledge/internal/normalisation/**`
-- **Was:** `S1-KNW-10`, `S1-KNW-07`
-
-**Goal.** Our own pronunciation dictionary holds, per entity and language, the stressed spelling and an optional phonetic reading. Text is normalised and the entries applied before synthesis, and a correction regenerates every affected Narration.
-
-**Tasks**
-
-- [ ] Add the dictionary table (entity, language, written form, stressed spelling, phonetic reading, origin, unknown-stress flag) and per-Story overrides for an ordinary word.
-- [ ] Seed entries from the stress marks in the lead of Russian articles where present. Otherwise flag the stress as unknown, which marks the Story for listening.
-- [ ] Seed pronunciation dictionary entries for the names that Preparation proposes (S1.4-05), through the dictionary's interface.
-- [ ] Write the normaliser for numbers, dates, years, Roman numerals and abbreviations in Russian and English.
-- [ ] Apply entries as `PronunciationHint`s to the synthesis request.
-- [ ] On a correction, find every Narration that contains the entity and enqueue its regeneration.
-
-**Lane done when**
-
-- A test changes one entry and finds exactly the Narrations containing that entity enqueued for regeneration.
-- The normaliser turns the abbreviation-and-numbers line of the listening material (report 06 §8.3, line 26) into the expected spoken text.
-
-### S1.5-02 · Narration with back-transcription; the pronunciation editor; the listening harness
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.5-01, S1.4-01, S1.4-05, S1.3-04, S1.0-06, S0.1-99, S1.0-07
-- **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-11`, `KNW-12`, `KNW-13`, `CUR-3`, `NFR-39`
-- **Decisions:** ADR-0014 (points 2–8), ADR-0010 (points 3, 5), ADR-0012 (points 1, 2, 7, 8, 9, 11), ADR-0027 (point 7)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-11`, `S1-KNW-12`, `S1-CUR-09`, `S1-KNW-19`
-
-**Outcome.** Preparation synthesises every Story in Russian and English and transcribes it back; a Curator corrects a pronunciation in the console and the affected Narrations are regenerated; one command builds the blind listening set for the comparison of voices.
-
-**Contract first.** In `knowledge.api.ts`: the Narration (Story, language, content hash, word timings, mismatch flags), the synthesise and transcribe step signatures as the workflow calls them, and the progress of a regeneration; the console's endpoints of the pronunciation editor in `packages/contracts`; the new workspace package of the listening harness in `pnpm-workspace.yaml` and `pnpm-lock.yaml`.
-
-**Integration.** Wire the editor's endpoints to the dictionary and to the regeneration; walk the correction below end to end.
-
-**Done when**
-
-- On replay, a correction made in the console's pronunciation editor regenerates, through the Preparation workflow, the Narration of the fixed town's Story that contains the name, and the new Narration has its word timings and the new hint in its request (integration test through the console API).
-
-#### api · Narration and back-transcription, in the Preparation workflow
-
-- **Owns:** `apps/api/src/modules/knowledge/internal/narration/**`, `apps/api/src/modules/knowledge/internal/preparation/**`
-- **Was:** `S1-KNW-11`, `S1-KNW-12`
-- **Needs:** The `ObjectStore` port (private bucket).
-
-**Goal.** Every Story has a Narration in Russian and English, stored content-addressed in the private bucket. Each Narration is transcribed back, its word timings are stored, and mismatches with the text are flagged for the Curator. The Preparation workflow of S1.4-05 gains the synthesise and transcribe steps.
-
-**Tasks**
-
-- [ ] Write the synthesis step per Story and language, stopping at the synthesis budget.
-- [ ] Store audio under its content hash, so a repeated step overwrites nothing.
-- [ ] Write the back-transcription step and store word timings with the Narration for the text that follows the audio.
-- [ ] Compare the transcript with the normalised text and flag mismatching words for the Curator.
-- [ ] Keep the Story text always alongside the Narration in the read model.
-- [ ] Add the synthesise and transcribe steps to the Preparation workflow, after the statement check.
-
-**Lane done when**
-
-- On replay, each fixture Story has a Narration in both languages, with timings, in the local private bucket.
-- A recorded transcript with a substituted name produces one flag.
-- A synthesis budget of zero stops the step and leaves the Story with text and no audio.
-- The Preparation suite of ADR-0027 point 7 passes again with the synthesise and transcribe steps in the workflow.
-
-#### console · Pronunciation editor
-
-- **Owns:** `apps/console/src/screens/pronunciation/**`, `apps/api/src/modules/knowledge/internal/console/pronunciation/**`
-- **Was:** `S1-CUR-09`
-
-**Goal.** A Curator finds entries by entity and language, edits the stressed spelling or phonetic reading, plays a preview, and saves. Affected Narrations are regenerated, and back-transcription mismatches and unknown stresses are listed for review.
-
-**Tasks**
-
-- [ ] Add the entry list with filters (unknown stress, flagged by back-transcription).
-- [ ] Add the editor with playback of a preview synthesis, which counts against the synthesis budget.
-- [ ] Save, then show the Narrations enqueued for regeneration and their progress.
-- [ ] Add a per-Story ordinary-word override.
-
-**Lane done when**
-
-- An integration test corrects an entry on replay and finds the regenerated Narration's request carrying the new hint (acceptance of §4.4, the audible check being the owner's).
-
-#### tools · Listening comparison material and harness
-
-- **Owns:** `tools/listening-comparison/**`
-- **Was:** `S1-KNW-19`
-
-**Goal.** A command synthesises the thirty lines of report 06 §8.3 in each candidate voice — the Google voice families, and any voice of another provider the owner agreed to try — with and without pronunciation hints. It writes a blind listening set: audio files under shuffled names, a marking sheet (CSV) and a separate key file. Files from an open model that the owner supplies are shuffled in the same way.
-
-**Tasks**
-
-- [ ] Let the listening set take samples of any provider beside the free voices — a paid one the owner agreed to try, an open model — under the same shuffled names, so that quality is compared by ear before money is spent. Name the paid candidates worth hearing, with what narrating the first city would cost in each, for the owner to choose from. Keep the harness as a tool for every later change of voice.
-- [ ] Add the thirty lines with their sourced stresses as a data file.
-- [ ] Write the harness to synthesise each line per voice family, with hints on and off, within the free quota, and cap the characters.
-- [ ] Write the blind set: shuffled file names, a marking sheet, and the key in a separate file that the harness reveals only after marking. Build no page: this is data only.
-- [ ] Test it on replayed audio.
-
-**Lane done when**
-
-- The set is built from replayed audio with no network, and neither the file names nor the sheet reveal the key.
-
-**Owner only.** Produce the open-model samples, run the real synthesis, listen and mark; this is check S1.5-03.
-
-### S1.5-03 · check: the listening comparison of voices
-
-- **Status:** todo
-- **Kind:** check
-- **Depends on:** S1.5-02
-- **Requirements:** —
-- **Decisions:** ADR-0014 (points 6 and 8), ADR-0003 (point 7)
-- **Review:** —
-- **Asked:** —
-- **Was:** `C-03`
-
-**Outcome.** The voice family is chosen by ear, and it is known whether pronunciation hints work in Russian and whether an automatic stress step is needed.
-
-**Done when**
-
-- Every phrase exists in every candidate voice, with and without hints.
-- The results name the voice family and answer both questions with counts.
-
-**Tasks**
-
-- [ ] Prepare the synthesis so that the owner starts it with one command and their own account: the 20–30 phrases with names of Places in each candidate voice family, with and without pronunciation hints, inside the free quota; and the same phrases in each paid voice the owner agreed to try, with the cost of that run stated before it starts.
-- [ ] Prepare a blind listening sheet — samples in random order, the voice hidden — and the form for the answers.
-- [ ] Record the outcome in `docs/checks/S1.5-03-listening-comparison.md`: the family chosen, whether hints changed what was heard, how often stress in ordinary words was wrong.
-- [ ] If stress is wrong too often, add the step for the automatic stress step to this plan; ADR-0003, point 7 names it as the one case that brings a small Python job back.
-
-**Owner only.** Listening and choosing; the cloud account the voices are synthesised with; which paid voices, if any, are bought for the comparison, and whether the chosen voice may cost money.
-
-### S1.5-04 · The chosen voice applied; listening in the console and on the web
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.5-02, S1.5-03, S1.4-09, S1.2-04, S1.3-10, S1.0-03, S0.1-99, S1.0-07
-- **Requirements:** `KNW-11`, `KNW-12`, `KNW-16`, `NFR-20`, `CUR-2`, `OUT-20`, `NFR-27`
-- **Decisions:** ADR-0014 (points 6, 8), ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0012 (point 9), ADR-0007 (point 1), ADR-0005 (point 2)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-21`, `S1-KNW-16`, `S1-CUR-08`, `S1-OUT-20`
-
-**Outcome.** Narrations are synthesised in the chosen voice; the read side of a Story returns its Narration references with timings; a Curator listens with the text in the Dossier editor; on the web a person plays each Story of a Route by hand with its text following the audio.
-
-**Contract first.** The read contract in `packages/contracts` gains the Narration blob hashes and timings, per Story and language; the public or signed link by which the web player and the console's player fetch a Narration; a fixture Story with its Narration and timings that the console and client lanes test against.
-
-**Integration.** Put the player on the Route Page of S1.2-04 and its Outing view; regenerate the fixed town's Narrations in the chosen voice on replay; run the browser test below.
-
-**Done when**
-
-- On the web build against the compose environment, a person opens the Route Page of a Route of the fixed town and plays a Story whose Narration was made in the chosen voice, and the highlighted text follows it (browser test).
-
-#### api · Chosen voice and Narration references
-
-- **Owns:** `apps/api/src/modules/knowledge/internal/read-side/**`, `apps/api/src/ports/speech-synthesis/**`
-- **Was:** `S1-KNW-21`, `S1-KNW-16`
-
-**Goal.** The voice family and hint mode of S1.5-03 are the configuration of synthesis, the fixed town's speech recordings are regenerated to match, and the read side of a Story also returns its Narration references with timings.
-
-**Tasks**
-
-- [ ] Set the voice per language and the hint mode (SSML or respelling) from S1.5-03 — as rows of the configuration table of S1.4-01 and in its file of defaults, not in code.
-- [ ] Replace the synthetic speech recordings the fixed town's tests rely on with ones made in the chosen voices.
-- [ ] Return with each Story the Narration blob hashes and timings of the read contract, withheld with the Story.
-
-**Lane done when**
-
-- Every suite passes with the voice configuration on replay, and the configuration names the S1.5-03 voices.
-
-**Owner only.** If S1.5-03 shows that ordinary-word stress needs an automatic step, decide whether to add the small Python job of ADR-0003 point 7. That is a separate package not drafted here.
-
-#### console · Listening in the Dossier editor
-
-- **Owns:** `apps/console/src/screens/dossier-editor/**`, `apps/api/src/modules/knowledge/internal/console/dossier-editor/**`
-- **Was:** `S1-CUR-08`
-
-**Goal.** In the Dossier editor a Curator regenerates the Narration of a Place and listens to it with the text.
-
-**Tasks**
-
-- [ ] Add regenerating the Narration for this Place, the Narration player with following text, and back-transcription flags.
-
-#### client · Manual play of Stories on the web
-
-- **Owns:** `apps/mobile/src/web/story-player/**`
-- **Was:** `S1-OUT-20`
-- **Needs:** Public or signed links to Narrations, and Story texts with word timings.
-
-**Goal.** On the web a person sees the Route and plays each Story by hand with its text following the audio. Nothing starts by itself, and there is no offline work.
-
-**Tasks**
-
-- [ ] Add a play control per stop on the Route Page and its Outing view, using the web side of the playback interface.
-- [ ] Show the text in step with the audio, with speed and rewind.
-- [ ] Show the automatic Outing and offline use as "available in the app", not hidden.
-- [ ] Respect entitlements for Narrations through the single entitlement check.
-
-**Lane done when**
-
-- A browser test plays a fixture Story by hand and the highlighted text follows it.
-- The automated WCAG 2.2 AA check passes on the page with the player.
-
-### S1.5-05 · Introductions, finales and bridge connectives
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.5-02, S1.5-04, S1.4-05, S1.2-02
-- **Requirements:** `KNW-7`, `KNW-11`
-- **Decisions:** ADR-0016 (points 1–5), ADR-0013, ADR-0014
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-17`
-
-**Outcome.** The connective phrases exist voiced in both languages, and for a chosen Route the worker prepares a checked and voiced introduction and finale, ready for the Route Pack.
-
-**Done when**
-
-- When a Route of the fixed town is saved to the collection on replay, its introduction and finale are prepared in both languages and readable through the knowledge module's interface with their Route version (integration test).
-
-#### api · Introductions, finales and bridge connectives
-
-- **Owns:** `apps/api/src/modules/knowledge/internal/route-stories/**`, `apps/api/src/modules/knowledge/internal/connectives/**`
-- **Was:** `S1-KNW-17`
-- **Needs:** The planning track signals that a Route was chosen (with its version and Places); the Route Pack track adds the results to the Pack; the notification outbox tells the person that Stories are ready (`NTF-1`).
-
-**Goal.** A fixed set of connective phrases is voiced once per language. For a chosen Route, the worker generates, checks and voices an introduction and a finale from the facts of its Places, leaving out sensitive unverified Places.
-
-**Tasks**
-
-- [ ] Write the connective phrases per language as data, marked non-factual, and synthesise them once.
-- [ ] Add the Route workflow: generate the introduction and finale from the Places' facts, check them, synthesise them, and hand them to the Route Pack.
-- [ ] Leave the facts of sensitive unverified Places out of both.
-- [ ] Mark the result as tied to its Route version, so that a changed Route falls back to assembled ones.
-
-**Lane done when**
-
-- For a replayed chosen Route of the fixed town, the introduction and finale exist in both languages with Narration, and none cites a fact of the sensitive unverified Place.
-- Their cost is recorded per Route in the ledger.
-
-### S1.5-06 · Narration of the first city
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.5-04, S1.5-05, S1.4-13
-- **Requirements:** `KNW-1`, `KNW-11`, `KNW-19`, `NFR-22`
-- **Decisions:** ADR-0012, ADR-0024 (spending envelope), ADR-0014 (point 8)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-KNW-22`
-- **Needs:** The local environment with the worker, and the owner's keys of the speech providers.
-
-**Outcome.** The Stories of the first city's prepared area are narrated in the local environment in the chosen voice, inside the monthly budgets — and inside the free quota of synthesis unless the owner approved spending for the voice.
-
-**Done when**
-
-- The console shows cost per Place and component, speech included, for the narrated Places, and no budget was exceeded.
-- The measured figures of speech are written down beside the estimates.
-
-**Tasks**
-
-- [ ] Start the Narration of the first area's Stories from the console and let synthesis follow the free quota.
-- [ ] Measure the cost of speech per Place and the size of the stored audio, and record them beside the estimates of ADR-0014 and ADR-0010.
-
-**Owner only.** Approve the spend of synthesis and start the run. Listening to the Narrations flagged for listening is the Curator's work, done by the owner.
-
-### S1.5-99 · Gate: the critic's review of S1.5
-
-- **Status:** todo
-- **Kind:** gate
-- **Depends on:** S1.5-01, S1.5-02, S1.5-04, S1.5-05, S1.5-06
-- **Requirements:** —
-- **Review:** —
-- **Asked:** —
-
-**Outcome.** An independent critic has used what S1.5 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.5.md`.
-
-**Done when**
-
-- Every build step of S1.5 is done or dropped.
-- `docs/reviews/S1.5.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S1.5 really built, and corrected where it no longer fits.
-
-**The critic walks this.** In the local environment, the critic opens on the web the Route Page of a Route of the first city and plays several Stories by hand in Russian and in English, checking that the text follows the audio, that speed and rewind work and that nothing starts by itself (`OUT-20`, `KNW-11`, `NFR-27`). The critic listens for names of Places and notes every wrong stress, then corrects one in the console's pronunciation editor and confirms that the regenerated Narration carries the correction (`KNW-12`, `CUR-3`). The critic looks at the back-transcription flags of a few Narrations in the Dossier editor and judges whether they point at real mismatches (`KNW-13`). The critic confirms that a sensitive Place whose Dossier is not verified has no Narration in the Route, and reads the speech cost per Place on the dashboard (`KNW-14`, `KNW-19`).
-
-**Tasks**
-
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.5.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
-
-## S1.6 — The guided Outing
-
-This increment turns the engine that S1.3-10 built for the device check into the Outing a person takes with the phone in a pocket. It opens with a conditional step: if the device check of S1.3-11 failed, the location session, the trigger engine and the audio session move into a native module first; if it passed, that step is dropped. Then the Route Pack — its manifest on the server and its download on the device, with the entitlement snapshot that lets downloaded content play without a network — because every later screen reads from it. The Outing screen and its lifecycle come next — with the Outing's state on the device and its record on the server, which wait here because nothing calls them sooner — and with the estimate of a leg from the person's position that both the pre-Start re-timing and replanning use. Guided and Quiet Mode with Story playback and the battery warnings follow on that screen; then bridges and replanning on the device; then what happens when the network drops, which needs all of them. The field protocol — the tools with which the owner walks the reference Outing and calibrates from it — comes after stage S1, with the imitation of the cloud (`S2.0-12`).
-
-The Route Pack holds no map and no street network until S4 (`OUT-23`): map tiles come from the public bucket as on the web, a leg from the person's position is estimated on the device and stays an estimate — nothing about it is sent to the server (ADR-0009, point 11) — and a leg between two Places that replanning created is drawn straight until the server supplies its walking line. Straying and the way back (`OUT-12`) and the whole Outing in airplane mode are S4's. At the end of this increment an Outing on a Route of the first city, driven by a recorded track in the emulator with the screen off, runs to its end: Stories start by themselves, bridges play between Places, a skip or "40 minutes left" is replanned on the phone, and the guide keeps working when the network drops.
-
-**Outcome.** In the local environment, an Outing on a Route of the first city, driven by a recorded track with the screen off, runs to its end: Stories start by themselves at the Places, bridges play between them, a skip or "40 minutes left" replans on the phone, and the guide keeps working when the network drops.
-
-<!-- generated:increment S1.6 -->
-<!-- prettier-ignore-start -->
-```mermaid
-flowchart LR
-  classDef done fill:#d3f9d8,stroke:#2b8a3e,color:#000
-  classDef progress fill:#fff3bf,stroke:#e67700,color:#000
-  classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
-  classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
-  classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_6_01["<b>S1.6-01</b><br/>The native Outing engine — only if the device check failed"]:::todo
-  S1_6_02["<b>S1.6-02</b><br/>The Route Pack: its manifest on the server, its download on the device"]:::todo
-  S1_6_03["<b>S1.6-03</b><br/>The Outing screen and its lifecycle"]:::todo
-  S1_6_04["<b>S1.6-04</b><br/>Guided Mode, Quiet Mode and Story playback; the battery"]:::todo
-  S1_6_05["<b>S1.6-05</b><br/>Bridges, the introduction and the finale; replanning on the device"]:::todo
-  S1_6_06["<b>S1.6-06</b><br/>When the network drops"]:::todo
-  S1_6_99{{"<b>S1.6-99</b><br/>Gate: the critic's review of S1.6"}}:::todo
-  S0_1_99(["S0.1-99"]):::outside
-  S1_0_06(["S1.0-06"]):::outside
-  S1_0_07(["S1.0-07"]):::outside
-  S1_1_01(["S1.1-01"]):::outside
-  S1_1_05(["S1.1-05"]):::outside
-  S1_1_07(["S1.1-07"]):::outside
-  S1_1_09(["S1.1-09"]):::outside
-  S1_2_01(["S1.2-01"]):::outside
-  S1_2_02(["S1.2-02"]):::outside
-  S1_3_10(["S1.3-10"]):::outside
-  S1_3_11(["S1.3-11"]):::outside
-  S1_4_01(["S1.4-01"]):::outside
-  S1_4_02(["S1.4-02"]):::outside
-  S1_4_09(["S1.4-09"]):::outside
-  S1_5_04(["S1.5-04"]):::outside
-  S1_5_05(["S1.5-05"]):::outside
-  S1_5_99(["S1.5-99"]):::outside
-  S1_3_11 --> S1_6_01
-  S1_5_99 --> S1_6_02
-  S1_5_04 --> S1_6_02
-  S1_5_05 --> S1_6_02
-  S1_4_01 --> S1_6_02
-  S1_4_02 --> S1_6_02
-  S1_4_09 --> S1_6_02
-  S1_2_01 --> S1_6_02
-  S1_2_02 --> S1_6_02
-  S1_1_07 --> S1_6_02
-  S1_1_01 --> S1_6_02
-  S1_0_06 --> S1_6_02
-  S1_6_02 --> S1_6_03
-  S1_3_10 --> S1_6_03
-  S1_3_11 --> S1_6_03
-  S1_2_01 --> S1_6_03
-  S1_1_09 --> S1_6_03
-  S1_0_07 --> S1_6_03
-  S0_1_99 --> S1_6_03
-  S1_6_03 --> S1_6_04
-  S1_3_10 --> S1_6_04
-  S1_3_11 --> S1_6_04
-  S1_5_04 --> S1_6_04
-  S1_4_09 --> S1_6_04
-  S1_0_07 --> S1_6_04
-  S0_1_99 --> S1_6_04
-  S1_6_03 --> S1_6_05
-  S1_6_04 --> S1_6_05
-  S1_5_05 --> S1_6_05
-  S1_3_11 --> S1_6_05
-  S1_2_01 --> S1_6_05
-  S1_2_02 --> S1_6_05
-  S1_1_05 --> S1_6_05
-  S1_1_07 --> S1_6_05
-  S1_0_07 --> S1_6_05
-  S0_1_99 --> S1_6_05
-  S1_6_02 --> S1_6_06
-  S1_6_04 --> S1_6_06
-  S1_6_05 --> S1_6_06
-  S1_0_07 --> S1_6_06
-  S0_1_99 --> S1_6_06
-  S1_6_01 --> S1_6_99
-  S1_6_02 --> S1_6_99
-  S1_6_03 --> S1_6_99
-  S1_6_04 --> S1_6_99
-  S1_6_05 --> S1_6_99
-  S1_6_06 --> S1_6_99
-```
-<!-- prettier-ignore-end -->
-<!-- /generated -->
-
-### S1.6-01 · The native Outing engine — only if the device check failed
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.3-11
-- **Requirements:** `OUT-3`, `OUT-5`, `NFR-25`
-- **Decisions:** ADR-0005 (point 7), ADR-0027 (point 3)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-OUT-21`
-
-**Outcome.** If the device check of S1.3-11 failed, the location session, the trigger engine and the audio session run in a native Expo module behind the interfaces they already have, and the rest of the app does not change. If the device check passed, this step is set to `dropped` and nothing is built.
-
-**Done when**
-
-- The app runs an Outing of the device-check build on the native implementation, selected by configuration, and the same build on the TypeScript implementation still passes its tests.
-
-#### client · Native location, trigger and audio module
-
-- **Owns:** `apps/mobile/modules/outing-engine/**`, `apps/mobile/src/outing/engine/**`, `tools/trigger-parity/**`
-- **Was:** `S1-OUT-21`
-
-**Goal.** If the device check fails, the location session, the trigger engine and the audio session run in a native Expo module (Swift and Kotlin) behind the interfaces the TypeScript ones already have, and nothing else changes.
-
-**Tasks**
-
-- [ ] Write an Expo module in Swift and Kotlin with the session interfaces of S1.3-10.
-- [ ] Port the trigger function, and run the same recorded tracks against it through a test harness that compares its events with the TypeScript function's.
-- [ ] Switch the app to the native implementation by configuration.
-
-**Lane done when**
-
-- The native trigger engine produces the same events as `packages/triggers` on every recorded and synthetic track.
-- Every end-to-end emulator test of the Outing passes on the native implementation.
-
-**Owner only.** Decide, from S1.3-11, whether this step is needed at all. Repeat the device check with it.
-
-### S1.6-02 · The Route Pack: its manifest on the server, its download on the device
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.5-99, S1.5-04, S1.5-05, S1.4-01, S1.4-02, S1.4-09, S1.2-01, S1.2-02, S1.1-07, S1.1-01, S1.0-06
-- **Requirements:** `OUT-14`, `OUT-15`, `RTE-12`, `NFR-8`, `ENT-6`
-- **Decisions:** ADR-0010 (points 3, 5), ADR-0009 (point 5), ADR-0016 (points 3–5), ADR-0029 (point 4), ADR-0022 (points 4, 5)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-OUT-11`, `S1-OUT-12`, `S1-ACC-09`
-
-**Outcome.** For a saved Route version the server returns a manifest of its Route Pack — Narrations, texts, sources, photos, bridge fragments, spare Places, travel times, the day's opening intervals and a signed entitlement snapshot — and the device downloads only what it lacks, verifies every blob, and honours the snapshot without a network.
-
-**Contract first.** The session commits before the lanes start: the manifest of the Route Pack in `packages/contracts` (the first task of the manifest lane), versioned so that S4 adds kinds of blob — the map extract and the graph cut of `OUT-23` — without restructuring it (§7.3); the snapshot schema in `packages/contracts` (the first task of the server snapshot lane); the method of the `entitlements` interface that issues a signed snapshot for a person, which the manifest lane calls; the public key of the compose environment for the device's tests; the empty `outings` module (its class and `index.ts`), which this step's api lane puts the Route Pack into and S1.6-03 fills; and any migration the step needs.
-
-**Integration.** Wire the download so that a usable Pack is recorded on the device for the Outing state of S1.6-03 to read as Packed, fetch the snapshot with the Profile on focus, and run the end-to-end check below.
-
-**Done when**
-
-- In the compose environment, a fixture Route of the fixed town is saved, its manifest is requested, the device downloads the Pack, verifies every hash, marks it usable, and plays a downloaded Narration with the network cut, honouring the snapshot issued with the manifest (end-to-end test).
-- The size of the Pack without the map is printed and recorded for `NFR-8`.
-
-#### api · The Route Pack on the server
-
-- **Owns:** `apps/api/src/modules/outings/internal/route-pack/**`, `apps/api/integration/route-pack/**`
-- **Was:** `S1-OUT-11`
-- **Needs:** The `ObjectStore` port with signed links. The entitlement check "Route Packs" and the signed entitlement snapshot. Narrations with word timings, Story texts and sources per language, photos with attribution, bridge fragments and connectives, and introductions and finales when ready.
-
-**Goal.** `GET /api/routes/{id}/versions/{v}/pack` returns a manifest that lists every blob of the Route Pack by hash, with signed links, its total size and the date its hours were re-checked.
-
-**Tasks**
-
-- [ ] Define the manifest in `contracts`. It lists, each blob by hash and size:
-  - Narrations and texts with word timings per language;
-  - sources;
-  - photos with attribution;
-  - bridge fragments and connective phrases;
-  - the introduction and finale if ready;
-  - the spare Places with their candidate data, and beside it the coordinates of the stops and of the spare Places — for the map and for the estimate of a leg from the person's position; they never enter the planning problem;
-  - the matrix around the Route and the spares, complete over them: a pair that the city's sparse matrix leaves out is computed when the Pack is built, so that replanning can time any order of them (ADR-0009, point 5);
-  - the opening intervals for the day of the Outing;
-  - the entitlement snapshot.
-- [ ] Choose the spare Places by a fixed rule from the preselection of the Route's request within the walking cut-off of the matrix, and record the rule in the planner configuration.
-- [ ] Build and store the content-addressed blobs that are per Route (matrix, intervals). Blobs already stored are not written again.
-- [ ] Re-check the status and hours of the Route's Places when the manifest is requested, and store the check date (`RTE-12`).
-- [ ] Check the entitlement for Route Packs through the single entitlement function. Issue new signed links when a download resumes.
-- [ ] Report the total size. Refuse with a stable code a Pack that would exceed 150 MB.
-- [ ] Measure the size of a Route Pack of the first city with and without audio, and record it beside the estimate of ADR-0010 (`NFR-8`: without the map the size is measured, not bounded).
-
-**Lane done when**
-
-- For a fixture Route of three hours, the manifest lists every kind of blob above, and every hash matches its blob (integration test).
-- The reported size of the fixture Pack is printed and is at most 150 MB.
-- A person without the entitlement is refused with the stable code. With open access on, they are not.
-
-#### client · Route Pack download and verification on the device
-
-- **Owns:** `apps/mobile/src/route-pack/**`
-- **Was:** `S1-OUT-12`
-
-**Goal.** The device downloads only the blobs it lacks, resumes after interruption, verifies every hash, and marks the Pack usable only when complete. The size is shown first, with a Wi-Fi-only option.
-
-**Tasks**
-
-- [ ] Add a content-addressed blob store on the device, shared between Routes.
-- [ ] Compute the size of what is missing before download and expose it, with a Wi-Fi-only setting, to the interface (the screen is built in S1.6-03).
-- [ ] Download with resumption: on interruption or expired links, fetch a fresh manifest and continue from what was stored.
-- [ ] Verify each blob's hash, and mark the Pack usable only when all are present and verified. Record the Pack as usable on the device; the Outing state of S1.6-03 reads that as Packed.
-- [ ] Delete a Pack, keeping blobs that other Packs still use.
-
-**Lane done when**
-
-- A test interrupts the download at random points 100 times and always ends with a complete, verified Pack and no blob fetched twice after it was stored.
-- A blob with a wrong hash is never marked usable (named test).
-- A second Pack sharing a Narration does not download it again (named test).
-
-#### api · The entitlement snapshot, signed on the server
-
-- **Owns:** `apps/api/src/modules/entitlements/internal/snapshot/**`
-- **Was:** `S1-ACC-09`
-- **Needs:** The Route Pack and Narration playback on the device consult the snapshot before playing downloaded content.
-
-**Goal.** The device holds a server-signed snapshot of the person's entitlements with the end of each grant, honours it without a network, and stops honouring a grant at its end time.
-
-**Tasks**
-
-- [ ] Define the snapshot schema in `contracts`: capabilities, limits, each grant's end, issue time, open-access flag, signature.
-- [ ] Sign snapshots on the server with a key supplied as configuration: a local key pair in the compose environment, and the cloud's key as a secret once S2.0-01 exists (the cloud comes after stage S1). Publish the public key to clients with the build.
-
-#### client · The entitlement snapshot on the device
-
-- **Owns:** `apps/mobile/src/entitlements/**`
-- **Was:** `S1-ACC-09`
-
-**Goal.** The device verifies the snapshot, honours it without a network, and stops honouring a grant at its end time.
-
-**Tasks**
-
-- [ ] Fetch the snapshot with the Profile on focus; verify the signature on the device; reject a tampered snapshot.
-- [ ] Write the device-side check used by gated playback, evaluated against the device clock.
-- [ ] Tests: an expired grant stops granting on a device that stayed offline past its end; a tampered snapshot is rejected; with open access on everything downloaded plays offline.
-
-**Lane done when**
-
-- The device-side tests above pass in the mobile app's test suite.
-
-### S1.6-03 · The Outing screen and its lifecycle
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.6-02, S1.3-10, S1.3-11, S1.2-01, S1.1-09, S1.0-07, S0.1-99
-- **Requirements:** `OUT-1`, `OUT-2`, `OUT-8`, `OUT-13`, `OUT-18`, `OUT-19`, `NFR-10`, `PTY-1`, `RTE-19`, `NFR-24`, `NFR-27`
-- **Decisions:** ADR-0005 (points 4, 5), ADR-0029 (points 4, 5), ADR-0017 (points 2, 3), ADR-0003 (point 5), ADR-0026, ADR-0006 (point 11), ADR-0009 (point 11)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-OUT-08` (part), `S1-OUT-09` (part), `S1-OUT-13`
-
-**Outcome.** A person starts an Outing by an explicit tap after a plain-words check, sees the position, the next Place, the remaining distance along the walking line and time, and progress, can pause, resume and finish early, and Visits are journalled; a leg from the person's position is timed by the estimate of ADR-0009 point 11. The Outing's state survives a kill and a restart, the detailed track stays on the device for at most 30 days, and the server records Outings, their Party of one and Visits through the journal intake.
-
-**Contract first.** The session commits before the lanes start: the signature of the estimate (a position, the person's pace, the Route Pack's matrix and the coordinates of its stops and spare Places in; an integer travel time and the stop it was taken from out), and in `packages/contracts` the mark of a leg as estimated and of a Route version as holding an estimated leg, and the journal entry types of the Outing — Visit, skip, shorten, extend, Break inserted, Outing started, paused, finished — with no field that can hold a coordinate (the schema test of S1.2-01 covers them). It adds the device migration of the Outing state, the Visits and the track table to `apps/mobile/src/storage/migrations.ts`, which no lane owns.
-
-**Integration.** Call the estimate from the pre-Start re-timing, add the Outing and Visit handlers to the interface of the `outings` module and register them on the journal intake, and run the end-to-end test of the screen and the exactly-once suite with Visits and skips.
-
-**Done when**
-
-- An Outing scripted on the device, killed mid-step and restored, delivers each of its entries to the server exactly once (part of the exactly-once suite).
-- In the Android emulator, a test Outing whose start was taken from the person's position is re-timed by the estimate before Start, marked as holding an estimated leg, accepted by the verifier, and taken from Start to Finished by a played-back track (end-to-end test).
-
-#### client · Outing screen and lifecycle
-
-- **Owns:** `apps/mobile/src/screens/outing/**`, `apps/mobile/src/screens/OutingScreen.tsx`, `apps/mobile/src/app/(tabs)/outing.tsx`, `apps/mobile/src/outing/lifecycle/**`, `apps/mobile/e2e/outing-screen/**`
-- **Was:** `S1-OUT-13`
-
-**Goal.** A person starts an Outing by an explicit tap after a plain-words check, sees position, next Place, remaining distance and time, whether they will reach it before it closes, and progress. They can pause, resume and finish early, and Visits are journalled.
-
-**Tasks**
-
-- [ ] Build the screen from the components of S1.0-07, adding those that this screen alone needs (`NFR-24`, `NFR-27`).
-- [ ] Before Start, re-time the first and the last leg of the Route from the true position (ADR-0006, point 11).
-- [ ] Run a pre-Start check of the Route Pack, the audio output and the location permission, and say in plain words what is missing. Show the Pack's size and the Wi-Fi-only choice before download.
-- [ ] Show position, the next Place, remaining distance along the walking line of the leg (`RTE-19`) and time, and "you will (not) reach it before it closes" from the Pack's intervals in the city's time zone.
-- [ ] Show progress along the Route at all times.
-- [ ] Add pause, resume and finish early. Mark an Outing Abandoned after no activity for the configured time.
-- [ ] Turn Visit events into journal entries. Offer marking a Place by hand.
-- [ ] If the person starts far from the planned start, offer to replan from here (hand over to S1.6-05).
-
-**Lane done when**
-
-- In the Android emulator, a played-back track takes a test Outing from Start to Finished, with Visits journalled and progress shown (end-to-end test).
-- Killing the app mid-Outing and reopening it resumes at the same stop (emulator test).
-- Times shown are in the city's time zone when the device is set to another (unit test).
-
-**Owner only.** Walk a test Outing with the screen locked.
-
-#### client · The estimate of a leg from the person's position
-
-- **Owns:** `apps/mobile/src/outing/estimate/**`
-- **Was:** —
-
-**Goal.** Until S4 the device has no street graph: a leg that starts at the person's position is estimated from the Route Pack, and the Route version says so (ADR-0009, point 11).
-
-**Tasks**
-
-- [ ] Estimate a leg that starts at the person's position without a graph: the stored travel time from the nearest stop or spare Place of the Route Pack, plus the straight distance to that Place walked at the person's pace with a fixed detour factor taken from configuration. Integer arithmetic over coordinates, outside `routing`.
-- [ ] Mark the resulting Route version as holding an estimated leg, and the leg as estimated; the verifier checks it like any other.
-
-**Lane done when**
-
-- On fixture positions, the estimate equals the rule of ADR-0009 point 11 computed by hand, uses integers only, and marks the version (unit test).
-
-#### client · Outing state and the track on the device
-
-- **Owns:** `apps/mobile/src/outing/state/**`, `apps/mobile/src/outing/track/**`
-- **Was:** `S1-OUT-08` (part)
-- **Needs:**
-  - Identity of the Guest or User, carried by journal entries.
-  - The journal sender of S1.2-01 and the entry types of the Outing.
-
-**Goal.** The device keeps every Outing's state in SQLite and restores the Outing exactly after a kill. The detailed track stays on the device for at most 30 days.
-
-**Tasks**
-
-- [ ] Model an Outing on the device: belongs to a Party with one Organizer; has a Travel Mode, a Route version and a mode (Guided or Quiet); follows the lifecycle of §3.4 (Chosen, Packed, InProgress, Paused, Finished, Abandoned).
-- [ ] Persist the current stop, the Story and the position within it at every change, and restore them at start-up.
-- [ ] Write the Outing's started, paused and finished entries to the journal through the sender of S1.2-01.
-- [ ] Store the detailed track in its own table. Delete fixes older than 30 days at start-up and at the end of an Outing, and give the person a "delete my track" action.
-
-**Lane done when**
-
-- A test kills the process (by abandoning the database handle mid-transaction) at every step of a scripted Outing and restores the same stop, Story and position.
-- A test advances the clock 31 days and finds no older fix. "Delete my track" leaves none.
-
-#### api · The Outings module
-
-- **Owns:** `apps/api/src/modules/outings/internal/outings/**`, `apps/api/migrations/**`, `tools/journal-suite/**`
-- **Was:** `S1-OUT-09` (part)
-- **Needs:**
-  - The journal intake of S1.2-01, with its registry of handlers.
-  - The Route versions of the planning module, by identifier through its interface.
-  - The error envelope and minimum client version.
-
-**Goal.** The outings module records Outings, their Party of one and Visits without coordinates, from the journal entries the intake hands to it.
-
-**Tasks**
-
-- [ ] Add to the outings module the tables for Outing (Party, Travel Mode, Route version, mode, state), Party with members (one Organizer in S1) and Visit (Place, time rounded to five minutes, method, share heard).
-- [ ] Register handlers on the journal intake for Outing started, paused and finished, Visit and skip, applied idempotently.
-- [ ] Add a read endpoint for a person's Outings, used on focus and to resume on another device.
-- [ ] Deleting a Route keeps the Outings that used it and the versions they are bound to (specification §4.6).
-- [ ] Add Visits and skips to the registry of the exactly-once suite.
-
-**Lane done when**
-
-- An Outing started, a Visit and a skip delivered twice are recorded once (integration test).
-- A Visit holds a time rounded to five minutes and no coordinate (named test).
-- Deleting a Route that an Outing used leaves that Outing and its version readable (named test).
-- A test proves that the outings module reads only its own tables and calls other modules through their `index.ts`, as `pnpm lint:boundaries` checks.
-- The exactly-once suite passes over at least 200 generated scripts that include Visits and skips.
-
-### S1.6-04 · Guided Mode, Quiet Mode and Story playback; the battery
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.6-03, S1.3-10, S1.3-11, S1.5-04, S1.4-09, S1.0-07, S0.1-99
-- **Requirements:** `OUT-4`, `OUT-5`, `OUT-6`, `OUT-7`, `OUT-17`, `NFR-25`, `NFR-27`, `I18N-1`
-- **Decisions:** ADR-0005 (point 6), ADR-0014 (point 4), ADR-0015 (point 6)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-OUT-14`, `S1-OUT-19`
-
-**Outcome.** During an Outing, trigger events start Stories in Guided Mode and prompt in Quiet Mode, the text follows the audio, the whole Outing can be done with the screen locked, and the app warns when the battery will not last and offers a saver mode.
-
-**Contract first.** The session commits before the lanes start: where the Outing screen of S1.6-03 shows the player and the battery warning (two named slots), and the setting the saver mode exposes to the playback lane (the map off, a dimmed screen, audio unchanged).
-
-**Integration.** Put the player and the battery warning into the Outing screen, and run a test Outing with saver mode on and the screen off.
-
-**Done when**
-
-- In the Android emulator, a test Outing with a played-back track, the screen off and saver mode on plays every Story without a touch after Start, at the lower fix rate (end-to-end test).
-
-#### client · Guided Mode, Quiet Mode and Story playback
-
-- **Owns:** `apps/mobile/src/outing/playback/**`, `apps/mobile/src/outing/audio/**`, `apps/mobile/src/screens/outing/story/**`, `apps/mobile/e2e/guided-mode/**`
-- **Was:** `S1-OUT-14`
-- **Needs:** Stories with "verified" or "not verified" status, sources per statement, "More" blocks with themes, and word timings. Correction and "liked" actions of the feedback track, which this screen offers (added in S2.0-13 and S2.0-14).
-
-**Goal.** Trigger events drive Story playback in Guided Mode and prompts in Quiet Mode, switchable at any moment. The text follows the audio, and the whole Outing can be done with the screen locked after Start.
-
-**Tasks**
-
-- [ ] Build a playback queue fed by trigger events:
-  - automatic start once per Place;
-  - a queued next Story;
-  - "tell me on the way";
-  - "skipped — listen anyway?";
-  - "Are you at …?";
-  - a prompt for manual Places.
-- [ ] Add a Guided or Quiet switch at any time. In Quiet Mode nothing starts by itself and a Story can still be started by hand. Add a separate switch for automatic start.
-- [ ] Append "More" blocks whose theme the Profile likes. Offer the others on request.
-- [ ] Show the Story text in step with the audio from the word timings, with speed and rewind. Make the text available to screen readers.
-- [ ] Play in the Story language of the Profile. Show "generated automatically" and verified or not verified, with sources one tap away.
-
-**Lane done when**
-
-- In the Android emulator, a test Outing with a played-back track and the screen off plays every Story without a touch after Start (end-to-end test).
-- Switching mode mid-Outing changes the behaviour at the next trigger (unit test of the queue).
-- The highlighted word follows the audio position within one word on a fixture Narration (unit test).
-
-**Owner only.** Confirm by ear that a whole test Outing works from the pocket.
-
-#### client · Battery warnings and saver mode
-
-- **Owns:** `apps/mobile/src/outing/battery/**`, `apps/mobile/src/outing/location/**`, `apps/mobile/src/screens/outing/battery/**`
-- **Was:** `S1-OUT-19`
-
-**Goal.** The app shows the battery level, warns when the remaining charge will not last the remaining Outing, and offers a saver mode.
-
-**Tasks**
-
-- [ ] Read the battery level and its rate of change during the Outing.
-- [ ] Estimate the charge needed for the remaining time, and warn once when it will not last.
-- [ ] Add a saver mode: a lower fix rate where the trigger rules allow, the map off, a dimmed screen, and audio unchanged.
-- [ ] Log battery use per hour to the device log for `NFR-7`.
-
-**Lane done when**
-
-- Unit tests of the estimate cover enough, not enough, and charging.
-- Turning on saver mode lowers the requested fix rate (unit test on the session wrapper).
-
-**Owner only.** Measure the battery use per hour with the screen off and on, on both phones (`NFR-7`).
-
-### S1.6-05 · Bridges, the introduction and the finale; replanning on the device
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.6-03, S1.6-04, S1.5-05, S1.3-11, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99
-- **Requirements:** `OUT-6`, `OUT-9`, `OUT-10`, `OUT-11`, `RTE-19`, `NFR-25`
-- **Decisions:** ADR-0016 (points 3–5), ADR-0006 (points 1, 7, 11), ADR-0009 (points 5, 11), ADR-0017 (point 4)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-OUT-15`, `S1-OUT-16`
-
-**Outcome.** In Guided Mode an introduction, a bridge on every leg and a finale play; skip, shorten, extend, "Break now" and "replan from here" produce a verified Route version on the phone from the Route Pack, with a new leg between two Places drawn straight until the server, once the network is back, supplies its walking line; a leg from the person's position stays an estimate and a straight segment.
-
-**Contract first.** The session commits before the lanes start: the shape of a replanned Route version as the bridges lane reads it (remaining stops, spare Places that joined, which legs are estimated); the journal entry of a Route version bound to an Outing as the server receives it — its stops in order and nothing of the person's position: a leg from the position is not in it (invariant 8, `NFR-14`); and in the map component of S1.1-09, a leg without a walking line drawn as a straight segment.
-
-**Integration.** Feed every replanned version into the bridge assembly, and run the end-to-end check below.
-
-**Done when**
-
-- In the Android emulator with the network cut, a skip replans the Route, the next bridge names the new next Place, and the new leg is drawn straight; when the network returns, the walking line of the new leg arrives from the server and replaces the straight segment (end-to-end test).
-
-#### client · Bridges, introduction and finale on the device
-
-- **Owns:** `apps/mobile/src/outing/bridges/**`, `apps/mobile/src/outing/playback/**`
-- **Was:** `S1-OUT-15`
-- **Needs:** Bridge fragments (the spoken name and a teaser, with no teaser for a sensitive unverified Place), connective phrases in each language, and the introduction and finale with their readiness.
-
-**Goal.** In Guided Mode the device plays an introduction at the start, a bridge assembled from fragments on each leg (also after replanning), and a finale at the last stop, falling back to assembled ones when the generated ones are not ready.
-
-**Tasks**
-
-- [ ] Assemble a bridge for the next leg: a connective, the name, the teaser, and a spoken distance or direction where the Route gives one. Select the parts by a fixed rule.
-- [ ] Play the generated introduction and finale when the Pack has them and they match the current Route version. Otherwise assemble them from fragments.
-- [ ] Use the same assembly for spare Places after replanning.
-- [ ] Play the parts back to back without audible gaps (gapless queue of local files).
-
-**Lane done when**
-
-- For every pair of a fixture Route and its spares, a bridge can be assembled (property test).
-- A Route changed after its introduction was generated plays the assembled introduction (named test).
-- A sensitive unverified Place's bridge contains only a connective and its name (named test).
-
-**Owner only.** Judge by ear whether assembled bridges sound continuous (ADR-0016, "Not verified").
-
-#### client · Replanning on the device
-
-- **Owns:** `apps/mobile/src/outing/replanning/**`, `apps/mobile/src/screens/outing/replanning/**`, `apps/mobile/e2e/replanning/**`
-- **Was:** `S1-OUT-16`
-
-**Goal.** Skip, shorten, extend, "coffee now", replanning offered after an out-of-order arrival, and "replan from here" all produce a Route on the device from the Route Pack, verified on the device before it is shown and bound to the Outing as a new version.
-
-**Tasks**
-
-- [ ] Build the planning problem on the device from the Pack: remaining stops, spare Places, matrix, intervals of the day, and a leg from the current position estimated by the rule of S1.6-03 (ADR-0009, point 11).
-- [ ] Re-time the first leg from the true position (ADR-0006, point 11).
-- [ ] Implement skip, shorten by N minutes, extend by N minutes and "Break now". Rerun the planner with the visited stops fixed, and offer the relaxation when nothing fits.
-- [ ] Run the verifier on the device. Never show a Route that fails it.
-- [ ] Save the result as a new Route version bound to the Outing, and journal it.
-- [ ] When a Place closes earlier today than planned, warn and offer a replacement.
-- [ ] Mark a replanned version that holds an estimated leg as such; the mark and the estimate stay on the device.
-- [ ] Draw a leg between two Places created by replanning as a straight segment until the server supplies its walking line, and replace it when the line arrives (§4.7); draw a leg from the person's position as a straight segment.
-
-**Lane done when**
-
-- Over 1 000 generated mid-Outing situations, every replanned Route is accepted by the verifier (property test in `pnpm test`).
-- Skip, shorten, extend and "Break now" each work with the network cut in the emulator (end-to-end test).
-
-**Owner only.** Measure the replanning time on a mid-range phone against the 2 seconds of `NFR-4`.
-
-#### api · Walking lines for legs replanned on the device
-
-- **Owns:** `apps/api/src/modules/planning/internal/replanned-legs/**`, `apps/api/integration/replanned-legs/**`
-
-**Goal.** When a Route version replanned on the device reaches the server, the server computes the walking line of each new leg between two Places, so the device can replace the straight segment (ADR-0009, point 5; `RTE-19`). It learns nothing of where the person was.
-
-**Tasks**
-
-- [ ] When a Route version bound to an Outing arrives through the journal with a leg between two Places that has no walking line, compute the line with the paths port of `routing` and store it with the version (`RTE-19`).
-- [ ] Return the lines on the device's next fetch of the Route.
-- [ ] Refuse, with a stable code, a version that carries a coordinate that is not a Place of the city or a point the person picked on the map.
-
-**Lane done when**
-
-- A replanned version delivered through the journal is stored with the walking line of each new leg between two Places, and nothing stored or logged for it holds a position of the person (integration test).
-
-### S1.6-06 · When the network drops
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.6-02, S1.6-04, S1.6-05, S1.0-07, S0.1-99
-- **Requirements:** `OUT-15`, `NFR-10`, `NFR-11`
-- **Decisions:** ADR-0005 (point 5), ADR-0017 (point 1), ADR-0027 (point 6), ADR-0008 (point 3)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-OUT-18`
-
-**Outcome.** With the network cut after Start, the guide, triggers, Visits and replanning keep working from the Route Pack; map tiles not yet loaded, Chat, shared positions and ask the guide are shown as unavailable, not hidden; and the app recovers when the network returns.
-
-**Done when**
-
-- With the network cut after Start in the Android emulator, a map area not yet loaded is shown as unavailable in words, every Story plays, Visits are recorded and a skip is replanned; after the network returns the journal drains once (end-to-end test, the acceptance of §4.7).
-
-#### client · Degraded functions and recovery
-
-- **Owns:** `apps/mobile/src/outing/connectivity/**`, `apps/mobile/src/screens/outing/**`, `apps/mobile/src/route-pack/**`, `apps/mobile/e2e/network-cut/**`
-- **Was:** `S1-OUT-18`
-- **Needs:** The entitlement snapshot honoured offline. Test doubles of the object store that fail, time out and answer slowly.
-
-**Goal.** With the network cut after Start, the guide, triggers, Visits and replanning keep working from the Route Pack. Functions that need the network are shown as unavailable, not hidden, and the app recovers when the network returns.
-
-**Tasks**
-
-- [ ] Add a connectivity state that the interface reads, and mark the network-dependent functions as unavailable while offline. In S1 that is map tiles not yet loaded and everything but the Outing itself; Chat, shared positions and ask the guide arrive later as placeholders.
-- [ ] Make every screen of the Outing read from SQLite and the Pack only, except the map's tiles, which come from the public bucket until S4.
-- [ ] Inject faults: object store failing or slow during download; API unreachable during journal sending. Assert the messages and the resumption.
-- [ ] Rehearse in the emulator the Outing with the network cut after Start: cut the network mid-Outing, skip a Place, replan, restore the network, and check that the journal drains once.
-
-**Lane done when**
-
-- The rehearsal with the network cut after Start passes as an end-to-end test in the Android emulator.
-- Each fault of the object-store double produces its specific message and a resumed download (named tests).
-
-### S1.6-99 · Gate: the critic's review of S1.6
-
-- **Status:** todo
-- **Kind:** gate
-- **Depends on:** S1.6-01, S1.6-02, S1.6-03, S1.6-04, S1.6-05, S1.6-06
-- **Requirements:** —
-- **Review:** —
-- **Asked:** —
-
-**Outcome.** An independent critic has used what S1.6 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.6.md`.
-
-**Done when**
-
-- Every build step of S1.6 is done or dropped.
-- `docs/reviews/S1.6.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S1.6 really built, and corrected where it no longer fits.
-
-**The critic walks this.** Start the local environment, where the first city is published, prepared and narrated, and the Android build in the emulator; ask for a Route of the first city, save it and download its Route Pack, checking that the size is shown first. Start the Outing with a position away from the planned start and drive it with a recorded track played back with the screen off: Stories must start by themselves at the Places, bridges must play between them, a passed Place must be offered as "skipped — listen anyway?", and switching to Quiet Mode must stop automatic starts at the next trigger. Halfway through, cut the network: skip a Place and ask for "40 minutes left"; every Story must still play, the map must say what it cannot load, and the new leg must be drawn straight; then restore the network and check that the journal drains once and the walking line replaces the straight leg. Kill the app in the middle of a Story and reopen it. Hold it to `OUT-1`…`OUT-11`, `OUT-13`…`OUT-15`, `OUT-17`, `OUT-18` and `NFR-25`.
-
-**Tasks**
-
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.6.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 
 ## S1.8 — Accounts
 
-This increment gives a person an account. By the owner's decision of 13 December 2026 it is one step, `S1.8-01`, holding everything essential to an account, in the order the parts need each other: registration with Google, Apple and an e-mail one-time code, the Guest keeping the same identifier; then the Profile kept the same on every device, since a Profile is shared by a User; then the merge question on sign-in and the list of past Outings on every device. `S1.8-07` and `S1.8-02`, which held the Profile and the merge, are `dropped`, their work whole in `S1.8-01`.
+This increment gives a person an account. By the owner's decision of 13 December 2026 it is one step, `S1.8-01`, holding everything essential to an account, in the order the parts need each other: registration with Google, Apple and an e-mail one-time code, the Guest keeping the same identifier; then the Profile kept the same on every device, since a Profile is shared by a User; then the merge question on sign-in. `S1.8-07` and `S1.8-02`, which held the Profile and the merge, are `dropped`, their work whole in `S1.8-01`.
 
-The feedback that stood here moved by the same decision, whole and in its order, after stage S1: product events and ratings, Corrections with their inbox, notifications with the daily export and the measures, and backups, administration and account deletion (`S1.8-03` … `S1.8-06`) became `S2.0-13` … `S2.0-16`. The increment stands after the guided Outing, because the merge and the list of past Outings read the Outings module (`S1.6-03`), and before the Party, whose Organizer has an account (specification §2.1).
+By the owner's decision of 14 December 2026 the increment stands right after Knowledge and before the Party: the accounts and the Party need no key of any provider and are the product's main focus — planning walks for a company — so they come before voice and the guided walk. The list of past Outings and the merge of a Guest's Outings moved with that decision to `S1.6-02`, where Outings first exist on a device. The feedback that stood here moved by the decision of 13 December 2026, whole and in its order, after stage S1: product events and ratings, Corrections with their inbox, notifications with the daily export and the measures, and backups, administration and account deletion (`S1.8-03` … `S1.8-06`) became `S2.0-13` … `S2.0-16`.
 
-**Outcome.** A Guest becomes a User with Google, Apple or an e-mail code without losing anything, and sees the same Profile, their Routes and their past Outings on every device and on the web.
+**Outcome.** A Guest becomes a User with Google, Apple or an e-mail code without losing anything, and sees the same Profile and their Routes on every device and on the web.
 
 <!-- generated:increment S1.8 -->
 <!-- prettier-ignore-start -->
@@ -5447,7 +4466,7 @@ flowchart LR
   S1_8_01["<b>S1.8-01</b><br/>Registration and sign-in, and a person's data on every device"]:::todo
   S1_8_07["<b>S1.8-07</b><br/>The Profile on every device"]:::outside
   S1_8_02["<b>S1.8-02</b><br/>A person's data on every device"]:::outside
-  S1_8_99{{"<b>S1.8-99</b><br/>Gate: the critic's review of S1.8"}}:::todo
+  S1_8_99{{"<b>S1.8-99</b><br/>Gate: closing S1.8"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_07(["S1.0-07"]):::outside
   S1_1_07(["S1.1-07"]):::outside
@@ -5455,10 +4474,8 @@ flowchart LR
   S1_2_01(["S1.2-01"]):::outside
   S1_2_02(["S1.2-02"]):::outside
   S1_3_08(["S1.3-08"]):::outside
-  S1_6_03(["S1.6-03"]):::outside
-  S1_6_99(["S1.6-99"]):::outside
-  S1_6_99 --> S1_8_01
-  S1_6_03 --> S1_8_01
+  S1_4_99(["S1.4-99"]):::outside
+  S1_4_99 --> S1_8_01
   S1_3_08 --> S1_8_01
   S1_2_01 --> S1_8_01
   S1_2_02 --> S1_8_01
@@ -5473,7 +4490,6 @@ flowchart LR
   S0_1_99 --> S1_8_07
   S1_8_01 --> S1_8_02
   S1_8_07 --> S1_8_02
-  S1_6_03 --> S1_8_02
   S1_2_01 --> S1_8_02
   S1_2_02 --> S1_8_02
   S1_0_07 --> S1_8_02
@@ -5487,26 +4503,24 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.6-99, S1.6-03, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99
-- **Requirements:** `ACC-3`, `ACC-4`, `ACC-5`, `ACC-10`, `PRF-5`, `PRF-7`, `NFR-31`
+- **Depends on:** S1.4-99, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.0-07, S0.1-99
+- **Requirements:** `ACC-3`, `ACC-4`, `ACC-5`, `PRF-5`, `PRF-7`, `NFR-31`
 - **Decisions:** ADR-0019 (points 2, 3, 4, 5), ADR-0023 (point 4), ADR-0020 (point 2), ADR-0028 (point 3), ADR-0017 (points 4, 5), ADR-0025 (point 3), ADR-0003 (point 5)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-ACC-04`, `S1-ACC-05`, `S1-ACC-02`, `S1-ACC-06`, `S1-ACC-07`; on 13 December 2026 it took the whole of the steps S1.8-07 and S1.8-02
+- **Was:** `S1-ACC-04`, `S1-ACC-05`, `S1-ACC-02`, `S1-ACC-06`; on 13 December 2026 it took the whole of the steps S1.8-07 and S1.8-02, and on 14 December 2026 its past Outings went to S1.6-02
 
-**Outcome.** A Guest registers with Google, Apple or an e-mail one-time code and keeps the same identifier, so their saved Routes, Profile and journal stay attached; registration is recorded in our database. Every device of a User reads the same Profile: it is written on the device first, sent when the network is available and refreshed when the screen gains focus, and a write based on an old version is refused so that nothing is overwritten silently. A Guest who signs in to an existing account is asked whether to merge, and a merge loses, duplicates and silently overwrites nothing; a person sees their past Outings on every device and on the web.
+**Outcome.** A Guest registers with Google, Apple or an e-mail one-time code and keeps the same identifier, so their saved Routes, Profile and journal stay attached; registration is recorded in our database. Every device of a User reads the same Profile: it is written on the device first, sent when the network is available and refreshed when the screen gains focus, and a write based on an old version is refused so that nothing is overwritten silently. A Guest who signs in to an existing account is asked whether to merge, and a merge loses, duplicates and silently overwrites nothing.
 
-By the owner's decision of 13 December 2026 this step holds what were three: registration and sign-in by code (its own), the Profile on every device (`S1.8-07`) and a person's data on every device (`S1.8-02`). They are built in that order inside it — the Profile stands after registration and before the merge, since a Profile is shared by a User. A Guest has no second device, so the Profile stays on the device until the person registers.
+By the owner's decision of 13 December 2026 this step holds what were three: registration and sign-in by code (its own), the Profile on every device (`S1.8-07`) and a person's data on every device (`S1.8-02`). They are built in that order inside it — the Profile stands after registration and before the merge, since a Profile is shared by a User. A Guest has no second device, so the Profile stays on the device until the person registers. By the owner's decision of 14 December 2026 the list of past Outings — its endpoint, its screen and the scenario that needs a finished Outing — and the Outings module's part of the merge moved to `S1.6-02`, where Outings first exist on a device: this step now comes before them.
 
-**Contract first.** The session commits before the parts are built: in `packages/contracts`, the endpoints that record a registration, issue a code and check a code, with their error codes in the envelope; the endpoints to read and write the Profile, with the version a write is based on and the conflict code; the merge endpoint, which answers with both Profiles when both exist, and the paged endpoint of past Outings; the domain event "person merged (from, into)" (the first task of the merge); the methods these add to the interface of the `identity` module; the migrations of the `identity` schema for the registration record and the codes; and the texts of the sign-in, Profile, merge and past-Outings screens in `packages/i18n`.
+**Contract first.** The session commits before the parts are built: in `packages/contracts`, the endpoints that record a registration, issue a code and check a code, with their error codes in the envelope; the endpoints to read and write the Profile, with the version a write is based on and the conflict code; the merge endpoint, which answers with both Profiles when both exist; the domain event "person merged (from, into)" (the first task of the merge), which every module that holds a person's data handles — the Outings module's handler joins in `S1.6-02`; the methods these add to the interface of the `identity` module; the migrations of the `identity` schema for the registration record and the codes; and the texts of the sign-in, Profile and merge screens in `packages/i18n`.
 
-**Integration.** Offer the e-mail code on the sign-in screen beside Google and Apple, calling the two endpoints of the code; import the `profile` module in `app.module.ts`; register the merge handlers of every module in their module classes; link "past Outings" from the Profile tab; and run the end-to-end tests and the two-device scenario below.
+**Integration.** Offer the e-mail code on the sign-in screen beside Google and Apple, calling the two endpoints of the code; import the `profile` module in `app.module.ts`; register the merge handlers of every module in their module classes; and run the end-to-end tests and the two-device scenario below.
 
 **Done when**
 
 - On the web build against the emulators, one Guest registers with the emulated Google provider and another with an e-mail code read from the mail catcher; both keep their identifier and their saved Routes (scenario test).
 - A Profile edited on the web build is the one the Android build of the same User reads after a focus refresh, and planning from either device uses it (end-to-end test against the compose environment).
-- A Guest with saved Routes and a finished Outing on one device signs in to an existing account, accepts the merge, and on a second device sees every Route once, the Profile choice offered, and the Outing in the list of past Outings (scenario test).
+- A Guest with saved Routes on one device signs in to an existing account, accepts the merge, and on a second device sees every Route once and the Profile choice offered (scenario test). The same scenario with a finished Outing, seen in the list of past Outings, is a line of `S1.6-02`.
 
 #### api · Recording a registration
 
@@ -5627,38 +4641,6 @@ By the owner's decision of 13 December 2026 this step holds what were three: reg
 - [ ] Ask the question on the device after sign-in when the local database holds Guest data; "do not merge" leaves the Guest's data on the device under the Guest identity.
 - [ ] When both Profiles exist, show the older to the person to accept field by field.
 
-#### api · Past Outings, read through the API
-
-- **Owns:** `apps/api/src/modules/outings/internal/history/**`
-- **Was:** `S1-ACC-07`
-- **Needs:** The Outings module with finished and abandoned Outings and their Visits on the server, delivered through the journal.
-
-**Goal.** A person's past Outings — Route, date, duration, Places visited — are served by the Outings module's interface.
-
-**Tasks**
-
-- [ ] Add the read endpoint for a person's past Outings with paging, served by the Outings module's interface.
-
-#### client · Past Outings on every device
-
-- **Owns:** `apps/mobile/src/past-outings/**`, `apps/mobile/src/app/past-outings.tsx`, `apps/mobile/e2e/past-outings/**`
-- **Was:** `S1-ACC-07`
-
-**Goal.** A person sees a list of their past Outings — Route, date, duration, Places visited — on every device and on the web, read through the API and cached on the device.
-
-**Tasks**
-
-- [ ] Add the list screen in the mobile app and on the web, with its empty state, in both languages.
-- [ ] Cache the list in the device's database; refresh on focus and after the journal delivers an Outing's end.
-- [ ] Show a Guest's list from the device alone while offline.
-- [ ] Test: an Outing finished on device A appears in the list on device B after a focus refresh; a Guest sees their list in airplane mode.
-
-**Lane done when**
-
-- The two-device test and the offline Guest test pass.
-
-**Room to improve.** Filters by city and period; a link from each Outing to its Route Page.
-
 ### S1.8-07 · The Profile on every device
 
 - **Status:** dropped
@@ -5683,7 +4665,7 @@ By the owner's decision of 13 December 2026 this step holds what were three: reg
 
 - **Status:** dropped
 - **Kind:** build
-- **Depends on:** S1.8-01, S1.8-07, S1.6-03, S1.2-01, S1.2-02, S1.0-07, S0.1-99
+- **Depends on:** S1.8-01, S1.8-07, S1.2-01, S1.2-02, S1.0-07, S0.1-99
 - **Requirements:** —
 - **Decisions:** ADR-0019 (point 5), ADR-0017 (points 4, 5), ADR-0003 (point 5)
 - **Review:** —
@@ -5699,40 +4681,34 @@ By the owner's decision of 13 December 2026 this step holds what were three: reg
 
 - [ ] Nothing to do: see S1.8-01.
 
-### S1.8-99 · Gate: the critic's review of S1.8
+### S1.8-99 · Gate: closing S1.8
 
 - **Status:** todo
 - **Kind:** gate
 - **Depends on:** S1.8-01
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 
-**Outcome.** An independent critic has used what S1.8 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.8.md`.
+**Outcome.** S1.8 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
 
 **Done when**
 
 - Every build step of S1.8 is done or dropped.
-- `docs/reviews/S1.8.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S1.8 really built, and corrected where it no longer fits.
+- The screens S1.8 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** In the compose environment with the emulators, use the app as a Guest: set up a Profile, save two Routes and finish a test Outing driven by a recorded track — part of it with the network cut. Register with the emulated Google provider on one device and with an e-mail code on another account, then sign in on a second device and on the web: the Routes, the Profile and the past Outing must be there once, and the merge question must appear where Guest data meets an account. Change the Profile on one device and find it on the other after a focus refresh, and change it on both at once to see the conflict offered, not resolved silently; switch the interface language. Hold it to `ACC-3`…`ACC-5`, `ACC-10`, `PRF-5`, `PRF-7`, `I18N-1` and `I18N-3`. The rest of what this gate walked before 13 December 2026 — ratings, a Correction decided in the console, the daily export and the measures, account deletion — moved with its steps to `S2.0` and is walked at `S2.0-99`.
+**The front review looks at.** The screens S1.8 builds, each beside its approved image under `design/approved/`, in both themes and both languages: signing in in the app and on the web — Google, Apple and the e-mail code (`sign-in`, `guest`, `web-sign-in`) — and the letter with the code (`mail`); the Profile kept on every device, in the app and on the web (`profile`, `web-profile`), with the conflict of two edits offered to the person; and the merge question on sign-in with the choice, field by field, between two Profiles.
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.8.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 
 ## S1.10 — A Party agrees on a Route
 
-By the owner's decision of 13 December 2026 the Party's agreement on a Route is part of stage S1, built as the real module and not as a mockup: the whole of what was increment `S2.1` moved here with its requirements, tasks and "Done when", and its steps were renumbered (`S2.1-01` … `S2.1-05` and `S2.1-99` became `S1.10-01` … `S1.10-05` and `S1.10-99`). It stands after the accounts, because an Organizer has an account (specification §2.1), and before the increment that closes the stage, `S1.9`, which kept its number: the order of the chain is the order of this file.
+By the owner's decision of 13 December 2026 the Party's agreement on a Route is part of stage S1, built as the real module and not as a mockup: the whole of what was increment `S2.1` moved here with its requirements, tasks and "Done when", and its steps were renumbered (`S2.1-01` … `S2.1-05` and `S2.1-99` became `S1.10-01` … `S1.10-05` and `S1.10-99`). It stands after the accounts, because an Organizer has an account (specification §2.1), and — by the owner's decision of 14 December 2026 — before voice and the guided Outing: the Party needs no key of any provider and is the product's main focus, planning walks for a company. The increment that closes the stage, `S1.9`, kept its number: the order of the chain is the order of this file.
 
-The Party builds on the S1 Outing that already belongs to a Party of one (`PTY-1`). The screens of the Party come first, in full, because nothing is built before the owner has seen it; then Outings with an Invitation, the answers of Participants, planning for the whole Party, and voting with the Organizer's choice. The live phases stay in stage S2 — the real-time gateway, Chat, Complaints, the Meeting Point and position sharing, the shared Outing (`S2.2`) — and so do the Party's notifications, the Organizer's cover, inviting again and the Party measures (`S2.3`). Without the gateway, a member sees the answers, the options, the votes and the choice when the page is opened or refreshed.
+By the same decision of 14 December 2026 the increment is two build steps and its gate: the Party's screens, the Invitation and the answers (`S1.10-01`), then planning for the whole Party with voting and the choice (`S1.10-04`). An Outing as a planned event that an Organizer creates is recorded by the `outings` module, whose base — the module, its migration, the Outing and its Party — `S1.10-01` builds, moved from `S1.6-03`; the Outing on the device, its lifecycle and its Visits come with `S1.6-02`. The screens no longer wait for the owner's approval: the front review at the gate covers them. The live phases stay in stage S2 — the real-time gateway, Chat, Complaints, the Meeting Point and position sharing, the shared Outing (`S2.2`) — and so do the Party's notifications, the Organizer's cover, inviting again and the Party measures (`S2.3`). Without the gateway, a member sees the answers, the options, the votes and the choice when the page is opened or refreshed.
 
-Until the cloud (`S2.0`), an Invitation is opened over the local network. `compose.lan.yaml` opens to a phone on the same network everything the Invitation needs — the API, which serves the public web that renders the Invitation page, the object store that serves the map, and the Authentication emulator in which a Guest Participant is made (`docs/development.md`, "Opening the environment to a phone") — and a link made there carries this machine's address on that network. A friend on another network, and a messenger's preview of the link, wait for the cloud (`S2.0-02`), as the preview of a Route Page does. The steps are written down to tasks; this increment's critic describes them in full before the first is built.
+Until the cloud (`S2.0`), an Invitation is opened over the local network. `compose.lan.yaml` opens to a phone on the same network everything the Invitation needs — the API, which serves the public web that renders the Invitation page, the object store that serves the map, and the Authentication emulator in which a Guest Participant is made (`docs/development.md`, "Opening the environment to a phone") — and a link made there carries this machine's address on that network. A friend on another network, and a messenger's preview of the link, wait for the cloud (`S2.0-02`), as the preview of a Route Page does. The steps are written down to tasks; whoever builds one describes in full, in its own pull request, what is still vague in it.
 
 **Outcome.** An Organizer with an account invites friends by a link, each answers in a browser within a minute — over the local network until the cloud —, the Party gets Routes that respect every Dealbreaker, votes and has one chosen.
 
@@ -5745,55 +4721,67 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_10_01["<b>S1.10-01</b><br/>Screens of the Party in full"]:::todo
-  S1_10_02["<b>S1.10-02</b><br/>Outings with an Invitation"]:::todo
-  S1_10_03["<b>S1.10-03</b><br/>Answers of Participants"]:::todo
-  S1_10_04["<b>S1.10-04</b><br/>Planning for the whole Party"]:::todo
-  S1_10_05["<b>S1.10-05</b><br/>Voting and the choice"]:::todo
-  S1_10_99{{"<b>S1.10-99</b><br/>Gate: the critic's review of S1.10"}}:::todo
+  S1_10_01["<b>S1.10-01</b><br/>The Party's screens, the Invitation and the answers"]:::todo
+  S1_10_02["<b>S1.10-02</b><br/>Outings with an Invitation"]:::outside
+  S1_10_03["<b>S1.10-03</b><br/>Answers of Participants"]:::outside
+  S1_10_04["<b>S1.10-04</b><br/>Planning for the whole Party, voting and the choice"]:::todo
+  S1_10_05["<b>S1.10-05</b><br/>Voting and the choice"]:::outside
+  S1_10_99{{"<b>S1.10-99</b><br/>Gate: closing S1.10"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
+  S1_0_04(["S1.0-04"]):::outside
   S1_1_07(["S1.1-07"]):::outside
+  S1_2_01(["S1.2-01"]):::outside
   S1_2_04(["S1.2-04"]):::outside
-  S1_4_10(["S1.4-10"]):::outside
-  S1_6_03(["S1.6-03"]):::outside
+  S1_4_09(["S1.4-09"]):::outside
   S1_8_01(["S1.8-01"]):::outside
   S1_8_99(["S1.8-99"]):::outside
   S1_8_99 --> S1_10_01
+  S1_8_01 --> S1_10_01
+  S1_4_09 --> S1_10_01
+  S1_2_01 --> S1_10_01
+  S1_2_04 --> S1_10_01
+  S1_1_07 --> S1_10_01
+  S1_0_04 --> S1_10_01
   S0_1_99 --> S1_10_01
   S1_10_01 --> S1_10_02
-  S1_8_01 --> S1_10_02
-  S1_6_03 --> S1_10_02
-  S1_2_04 --> S1_10_02
-  S1_1_07 --> S1_10_02
-  S1_10_02 --> S1_10_03
   S1_10_01 --> S1_10_03
-  S1_8_01 --> S1_10_03
-  S1_4_10 --> S1_10_03
-  S1_10_03 --> S1_10_04
   S1_10_01 --> S1_10_04
   S1_10_04 --> S1_10_05
-  S1_10_01 --> S1_10_05
   S1_10_01 --> S1_10_99
-  S1_10_02 --> S1_10_99
-  S1_10_03 --> S1_10_99
   S1_10_04 --> S1_10_99
-  S1_10_05 --> S1_10_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
 
-### S1.10-01 · Screens of the Party in full
+### S1.10-01 · The Party's screens, the Invitation and the answers
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.8-99, S0.1-99
-- **Requirements:** —
-- **Decisions:** ADR-0007, ADR-0018
-- **Review:** —
-- **Asked:** —
-- **Was:** `D-06`; step `S2.1-01` until 13 December 2026
+- **Depends on:** S1.8-99, S1.8-01, S1.4-09, S1.2-01, S1.2-04, S1.1-07, S1.0-04, S0.1-99
+- **Needs:** An Organizer with an account and a User's Profile kept on the server (`S1.8-01`); server-rendered pages of the public web (ADR-0007, the Route Page of `S1.2-04`); the Profile questions and closed lists (PRF); the Wish (`S1.4-09`); the Route versions of the planning module, by identifier through its interface (`S1.2-01`).
+- **Requirements:** `PTY-1`, `PTY-2`, `PTY-3`, `PTY-4`, `PTY-5`, `PTY-6`, `PTY-11`, `PTY-12`, `I18N-4`
+- **Decisions:** ADR-0007, ADR-0018, ADR-0028 (points 3–5), ADR-0019 (point 1), ADR-0003 (point 5), ADR-0026 (point 5)
+- **Was:** `D-06`, `S2-01`, `S2-02`, `S1-OUT-09` (part); steps `S2.1-01` … `S2.1-03` until 13 December 2026, and on 14 December 2026 it took the whole of the steps S1.10-02 and S1.10-03 and the base of the Outings module of S1.6-03
 
-**Outcome.** Every screen of the Party exists for iOS, Android and the web, in the approved design system, and the owner has approved them: those of its agreement on a Route, built in this increment, and those of its live phases and of what surrounds them, built in stage S2.
+**Outcome.** Every screen of the Party exists for iOS, Android and the web, in the approved design system: those of its agreement on a Route, built in this increment, and those of its live phases and of what surrounds them, built in stage S2. An Organizer with an account creates an Outing — a planned event with date, time, duration, area, start, mode and Travel Mode, which the `outings` module records as belonging to a Party — and gets an unguessable, replaceable Invitation link whose page opens in a browser without installation or account; a Party has at most ten members. A Participant answers at most five questions — name, Dealbreakers, liked themes, pace, an optional Wish — pre-filled from their Profile if they have one, each in their own language, within a minute; a late answer offers the Organizer a recalculation.
+
+By the owner's decision of 14 December 2026 this step holds what were three — the screens of the Party in full (its own), Outings with an Invitation (`S1.10-02`) and the answers of Participants (`S1.10-03`) — and the base of the `outings` module, which stood in `S1.6-03` and is needed here first. The screens no longer wait for the owner's walk-through and approval: the front review of `S1.10-99` covers them.
+
+**Contract first.** The session commits before the parts are built: the `outings` module — its class, its `index.ts` and its migration — with the Outing as a planned event and its Party; the `party` module's interface (Party, members with role, Invitation token, answers) and its migration; in `packages/contracts`, the endpoints that create an Outing with a Party, replace its link, hand over the role, remove a member and answer an Invitation, with their error codes; and the texts of the Party's screens in `packages/i18n` in both languages.
+
+**Integration.** Serve the Invitation page from the public web's server build; link creating an Outing from the Route an Organizer chose; make the answer form create a Guest Participant at submission; run the scenario test below.
+
+**Done when**
+
+- Scenarios SC-2 and SC-3 can be followed from the first screen to the last on every system.
+- The drawn screens are exported under `design/approved/`, and `design/README.md` records that they were drawn and taken under the owner's rule of 14 December 2026, with no approval awaited; the owner's approval, if given later, is recorded there too.
+- The tests of the Invitation (below) pass, and the Invitation page renders without an account in a phone's browser: the Android emulator's, and a phone on the same network as the local environment opened by `compose.lan.yaml`.
+- A scenario test answers four Invitations from four browser sessions without accounts, in two languages.
+- An Outing whose Route is deleted is still readable with the version it is bound to, and the `outings` module reads only its own tables and calls other modules through their `index.ts`, as `pnpm lint:boundaries` checks (named tests).
+
+#### design · The Party's screens in full
+
+- **Was:** `D-06`
 
 **Tasks**
 
@@ -5802,28 +4790,26 @@ flowchart LR
 - [ ] Draw the Chat with its system events, the Meeting Point with each member's status, and position sharing with its limits visible.
 - [ ] Draw the shared Outing on the app and on the web, the Party's notifications with their settings, the rating by each member and "invite the same people".
 - [ ] Draw the console's side: Complaints and the Moderator's inbox, and the Party measures.
-- [ ] Link the screens into walks of scenarios SC-2 and SC-3, review them as in `S0.1-99`, and walk the owner through.
+- [ ] Link the screens into walks of scenarios SC-2 and SC-3 and check them as in `S0.1-99`; the owner's walk-through, if the owner wants one, blocks nothing.
 
-**Done when**
+**Owner only.** The walk-through and the approval of the Party's screens, if the owner wishes; it blocks nothing — the front review of `S1.10-99` covers them.
 
-- Scenarios SC-2 and SC-3 can be followed from the first screen to the last on every system.
-- The approved screens are exported under `design/approved/` and the owner's approval is recorded in `design/README.md`.
+#### api · The Outings module and the Outing as a planned event
 
-**Owner only.** The walk-through and the approval.
+- **Owns:** `apps/api/src/modules/outings/**`, `apps/api/migrations/**`
+- **Was:** `S1-OUT-09` (part)
 
-### S1.10-02 · Outings with an Invitation
+**Goal.** The `outings` module records an Outing as a planned event that belongs to a Party — of one, for a person planning alone (`PTY-1`). The device's Outing, its lifecycle entries and its Visits join it in `S1.6-02`.
 
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.10-01, S1.8-01, S1.6-03, S1.2-04, S1.1-07
-- **Needs:** The Outing modelled as belonging to a Party from S1 (`PTY-1`, the Outings module of `S1.6-03`); an Organizer with an account (`S1.8-01`); server-rendered pages of the public web (ADR-0007, the Route Page of `S1.2-04`); design of the Invitation page and Outing-creation screens (`S1.10-01`).
-- **Requirements:** `PTY-2`, `PTY-3`, `PTY-5`, `PTY-6`, `PTY-12`
-- **Decisions:** ADR-0028 (points 3–5), ADR-0019 (point 1), ADR-0007 (point 2)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S2-01`; step `S2.1-02` until 13 December 2026
+**Tasks**
 
-**Outcome.** An Organizer with an account creates an Outing with date, time, duration, area, start, mode and Travel Mode and gets an unguessable, replaceable Invitation link whose page opens in a browser without installation or account; a Party has at most ten members.
+- [ ] Create the `outings` module and its schema, with the tables for Outing (Party, Travel Mode, Route version, mode, state, and the date, time, duration, area and start an Organizer plans) and Party with members (one Organizer, and the Participants of an Invitation). A person planning alone is a Party of one, and nothing of an Invitation, voting or Chat is shown to them (`PTY-1`). The table of Visits and the journal's handlers come with `S1.6-02`.
+- [ ] Add a read endpoint for a person's Outings, used on focus and to resume on another device.
+- [ ] Deleting a Route keeps the Outings that used it and the versions they are bound to (specification §4.6).
+
+#### api · Outings with an Invitation
+
+- **Was:** `S2-01`
 
 **Tasks**
 
@@ -5833,24 +4819,11 @@ flowchart LR
 - [ ] Count answers to an Invitation as a costly endpoint; refuse the eleventh member.
 - [ ] Tests: replaced link refused; removed member refused; deleting the Outing deletes every Guest answer.
 - [ ] Until the cloud, the Invitation is opened over the local network: its link is made as a Route Page's link is — on the address the web was opened on, in the app on the API's address — so that in the environment `compose.lan.yaml` opens it carries this machine's address on that network, and the page and its answer form make a Guest Participant in the Authentication emulator that the override opens too. Write in `docs/development.md`, "Opening the environment to a phone", how a Party on the same network answers; a friend on another network and a messenger's preview of the link wait for the cloud (`S2.0-02`).
+- [ ] Build creating an Outing with a Party in the app and on the web as the approved `party-create` draws it (`usual`, `link`), with the Invitation link to share, and the Invitation page as `web-invitation` and its preview as `preview-invitation` draw them; run the self-check of `.claude/skills/build-screen/SKILL.md` on each.
 
-**Done when**
+#### client · Answers of Participants
 
-- The tests above pass, and the Invitation page renders without an account in a phone's browser: the Android emulator's, and a phone on the same network as the local environment opened by `compose.lan.yaml`.
-
-### S1.10-03 · Answers of Participants
-
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.10-02, S1.10-01, S1.8-01, S1.4-10
-- **Needs:** The Profile questions and closed lists (PRF), and a User's Profile kept on the server (`S1.8-01`); the Wish (`S1.4-10`); design of the answer form (`S1.10-01`).
-- **Requirements:** `PTY-4`, `PTY-11`, `I18N-4`
-- **Decisions:** ADR-0019 (point 1)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S2-02`; step `S2.1-03` until 13 December 2026
-
-**Outcome.** A Participant answers at most five questions — name, Dealbreakers, liked themes, pace, an optional Wish — pre-filled from their Profile if they have one, each in their own language, within a minute; a late answer offers the Organizer a recalculation.
+- **Was:** `S2-02`
 
 **Tasks**
 
@@ -5859,25 +4832,57 @@ flowchart LR
 - [ ] When an answer arrives after options were offered, offer the Organizer a recalculation; a member joining on the day counts as neutral until they answer.
 - [ ] Prepare the usability run: a script of the answer flow and a way to time it.
 
+**Owner only.** The usability run with people who have not seen the form: answering takes under a minute. Until the cloud they answer on phones on the same network as the local environment. It blocks nothing.
+
+### S1.10-02 · Outings with an Invitation
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.10-01
+- **Requirements:** —
+- **Decisions:** ADR-0028 (points 3–5), ADR-0019 (point 1), ADR-0007 (point 2)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, "Needs", tasks and "Done when" went whole to S1.10-01, with its requirements (`PTY-2`, `PTY-3`, `PTY-5`, `PTY-6`, `PTY-12`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.10-01; see "Dropped".
+
 **Done when**
 
-- A scenario test answers four Invitations from four browser sessions without accounts, in two languages.
+- Nothing: the lines of this step are in S1.10-01.
 
-**Owner only.** The usability run with people who have not seen the form: answering takes under a minute. Until the cloud they answer on phones on the same network as the local environment.
+- [ ] Nothing to do: see S1.10-01.
 
-### S1.10-04 · Planning for the whole Party
+### S1.10-03 · Answers of Participants
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.10-01
+- **Requirements:** —
+- **Decisions:** ADR-0019 (point 1)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, "Needs", tasks, "Done when" and "Owner only" went whole to S1.10-01, with its requirements (`PTY-4`, `PTY-11`, `I18N-4`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.10-01; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.10-01.
+
+- [ ] Nothing to do: see S1.10-01.
+
+### S1.10-04 · Planning for the whole Party, voting and the choice
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.10-03, S1.10-01
-- **Needs:** The planner and verifier (ADR-0006, point 4) extended with the lexicographic Party objective and the generator of Parties in the property suite; design of the Party option cards with their line and tags (`S1.10-01`).
-- **Requirements:** `RTE-16`, `PTY-7`, `PTY-8`, `PTY-9`
+- **Depends on:** S1.10-01
+- **Needs:** The planner and verifier (ADR-0006, point 4) extended with the lexicographic Party objective and the generator of Parties in the property suite; the drawings of the Party option cards with their line and tags, and of voting and the choice (`S1.10-01`).
+- **Requirements:** `RTE-16`, `PTY-7`, `PTY-8`, `PTY-9`, `PTY-10`
 - **Decisions:** ADR-0006 (points 4–6), ADR-0027 (point 1)
-- **Review:** —
-- **Asked:** —
-- **Was:** `S2-03`; step `S2.1-04` until 13 December 2026
+- **Was:** `S2-03`, `S2-04`; steps `S2.1-04` and `S2.1-05` until 13 December 2026, and on 14 December 2026 it took the whole of the step S1.10-05
 
-**Outcome.** Routes for a Party respect every member's Dealbreakers, maximise the least satisfied member and then the total, carry one line per option saying what is in it for whom with a tag per member, and when Dealbreakers leave nothing feasible say which Dealbreaker blocks without naming whose.
+**Outcome.** Routes for a Party respect every member's Dealbreakers, maximise the least satisfied member and then the total, carry one line per option saying what is in it for whom with a tag per member, and when Dealbreakers leave nothing feasible say which Dealbreaker blocks without naming whose. Participants mark each option "for" or "against", members who have not answered count as neutral, the Organizer makes the final choice, and a recalculation discards the votes.
+
+By the owner's decision of 14 December 2026 this step holds what were two: planning for the whole Party (its own) and voting with the choice (`S1.10-05`).
 
 **Tasks**
 
@@ -5885,68 +4890,1013 @@ flowchart LR
 - [ ] Generate the option line and per-member tags from the planner's features; never promise "suits everyone".
 - [ ] Explain infeasibility by Dealbreaker and offer the Organizer's relaxations (time, area, fewer stops); only a member can lift their own Dealbreaker.
 - [ ] Extend the property suite: over generated Parties no offered Route violates any member's Dealbreaker; the conflict case of §4.8's acceptance names the least-served member.
+- [ ] Store votes per member and option version; show the tally to the Party. Until the real-time gateway (`S2.2-01`) a member reads the tally and the choice when the page is opened or refreshed; the gateway later announces the same state.
+- [ ] Organizer confirms an option, moving the Party to Agreed (§3.5).
+- [ ] Discard votes on recalculation; tests for each transition.
+- [ ] Build the Party's options and voting in the app and on the web as the approved `party-options` (`usual`, `late`) and `party-vote` (`usual`, `organizer`, `chosen`) draw them, every text in both languages, and run the self-check of `.claude/skills/build-screen/SKILL.md` on each.
 
 **Done when**
 
 - The Party property suite passes on every change, with the byte-identical engine check of `S1.0-05` extended to Party requests.
+- The state transitions of §3.5 up to Agreed are covered by tests.
+- On the web build against the compose environment, four members answer, the Party's options show their line and tags, the members vote, and the Organizer's choice moves the Party to Agreed (end-to-end test).
 
 ### S1.10-05 · Voting and the choice
 
-- **Status:** todo
+- **Status:** dropped
 - **Kind:** build
-- **Depends on:** S1.10-04, S1.10-01
-- **Needs:** Design of voting and the choice (`S1.10-01`).
-- **Requirements:** `PTY-10`
+- **Depends on:** S1.10-04
+- **Requirements:** —
 - **Decisions:** —
-- **Review:** —
-- **Asked:** —
-- **Was:** `S2-04`; step `S2.1-05` until 13 December 2026
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, "Needs", tasks and "Done when" went whole to S1.10-04, with its requirement (`PTY-10`); none was lost.
+- **Was:** —
 
-**Outcome.** Participants mark each option "for" or "against", members who have not answered count as neutral, the Organizer makes the final choice, and a recalculation discards the votes.
-
-**Tasks**
-
-- [ ] Store votes per member and option version; show the tally to the Party. Until the real-time gateway (`S2.2-01`) a member reads the tally and the choice when the page is opened or refreshed; the gateway later announces the same state.
-- [ ] Organizer confirms an option, moving the Party to Agreed (§3.5).
-- [ ] Discard votes on recalculation; tests for each transition.
+**Outcome.** Merged into S1.10-04; see "Dropped".
 
 **Done when**
 
-- The state transitions of §3.5 up to Agreed are covered by tests.
+- Nothing: the lines of this step are in S1.10-04.
 
-### S1.10-99 · Gate: the critic's review of S1.10
+- [ ] Nothing to do: see S1.10-04.
+
+### S1.10-99 · Gate: closing S1.10
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.10-01, S1.10-02, S1.10-03, S1.10-04, S1.10-05
+- **Depends on:** S1.10-01, S1.10-04
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 - **Was:** step `S2.1-99` until 13 December 2026
 
-**Outcome.** An independent critic has used what S1.10 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S1.10.md`.
+**Outcome.** S1.10 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
 
 **Done when**
 
 - Every build step of S1.10 is done or dropped.
-- `docs/reviews/S1.10.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S1.10 really built, and corrected where it no longer fits.
+- The screens S1.10 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** Sign in as an Organizer, create an Outing and open its Invitation in four browsers without accounts — on this machine and on a phone on the same network, with the environment opened by `compose.lan.yaml` — in two languages; answer with conflicting Dealbreakers and an optional Wish; let one answer arrive late. Read the options offered and their "what is in it for whom" lines against the answers actually given, vote, choose, and recalculate once. Hold it to `PTY-2…12`, `RTE-16` and `I18N-4`, and compare every screen with its image under `design/approved/`.
+**The front review looks at.** The screens S1.10 builds, on iOS, Android and the web, each beside its approved image under `design/approved/`, in both themes and both languages: creating an Outing with a Party and its link (`party-create`); the Invitation page, its preview and its answer form (`web-invitation`, `preview-invitation`, `party-answer`); the Party's options with what is in each for whom (`party-options`); voting and the Organizer's choice (`party-vote`); and the drawings of the Party's live phases that `S1.10-01` adds for stage S2.
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.10.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
+
+## S1.5 — Voice
+
+This increment gives the Stories of S1.4 their voice. By the owner's decision of 14 December 2026 it is two build steps and its gate. First Narration (S1.5-01): the cloud adapters of the speech ports and the pronunciation dictionary with text normalisation, which together turn a Story into a synthesis request; Narration with back-transcription, joined to the Preparation workflow; the voice, which the session chooses itself by the accuracy of back-transcription and the report of the listening harness, so the listening check S1.5-03 is `dropped`; the read side's Narration references; and listening on the web, where a person plays each Story of a Route by hand. With no cloud speech key present, the session may put a free local synthesis behind the same port and narrate with it; the cloud voice stays a change of configuration (`NFR-39`). Then the Curator's listening — the pronunciation editor and listening in the Dossier editor, which stand here so that S1.5-01 stays what one worker builds at once —, the introductions, finales and bridge connectives, voiced per Route, and the Narration of the first city (S1.5-05), under the rule of keys of S1.4-06: with no key present the step closes on the recorded doubles, and the real run becomes an "Owner only" line of S1.9-99. The sizes are measured in the cloud (`S2.0-06`). The voice is where quality is heard first: a paid voice that would be noticeably better is named with its price in "Proposals for the owner", and the provider and the voice stay configuration.
+
+The conventions of S1.4 hold here: parts split the `knowledge` module by folder, and new migrations and recordings are new files added beside the module or port they belong to. At the end of the increment, a person opens a Route of the first city on the web and plays each Story by hand with its text following the audio.
+
+**Outcome.** Every Story of the first city has a Narration in Russian and English in the chosen voice, with names stressed as the pronunciation dictionary says; a Curator listens and corrects a stress in the console; a person plays a Story by hand on the web with the text following.
+
+<!-- generated:increment S1.5 -->
+<!-- prettier-ignore-start -->
+```mermaid
+flowchart LR
+  classDef done fill:#d3f9d8,stroke:#2b8a3e,color:#000
+  classDef progress fill:#fff3bf,stroke:#e67700,color:#000
+  classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
+  classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
+  classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
+  S1_5_01["<b>S1.5-01</b><br/>Narration"]:::todo
+  S1_5_02["<b>S1.5-02</b><br/>Narration with back-transcription; the pronunciation editor; the listening harness"]:::outside
+  S1_5_03(["<b>S1.5-03</b><br/>check: the listening comparison of voices"]):::outside
+  S1_5_04["<b>S1.5-04</b><br/>The chosen voice applied; listening in the console and on the web"]:::outside
+  S1_5_05["<b>S1.5-05</b><br/>The Curator's listening, introductions, finales and bridges, and the first city narrated"]:::todo
+  S1_5_06["<b>S1.5-06</b><br/>Narration of the first city"]:::outside
+  S1_5_99{{"<b>S1.5-99</b><br/>Gate: closing S1.5"}}:::todo
+  S0_1_99(["S0.1-99"]):::outside
+  S1_0_03(["S1.0-03"]):::outside
+  S1_0_06(["S1.0-06"]):::outside
+  S1_0_07(["S1.0-07"]):::outside
+  S1_10_99(["S1.10-99"]):::outside
+  S1_2_02(["S1.2-02"]):::outside
+  S1_2_04(["S1.2-04"]):::outside
+  S1_3_04(["S1.3-04"]):::outside
+  S1_3_05(["S1.3-05"]):::outside
+  S1_3_10(["S1.3-10"]):::outside
+  S1_4_01(["S1.4-01"]):::outside
+  S1_4_03(["S1.4-03"]):::outside
+  S1_4_06(["S1.4-06"]):::outside
+  S1_4_09(["S1.4-09"]):::outside
+  S1_10_99 --> S1_5_01
+  S1_4_01 --> S1_5_01
+  S1_4_03 --> S1_5_01
+  S1_4_09 --> S1_5_01
+  S1_3_04 --> S1_5_01
+  S1_3_10 --> S1_5_01
+  S1_2_04 --> S1_5_01
+  S1_0_03 --> S1_5_01
+  S1_0_06 --> S1_5_01
+  S0_1_99 --> S1_5_01
+  S1_0_07 --> S1_5_01
+  S1_5_01 --> S1_5_02
+  S1_5_01 --> S1_5_03
+  S1_5_01 --> S1_5_04
+  S1_5_01 --> S1_5_05
+  S1_4_03 --> S1_5_05
+  S1_4_06 --> S1_5_05
+  S1_4_09 --> S1_5_05
+  S1_3_05 --> S1_5_05
+  S1_2_02 --> S1_5_05
+  S0_1_99 --> S1_5_05
+  S1_0_07 --> S1_5_05
+  S1_5_05 --> S1_5_06
+  S1_5_01 --> S1_5_99
+  S1_5_05 --> S1_5_99
+```
+<!-- prettier-ignore-end -->
+<!-- /generated -->
+
+### S1.5-01 · Narration
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.10-99, S1.4-01, S1.4-03, S1.4-09, S1.3-04, S1.3-10, S1.2-04, S1.0-03, S1.0-06, S0.1-99, S1.0-07
+- **Requirements:** `KNW-1`, `KNW-2`, `KNW-3`, `KNW-11`, `KNW-12`, `KNW-13`, `KNW-16`, `OUT-20`, `NFR-20`, `NFR-23`, `NFR-27`, `NFR-39`
+- **Decisions:** ADR-0014 (points 1–8), ADR-0027 (points 6, 7, 12), ADR-0010 (points 3, 5), ADR-0012 (points 1, 2, 7, 8, 9, 11), ADR-0003 (point 7), ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0007 (point 1), ADR-0005 (point 2)
+- **Was:** `S1-KNW-04`, `S1-KNW-10`, `S1-KNW-11`, `S1-KNW-12`, `S1-KNW-19`, `C-03`, `S1-KNW-21`, `S1-KNW-16`, `S1-OUT-20`; on 14 December 2026 it took the steps S1.5-02, S1.5-03 and S1.5-04, but their two console parts, which went to S1.5-05
+
+**Outcome.** The synthesis and recognition ports have cloud adapters with recorders, and a Story's text, normalised and carrying the dictionary's pronunciation hints, becomes a synthesis request. Preparation synthesises every Story in Russian and English in the voice the session chose and transcribes it back, and a corrected entry of the pronunciation dictionary regenerates every Narration it touches. The read side of a Story returns its Narration references with timings, and on the web a person plays each Story of a Route by hand with its text following the audio.
+
+By the owner's decision of 14 December 2026 this step holds what were four, built in this order inside it: the speech adapters and the pronunciation dictionary (its own); Narration with back-transcription, the pronunciation editor and the listening harness (`S1.5-02`); the listening comparison of voices that waited for the owner (`S1.5-03`), which the session now makes by the accuracy of back-transcription and the harness; and the chosen voice applied, with listening on the web (`S1.5-04`). The console's two parts of those steps — the pronunciation editor and listening in the Dossier editor — stand in `S1.5-05`: with them this step would hold some forty tasks, more than one worker builds and proves at once. If no cloud speech key is present in `apps/api/.env`, the session may put a free local synthesis behind the same port — its own decision, recorded in the pull request — and narrate with it; the cloud voice then stays a change of a row of configuration.
+
+**Contract first.** `PronunciationHint` and the synthesis request as `apps/api/src/ports/speech-synthesis/speech-synthesis.port.ts` defines them — any change to them is made and committed first; the pronunciation dictionary's interface in `knowledge.api.ts` (look up entries for a text and language, correct an entry, the event "entry corrected"). In `knowledge.api.ts`: the Narration (Story, language, content hash, word timings, mismatch flags), the synthesise and transcribe step signatures as the workflow calls them, and the progress of a regeneration. The read contract in `packages/contracts` gains the Narration blob hashes and timings, per Story and language, and the public or signed link by which the web player and the console's player fetch a Narration; a fixture Story with its Narration and timings that the client's and, in S1.5-05, the console's tests use; and the new workspace package of the listening harness in `pnpm-workspace.yaml` and `pnpm-lock.yaml`.
+
+**Integration.** Run the normaliser and the dictionary's hints through the replayed synthesis adapter in both hint modes; put the player on the Route Page of S1.2-04, its Outing view and the Story page of S1.4-09; regenerate the fixed town's Narrations in the chosen voice on replay; run the browser test below.
+
+**Done when**
+
+- For a fixture Story containing a name with a dictionary entry, the normalised text and its hints go through the replay adapter of the synthesis port, and the request carries the hint in the configured mode, SSML or respelling (integration test).
+- The listening harness has synthesised every line of its material in every candidate voice the free tiers reach — and in the free local synthesis, if the session put one behind the port — with and without hints, and `docs/checks/S1.5-03-listening-comparison.md` names the voice chosen per language, with the accuracy of back-transcription of each candidate, and answers with counts whether hints changed what was transcribed and how often stress in ordinary words was wrong.
+- On the web build against the compose environment, a person opens the Route Page of a Route of the fixed town and plays a Story whose Narration was made in the chosen voice, and the highlighted text follows it (browser test).
+
+#### api · Speech cloud adapters and recordings
+
+- **Owns:** `apps/api/src/ports/speech-synthesis/**`, `apps/api/src/ports/speech-recognition/**`
+- **Was:** `S1-KNW-04`
+- **Needs:** The Text-to-Speech service enabled in the Google Cloud project of S1.4-01, the owner's application-default credentials on the developer's machine, and the owner's keys of any other provider as local configuration that is never committed.
+
+**Goal.** `SpeechSynthesis` has a Google Cloud Text-to-Speech adapter that turns pronunciation hints into SSML (with respelling as the fallback inside the adapter). `SpeechRecognition` has a hosted Whisper adapter on Groq that returns word timings. Both have recorder modes and fault doubles.
+
+**Tasks**
+
+- [ ] Keep the provider and the voice of each language behind `SpeechSynthesis`, and the recogniser behind `SpeechRecognition`, in the same configuration that is data as the models of S1.4-01. Write the port, the recorder and the fault double so that an adapter for another provider — a paid one, when the owner says yes to it — is one file and one entry of that configuration (`NFR-39`).
+- [ ] Write the synthesis adapter, which returns AAC mono in M4A and translates hints into `<phoneme>` or stressed spelling according to configuration.
+- [ ] Implement the respelling fallback, switched by configuration, which keeps the displayed text unchanged.
+- [ ] Write the recognition adapter, returning the text and word-level timings.
+- [ ] Add recorder modes that write `recordings/speech-synthesis` and `recordings/speech-recognition` in the documented format.
+- [ ] Add test doubles with failure, timeout and slow-answer modes.
+- [ ] If no cloud speech key is present in `apps/api/.env`, put a free local synthesis — an open speech model run on this machine — behind the same port as its second adapter (ADR-0014, point 1), record the choice and its reasons in the pull request, and narrate with it; the cloud voice stays a change of a row of configuration (`NFR-39`).
+
+**Lane done when**
+
+- The fault-injection suite of ADR-0027 point 6 passes for both speech ports.
+- The adapters pass tests against recorded HTTP exchanges, and the replay adapters serve the recorder's output unchanged.
+
+**Owner only.** Enable the speech service and store the keys in `apps/api/.env`. It blocks nothing: the adapters are built on recordings, a real recording run uses whatever free-tier key is present, and without one the free local synthesis may stand in.
+
+#### api · Pronunciation dictionary and text normalisation
+
+- **Owns:** `apps/api/src/modules/knowledge/internal/pronunciation/**`, `apps/api/src/modules/knowledge/internal/normalisation/**`
+- **Was:** `S1-KNW-10`, `S1-KNW-07`
+
+**Goal.** Our own pronunciation dictionary holds, per entity and language, the stressed spelling and an optional phonetic reading. Text is normalised and the entries applied before synthesis, and a correction regenerates every affected Narration.
+
+**Tasks**
+
+- [ ] Add the dictionary table (entity, language, written form, stressed spelling, phonetic reading, origin, unknown-stress flag) and per-Story overrides for an ordinary word.
+- [ ] Seed entries from the stress marks in the lead of Russian articles where present. Otherwise flag the stress as unknown, which marks the Story for listening.
+- [ ] Seed pronunciation dictionary entries for the names that Preparation proposes (S1.4-03), through the dictionary's interface.
+- [ ] Write the normaliser for numbers, dates, years, Roman numerals and abbreviations in Russian and English.
+- [ ] Apply entries as `PronunciationHint`s to the synthesis request.
+- [ ] On a correction, find every Narration that contains the entity and enqueue its regeneration.
+
+**Lane done when**
+
+- A test changes one entry and finds exactly the Narrations containing that entity enqueued for regeneration.
+- The normaliser turns the abbreviation-and-numbers line of the listening material (report 06 §8.3, line 26) into the expected spoken text.
+
+#### api · Narration and back-transcription, in the Preparation workflow
+
+- **Owns:** `apps/api/src/modules/knowledge/internal/narration/**`, `apps/api/src/modules/knowledge/internal/preparation/**`
+- **Was:** `S1-KNW-11`, `S1-KNW-12`
+- **Needs:** The `ObjectStore` port (private bucket).
+
+**Goal.** Every Story has a Narration in Russian and English, stored content-addressed in the private bucket. Each Narration is transcribed back, its word timings are stored, and mismatches with the text are flagged for the Curator. The Preparation workflow of S1.4-03 gains the synthesise and transcribe steps.
+
+**Tasks**
+
+- [ ] Write the synthesis step per Story and language, stopping at the synthesis budget.
+- [ ] Store audio under its content hash, so a repeated step overwrites nothing.
+- [ ] Write the back-transcription step and store word timings with the Narration for the text that follows the audio.
+- [ ] Compare the transcript with the normalised text and flag mismatching words for the Curator.
+- [ ] Keep the Story text always alongside the Narration in the read model.
+- [ ] Add the synthesise and transcribe steps to the Preparation workflow, after the statement check.
+
+**Lane done when**
+
+- On replay, each fixture Story has a Narration in both languages, with timings, in the local private bucket.
+- A recorded transcript with a substituted name produces one flag.
+- A synthesis budget of zero stops the step and leaves the Story with text and no audio.
+- The Preparation suite of ADR-0027 point 7 passes again with the synthesise and transcribe steps in the workflow.
+
+#### tools · Listening comparison material and harness
+
+- **Owns:** `tools/listening-comparison/**`
+- **Was:** `S1-KNW-19`
+
+**Goal.** A command synthesises the thirty lines of report 06 §8.3 in each candidate voice — the Google voice families, and any voice of another provider the owner agreed to try — with and without pronunciation hints. It writes a blind listening set: audio files under shuffled names, a marking sheet (CSV) and a separate key file. Files from an open model that the owner supplies are shuffled in the same way.
+
+**Tasks**
+
+- [ ] Let the listening set take samples of any provider beside the free voices — a paid one the owner agreed to try, an open model — under the same shuffled names, so that quality is compared by ear before money is spent. Name the paid candidates worth hearing, with what narrating the first city would cost in each, in "Proposals for the owner". Keep the harness as a tool for every later change of voice.
+- [ ] Add the thirty lines with their sourced stresses as a data file.
+- [ ] Write the harness to synthesise each line per voice family, with hints on and off, within the free quota, and cap the characters.
+- [ ] Write the blind set: shuffled file names, a marking sheet, and the key in a separate file that the harness reveals only after marking. Build no page: this is data only.
+- [ ] Test it on replayed audio.
+- [ ] Score each candidate by back-transcription: transcribe every line back through the recognition port and count the names, stresses and numbers transcribed wrong, beside the share of the free quota it used — the measure by which the session chooses the voice (moved from the check S1.5-03).
+- [ ] Run the synthesis of the lines with names of Places in each candidate voice family the free tiers reach, with and without pronunciation hints, inside the free quota — and in the free local synthesis, if the session put one behind the port. A paid voice is not synthesised: name it in "Proposals for the owner" with what narrating the first city would cost, if it sounds noticeably better in its published samples.
+- [ ] Record the outcome in `docs/checks/S1.5-03-listening-comparison.md`: the family chosen per language and why, the accuracy of back-transcription of each candidate, whether hints changed what was transcribed, how often stress in ordinary words was wrong.
+- [ ] If stress in ordinary words is wrong too often, add to this plan, before S1.5-05, the step of the automatic stress — the small Python job ADR-0003, point 7 names as the one case that brings Python back — and say so in the change log.
+
+**Lane done when**
+
+- The set is built from replayed audio with no network, and neither the file names nor the sheet reveal the key.
+
+**Owner only.** Producing samples of other open models, listening to the blind set and marking it, if the owner wishes; the cloud account the voices are synthesised with; which paid voices, if any, are bought for a comparison, and whether the chosen voice may cost money. None of it blocks anything — the session chooses by back-transcription and the harness, on free voices.
+
+#### api · Chosen voice and Narration references
+
+- **Owns:** `apps/api/src/modules/knowledge/internal/read-side/**`, `apps/api/src/ports/speech-synthesis/**`
+- **Was:** `S1-KNW-21`, `S1-KNW-16`
+
+**Goal.** The voice family and hint mode the session chose (above) are the configuration of synthesis, the fixed town's speech recordings are regenerated to match, and the read side of a Story also returns its Narration references with timings.
+
+**Tasks**
+
+- [ ] Set the voice per language and the hint mode (SSML or respelling) the session chose by the harness — as rows of the configuration table of S1.4-01 and in its file of defaults, not in code.
+- [ ] Replace the synthetic speech recordings the fixed town's tests rely on with ones made in the chosen voices.
+- [ ] Return with each Story the Narration blob hashes and timings of the read contract, withheld with the Story.
+
+**Lane done when**
+
+- Every suite passes with the voice configuration on replay, and the configuration names the voices recorded in `docs/checks/S1.5-03-listening-comparison.md`.
+
+#### client · Manual play of Stories on the web
+
+- **Owns:** `apps/mobile/src/web/story-player/**`
+- **Was:** `S1-OUT-20`
+- **Needs:** Public or signed links to Narrations, and Story texts with word timings.
+
+**Goal.** On the web a person sees the Route and plays each Story by hand with its text following the audio. Nothing starts by itself, and there is no offline work.
+
+**Tasks**
+
+- [ ] Add a play control per stop on the Route Page and its Outing view, using the web side of the playback interface.
+- [ ] Show the text in step with the audio, with speed and rewind.
+- [ ] Show the automatic Outing and offline use as "available in the app", not hidden.
+- [ ] Respect entitlements for Narrations through the single entitlement check.
+
+**Lane done when**
+
+- A browser test plays a fixture Story by hand and the highlighted text follows it.
+- The automated WCAG 2.2 AA check passes on the page with the player.
+
+### S1.5-02 · Narration with back-transcription; the pronunciation editor; the listening harness
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.5-01
+- **Requirements:** —
+- **Decisions:** ADR-0014 (points 2–8), ADR-0010 (points 3, 5), ADR-0012 (points 1, 2, 7, 8, 9, 11), ADR-0027 (point 7)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, contract, "Done when", its three parts and their "Owner only" went to S1.5-01 — but the pronunciation editor with its line of "Done when", which went to S1.5-05 — with its requirements (`KNW-1`, `KNW-2`, `KNW-3`, `KNW-11`, `KNW-12`, `KNW-13`, `NFR-39` to S1.5-01, `CUR-3` to S1.5-05); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.5-01 and S1.5-05; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.5-01 and S1.5-05.
+
+- [ ] Nothing to do: see S1.5-01 and S1.5-05.
+
+### S1.5-03 · check: the listening comparison of voices
+
+- **Status:** dropped
+- **Kind:** check
+- **Depends on:** S1.5-01
+- **Requirements:** —
+- **Decisions:** ADR-0014 (points 6 and 8), ADR-0003 (point 7)
+- **Dropped:** the owner's rule of 14 December 2026 — the session chooses the voice by the accuracy of back-transcription and the listening harness, in S1.5-01. Its tasks and "Done when" went whole to S1.5-01; a check holds no requirement, so none was lost.
+- **Was:** —
+
+**Outcome.** Made by the session in S1.5-01; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this check are in S1.5-01.
+
+- [ ] Nothing to do: see S1.5-01.
+
+### S1.5-04 · The chosen voice applied; listening in the console and on the web
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.5-01
+- **Requirements:** —
+- **Decisions:** ADR-0014 (points 6, 8), ADR-0013 (point 1), ADR-0016 (point 1), ADR-0025, ADR-0012 (point 9), ADR-0007 (point 1), ADR-0005 (point 2)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, contract, "Done when", its three parts and their "Owner only" went to S1.5-01 — but listening in the Dossier editor, which went to S1.5-05 — with its requirements (`KNW-11`, `KNW-12`, `KNW-16`, `NFR-20`, `OUT-20`, `NFR-27` to S1.5-01, `CUR-2` to S1.5-05); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.5-01 and S1.5-05; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.5-01 and S1.5-05.
+
+- [ ] Nothing to do: see S1.5-01 and S1.5-05.
+
+### S1.5-05 · The Curator's listening, introductions, finales and bridges, and the first city narrated
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.5-01, S1.4-03, S1.4-06, S1.4-09, S1.3-05, S1.2-02, S0.1-99, S1.0-07
+- **Requirements:** `KNW-1`, `KNW-7`, `KNW-11`, `KNW-12`, `KNW-13`, `KNW-19`, `CUR-2`, `CUR-3`, `NFR-22`
+- **Decisions:** ADR-0016 (points 1–5), ADR-0013, ADR-0014, ADR-0012, ADR-0024 (spending envelope), ADR-0025
+- **Was:** `S1-KNW-17`, `S1-KNW-22`, `S1-CUR-09`, `S1-CUR-08` (part); on 14 December 2026 it took the whole of the step S1.5-06, and the console's parts of S1.5-02 and S1.5-04
+- **Needs:** The local environment with the worker, and the free-tier keys of the speech providers in `apps/api/.env` when they are there.
+
+**Outcome.** A Curator corrects a pronunciation in the console and the affected Narrations are regenerated, and listens to a Narration with its text and its back-transcription flags in the Dossier editor. The connective phrases exist voiced in both languages, and for a chosen Route the worker prepares a checked and voiced introduction and finale, ready for the Route Pack. The Stories of the first city's prepared area are narrated in the local environment in the chosen voice, inside the monthly budgets and the free quota of synthesis. With no key present, the step closes on the recorded doubles, and the real run becomes an "Owner only" line of S1.9-99.
+
+By the owner's decision of 14 December 2026 this step holds what were two: introductions, finales and bridge connectives (its own) and the Narration of the first city (`S1.5-06`), under the rule of keys of S1.4-06. It also holds the console's parts of the steps `S1.5-01` took — the pronunciation editor (`S1.5-02`) and listening in the Dossier editor (`S1.5-04`) — so that `S1.5-01` stays what one worker builds and proves at once; the Curator corrects the names of the first city here, where it is narrated.
+
+**Contract first.** The console's endpoints of the pronunciation editor and of regenerating and listening to a Narration in the Dossier editor in `packages/contracts`.
+
+**Integration.** Wire the editor's endpoints to the dictionary and to the regeneration of `S1.5-01`, and walk the correction below end to end.
+
+**Done when**
+
+- On replay, a correction made in the console's pronunciation editor regenerates, through the Preparation workflow, the Narration of the fixed town's Story that contains the name, and the new Narration has its word timings and the new hint in its request (integration test through the console API).
+- When a Route of the fixed town is saved to the collection on replay, its introduction and finale are prepared in both languages and readable through the knowledge module's interface with their Route version (integration test).
+- With a free-tier key present, or the free local synthesis of S1.5-01: the console shows cost per Place and component, speech included, for the narrated Places of the first city, no budget was exceeded, and the measured figures of speech are written down beside the estimates. Without either: the step says so in its pull request, and the real run is an "Owner only" line of S1.9-99.
+
+#### api · Introductions, finales and bridge connectives
+
+- **Owns:** `apps/api/src/modules/knowledge/internal/route-stories/**`, `apps/api/src/modules/knowledge/internal/connectives/**`
+- **Was:** `S1-KNW-17`
+- **Needs:** The planning track signals that a Route was chosen (with its version and Places); the Route Pack track adds the results to the Pack; the notification outbox tells the person that Stories are ready (`NTF-1`).
+
+**Goal.** A fixed set of connective phrases is voiced once per language. For a chosen Route, the worker generates, checks and voices an introduction and a finale from the facts of its Places, leaving out sensitive unverified Places.
+
+**Tasks**
+
+- [ ] Write the connective phrases per language as data, marked non-factual, and synthesise them once.
+- [ ] Add the Route workflow: generate the introduction and finale from the Places' facts, check them, synthesise them, and hand them to the Route Pack.
+- [ ] Leave the facts of sensitive unverified Places out of both.
+- [ ] Mark the result as tied to its Route version, so that a changed Route falls back to assembled ones.
+
+**Lane done when**
+
+- For a replayed chosen Route of the fixed town, the introduction and finale exist in both languages with Narration, and none cites a fact of the sensitive unverified Place.
+- Their cost is recorded per Route in the ledger.
+
+#### console · Pronunciation editor
+
+- **Owns:** `apps/console/src/screens/pronunciation/**`, `apps/api/src/modules/knowledge/internal/console/pronunciation/**`
+- **Was:** `S1-CUR-09`
+
+**Goal.** A Curator finds entries by entity and language, edits the stressed spelling or phonetic reading, plays a preview, and saves. Affected Narrations are regenerated, and back-transcription mismatches and unknown stresses are listed for review.
+
+**Tasks**
+
+- [ ] Add the entry list with filters (unknown stress, flagged by back-transcription).
+- [ ] Add the editor with playback of a preview synthesis, which counts against the synthesis budget.
+- [ ] Save, then show the Narrations enqueued for regeneration and their progress.
+- [ ] Add a per-Story ordinary-word override.
+
+**Lane done when**
+
+- An integration test corrects an entry on replay and finds the regenerated Narration's request carrying the new hint (acceptance of §4.4, the audible check being the owner's).
+
+#### console · Listening in the Dossier editor
+
+- **Owns:** `apps/console/src/screens/dossier-editor/**`, `apps/api/src/modules/knowledge/internal/console/dossier-editor/**`
+- **Was:** `S1-CUR-08`
+
+**Goal.** In the Dossier editor a Curator regenerates the Narration of a Place and listens to it with the text.
+
+**Tasks**
+
+- [ ] Add regenerating the Narration for this Place, the Narration player with following text, and back-transcription flags.
+
+#### data · Narration of the first city
+
+- **Was:** `S1-KNW-22`
+- **Needs:** The local environment with the worker, and the free-tier keys of the speech providers in `apps/api/.env` when they are there.
+
+**Tasks**
+
+- [ ] Start the Narration of the first area's Stories from the console and let synthesis follow the free quota; with no key and no free local synthesis, record in the pull request that the run waits for the owner, and add it to the "Owner only" of S1.9-99.
+- [ ] Measure the cost of speech per Place and the size of the stored audio, and record them beside the estimates of ADR-0014 and ADR-0010.
+
+**Owner only.** Listening to the Narrations flagged for listening is the Curator's work, done by the owner; it blocks nothing.
+
+### S1.5-06 · Narration of the first city
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.5-05
+- **Requirements:** —
+- **Decisions:** ADR-0012, ADR-0024 (spending envelope), ADR-0014 (point 8)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, "Needs", "Done when", tasks and "Owner only" went whole to S1.5-05, with its requirements (`KNW-1`, `KNW-11`, `KNW-19`, `NFR-22`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.5-05; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.5-05.
+
+- [ ] Nothing to do: see S1.5-05.
+
+### S1.5-99 · Gate: closing S1.5
+
+- **Status:** todo
+- **Kind:** gate
+- **Depends on:** S1.5-01, S1.5-05
+- **Requirements:** —
+
+**Outcome.** S1.5 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
+
+**Done when**
+
+- Every build step of S1.5 is done or dropped.
+- The screens S1.5 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
+
+**The front review looks at.** The screens S1.5 builds, each beside its approved image under `design/approved/`, in both themes and both languages: the player on the web — on the Route Page and on the page of a Story, with the text following the voice, speed and rewind, and the end of a Story (`web-story`, `usual` and `ended`) —; and in the console, the pronunciation editor (`console-pronunciation`) and listening in the Dossier editor (`console-dossier`).
+
+**Tasks**
+
+- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.5.
+
+## S1.6 — The guided Outing
+
+This increment turns the engine that S1.3-10 built for the device check into the Outing a person takes with the phone in a pocket. By the owner's decision of 14 December 2026 it is two build steps and its gate, built on the TypeScript engine of S1.3-10 without waiting for the device check of S1.3-11: the native engine that a failed check would call for moved to the end of the stage, as `S1.9-01`. First the Route Pack — its manifest on the server and its download on the device — with the Outing screen and its lifecycle, the Outing's state on the device and its Visits on the server, the estimate of a leg from the person's position that both the pre-Start re-timing and replanning use, and the list of past Outings on every device with the merge of a Guest's Outings, which moved here from `S1.8-01` because Outings first exist here (S1.6-02). Then the guide on the walk: Guided and Quiet Mode with Story playback and the battery, bridges, the introduction and the finale, replanning on the device, the entitlement snapshot that lets downloaded content play without a network, and what happens when the network drops (S1.6-04). The field protocol — the tools with which the owner walks the reference Outing and calibrates from it — comes after stage S1, with the imitation of the cloud (`S2.0-12`).
+
+The Route Pack holds no map and no street network until S4 (`OUT-23`): map tiles come from the public bucket as on the web, a leg from the person's position is estimated on the device and stays an estimate — nothing about it is sent to the server (ADR-0009, point 11) — and a leg between two Places that replanning created is drawn straight until the server supplies its walking line. Straying and the way back (`OUT-12`) and the whole Outing in airplane mode are S4's. At the end of this increment an Outing on a Route of the first city, driven by a recorded track in the emulator with the screen off, runs to its end: Stories start by themselves, bridges play between Places, a skip or "40 minutes left" is replanned on the phone, and the guide keeps working when the network drops.
+
+**Outcome.** In the local environment, an Outing on a Route of the first city, driven by a recorded track with the screen off, runs to its end: Stories start by themselves at the Places, bridges play between them, a skip or "40 minutes left" replans on the phone, and the guide keeps working when the network drops; and a person sees their past Outings on every device and on the web.
+
+<!-- generated:increment S1.6 -->
+<!-- prettier-ignore-start -->
+```mermaid
+flowchart LR
+  classDef done fill:#d3f9d8,stroke:#2b8a3e,color:#000
+  classDef progress fill:#fff3bf,stroke:#e67700,color:#000
+  classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
+  classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
+  classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
+  S1_6_02["<b>S1.6-02</b><br/>The Route Pack, the Outing screen and its lifecycle, and past Outings"]:::todo
+  S1_6_03["<b>S1.6-03</b><br/>The Outing screen and its lifecycle"]:::outside
+  S1_6_04["<b>S1.6-04</b><br/>The guide on the walk"]:::todo
+  S1_6_05["<b>S1.6-05</b><br/>Bridges, the introduction and the finale; replanning on the device"]:::outside
+  S1_6_06["<b>S1.6-06</b><br/>When the network drops"]:::outside
+  S1_6_99{{"<b>S1.6-99</b><br/>Gate: closing S1.6"}}:::todo
+  S0_1_99(["S0.1-99"]):::outside
+  S1_0_06(["S1.0-06"]):::outside
+  S1_0_07(["S1.0-07"]):::outside
+  S1_1_01(["S1.1-01"]):::outside
+  S1_1_05(["S1.1-05"]):::outside
+  S1_1_07(["S1.1-07"]):::outside
+  S1_1_09(["S1.1-09"]):::outside
+  S1_10_01(["S1.10-01"]):::outside
+  S1_2_01(["S1.2-01"]):::outside
+  S1_2_02(["S1.2-02"]):::outside
+  S1_3_10(["S1.3-10"]):::outside
+  S1_4_01(["S1.4-01"]):::outside
+  S1_4_09(["S1.4-09"]):::outside
+  S1_5_01(["S1.5-01"]):::outside
+  S1_5_05(["S1.5-05"]):::outside
+  S1_5_99(["S1.5-99"]):::outside
+  S1_8_01(["S1.8-01"]):::outside
+  S1_5_99 --> S1_6_02
+  S1_5_01 --> S1_6_02
+  S1_5_05 --> S1_6_02
+  S1_4_01 --> S1_6_02
+  S1_4_09 --> S1_6_02
+  S1_10_01 --> S1_6_02
+  S1_8_01 --> S1_6_02
+  S1_3_10 --> S1_6_02
+  S1_2_01 --> S1_6_02
+  S1_2_02 --> S1_6_02
+  S1_1_07 --> S1_6_02
+  S1_1_09 --> S1_6_02
+  S1_1_01 --> S1_6_02
+  S1_0_06 --> S1_6_02
+  S1_0_07 --> S1_6_02
+  S0_1_99 --> S1_6_02
+  S1_6_02 --> S1_6_03
+  S1_6_02 --> S1_6_04
+  S1_5_01 --> S1_6_04
+  S1_5_05 --> S1_6_04
+  S1_4_01 --> S1_6_04
+  S1_4_09 --> S1_6_04
+  S1_3_10 --> S1_6_04
+  S1_2_01 --> S1_6_04
+  S1_2_02 --> S1_6_04
+  S1_1_05 --> S1_6_04
+  S1_1_07 --> S1_6_04
+  S1_0_07 --> S1_6_04
+  S0_1_99 --> S1_6_04
+  S1_6_04 --> S1_6_05
+  S1_6_04 --> S1_6_06
+  S1_6_02 --> S1_6_99
+  S1_6_04 --> S1_6_99
+```
+<!-- prettier-ignore-end -->
+<!-- /generated -->
+
+### S1.6-02 · The Route Pack, the Outing screen and its lifecycle, and past Outings
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.5-99, S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.10-01, S1.8-01, S1.3-10, S1.2-01, S1.2-02, S1.1-07, S1.1-09, S1.1-01, S1.0-06, S1.0-07, S0.1-99
+- **Requirements:** `OUT-1`, `OUT-2`, `OUT-8`, `OUT-13`, `OUT-14`, `OUT-15`, `OUT-18`, `OUT-19`, `RTE-12`, `RTE-19`, `NFR-8`, `NFR-10`, `NFR-24`, `NFR-27`, `PTY-1`, `ACC-4`, `ACC-5`, `ACC-10`
+- **Decisions:** ADR-0010 (points 3, 5), ADR-0009 (points 5, 11), ADR-0016 (points 3–5), ADR-0029 (points 4, 5), ADR-0022 (point 4), ADR-0005 (points 4, 5), ADR-0017 (points 2–5), ADR-0003 (point 5), ADR-0026, ADR-0006 (point 11), ADR-0019 (point 5)
+- **Was:** `S1-OUT-11`, `S1-OUT-12`, `S1-OUT-08` (part), `S1-OUT-09` (part), `S1-OUT-13`, `S1-ACC-07`, `S1-ACC-06` (part); on 14 December 2026 it took the step S1.6-03 but the base of the Outings module, which went to S1.10-01, and the past Outings of S1.8-01; its entitlement snapshot went to S1.6-04
+
+**Outcome.** For a saved Route version the server returns a manifest of its Route Pack — Narrations, texts, sources, photos, bridge fragments, spare Places, travel times and the day's opening intervals — and the device downloads only what it lacks and verifies every blob. A person starts an Outing by an explicit tap after a plain-words check, sees the position, the next Place, the remaining distance along the walking line and time, and progress, can pause, resume and finish early, and Visits are journalled; a leg from the person's position is timed by the estimate of ADR-0009 point 11. The Outing's state survives a kill and a restart, the detailed track stays on the device for at most 30 days, and the server records the Outing's lifecycle and its Visits through the journal intake. A person sees their past Outings on every device and on the web, and a Guest's Outings join the account they sign in to.
+
+By the owner's decision of 14 December 2026 this step holds what were two — the Route Pack (its own) and the Outing screen with its lifecycle (`S1.6-03`) — and the list of past Outings with the Outings module's part of the merge, moved from `S1.8-01`. Two pieces left it so that it stays what one worker builds and proves at once: the base of the `outings` module, which the Party needs first (`S1.10-01`), and the signed entitlement snapshot, which belongs with the Outing without a network (`S1.6-04`).
+
+**Contract first.** The session commits before the parts are built: the manifest of the Route Pack in `packages/contracts` (the first task of the manifest part), versioned so that S4 adds kinds of blob — the map extract and the graph cut of `OUT-23` — without restructuring it (§7.3), with the slot of the entitlement snapshot that `S1.6-04` fills; the Route Pack's place in the `outings` module that `S1.10-01` created; the signature of the estimate (a position, the person's pace, the Route Pack's matrix and the coordinates of its stops and spare Places in; an integer travel time and the stop it was taken from out); in `packages/contracts` the mark of a leg as estimated and of a Route version as holding an estimated leg, the journal entry types of the Outing — Visit, skip, shorten, extend, Break inserted, Outing started, paused, finished — with no field that can hold a coordinate (the schema test of S1.2-01 covers them), and the paged endpoint of past Outings; the device migration of the Outing state, the Visits and the track table in `apps/mobile/src/storage/migrations.ts`; the migration of the Visits on the server; and the texts of the Outing and past-Outings screens in `packages/i18n`.
+
+**Integration.** Wire the download so that a usable Pack is recorded on the device for the Outing state to read as Packed; call the estimate from the pre-Start re-timing; add the Outing and Visit handlers to the interface of the `outings` module and register them on the journal intake; register the Outings module's handler of "person merged"; link "past Outings" from the Profile tab; and run the end-to-end tests, the exactly-once suite with Visits and skips, and the two-device scenario below.
+
+**Done when**
+
+- In the compose environment, a fixture Route of the fixed town is saved, its manifest is requested, the device downloads the Pack, verifies every hash and marks it usable (end-to-end test). Playing a downloaded Narration with the network cut, under the snapshot issued with the manifest, is a line of `S1.6-04`.
+- The size of the Pack without the map is printed and recorded for `NFR-8`.
+- An Outing scripted on the device, killed mid-step and restored, delivers each of its entries to the server exactly once (part of the exactly-once suite).
+- In the Android emulator, a test Outing whose start was taken from the person's position is re-timed by the estimate before Start, marked as holding an estimated leg, accepted by the verifier, and taken from Start to Finished by a played-back track (end-to-end test).
+- A Guest with saved Routes and a finished Outing on one device signs in to an existing account, accepts the merge, and on a second device sees every Route once, the Profile choice offered, and the Outing in the list of past Outings, once (scenario test; moved from `S1.8-01`).
+
+#### api · The Route Pack on the server
+
+- **Owns:** `apps/api/src/modules/outings/internal/route-pack/**`, `apps/api/integration/route-pack/**`
+- **Was:** `S1-OUT-11`
+- **Needs:** The `ObjectStore` port with signed links. The entitlement check "Route Packs"; the signed entitlement snapshot fills its slot in `S1.6-04`. Narrations with word timings, Story texts and sources per language, photos with attribution, bridge fragments and connectives, and introductions and finales when ready.
+
+**Goal.** `GET /api/routes/{id}/versions/{v}/pack` returns a manifest that lists every blob of the Route Pack by hash, with signed links, its total size and the date its hours were re-checked.
+
+**Tasks**
+
+- [ ] Define the manifest in `contracts`. It lists, each blob by hash and size:
+  - Narrations and texts with word timings per language;
+  - sources;
+  - photos with attribution;
+  - bridge fragments and connective phrases;
+  - the introduction and finale if ready;
+  - the spare Places with their candidate data, and beside it the coordinates of the stops and of the spare Places — for the map and for the estimate of a leg from the person's position; they never enter the planning problem;
+  - the matrix around the Route and the spares, complete over them: a pair that the city's sparse matrix leaves out is computed when the Pack is built, so that replanning can time any order of them (ADR-0009, point 5);
+  - the opening intervals for the day of the Outing;
+  - the slot of the entitlement snapshot, which `S1.6-04` fills.
+- [ ] Choose the spare Places by a fixed rule from the preselection of the Route's request within the walking cut-off of the matrix, and record the rule in the planner configuration.
+- [ ] Build and store the content-addressed blobs that are per Route (matrix, intervals). Blobs already stored are not written again.
+- [ ] Re-check the status and hours of the Route's Places when the manifest is requested, and store the check date (`RTE-12`).
+- [ ] Check the entitlement for Route Packs through the single entitlement function. Issue new signed links when a download resumes.
+- [ ] Report the total size. Refuse with a stable code a Pack that would exceed 150 MB.
+- [ ] Measure the size of a Route Pack of the first city with and without audio, and record it beside the estimate of ADR-0010 (`NFR-8`: without the map the size is measured, not bounded).
+
+**Lane done when**
+
+- For a fixture Route of three hours, the manifest lists every kind of blob above, and every hash matches its blob (integration test).
+- The reported size of the fixture Pack is printed and is at most 150 MB.
+- A person without the entitlement is refused with the stable code. With open access on, they are not.
+
+#### client · Route Pack download and verification on the device
+
+- **Owns:** `apps/mobile/src/route-pack/**`
+- **Was:** `S1-OUT-12`
+
+**Goal.** The device downloads only the blobs it lacks, resumes after interruption, verifies every hash, and marks the Pack usable only when complete. The size is shown first, with a Wi-Fi-only option.
+
+**Tasks**
+
+- [ ] Add a content-addressed blob store on the device, shared between Routes.
+- [ ] Compute the size of what is missing before download and expose it, with a Wi-Fi-only setting, to the interface (the screen is built below).
+- [ ] Download with resumption: on interruption or expired links, fetch a fresh manifest and continue from what was stored.
+- [ ] Verify each blob's hash, and mark the Pack usable only when all are present and verified. Record the Pack as usable on the device; the Outing state (below) reads that as Packed.
+- [ ] Delete a Pack, keeping blobs that other Packs still use.
+
+**Lane done when**
+
+- A test interrupts the download at random points 100 times and always ends with a complete, verified Pack and no blob fetched twice after it was stored.
+- A blob with a wrong hash is never marked usable (named test).
+- A second Pack sharing a Narration does not download it again (named test).
+
+#### client · Outing screen and lifecycle
+
+- **Owns:** `apps/mobile/src/screens/outing/**`, `apps/mobile/src/screens/OutingScreen.tsx`, `apps/mobile/src/app/(tabs)/outing.tsx`, `apps/mobile/src/outing/lifecycle/**`, `apps/mobile/e2e/outing-screen/**`
+- **Was:** `S1-OUT-13`
+
+**Goal.** A person starts an Outing by an explicit tap after a plain-words check, sees position, next Place, remaining distance and time, whether they will reach it before it closes, and progress. They can pause, resume and finish early, and Visits are journalled.
+
+**Tasks**
+
+- [ ] Build the screen from the components of S1.0-07, adding those that this screen alone needs (`NFR-24`, `NFR-27`).
+- [ ] Before Start, re-time the first and the last leg of the Route from the true position (ADR-0006, point 11).
+- [ ] Run a pre-Start check of the Route Pack, the audio output and the location permission, and say in plain words what is missing. Show the Pack's size and the Wi-Fi-only choice before download.
+- [ ] Show position, the next Place, remaining distance along the walking line of the leg (`RTE-19`) and time, and "you will (not) reach it before it closes" from the Pack's intervals in the city's time zone.
+- [ ] Show progress along the Route at all times.
+- [ ] Add pause, resume and finish early. Mark an Outing Abandoned after no activity for the configured time.
+- [ ] Turn Visit events into journal entries. Offer marking a Place by hand.
+- [ ] If the person starts far from the planned start, offer to replan from here (hand over to the replanning of S1.6-04).
+
+**Lane done when**
+
+- In the Android emulator, a played-back track takes a test Outing from Start to Finished, with Visits journalled and progress shown (end-to-end test).
+- Killing the app mid-Outing and reopening it resumes at the same stop (emulator test).
+- Times shown are in the city's time zone when the device is set to another (unit test).
+
+**Owner only.** Walk a test Outing with the screen locked.
+
+#### client · The estimate of a leg from the person's position
+
+- **Owns:** `apps/mobile/src/outing/estimate/**`
+- **Was:** —
+
+**Goal.** Until S4 the device has no street graph: a leg that starts at the person's position is estimated from the Route Pack, and the Route version says so (ADR-0009, point 11).
+
+**Tasks**
+
+- [ ] Estimate a leg that starts at the person's position without a graph: the stored travel time from the nearest stop or spare Place of the Route Pack, plus the straight distance to that Place walked at the person's pace with a fixed detour factor taken from configuration. Integer arithmetic over coordinates, outside `routing`.
+- [ ] Mark the resulting Route version as holding an estimated leg, and the leg as estimated; the verifier checks it like any other.
+
+**Lane done when**
+
+- On fixture positions, the estimate equals the rule of ADR-0009 point 11 computed by hand, uses integers only, and marks the version (unit test).
+
+#### client · Outing state and the track on the device
+
+- **Owns:** `apps/mobile/src/outing/state/**`, `apps/mobile/src/outing/track/**`
+- **Was:** `S1-OUT-08` (part)
+- **Needs:**
+  - Identity of the Guest or User, carried by journal entries.
+  - The journal sender of S1.2-01 and the entry types of the Outing.
+
+**Goal.** The device keeps every Outing's state in SQLite and restores the Outing exactly after a kill. The detailed track stays on the device for at most 30 days.
+
+**Tasks**
+
+- [ ] Model an Outing on the device: belongs to a Party with one Organizer; has a Travel Mode, a Route version and a mode (Guided or Quiet); follows the lifecycle of §3.4 (Chosen, Packed, InProgress, Paused, Finished, Abandoned).
+- [ ] Persist the current stop, the Story and the position within it at every change, and restore them at start-up.
+- [ ] Write the Outing's started, paused and finished entries to the journal through the sender of S1.2-01.
+- [ ] Store the detailed track in its own table. Delete fixes older than 30 days at start-up and at the end of an Outing, and give the person a "delete my track" action.
+
+**Lane done when**
+
+- A test kills the process (by abandoning the database handle mid-transaction) at every step of a scripted Outing and restores the same stop, Story and position.
+- A test advances the clock 31 days and finds no older fix. "Delete my track" leaves none.
+
+#### api · The Outings module: the lifecycle and the Visits
+
+- **Owns:** `apps/api/src/modules/outings/internal/outings/**`, `apps/api/migrations/**`, `tools/journal-suite/**`
+- **Was:** `S1-OUT-09` (part)
+- **Needs:**
+  - The `outings` module with the Outing and its Party, of `S1.10-01`.
+  - The journal intake of S1.2-01, with its registry of handlers.
+  - The Route versions of the planning module, by identifier through its interface.
+  - The error envelope and minimum client version.
+
+**Goal.** The outings module records the lifecycle of an Outing and its Visits without coordinates, from the journal entries the intake hands to it. The module itself, the Outing as a planned event, its Party, the read endpoint of a person's Outings and Outings kept when their Route is deleted are `S1.10-01`'s.
+
+**Tasks**
+
+- [ ] Add to the outings module the table of Visits (Place, time rounded to five minutes, method, share heard), beside the Outing and its Party of `S1.10-01`.
+- [ ] Register handlers on the journal intake for Outing started, paused and finished, Visit and skip, applied idempotently.
+- [ ] Add Visits and skips to the registry of the exactly-once suite.
+
+**Lane done when**
+
+- An Outing started, a Visit and a skip delivered twice are recorded once (integration test).
+- A Visit holds a time rounded to five minutes and no coordinate (named test).
+- The exactly-once suite passes over at least 200 generated scripts that include Visits and skips.
+
+#### api · Past Outings, read through the API
+
+- **Owns:** `apps/api/src/modules/outings/internal/history/**`
+- **Was:** `S1-ACC-07`
+- **Needs:** The Outings module with finished and abandoned Outings and their Visits on the server, delivered through the journal.
+
+**Goal.** A person's past Outings — Route, date, duration, Places visited — are served by the Outings module's interface.
+
+**Tasks**
+
+- [ ] Add the read endpoint for a person's past Outings with paging, served by the Outings module's interface.
+
+#### client · Past Outings on every device
+
+- **Owns:** `apps/mobile/src/past-outings/**`, `apps/mobile/src/app/past-outings.tsx`, `apps/mobile/e2e/past-outings/**`
+- **Was:** `S1-ACC-07`
+
+**Goal.** A person sees a list of their past Outings — Route, date, duration, Places visited — on every device and on the web, read through the API and cached on the device.
+
+**Tasks**
+
+- [ ] Add the list screen in the mobile app and on the web, as the approved `routes` draws it (`past`), with its empty state, in both languages.
+- [ ] Cache the list in the device's database; refresh on focus and after the journal delivers an Outing's end.
+- [ ] Show a Guest's list from the device alone while offline.
+- [ ] Test: an Outing finished on device A appears in the list on device B after a focus refresh; a Guest sees their list in airplane mode.
+
+**Lane done when**
+
+- The two-device test and the offline Guest test pass.
+
+**Room to improve.** Filters by city and period; a link from each Outing to its Route Page.
+
+#### api · The Outings module's part of the merge
+
+- **Owns:** `apps/api/src/modules/outings/internal/merge/**`, `apps/api/integration/merge/**`
+- **Was:** `S1-ACC-06` (part)
+
+**Goal.** When a Guest signs in to an existing account and accepts the merge of `S1.8-01`, their Outings, Visits and Party memberships move into the account without loss or duplicates.
+
+**Tasks**
+
+- [ ] Register the `outings` module's handler of the domain event "person merged (from, into)" of `S1.8-01`, in the same unit of work as the other modules': every Outing, Visit and Party membership of the Guest moves to the account once, and a second merge with the same identities changes nothing.
+
+### S1.6-03 · The Outing screen and its lifecycle
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.6-02
+- **Requirements:** —
+- **Decisions:** ADR-0005 (points 4, 5), ADR-0029 (points 4, 5), ADR-0017 (points 2, 3), ADR-0003 (point 5), ADR-0026, ADR-0006 (point 11), ADR-0009 (point 11)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, contract, "Done when", its four parts and their "Owner only" went to S1.6-02 — but the base of the Outings module (the module, its migration, the Outing and its Party, the read endpoint of a person's Outings, and Outings kept when their Route is deleted), which went to S1.10-01, where the Party first needs it — with its requirements (`OUT-1`, `OUT-2`, `OUT-8`, `OUT-13`, `OUT-18`, `OUT-19`, `NFR-10`, `PTY-1`, `RTE-19`, `NFR-24`, `NFR-27`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.6-02 and S1.10-01; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.6-02 and S1.10-01.
+
+- [ ] Nothing to do: see S1.6-02 and S1.10-01.
+
+### S1.6-04 · The guide on the walk
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.6-02, S1.5-01, S1.5-05, S1.4-01, S1.4-09, S1.3-10, S1.2-01, S1.2-02, S1.1-05, S1.1-07, S1.0-07, S0.1-99
+- **Requirements:** `OUT-4`, `OUT-5`, `OUT-6`, `OUT-7`, `OUT-9`, `OUT-10`, `OUT-11`, `OUT-15`, `OUT-17`, `RTE-19`, `ENT-6`, `NFR-10`, `NFR-11`, `NFR-25`, `NFR-27`, `I18N-1`
+- **Decisions:** ADR-0005 (points 5, 6), ADR-0006 (points 1, 7, 11), ADR-0008 (point 3), ADR-0009 (points 5, 11), ADR-0014 (point 4), ADR-0015 (point 6), ADR-0016 (points 3–5), ADR-0017 (points 1, 4), ADR-0022 (point 5), ADR-0027 (point 6)
+- **Was:** `S1-OUT-14`, `S1-OUT-19`, `S1-OUT-15`, `S1-OUT-16`, `S1-OUT-18`, `S1-ACC-09`; on 14 December 2026 it took the whole of the steps S1.6-05 and S1.6-06, and the entitlement snapshot of S1.6-02
+
+**Outcome.** During an Outing, trigger events start Stories in Guided Mode and prompt in Quiet Mode, the text follows the audio, and the whole Outing can be done with the screen locked; an introduction, a bridge on every leg and a finale play; skip, shorten, extend, "Break now" and "replan from here" produce a verified Route version on the phone from the Route Pack, with a new leg between two Places drawn straight until the server, once the network is back, supplies its walking line, while a leg from the person's position stays an estimate and a straight segment; the app warns when the battery will not last and offers a saver mode; downloaded content plays without a network under a signed entitlement snapshot; and with the network cut after Start the guide, triggers, Visits and replanning keep working from the Route Pack, map tiles not yet loaded, Chat, shared positions and ask the guide are shown as unavailable, not hidden, and the app recovers when the network returns.
+
+By the owner's decision of 14 December 2026 this step holds what were three — Guided and Quiet Mode with Story playback and the battery (its own), bridges with the introduction and the finale and replanning on the device (`S1.6-05`), and what happens when the network drops (`S1.6-06`) — and the signed entitlement snapshot of `S1.6-02`, which is what lets downloaded content play offline. It builds on the TypeScript engine of `S1.3-10`; the native engine, if the device check calls for it, is `S1.9-01`.
+
+**Contract first.** The session commits before the parts are built: where the Outing screen of `S1.6-02` shows the player and the battery warning (two named slots), and the setting the saver mode exposes to playback (the map off, a dimmed screen, audio unchanged); the shape of a replanned Route version as the bridges read it (remaining stops, spare Places that joined, which legs are estimated); the journal entry of a Route version bound to an Outing as the server receives it — its stops in order and nothing of the person's position: a leg from the position is not in it (invariant 8, `NFR-14`); in the map component of S1.1-09, a leg without a walking line drawn as a straight segment; the snapshot schema in `packages/contracts`, the method of the `entitlements` interface that issues a signed snapshot for a person, and the public key of the compose environment for the device's tests.
+
+**Integration.** Put the player and the battery warning into the Outing screen; feed every replanned version into the bridge assembly; put the signed snapshot into the manifest of `S1.6-02` and fetch it with the Profile on focus; and run a test Outing with saver mode on and the screen off, and the end-to-end checks below.
+
+**Done when**
+
+- In the Android emulator, a test Outing with a played-back track, the screen off and saver mode on plays every Story without a touch after Start, at the lower fix rate (end-to-end test).
+- In the Android emulator with the network cut, a skip replans the Route, the next bridge names the new next Place, and the new leg is drawn straight; when the network returns, the walking line of the new leg arrives from the server and replaces the straight segment (end-to-end test).
+- With the network cut after Start in the Android emulator, a map area not yet loaded is shown as unavailable in words, every Story plays, Visits are recorded and a skip is replanned; after the network returns the journal drains once (end-to-end test, the acceptance of §4.7).
+- In the compose environment, the device plays a downloaded Narration with the network cut, honouring the snapshot issued with the manifest; a tampered snapshot is refused, and a grant stops granting at its end on a device that stayed offline (end-to-end and unit tests; moved from `S1.6-02`).
+
+#### client · Guided Mode, Quiet Mode and Story playback
+
+- **Owns:** `apps/mobile/src/outing/playback/**`, `apps/mobile/src/outing/audio/**`, `apps/mobile/src/screens/outing/story/**`, `apps/mobile/e2e/guided-mode/**`
+- **Was:** `S1-OUT-14`
+- **Needs:** Stories with "verified" or "not verified" status, sources per statement, "More" blocks with themes, and word timings. Correction and "liked" actions of the feedback track, which this screen offers (added in S2.0-13 and S2.0-14).
+
+**Goal.** Trigger events drive Story playback in Guided Mode and prompts in Quiet Mode, switchable at any moment. The text follows the audio, and the whole Outing can be done with the screen locked after Start.
+
+**Tasks**
+
+- [ ] Build a playback queue fed by trigger events:
+  - automatic start once per Place;
+  - a queued next Story;
+  - "tell me on the way";
+  - "skipped — listen anyway?";
+  - "Are you at …?";
+  - a prompt for manual Places.
+- [ ] Add a Guided or Quiet switch at any time. In Quiet Mode nothing starts by itself and a Story can still be started by hand. Add a separate switch for automatic start.
+- [ ] Append "More" blocks whose theme the Profile likes. Offer the others on request.
+- [ ] Show the Story text in step with the audio from the word timings, with speed and rewind. Make the text available to screen readers.
+- [ ] Play in the Story language of the Profile. Show "generated automatically" and verified or not verified, with sources one tap away.
+
+**Lane done when**
+
+- In the Android emulator, a test Outing with a played-back track and the screen off plays every Story without a touch after Start (end-to-end test).
+- Switching mode mid-Outing changes the behaviour at the next trigger (unit test of the queue).
+- The highlighted word follows the audio position within one word on a fixture Narration (unit test).
+
+**Owner only.** Confirm by ear that a whole test Outing works from the pocket.
+
+#### client · Battery warnings and saver mode
+
+- **Owns:** `apps/mobile/src/outing/battery/**`, `apps/mobile/src/outing/location/**`, `apps/mobile/src/screens/outing/battery/**`
+- **Was:** `S1-OUT-19`
+
+**Goal.** The app shows the battery level, warns when the remaining charge will not last the remaining Outing, and offers a saver mode.
+
+**Tasks**
+
+- [ ] Read the battery level and its rate of change during the Outing.
+- [ ] Estimate the charge needed for the remaining time, and warn once when it will not last.
+- [ ] Add a saver mode: a lower fix rate where the trigger rules allow, the map off, a dimmed screen, and audio unchanged.
+- [ ] Log battery use per hour to the device log for `NFR-7`.
+
+**Lane done when**
+
+- Unit tests of the estimate cover enough, not enough, and charging.
+- Turning on saver mode lowers the requested fix rate (unit test on the session wrapper).
+
+**Owner only.** Measure the battery use per hour with the screen off and on, on both phones (`NFR-7`).
+
+#### client · Bridges, introduction and finale on the device
+
+- **Owns:** `apps/mobile/src/outing/bridges/**`, `apps/mobile/src/outing/playback/**`
+- **Was:** `S1-OUT-15`
+- **Needs:** Bridge fragments (the spoken name and a teaser, with no teaser for a sensitive unverified Place), connective phrases in each language, and the introduction and finale with their readiness.
+
+**Goal.** In Guided Mode the device plays an introduction at the start, a bridge assembled from fragments on each leg (also after replanning), and a finale at the last stop, falling back to assembled ones when the generated ones are not ready.
+
+**Tasks**
+
+- [ ] Assemble a bridge for the next leg: a connective, the name, the teaser, and a spoken distance or direction where the Route gives one. Select the parts by a fixed rule.
+- [ ] Play the generated introduction and finale when the Pack has them and they match the current Route version. Otherwise assemble them from fragments.
+- [ ] Use the same assembly for spare Places after replanning.
+- [ ] Play the parts back to back without audible gaps (gapless queue of local files).
+
+**Lane done when**
+
+- For every pair of a fixture Route and its spares, a bridge can be assembled (property test).
+- A Route changed after its introduction was generated plays the assembled introduction (named test).
+- A sensitive unverified Place's bridge contains only a connective and its name (named test).
+
+**Owner only.** Judge by ear whether assembled bridges sound continuous (ADR-0016, "Not verified").
+
+#### client · Replanning on the device
+
+- **Owns:** `apps/mobile/src/outing/replanning/**`, `apps/mobile/src/screens/outing/replanning/**`, `apps/mobile/e2e/replanning/**`
+- **Was:** `S1-OUT-16`
+
+**Goal.** Skip, shorten, extend, "coffee now", replanning offered after an out-of-order arrival, and "replan from here" all produce a Route on the device from the Route Pack, verified on the device before it is shown and bound to the Outing as a new version.
+
+**Tasks**
+
+- [ ] Build the planning problem on the device from the Pack: remaining stops, spare Places, matrix, intervals of the day, and a leg from the current position estimated by the rule of S1.6-02 (ADR-0009, point 11).
+- [ ] Re-time the first leg from the true position (ADR-0006, point 11).
+- [ ] Implement skip, shorten by N minutes, extend by N minutes and "Break now". Rerun the planner with the visited stops fixed, and offer the relaxation when nothing fits.
+- [ ] Run the verifier on the device. Never show a Route that fails it.
+- [ ] Save the result as a new Route version bound to the Outing, and journal it.
+- [ ] When a Place closes earlier today than planned, warn and offer a replacement.
+- [ ] Mark a replanned version that holds an estimated leg as such; the mark and the estimate stay on the device.
+- [ ] Draw a leg between two Places created by replanning as a straight segment until the server supplies its walking line, and replace it when the line arrives (§4.7); draw a leg from the person's position as a straight segment.
+
+**Lane done when**
+
+- Over 1 000 generated mid-Outing situations, every replanned Route is accepted by the verifier (property test in `pnpm test`).
+- Skip, shorten, extend and "Break now" each work with the network cut in the emulator (end-to-end test).
+
+**Owner only.** Measure the replanning time on a mid-range phone against the 2 seconds of `NFR-4`.
+
+#### api · Walking lines for legs replanned on the device
+
+- **Owns:** `apps/api/src/modules/planning/internal/replanned-legs/**`, `apps/api/integration/replanned-legs/**`
+
+**Goal.** When a Route version replanned on the device reaches the server, the server computes the walking line of each new leg between two Places, so the device can replace the straight segment (ADR-0009, point 5; `RTE-19`). It learns nothing of where the person was.
+
+**Tasks**
+
+- [ ] When a Route version bound to an Outing arrives through the journal with a leg between two Places that has no walking line, compute the line with the paths port of `routing` and store it with the version (`RTE-19`).
+- [ ] Return the lines on the device's next fetch of the Route.
+- [ ] Refuse, with a stable code, a version that carries a coordinate that is not a Place of the city or a point the person picked on the map.
+
+**Lane done when**
+
+- A replanned version delivered through the journal is stored with the walking line of each new leg between two Places, and nothing stored or logged for it holds a position of the person (integration test).
+
+#### api · The entitlement snapshot, signed on the server
+
+- **Owns:** `apps/api/src/modules/entitlements/internal/snapshot/**`
+- **Was:** `S1-ACC-09`
+- **Needs:** The Route Pack and Narration playback on the device consult the snapshot before playing downloaded content.
+
+**Goal.** The device holds a server-signed snapshot of the person's entitlements with the end of each grant, honours it without a network, and stops honouring a grant at its end time.
+
+**Tasks**
+
+- [ ] Define the snapshot schema in `contracts`: capabilities, limits, each grant's end, issue time, open-access flag, signature.
+- [ ] Sign snapshots on the server with a key supplied as configuration: a local key pair in the compose environment, and the cloud's key as a secret once S2.0-01 exists (the cloud comes after stage S1). Publish the public key to clients with the build.
+
+#### client · The entitlement snapshot on the device
+
+- **Owns:** `apps/mobile/src/entitlements/**`
+- **Was:** `S1-ACC-09`
+
+**Goal.** The device verifies the snapshot, honours it without a network, and stops honouring a grant at its end time.
+
+**Tasks**
+
+- [ ] Fetch the snapshot with the Profile on focus; verify the signature on the device; reject a tampered snapshot.
+- [ ] Write the device-side check used by gated playback, evaluated against the device clock.
+- [ ] Tests: an expired grant stops granting on a device that stayed offline past its end; a tampered snapshot is rejected; with open access on everything downloaded plays offline.
+
+**Lane done when**
+
+- The device-side tests above pass in the mobile app's test suite.
+
+#### client · Degraded functions and recovery
+
+- **Owns:** `apps/mobile/src/outing/connectivity/**`, `apps/mobile/src/screens/outing/**`, `apps/mobile/src/route-pack/**`, `apps/mobile/e2e/network-cut/**`
+- **Was:** `S1-OUT-18`
+- **Needs:** The entitlement snapshot honoured offline. Test doubles of the object store that fail, time out and answer slowly.
+
+**Goal.** With the network cut after Start, the guide, triggers, Visits and replanning keep working from the Route Pack. Functions that need the network are shown as unavailable, not hidden, and the app recovers when the network returns.
+
+**Tasks**
+
+- [ ] Add a connectivity state that the interface reads, and mark the network-dependent functions as unavailable while offline. In S1 that is map tiles not yet loaded and everything but the Outing itself; Chat, shared positions and ask the guide arrive later as placeholders.
+- [ ] Make every screen of the Outing read from SQLite and the Pack only, except the map's tiles, which come from the public bucket until S4.
+- [ ] Inject faults: object store failing or slow during download; API unreachable during journal sending. Assert the messages and the resumption.
+- [ ] Rehearse in the emulator the Outing with the network cut after Start: cut the network mid-Outing, skip a Place, replan, restore the network, and check that the journal drains once.
+
+**Lane done when**
+
+- The rehearsal with the network cut after Start passes as an end-to-end test in the Android emulator.
+- Each fault of the object-store double produces its specific message and a resumed download (named tests).
+
+### S1.6-05 · Bridges, the introduction and the finale; replanning on the device
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.6-04
+- **Requirements:** —
+- **Decisions:** ADR-0016 (points 3–5), ADR-0006 (points 1, 7, 11), ADR-0009 (points 5, 11), ADR-0017 (point 4)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, contract, "Done when", its three parts and their "Owner only" went whole to S1.6-04, with its requirements (`OUT-6`, `OUT-9`, `OUT-10`, `OUT-11`, `RTE-19`, `NFR-25`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.6-04; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.6-04.
+
+- [ ] Nothing to do: see S1.6-04.
+
+### S1.6-06 · When the network drops
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.6-04
+- **Requirements:** —
+- **Decisions:** ADR-0005 (point 5), ADR-0017 (point 1), ADR-0027 (point 6), ADR-0008 (point 3)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, "Done when" and its part went whole to S1.6-04, with its requirements (`OUT-15`, `NFR-10`, `NFR-11`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.6-04; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.6-04.
+
+- [ ] Nothing to do: see S1.6-04.
+
+### S1.6-99 · Gate: closing S1.6
+
+- **Status:** todo
+- **Kind:** gate
+- **Depends on:** S1.6-02, S1.6-04
+- **Requirements:** —
+
+**Outcome.** S1.6 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
+
+**Done when**
+
+- Every build step of S1.6 is done or dropped.
+- The screens S1.6 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
+
+**The front review looks at.** The screens S1.6 builds, on iOS and Android, each beside its approved image under `design/approved/`, in both themes and both languages: the Route Pack before and during its download (`pack`); the check before Start and the re-timing from the person's position (`preflight`, `retime`); the Outing between two Places (`walk`), a Story playing with its text following the voice (`story`, with the states that need audio), Quiet Mode (`quiet`), the questions and prompts of the trigger rules (`are-you-at`, `skipped`, `prompts`), a Break (`break`), the battery warning and saver mode (`battery`), the lock screen (`lock`) and the finish (`finish`); the Outing with the network cut; and the list of past Outings in the app and on the web (`routes`, `past`).
+
+**Tasks**
+
+- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.6.
 
 ## S1.9 — Closing stage S1
 
-This increment closes stage S1. By the owner's decision of 13 December 2026 the budgets and alerts with the privacy tests (`S1.9-01`) and the sizing from the measurements (`S1.9-03`) moved, whole, after the stage, where they became `S2.0-17` and `S2.0-18`: they stand on the imitation of the cloud, its telemetry and its load harness, which moved there too. SC-6 left the stage with the Corrections it needs (`S2.0-14`).
+This increment closes stage S1. By the owner's decision of 13 December 2026 the budgets and alerts with the privacy tests (`S1.9-01` then) and the sizing from the measurements (`S1.9-03`) moved, whole, after the stage, where they became `S2.0-17` and `S2.0-18`: they stand on the imitation of the cloud, its telemetry and its load harness, which moved there too. SC-6 left the stage with the Corrections it needs (`S2.0-14`).
 
-What stays: SC-5 made to pass through the console alone, beside the accessibility check of the public web and the console, which needs their screens finished — the Party's among them; then the scenarios of S1 automated, every acceptance criterion of S1 with its test or its recorded hand check, and the record of the stage; then the gate that closes the stage by the rule of specification §7.4: the scenarios SC-1, SC-5 and SC-10 pass without a developer's help, the acceptance criteria of S1 pass automatically where they can, the thresholds are measured, and the known limitations are written down.
+By the owner's decision of 14 December 2026 the increment holds two build steps and the gate that closes the stage. `S1.9-01`, a number left free, is now the native engine of an Outing, moved from `S1.6` (it was `S1.6-01`): the guided Outing is built on the TypeScript engine, and the native module replaces it behind the same interfaces only if the device check of `S1.3-11` failed. `S1.9-02` proves the stage: SC-5 made to pass through the console alone, beside the accessibility check of the public web and the console, which needs their screens finished — the Party's among them; the scenarios of S1 automated, every acceptance criterion of S1 with its test or its recorded hand check, and the record of the stage. Then the gate closes the stage by the rule of specification §7.4: the scenarios SC-1, SC-5 and SC-10 pass without a developer's help, the acceptance criteria of S1 pass automatically where they can, the thresholds are measured, and the known limitations are written down.
 
 **Outcome.** Stage S1 is closed by the rule of specification §7.4 for scenarios SC-1, SC-5 and SC-10.
 
@@ -5959,26 +5909,30 @@ flowchart LR
   classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
   classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
   classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
-  S1_9_02["<b>S1.9-02</b><br/>SC-5 through the console; accessibility of the web"]:::todo
-  S1_9_04["<b>S1.9-04</b><br/>The scenarios of S1 automated, and the record of the stage"]:::todo
+  S1_9_01["<b>S1.9-01</b><br/>The native Outing engine — only if the device check failed"]:::todo
+  S1_9_02["<b>S1.9-02</b><br/>S1 proven"]:::todo
+  S1_9_04["<b>S1.9-04</b><br/>The scenarios of S1 automated, and the record of the stage"]:::outside
   S1_9_99{{"<b>S1.9-99</b><br/>Closing stage S1"}}:::todo
   S1_1_06(["S1.1-06"]):::outside
   S1_1_09(["S1.1-09"]):::outside
-  S1_10_99(["S1.10-99"]):::outside
+  S1_10_01(["S1.10-01"]):::outside
   S1_2_04(["S1.2-04"]):::outside
   S1_3_05(["S1.3-05"]):::outside
   S1_3_07(["S1.3-07"]):::outside
   S1_3_08(["S1.3-08"]):::outside
+  S1_3_11(["S1.3-11"]):::outside
   S1_4_09(["S1.4-09"]):::outside
-  S1_4_10(["S1.4-10"]):::outside
   S1_4_11(["S1.4-11"]):::outside
-  S1_5_02(["S1.5-02"]):::outside
-  S1_5_04(["S1.5-04"]):::outside
-  S1_10_99 --> S1_9_02
-  S1_5_02 --> S1_9_02
-  S1_5_04 --> S1_9_02
+  S1_5_01(["S1.5-01"]):::outside
+  S1_5_05(["S1.5-05"]):::outside
+  S1_6_99(["S1.6-99"]):::outside
+  S1_6_99 --> S1_9_01
+  S1_3_11 --> S1_9_01
+  S1_6_99 --> S1_9_02
+  S1_10_01 --> S1_9_02
+  S1_5_01 --> S1_9_02
+  S1_5_05 --> S1_9_02
   S1_4_09 --> S1_9_02
-  S1_4_10 --> S1_9_02
   S1_4_11 --> S1_9_02
   S1_3_05 --> S1_9_02
   S1_3_07 --> S1_9_02
@@ -5987,34 +5941,74 @@ flowchart LR
   S1_1_06 --> S1_9_02
   S1_1_09 --> S1_9_02
   S1_9_02 --> S1_9_04
+  S1_9_01 --> S1_9_99
   S1_9_02 --> S1_9_99
-  S1_9_04 --> S1_9_99
 ```
 <!-- prettier-ignore-end -->
 <!-- /generated -->
 
-### S1.9-02 · SC-5 through the console; accessibility of the web
+### S1.9-01 · The native Outing engine — only if the device check failed
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.10-99, S1.5-02, S1.5-04, S1.4-09, S1.4-10, S1.4-11, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09
-- **Requirements:** `CUR-1`, `CUR-2`, `CUR-3`, `CUR-4`, `NFR-27`
-- **Decisions:** ADR-0027 (points 5, 10), ADR-0007 (point 6), specification §4.11 acceptance
-- **Review:** —
-- **Asked:** —
-- **Was:** `S1-CUR-14` (part), `S1-OPS-09`
+- **Depends on:** S1.6-99, S1.3-11
+- **Requirements:** `OUT-3`, `OUT-5`, `NFR-25`
+- **Decisions:** ADR-0005 (point 7), ADR-0027 (point 3)
+- **Was:** `S1-OUT-21`; the step S1.6-01 until 14 December 2026
 
-**Outcome.** SC-5 passes on the fixed town through the console's API alone with every action in the audit log, and on every change the public web — the Party's Invitation page and its answer form among its pages — and the console are checked against WCAG 2.2 level AA.
+**Outcome.** If the device check of S1.3-11 failed, the location session, the trigger engine and the audio session run in a native Expo module behind the interfaces they already have, and the rest of the app does not change. If the device check passed, this step is set to `dropped` and nothing is built.
 
-SC-6 through the console left this step on 13 December 2026 with the Corrections it needs: its scenario test is a task of `S2.0-14`, and runs in the job of the console's scenarios this step adds. The audit log is read as the tests of `S1.3-05` read it; the console's view of it comes with Administration (`S2.0-16`).
+By the owner's decision of 14 December 2026 the guided Outing of S1.6 is built on the TypeScript engine of S1.3-10 without waiting for the device check, and this step moved here from S1.6, where it was `S1.6-01`; the tasks of `S1.3-11` that name `S1.6-01` mean this step. The gate that closes the stage waits for it, built or dropped. If the device check is still open when the stage closes, this step is set to `dropped` on the evidence there is — the TypeScript engine stands, the check is written into the known limitations as pending the owner —, and a failed verdict later becomes a new step.
 
-**Contract first.** The session commits before the lanes start: the names of the two pipeline jobs (the console's scenarios and smoke; the accessibility check), each in a workflow file of its own, so that the lanes touch no shared pipeline file.
+**Done when**
+
+- The app runs an Outing on the native implementation, selected by configuration, and on the TypeScript implementation still passes its tests.
+
+#### client · Native location, trigger and audio module
+
+- **Owns:** `apps/mobile/modules/outing-engine/**`, `apps/mobile/src/outing/engine/**`, `tools/trigger-parity/**`
+- **Was:** `S1-OUT-21`
+
+**Goal.** If the device check fails, the location session, the trigger engine and the audio session run in a native Expo module (Swift and Kotlin) behind the interfaces the TypeScript ones already have, and nothing else changes.
+
+**Tasks**
+
+- [ ] Write an Expo module in Swift and Kotlin with the session interfaces of S1.3-10.
+- [ ] Port the trigger function, and run the same recorded tracks against it through a test harness that compares its events with the TypeScript function's.
+- [ ] Switch the app to the native implementation by configuration.
+
+**Lane done when**
+
+- The native trigger engine produces the same events as `packages/triggers` on every recorded and synthetic track.
+- Every end-to-end emulator test of the Outing passes on the native implementation.
+
+**Owner only.** Repeating the device check on the native implementation, if this step is built; it blocks nothing. Whether the step is built is the verdict of S1.3-11, not a question.
+
+### S1.9-02 · S1 proven
+
+- **Status:** todo
+- **Kind:** build
+- **Depends on:** S1.6-99, S1.10-01, S1.5-01, S1.5-05, S1.4-09, S1.4-11, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.1-06, S1.1-09
+- **Requirements:** `CUR-1`, `CUR-2`, `CUR-3`, `CUR-4`, `NFR-4`, `NFR-5`, `NFR-7`, `NFR-27`, `NFR-38`
+- **Decisions:** ADR-0027 (points 5, 10, 13–15), ADR-0007 (point 6), ADR-0023 (point 4), specification §4.11 acceptance
+- **Was:** `S1-CUR-14` (part), `S1-OPS-09`, `S1-GATE-01`; on 14 December 2026 it took the whole of the step S1.9-04
+
+**Outcome.** SC-5 passes on the fixed town through the console's API alone with every action in the audit log; on every change the public web — the Party's Invitation page and its answer form among its pages — and the console are checked against WCAG 2.2 level AA; scenarios `SC-1`, `SC-5` and `SC-10` run as tests in the pipeline; every acceptance criterion of S1 — the Party's agreement on a Route among them — has its test or its recorded hand check; and the record of the stage holds the measured thresholds and the known limitations — what specification §7.4 asks for before the stage is closed.
+
+By the owner's decision of 14 December 2026 this step holds what were two: SC-5 through the console with the accessibility of the web (its own), and the scenarios of S1 automated with the record of the stage (`S1.9-04`).
+
+SC-6 through the console left this step on 13 December 2026 with the Corrections it needs: its scenario test is a task of `S2.0-14`, and runs in the job of the console's scenarios this step adds. The audit log is read as the tests of `S1.3-05` read it; the console's view of it comes with Administration (`S2.0-16`). On the same day the scenarios were narrowed to what stays in S1: SC-6 runs as a test with the Corrections (`S2.0-14`), and what is measured with the load harness, the daily export and the field protocol is measured with them in `S2.0`.
+
+**Contract first.** The session commits before the parts are built: the names of the two pipeline jobs (the console's scenarios and smoke; the accessibility check), each in a workflow file of its own, so that the parts touch no shared pipeline file.
 
 **Integration.** Mark both jobs as required in the pipeline's configuration, and run them on the branch.
 
 **Done when**
 
 - Both new pipeline jobs pass on the step's branch, and each fails on its deliberate violation (a scenario action missing from the audit log; an unlabeled button).
+- The three scenario tests pass in the pipeline.
+- Every S1 acceptance criterion in the table is either covered by a passing test or has a completed hand check recorded.
+- The stage record lists a measured value, not an assumption, for each threshold named above; a threshold only the owner's walk can measure (`NFR-5`, and `NFR-7` on a phone) that has not been walked by then is written as "pending the owner's check", which blocks nothing.
 
 #### console · SC-5 through the console
 
@@ -6057,65 +6051,60 @@ SC-6 through the console left this step on 13 December 2026 with the Corrections
 
 **Owner only.** The screen-reader pass by hand on the web and on both phones before the stage is called done.
 
-### S1.9-04 · The scenarios of S1 automated, and the record of the stage
+#### tools · The scenarios of S1 automated, and the record of the stage
 
-- **Status:** todo
-- **Kind:** build
-- **Depends on:** S1.9-02
-- **Requirements:** `NFR-4`, `NFR-5`, `NFR-7`, `NFR-38`
-- **Decisions:** ADR-0027 (points 5, 13–15), ADR-0023 (point 4)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-GATE-01`
-
-**Outcome.** Scenarios `SC-1`, `SC-5` and `SC-10` run as tests in the pipeline, every acceptance criterion of S1 — the Party's agreement on a Route among them — has its test or its recorded hand check, and the record of the stage holds the measured thresholds and the known limitations — what specification §7.4 asks for before the stage is closed.
-
-On 13 December 2026 the step was narrowed to what stays in S1: SC-6 runs as a test with the Corrections (`S2.0-14`), and what is measured with the load harness, the daily export and the field protocol is measured with them in `S2.0`.
-
-**Done when**
-
-- The three scenario tests pass in the pipeline.
-- Every S1 acceptance criterion in the table is either covered by a passing test or has a completed hand check recorded.
-- The stage record lists a measured value, not an assumption, for each threshold named above.
 
 **Tasks**
 
 - [ ] Write one automated scenario test per scenario against the compose environment, as far as automation reaches: `SC-1` through request, edit, Route Pack and an Outing driven by a recorded track, and again with the network cut after Start and restored; `SC-5` through the console's endpoints only; `SC-10` from the Route and its walking line on the map, through a swapped Place, to the links for the three map applications and the GPX and KML files.
 - [ ] Make a table of every S1 requirement's acceptance criterion — those of the accounts and of the Party's agreement on a Route among them — with the test that covers it, or the reason it is checked by hand; fill the gaps found. A criterion whose part comes with a step of `S2.0` (the ordering of the verification queue by open Corrections, the dashboards of ratings and trigger reliability) names that step.
-- [ ] Collect the measured values into the stage record: `NFR-4` as `S1.1-12` measured it on warm requests in the first city and `S1.6-05` on a phone's replanning, `NFR-7` from the battery measured in `S1.6-04`, `NFR-8` from the size of the Route Pack (`S1.6-02`), `NFR-18` from the sample below, and `NFR-5` as the owner's walks of the gate note it. What is measured with the tools that moved to `S2.0` — the latency under the design load and after an idle period (`S2.0-10`, `S2.0-11`), `NFR-3` and the delay of a start after entering the radius (`S2.0-12`, `S2.0-15`) — is written down as measured there.
-- [ ] Write the stage's known limitations: those recorded in the decision records (iPhone push, Sign in with Apple, e-mail sign-in only locally, the development address of public files, one instance for real time, hourly accuracy of reminders, the map needing the network for tiles not yet shown during an Outing, the estimated leg from the person's position and the straight replanned leg, the stops one link of another map application holds, the walk made with no server in reach — the map showing only the tiles viewed at home and the journal sent back after the walk —, the cloud not deployed yet — what only the cloud can show is measured in `S2.0` —); what moved after the stage by the owner's decision of 13 December 2026 — the imitation of the cloud with the release by digest, the telemetry, the pooler, the proxy and push (`S2.0-08` … `S2.0-11`), the field protocol (`S2.0-12`), ratings, Corrections and SC-6, notifications, the daily export and the measures, backups, administration and account deletion, budgets, alerts and the privacy tests (`S2.0-13` … `S2.0-17`); an Invitation answered only on the local network until the cloud; and any threshold not met.
+- [ ] Collect the measured values into the stage record: `NFR-4` as `S1.1-12` measured it on warm requests in the first city and `S1.6-04` on a phone's replanning, `NFR-7` from the battery measured in `S1.6-04`, `NFR-8` from the size of the Route Pack (`S1.6-02`), `NFR-18` from the sample below, and `NFR-5` as the owner's walks of the gate note it. What is measured with the tools that moved to `S2.0` — the latency under the design load and after an idle period (`S2.0-10`, `S2.0-11`), `NFR-3` and the delay of a start after entering the radius (`S2.0-12`, `S2.0-15`) — is written down as measured there.
+- [ ] Write the stage's known limitations: those recorded in the decision records (iPhone push, Sign in with Apple, e-mail sign-in only locally, the development address of public files, one instance for real time, hourly accuracy of reminders, the map needing the network for tiles not yet shown during an Outing, the estimated leg from the person's position and the straight replanned leg, the stops one link of another map application holds, the walk made with no server in reach — the map showing only the tiles viewed at home and the journal sent back after the walk —, the cloud not deployed yet — what only the cloud can show is measured in `S2.0` —); what moved after the stage by the owner's decision of 13 December 2026 — the imitation of the cloud with the release by digest, the telemetry, the pooler, the proxy and push (`S2.0-08` … `S2.0-11`), the field protocol (`S2.0-12`), ratings, Corrections and SC-6, notifications, the daily export and the measures, backups, administration and account deletion, budgets, alerts and the privacy tests (`S2.0-13` … `S2.0-17`); an Invitation answered only on the local network until the cloud; under the owner's rule of 14 December 2026, the model and the voice chosen and the samples labelled by the session rather than by the owner, the screens drawn and built with no approval awaited, the real runs that waited for keys (`S1.4-06`, `S1.5-05`), and every check still open, as "pending the owner's check: <step ID> — <what it measures>"; and any threshold not met.
 - [ ] Compare every screen built in this stage with its image under `design/approved/` and list the differences for the owner.
-- [ ] Draw a random sample from the Stories that the first Preparation produced (S1.4-12) for the owner to label against their sources, and report it as the reading of `NFR-18` for the stage.
+- [ ] Draw a random sample from the Stories that the first Preparation produced (S1.4-06), label it against their sources — the session labels it under the owner's rule of 14 December 2026 and says so; labels the owner makes replace its own —, and report it as the reading of `NFR-18` for the stage.
 - [ ] Verify from a clean clone that `docker compose up --build --wait` and the smoke test pass. The release by digest into the local environment comes with the imitation of the cloud (`S2.0-09`).
+
+### S1.9-04 · The scenarios of S1 automated, and the record of the stage
+
+- **Status:** dropped
+- **Kind:** build
+- **Depends on:** S1.9-02
+- **Requirements:** —
+- **Decisions:** ADR-0027 (points 5, 13–15), ADR-0023 (point 4)
+- **Dropped:** merged on 14 December 2026, by the owner's decision that the rest of stage S1 becomes fewer steps, merged by outcome, with what a person sees first. Its outcome, "Done when" and tasks went whole to S1.9-02, with its requirements (`NFR-4`, `NFR-5`, `NFR-7`, `NFR-38`); none was lost.
+- **Was:** —
+
+**Outcome.** Merged into S1.9-02; see "Dropped".
+
+**Done when**
+
+- Nothing: the lines of this step are in S1.9-02.
+
+- [ ] Nothing to do: see S1.9-02.
 
 ### S1.9-99 · Closing stage S1
 
 - **Status:** todo
 - **Kind:** gate
-- **Depends on:** S1.9-02, S1.9-04
+- **Depends on:** S1.9-01, S1.9-02
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 
-**Outcome.** An independent critic has used what stage S1 built, every finding is either corrected or answered in writing, the report with the record of the stage is in `docs/reviews/S1.9.md`, and the owner has declared the stage done.
+**Outcome.** Stage S1 is closed by the rule of specification §7.4 — its scenarios pass without a developer's help, its acceptance criteria pass automatically where they can, its thresholds are measured and its known limitations are written down — and the screens of this increment, if it built any, have had their front review.
 
 **Done when**
 
-- Every step of S1 is done or dropped, checks included.
-- `docs/reviews/S1.9.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S1 really built, and corrected where it no longer fits.
+- Every build step of S1 is done or dropped. An open check does not hold the stage (the owner's rule of 14 December 2026): a check still open at the stage's close goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
+- The record of the stage of `S1.9-02` is read against §7.4: the scenario tests pass in the pipeline, the table of acceptance criteria against its tests, the stage record against its measured values, and the written limitations against the decision records.
+- If S1.9 built screens, they had one front review by `.claude/skills/ui-review/SKILL.md`, and what it found is corrected in the gate's pull request; the gate's "Review" field holds its outcome, or "no screens were built".
 
-**The critic walks this.** Start from a clean clone with `docker compose up --build --wait`, then use it as a stranger would. Run SC-1 as Anna on the Android build in the emulator against the first city — no account, a Wish, three options, a stop removed, the Route Pack downloaded, an Outing driven by a recorded track with the screen off, "40 minutes left" — once as written and once with the network cut after Start. Run SC-10 as Maksim: look at the Places and the walking line, swap one Place, open the Route in each of the three map applications and save it as GPX and KML, checking that the stops arrive in order and that no point of the person's position leaves the product. Register with an e-mail code read from the mail catcher and find the Routes on a second device; as that Organizer, invite three people to an Outing, let them answer in browsers — one on a phone on the same network, with the environment opened by `compose.lan.yaml` — and agree on a Route. Run SC-5 through the console only. Hold the stage to the rule of §7.4: read the table of acceptance criteria against its tests, the stage record against its measured values, and the written limitations against the decision records.
+**The front review looks at.** S1.9 builds no screen of its own: the accessibility of the web and the console, and the comparison of every screen of the stage with its approved image, are tasks of `S1.9-02`. If `S1.9-01` is built, the screens of the Outing of `S1.6` are looked at again on the native engine.
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S1.9, as the gate that closes the stage.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 
-**Owner only.** Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, noting which Places started their Story by themselves, any false start and the battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start — the export of the device log and the script that measure such a walk come with the field protocol (`S2.0-12`); opening a handed-over Route in each supported map application on both phones (SC-10); answering an Invitation on a phone on the same network; running `SC-5` in the console personally; the screen-reader pass; declaring the stage done.
+**Owner only.** Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, noting which Places started their Story by themselves, any false start and the battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start — the export of the device log and the script that measure such a walk come with the field protocol (`S2.0-12`); opening a handed-over Route in each supported map application on both phones (SC-10); answering an Invitation on a phone on the same network; running `SC-5` in the console personally; the screen-reader pass; the real runs of `S1.4-06` and `S1.5-05` — the first city prepared as text and narrated with the providers' keys —, and the scoring of the Wish against the real model (`S1.4-09`), if those steps closed on the recorded doubles; declaring the stage done. None of it holds the gate (the owner's rule of 14 December 2026): what is not done by then is written into the known limitations of the stage.
 
 ## S2.0 — Feedback and operations, on this machine and then in the cloud
 
@@ -6156,7 +6145,7 @@ flowchart LR
   S2_0_05["<b>S2.0-05</b><br/>What was gathered and prepared locally, moved to the cloud"]:::todo
   S2_0_06(["<b>S2.0-06</b><br/>check: sizes once a city is published and prepared, in the cloud"]):::todo
   S2_0_07["<b>S2.0-07</b><br/>Platform alerts, billing budgets and sizes in the cloud"]:::todo
-  S2_0_99{{"<b>S2.0-99</b><br/>Gate: the critic's review of S2.0"}}:::todo
+  S2_0_99{{"<b>S2.0-99</b><br/>Gate: closing S2.0"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S1_0_03(["S1.0-03"]):::outside
   S1_0_04(["S1.0-04"]):::outside
@@ -6174,16 +6163,11 @@ flowchart LR
   S1_3_12(["S1.3-12"]):::outside
   S1_4_01(["S1.4-01"]):::outside
   S1_4_03(["S1.4-03"]):::outside
+  S1_4_06(["S1.4-06"]):::outside
   S1_4_09(["S1.4-09"]):::outside
-  S1_4_10(["S1.4-10"]):::outside
-  S1_4_12(["S1.4-12"]):::outside
-  S1_4_13(["S1.4-13"]):::outside
-  S1_5_04(["S1.5-04"]):::outside
+  S1_5_01(["S1.5-01"]):::outside
   S1_5_05(["S1.5-05"]):::outside
-  S1_5_06(["S1.5-06"]):::outside
   S1_6_04(["S1.6-04"]):::outside
-  S1_6_05(["S1.6-05"]):::outside
-  S1_6_06(["S1.6-06"]):::outside
   S1_8_01(["S1.8-01"]):::outside
   S1_9_02(["S1.9-02"]):::outside
   S1_9_99(["S1.9-99"]):::outside
@@ -6205,11 +6189,9 @@ flowchart LR
   S1_3_07 --> S2_0_11
   S1_3_08 --> S2_0_11
   S2_0_09 --> S2_0_12
-  S1_6_06 --> S2_0_12
   S1_6_04 --> S2_0_12
-  S1_6_05 --> S2_0_12
-  S1_4_12 --> S2_0_12
-  S1_5_06 --> S2_0_12
+  S1_4_06 --> S2_0_12
+  S1_5_05 --> S2_0_12
   S1_8_01 --> S2_0_13
   S1_6_04 --> S2_0_13
   S1_2_01 --> S2_0_13
@@ -6219,7 +6201,7 @@ flowchart LR
   S0_1_99 --> S2_0_13
   S2_0_13 --> S2_0_14
   S1_9_02 --> S2_0_14
-  S1_5_04 --> S2_0_14
+  S1_5_01 --> S2_0_14
   S1_4_03 --> S2_0_14
   S1_4_09 --> S2_0_14
   S1_3_07 --> S2_0_14
@@ -6257,7 +6239,6 @@ flowchart LR
   S2_0_16 --> S2_0_17
   S1_4_01 --> S2_0_17
   S1_4_09 --> S2_0_17
-  S1_4_10 --> S2_0_17
   S2_0_08 --> S2_0_17
   S1_3_05 --> S2_0_17
   S1_3_07 --> S2_0_17
@@ -6278,10 +6259,10 @@ flowchart LR
   S2_0_02 --> S2_0_05
   S2_0_04 --> S2_0_05
   S1_3_12 --> S2_0_05
-  S1_4_13 --> S2_0_05
-  S1_5_06 --> S2_0_05
+  S1_4_06 --> S2_0_05
+  S1_5_05 --> S2_0_05
   S2_0_05 --> S2_0_06
-  S1_5_06 --> S2_0_06
+  S1_5_05 --> S2_0_06
   S2_0_04 --> S2_0_07
   S2_0_06 --> S2_0_07
   S2_0_18 --> S2_0_07
@@ -6311,8 +6292,6 @@ flowchart LR
 - **Depends on:** S1.9-99, S1.3-07, S1.0-03
 - **Requirements:** `NFR-31`, `NFR-28`, `NFR-33`, `NFR-17`
 - **Decisions:** ADR-0001 (points 1–5), ADR-0010 (points 1, 3, 8, 9), ADR-0018 (point 4), ADR-0007 (point 4), ADR-0024 (rules 3, 5), ADR-0022 (point 5), ADR-0021 (points 1, 2, 4)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-03`, `F-09`; step `S1.7-01` until 13 December 2026
 
 **Outcome.** The API, the worker and the jobs refuse to start with a missing or malformed setting and name it; the secrets they need are mounted into the local environment as the cloud will mount them, and none is in the repository; and one trace runs from a client request through the job it launched, shown in an observability container and, by configuration, sent to Google Cloud once the cloud exists.
@@ -6394,8 +6373,6 @@ flowchart LR
 - **Depends on:** S2.0-08, S1.2-04, S1.0-03
 - **Requirements:** `NFR-29`, `NFR-38`, `NFR-33`, `NFR-23`, `EDT-9`
 - **Decisions:** ADR-0002 (point 2), ADR-0026 (points 3, 4), ADR-0023 (points 1, 2), ADR-0001, ADR-0010, ADR-0019, ADR-0020, ADR-0032 (Not verified), README "Checks that come before building on a decision"
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-04`, `S1-OPS-05`; step `S1.7-02` until 13 December 2026
 
 **Outcome.** One command builds the image once, pushes it by digest to a registry of the local environment, runs the migrations before the new image takes traffic, starts it by digest, checks it, and rolls back to an earlier digest without touching the schema — the steps the pipeline will run against the cloud in `S2.0-02`; and a page shows which of the services a phone or a browser talks to directly answer — here their stand-ins — and which of the three map applications open.
@@ -6456,8 +6433,6 @@ flowchart LR
 - **Depends on:** S2.0-09, S1.1-04, S1.1-07, S1.2-01, S1.2-04, S1.0-03, S1.0-04
 - **Requirements:** `NFR-29`, `NFR-38`, `NFR-4`, `NFR-32`
 - **Decisions:** ADR-0025 (points 3, 6), ADR-0026 (point 4), ADR-0027 (point 8), ADR-0003 (consequences), ADR-0024 (consequences)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-10`, `S1-OPS-11`; step `S1.7-03` until 13 December 2026
 
 **Outcome.** Every change runs the previous release's contract and suite against the current server and schema, and a repeatable harness reports the latency of warm and cold Route requests under the design load against the local environment — in the pipeline at a reduced rate, and in full on demand; its run against the cloud is `S2.0-04`'s.
@@ -6517,8 +6492,6 @@ flowchart LR
 - **Depends on:** S2.0-08, S2.0-10, S1.3-07, S1.3-08
 - **Requirements:** `NFR-33`, `NFR-4`, `NFR-31`
 - **Decisions:** ADR-0010 (points 1, 3, 8, 9), ADR-0001, ADR-0019, ADR-0020, ADR-0024 (rule 3)
-- **Review:** —
-- **Asked:** —
 - **Was:** step `S1.7-04` until 13 December 2026
 
 **Outcome.** Every cloud service the product talks to has a stand-in in the local environment that behaves as the service does where the code can tell the difference: the API reaches the database through a pooler in the mode of the cloud database's pooler, runs with the memory and processors of one cloud instance and starts again from stopped, stands behind a proxy that ends TLS, and the console is served with the headers of its hosting. The adapters for the cloud are written here and run against stand-ins that speak the services' own interfaces: the job launcher's cloud adapter against a stand-in of the platform's job API, the hourly tick with an identity token from a local issuer, push through Firebase Cloud Messaging against a catcher of the service's send request. What no stand-in can show is written down, for the cloud steps of this increment to measure.
@@ -6574,11 +6547,9 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.0-09, S1.6-06, S1.6-04, S1.6-05, S1.4-12, S1.5-06
+- **Depends on:** S2.0-09, S1.6-04, S1.4-06, S1.5-05
 - **Requirements:** `NFR-3`, `NFR-25`, `OUT-3`
 - **Decisions:** ADR-0027 (points 3, 14, 15), ADR-0009 (point 11)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OUT-22`; step `S1.7-05` until 13 December 2026
 
 **Outcome.** The owner has what is needed to walk the reference Outing and calibrate from it: an export of the device log, a script that computes the measures and compares estimated legs with walked times, a command that turns a recorded walk into a trigger fixture, and the written protocol. The phone takes the Route Pack of the reference Outing from the local environment over the home network before the walk.
@@ -6631,8 +6602,6 @@ flowchart LR
 - **Depends on:** S1.8-01, S1.6-04, S1.2-01, S1.1-07, S1.0-04, S1.0-07, S0.1-99
 - **Requirements:** `ANL-1`, `ANL-4`, `NFR-17`, `FBK-1`, `FBK-2`, `FBK-5`
 - **Decisions:** ADR-0021 (points 5, 6, 9), ADR-0017 (points 1, 2, 7, 8)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-FBK-02`, `S1-FBK-03`; step `S1.8-03` until 13 December 2026
 
 **Outcome.** Product events that cannot hold a coordinate arrive from devices through the journal and from the server in the transaction of the change, and are staged under a per-person pseudonym; at the end of a Story and of an Outing a person can rate it, offline, once.
@@ -6691,11 +6660,9 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.0-13, S1.9-02, S1.5-04, S1.4-03, S1.4-09, S1.3-07, S1.3-08, S1.0-07, S0.1-99
+- **Depends on:** S2.0-13, S1.9-02, S1.5-01, S1.4-03, S1.4-09, S1.3-07, S1.3-08, S1.0-07, S0.1-99
 - **Requirements:** `FBK-3`, `CUR-7`, `CUR-1`
 - **Decisions:** ADR-0017 (point 1), ADR-0031 (point 14), ADR-0019 (point 1), ADR-0012 (point 9), ADR-0015 (point 7), ADR-0030 (point 17)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-FBK-04`, `S1-CUR-10`, `S1-CUR-07`, `S1-CUR-14` (part); step `S1.8-04` until 13 December 2026
 
 **Outcome.** A Guest or a User corrects a statement of a Story or the data of a Place; a Curator decides it in one inbox — a Correction about a Place as a Proposed Change, one about a statement in the Dossier editor — and its author sees the outcome; the verification queue puts Places with open Corrections higher.
@@ -6776,8 +6743,6 @@ SC-6 is a scenario of stage S2 since 13 December 2026, when this step moved here
 - **Depends on:** S2.0-13, S2.0-14, S1.5-05, S1.4-01, S1.4-09, S2.0-11, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.0-06, S1.0-07, S0.1-99
 - **Requirements:** `NTF-1`, `ANL-2`, `ANL-4`, `FBK-6`, `NFR-5`, `NFR-6`, `NFR-28`
 - **Decisions:** ADR-0020 (points 1–4), ADR-0023 (point 4), ADR-0021 (points 7, 8), ADR-0024 (rule 3), ADR-0010 (point 7)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-FBK-05`, `S1-FBK-06`, `S1-FBK-07`, `S1-FBK-01` (part); step `S1.8-05` until 13 December 2026
 
 **Outcome.** A person is notified when Stories for a saved Route become ready and when a Correction of theirs has an outcome; once a day staged events become files and measures; Curators and Administrators see ratings, Corrections and measures in the console.
@@ -6877,8 +6842,6 @@ SC-6 is a scenario of stage S2 since 13 December 2026, when this step moved here
 - **Depends on:** S1.8-01, S2.0-13, S2.0-14, S1.4-01, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.2-01, S1.2-02, S1.1-07, S1.0-06, S1.0-07, S0.1-99
 - **Requirements:** `ACC-6`, `NFR-15`, `NFR-30`, `CUR-9`
 - **Decisions:** ADR-0019 (point 8), ADR-0021 (point 5), ADR-0010 (point 6), ADR-0027 (point 9), ADR-0026 (point 7, consequences), ADR-0024 (rules 3, 6), ADR-0012 (point 6)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-06`, `S1-CUR-13`, `S1-ACC-11`, `S1-ACC-03` (part); step `S1.8-06` until 13 December 2026
 
 **Outcome.** A weekly backup and a monthly restore rehearsal run by themselves; an Administrator grants roles, sets limits, budgets and Plans and reads the audit log in the console; and a person deletes their account, after which nothing personal is retrievable through any API.
@@ -6970,11 +6933,9 @@ SC-6 is a scenario of stage S2 since 13 December 2026, when this step moved here
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.0-13, S2.0-16, S1.4-01, S1.4-09, S1.4-10, S2.0-08, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.0-07, S0.1-99
+- **Depends on:** S2.0-13, S2.0-16, S1.4-01, S1.4-09, S2.0-08, S1.3-05, S1.3-07, S1.3-08, S1.2-04, S1.0-07, S0.1-99
 - **Requirements:** `NFR-14`, `NFR-16`, `NFR-17`, `NFR-22`, `NFR-28`, `NFR-31`, `NFR-34`, `EDT-9`
 - **Decisions:** ADR-0024 (rules 5–7), ADR-0021 (points 3, 5), ADR-0001 (point 5), ADR-0027 (point 9), ADR-0019 (point 8), ADR-0006 (point 11), ADR-0032 (points 2, 6)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-07`, `S1-OPS-08`; step `S1.9-01` until 13 December 2026
 
 **Outcome.** The console shows what can run out against its allowance and budget, and every alert but the platform's own is raised by the system through the outbox; and automated tests prove that no exact coordinate of a person reaches the server or another map application, that model and speech requests carry no identifier, that every collected item has a purpose, and that one person cannot read another's data.
@@ -7048,8 +7009,6 @@ SC-6 is a scenario of stage S2 since 13 December 2026, when this step moved here
 - **Depends on:** S2.0-17, S2.0-10, S2.0-11
 - **Requirements:** `NFR-4`, `NFR-32`
 - **Decisions:** ADR-0003 (consequences), ADR-0024, ADR-0010 (not verified)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-12`; step `S1.9-03` until 13 December 2026
 
 **Outcome.** The limits of the API's instance, the planner pool, the thresholds of the system's alerts and the free-allowance warnings of the operations view are set from the measurements of the load harness on the local environment, with the limits of one cloud instance (S2.0-11); whatever the measurements did not confirm is written down as a limitation of the stage, and the same sizing against the cloud is `S2.0-07`'s.
@@ -7084,8 +7043,6 @@ SC-6 is a scenario of stage S2 since 13 December 2026, when this step moved here
 - **Depends on:** S2.0-08, S2.0-11
 - **Requirements:** `NFR-29`, `NFR-34`, `NFR-31`, `NFR-33`
 - **Decisions:** ADR-0001 (points 1–5), ADR-0002 (points 1, 2), ADR-0010 (points 1, 3, 8, 9), ADR-0019 (point 2), ADR-0024 (rules 3, 5)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-02`
 
 **Outcome.** Every cloud resource the product needs is described in Terraform and created by it, the secrets bundles of the local environment are entries of Secret Manager, and the image of the last local release starts in the cloud with no change but its configuration.
@@ -7121,8 +7078,6 @@ SC-6 is a scenario of stage S2 since 13 December 2026, when this step moved here
 - **Depends on:** S2.0-01, S2.0-09
 - **Requirements:** `NFR-29`, `NFR-38`
 - **Decisions:** ADR-0002 (point 2), ADR-0026 (points 3, 4), ADR-0023 (points 1, 2), ADR-0032 (Not verified)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-04`, `S1-OPS-05`
 
 **Outcome.** A merge to `main` deploys the image, the console and an Android APK to the cloud by the steps of the local release — migrations before traffic, a check, and rollback by digest — and the reachability page of S2.0-09 is published there for the check from Belarus.
@@ -7154,8 +7109,6 @@ SC-6 is a scenario of stage S2 since 13 December 2026, when this step moved here
 - **Depends on:** S2.0-02
 - **Requirements:** —
 - **Decisions:** ADR-0001, ADR-0010, ADR-0019, ADR-0020, ADR-0032 (Not verified)
-- **Review:** —
-- **Asked:** —
 - **Was:** `C-06`
 
 **Outcome.** It is known, from a network in Belarus, whether each service a phone or a browser talks to directly answers, and whether the links of the three map applications open.
@@ -7179,8 +7132,6 @@ SC-6 is a scenario of stage S2 since 13 December 2026, when this step moved here
 - **Depends on:** S2.0-02, S2.0-10
 - **Requirements:** —
 - **Decisions:** ADR-0024, ADR-0010, ADR-0008, ADR-0009
-- **Review:** —
-- **Asked:** —
 - **Was:** `C-05`
 
 **Outcome.** It is measured, not assumed, that the deployment stays free while idle and answers within the thresholds after an idle period.
@@ -7204,11 +7155,9 @@ The sizes that exist only once a city is published and prepared are measured by 
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.0-02, S2.0-04, S1.3-12, S1.4-13, S1.5-06
+- **Depends on:** S2.0-02, S2.0-04, S1.3-12, S1.4-06, S1.5-05
 - **Requirements:** `PLC-7`, `PLC-8`, `NFR-33`
 - **Decisions:** ADR-0010 (points 3–5), ADR-0030 (points 14, 15), ADR-0031 (point 15), ADR-0026
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-PLC-19`
 
 **Outcome.** The cloud deployment holds what the local environment produced — the base of Places of the country, the published version of the first city, its Dossiers, Stories and Narrations — moved, not made again; the jobs that keep it current run there, and the Freshness Checks are switched on.
@@ -7248,11 +7197,9 @@ The sizes that exist only once a city is published and prepared are measured by 
 
 - **Status:** todo
 - **Kind:** check
-- **Depends on:** S2.0-05, S1.5-06
+- **Depends on:** S2.0-05, S1.5-05
 - **Requirements:** —
 - **Decisions:** ADR-0024, ADR-0010, ADR-0008, ADR-0009
-- **Review:** —
-- **Asked:** —
 - **Was:** `C-07`
 
 **Outcome.** The sizes that the decisions estimated are measured on the first real city, in the cloud.
@@ -7274,8 +7221,6 @@ The sizes that exist only once a city is published and prepared are measured by 
 - **Depends on:** S2.0-04, S2.0-06, S2.0-18
 - **Requirements:** `NFR-28`, `NFR-34`, `NFR-4`, `NFR-32`
 - **Decisions:** ADR-0024 (rules 5–7), ADR-0003 (consequences), ADR-0010 (not verified)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OPS-07`, `S1-OPS-12`
 
 **Outcome.** Platform alerts are at most three, billing budgets warn the owner well below the ceiling, and the instance's size, the planner pool, the alert thresholds and the free-allowance warnings are set from the measurements of S2.0-04 and S2.0-06; whatever they did not confirm is written down as a limitation.
@@ -7295,39 +7240,27 @@ The sizes that exist only once a city is published and prepared are measured by 
 - [ ] Switch the daily usage task of S2.0-17 from stand-in values to the platforms' APIs.
 - [ ] Set the instance size and pool size in Terraform and configuration from the measured planning time, graph and matrix memory, and cold-path latency; set the allowance thresholds of the operations view and the alerts from the measured database hours per idle day and per test day.
 
-### S2.0-99 · Gate: the critic's review of S2.0
+### S2.0-99 · Gate: closing S2.0
 
 - **Status:** todo
 - **Kind:** gate
 - **Depends on:** S2.0-08, S2.0-09, S2.0-10, S2.0-11, S2.0-12, S2.0-13, S2.0-14, S2.0-15, S2.0-16, S2.0-17, S2.0-18, S2.0-01, S2.0-02, S2.0-05, S2.0-07
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 - **Was:** the gate `S1.7-99` until 13 December 2026, and the parts of the walks of `S1.8-99` and `S1.9-99` whose steps moved here
 
-**Outcome.** An independent critic has used the product on this machine and then in the cloud, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S2.0.md`.
+**Outcome.** S2.0 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
 
 **Done when**
 
 - Every build step of S2.0 is done or dropped.
-- `docs/reviews/S2.0.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S2.0 really built, and corrected where it no longer fits.
+- The screens S2.0 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** First on this machine, as the gate of the imitation did before it moved here. From a clean clone, release the current `main` into the local environment by its digest and use it as a stranger would, in a browser and in the Android build in the emulator: ask for several different Routes in the first city — different starts, durations and Profiles, on a weekday and on a holiday — and judge each as a person who knows the city would: are the Places worth the time, is the order one a person would walk, are opening hours respected, does the walking line follow real streets and does its time look right. Open one of the Routes in another map application. Roll back to the previous digest and see the product still answer. Follow one request in the observability container to the job it launched, open the reachability page, and read the list of stand-ins in `docs/development.md` against what compose really runs: is anything the product talks to in the cloud left without a stand-in, or a stand-in that behaves differently where the code could tell.
-
-Then the feedback and the operations, still locally. As a Guest, finish a test Outing driven by a recorded track, rate a Story and the Outing, and tap a sentence to send a Correction — part of it with the network cut. As a Curator, decide the Correction in the console's inbox and check that its author is told the outcome; run SC-6 through the console only. Run the daily export and read the measures, the ratings and the operations view in the console. Finally delete an account and try to read anything of it through the API and the console.
-
-Then in the cloud. Open the deployed web and the Android build of the latest release, and ask for several different Routes in the first city: different starts, durations and Profiles, on a weekday and on a holiday. Compare them with what the local environment gave for the same requests before the move. Open one of the Routes in another map application, and open the console in the cloud to trace a Place you know to its Sources. Read the results of the checks of idle cost, sizes and reachability beside what you saw.
-
-Hold it to `RTE-19`, `PLC-7`, `PLC-8`, `ACC-6`, `FBK-1`…`FBK-3`, `FBK-5`, `FBK-6`, `NTF-1`, `ANL-1`, `ANL-2`, `ANL-4`, `CUR-7`, `CUR-9`, `NFR-4`, `NFR-15`, `NFR-17`, `NFR-28`, `NFR-29`, `NFR-33` and `NFR-34`.
+**The front review looks at.** The screens S2.0 builds, each beside its approved image under `design/approved/`, in both themes and both languages: rating a Story and an Outing; a Correction on a sentence or a Place and its outcome (`correction`, `corrections`); the notifications on the device and on the web with their settings (`notifications`, `web-notifications`); deleting an account in the app and on the web (`delete-account`, `web-delete`); the export of the device's log; the reachability page; and in the console, the Corrections inbox (`console-corrections`), the measures and ratings on the dashboards (`console-dashboards`), Administration (`console-admin`) and the operations view (`console-operations`).
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S2.0.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 
 ## S2.2 — The Party, live
 
@@ -7351,14 +7284,13 @@ flowchart LR
   S2_2_03["<b>S2.2-03</b><br/>Complaints and the Moderator"]:::todo
   S2_2_04["<b>S2.2-04</b><br/>Meeting Point and position sharing"]:::todo
   S2_2_05["<b>S2.2-05</b><br/>The shared Outing"]:::todo
-  S2_2_99{{"<b>S2.2-99</b><br/>Gate: the critic's review of S2.2"}}:::todo
+  S2_2_99{{"<b>S2.2-99</b><br/>Gate: closing S2.2"}}:::todo
   S1_10_01(["S1.10-01"]):::outside
-  S1_10_02(["S1.10-02"]):::outside
   S1_3_05(["S1.3-05"]):::outside
   S2_0_04(["S2.0-04"]):::outside
   S2_0_99(["S2.0-99"]):::outside
   S2_0_99 --> S2_2_01
-  S1_10_02 --> S2_2_01
+  S1_10_01 --> S2_2_01
   S2_0_04 --> S2_2_01
   S2_2_01 --> S2_2_02
   S1_10_01 --> S2_2_02
@@ -7382,11 +7314,9 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.0-99, S1.10-02, S2.0-04
+- **Depends on:** S2.0-99, S1.10-01, S2.0-04
 - **Requirements:** `NFR-13`, `NFR-32`
 - **Decisions:** ADR-0018 (points 1–4, 7), ADR-0024 (rule 4), ADR-0003 (point 6)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-05`
 
 **Outcome.** A `realtime` module accepts WebSocket connections only during live phases of a Party, closes them after minutes without traffic, fans out in memory behind a `Fanout` port, and orders messages by a per-Outing sequence number stored in Postgres.
@@ -7412,8 +7342,6 @@ flowchart LR
 - **Needs:** The journal on the device for messages composed offline (ADR-0017); design of the Chat (`S1.10-01`).
 - **Requirements:** `PTY-13`
 - **Decisions:** ADR-0018 (points 3, 6), ADR-0020 (consequences)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-06`
 
 **Outcome.** A Party has a Chat of text messages, reactions and system events, used by Guest Participants on the web too, existing for the life of the Outing and removed with it; a message sent offline is delivered once.
@@ -7437,8 +7365,6 @@ flowchart LR
 - **Needs:** The console's shell; design of Complaints and the Moderator's inbox in the console (`S1.10-01`).
 - **Requirements:** `FBK-4`, `CUR-10`, `ACC-7`
 - **Decisions:** ADR-0019 (points 6, 7)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-07`
 
 **Outcome.** Any Chat message can be the subject of a Complaint that goes to a Moderator, who can dismiss it, hide or remove the message, or restrict the person; a restricted person cannot post and is told so.
@@ -7462,8 +7388,6 @@ flowchart LR
 - **Needs:** The map component on app and web; design of the Meeting Point, statuses and position sharing (`S1.10-01`).
 - **Requirements:** `PTY-14`, `PTY-15`, `NFR-14`
 - **Decisions:** ADR-0018 (point 5), ADR-0027 (point 9)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-08`
 
 **Outcome.** The Party sees the Meeting Point and each member's status ("on my way", "here"); a member may share their position, off by default, limited in time, stoppable, ending when the Outing starts, relayed in memory and never stored.
@@ -7486,8 +7410,6 @@ flowchart LR
 - **Needs:** Visits delivered by the journal (OUT); manual Story playback on the web (`OUT-20`, S1 part); design of the shared Outing on app and web (`S1.10-01`).
 - **Requirements:** `PTY-16`, `OUT-20`, `I18N-4`
 - **Decisions:** ADR-0018 (point 6), ADR-0017
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-09`
 
 **Outcome.** Visits are visible to every member as they arrive, each member listens on their own device in their own language, a device without a network catches up later, and the web shows the Route and shared progress.
@@ -7503,32 +7425,26 @@ flowchart LR
 
 - The `SC-3` scenario test passes, and progress reaches other members within 5 s at the 95th percentile.
 
-### S2.2-99 · Gate: the critic's review of S2.2
+### S2.2-99 · Gate: closing S2.2
 
 - **Status:** todo
 - **Kind:** gate
 - **Depends on:** S2.2-01, S2.2-02, S2.2-03, S2.2-04, S2.2-05
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 
-**Outcome.** An independent critic has used what S2.2 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S2.2.md`.
+**Outcome.** S2.2 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
 
 **Done when**
 
 - Every build step of S2.2 is done or dropped.
-- `docs/reviews/S2.2.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S2.2 really built, and corrected where it no longer fits.
+- The screens S2.2 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** Run a Party of four — two phones, two browsers, one of them a Guest — through the Chat, a Complaint handled by a Moderator, the Meeting Point with one member sharing a position and one refusing, and an Outing played back from recorded tracks in two languages. Cut the network of one member in the middle and bring it back. Look at what the server stored afterwards: no position may be there. Hold it to `PTY-13…16`, `NFR-13` and `NFR-14`.
+**The front review looks at.** The screens S2.2 builds, on iOS, Android and the web, each beside its image under `design/approved/`, in both themes and both languages: the Chat with what the system says in it, and its place without a network (`party-chat`); a Complaint and the Moderator's inbox in the console; the Meeting Point with each member's status and position sharing with its limits visible (`party-meeting`); and the shared Outing on the app and on the web (`party-outing`).
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S2.2.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 
 ## S2.3 — Around the Party, and closing stage S2
 
@@ -7550,7 +7466,7 @@ flowchart LR
   S2_3_03["<b>S2.3-03</b><br/>Party measures"]:::todo
   S2_3_99{{"<b>S2.3-99</b><br/>Closing stage S2"}}:::todo
   S1_10_01(["S1.10-01"]):::outside
-  S1_10_05(["S1.10-05"]):::outside
+  S1_10_04(["S1.10-04"]):::outside
   S1_3_08(["S1.3-08"]):::outside
   S1_4_01(["S1.4-01"]):::outside
   S2_0_15(["S2.0-15"]):::outside
@@ -7559,13 +7475,13 @@ flowchart LR
   S2_2_05(["S2.2-05"]):::outside
   S2_2_99(["S2.2-99"]):::outside
   S2_2_99 --> S2_3_01
-  S1_10_05 --> S2_3_01
+  S1_10_04 --> S2_3_01
   S1_3_08 --> S2_3_01
   S1_10_01 --> S2_3_01
   S2_2_05 --> S2_3_02
   S1_4_01 --> S2_3_02
   S1_10_01 --> S2_3_02
-  S1_10_05 --> S2_3_03
+  S1_10_04 --> S2_3_03
   S2_0_15 --> S2_3_03
   S1_10_01 --> S2_3_03
   S2_2_03 --> S2_3_99
@@ -7581,12 +7497,10 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S2.2-99, S1.10-05, S1.3-08, S1.10-01
+- **Depends on:** S2.2-99, S1.10-04, S1.3-08, S1.10-01
 - **Needs:** Design of Party notifications and their settings (`S1.10-01`).
 - **Requirements:** `NTF-2`, `NTF-3`, `NTF-4`, `NTF-5`
 - **Decisions:** ADR-0020 (points 2, 3, 5)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-10`
 
 **Outcome.** Party members are notified of a new answer (Organizer only), options offered, the option chosen, a reminder before the Outing and Chat messages; a Guest Participant may leave an e-mail for the chosen option and the reminder; each kind can be switched off; the Invitation page always shows the current state.
@@ -7612,8 +7526,6 @@ flowchart LR
 - **Needs:** Design of the Party rating and "invite the same people" (`S1.10-01`).
 - **Requirements:** `ENT-5`, `PTY-17`, `PTY-18`
 - **Decisions:** ADR-0022 (point 3)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-11`
 
 **Outcome.** For the duration of an Outing the Organizer's entitlements extend to every member, each member rates the Outing for themselves, and a past Party can be invited again in one step.
@@ -7633,12 +7545,10 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S1.10-05, S2.0-15, S1.10-01
+- **Depends on:** S1.10-04, S2.0-15, S1.10-01
 - **Needs:** Design of the Party measures view in the console (`S1.10-01`).
 - **Requirements:** `ANL-3`
 - **Decisions:** ADR-0021 (point 7)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-12`
 
 **Outcome.** The share of invited people who answer, the time from Invitation to an agreed Route and the share of agreed Outings started are computed daily and shown in the console.
@@ -7659,31 +7569,28 @@ flowchart LR
 - **Depends on:** S2.2-03, S2.2-04, S2.3-01, S2.3-02, S2.3-03
 - **Requirements:** `NFR-13`
 - **Decisions:** ADR-0027 (points 14, 15)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S2-13`
 
-**Outcome.** An independent critic has used what S2 built and the report is in `docs/reviews/S2.3.md`; and: `SC-2`, `SC-3` and `SC-6` pass without a developer's help, real-time thresholds are measured, and S2's limitations are recorded. `SC-6` became a scenario of S2 on 13 December 2026, when the Corrections moved to `S2.0-14`.
+**Outcome.** Stage S2 is closed by the rule of specification §7.4: `SC-2`, `SC-3` and `SC-6` pass without a developer's help, real-time thresholds are measured, S2's limitations are recorded, and the screens of S2.3 have had their front review. `SC-6` became a scenario of S2 on 13 December 2026, when the Corrections moved to `S2.0-14`.
 
 **Tasks**
 
 - [ ] Automated `SC-2` with four browser Participants without accounts.
 - [ ] Check that the `SC-6` scenario test of `S2.0-14` passes in the pipeline, and walk it.
-- [ ] Compare every screen built in this stage with its image under `design/approved/` and list the differences for the owner.
+- [ ] Compare every screen built in this stage with its image under `design/approved/`, list the differences, and correct those the front review finds.
 - [ ] Measure `NFR-13` in the cloud; record the one-instance limit and push limitations.
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S2.3, as the gate that closes the stage.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
 
 **Done when**
 
-- Every step of S2 is done or dropped, checks included.
-- `docs/reviews/S2.3.md` holds the critic's findings, each with its evidence, and what was done about each; no finding marked blocking is open.
+- Every build step of S2 is done or dropped. An open check does not hold the stage (the owner's rule of 14 December 2026): a check still open at the stage's close goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
 - `SC-2`, `SC-3` and `SC-6` scenario tests pass in the pipeline, and the stage record holds measured latencies.
+- The screens S2.3 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**Owner only.** A real Party of several people on phones and browsers; declaring the stage done.
+**Owner only.** A real Party of several people on phones and browsers; declaring the stage done. Neither holds the gate.
 
-**The critic walks this.** Walk SC-2 and SC-3 from the first Invitation to the last Visit as the people in them would, on the deployed product, with phones and browsers and with notifications switched on and off, and SC-6 from a tapped sentence to its outcome; then read the stage's requirements one by one against what happened.
+**The front review looks at.** The screens S2.3 builds, each beside its image under `design/approved/`, in both themes and both languages: the Party's notifications with their settings, the Organizer's cover, the rating by each member and "invite the same people", and the Party measures in the console.
 
 ## S3.1 — Routes in the Catalog
 
@@ -7707,7 +7614,7 @@ flowchart LR
   S3_1_03["<b>S3.1-03</b><br/>Publishing by Users"]:::todo
   S3_1_04["<b>S3.1-04</b><br/>Ratings, Reviews and Catalog order"]:::todo
   S3_1_05["<b>S3.1-05</b><br/>Complaints about publications"]:::todo
-  S3_1_99{{"<b>S3.1-99</b><br/>Gate: the critic's review of S3.1"}}:::todo
+  S3_1_99{{"<b>S3.1-99</b><br/>Gate: closing S3.1"}}:::todo
   S0_1_99(["S0.1-99"]):::outside
   S2_2_03(["S2.2-03"]):::outside
   S2_3_99(["S2.3-99"]):::outside
@@ -7738,8 +7645,6 @@ flowchart LR
 - **Depends on:** S2.3-99, S0.1-99
 - **Requirements:** —
 - **Decisions:** ADR-0007, ADR-0022
-- **Review:** —
-- **Asked:** —
 - **Was:** `D-07`
 
 **Outcome.** Every screen of stage S3 exists for iOS, Android and the web, in the approved design system, and the owner has approved them.
@@ -7769,8 +7674,6 @@ flowchart LR
 - **Needs:** The Route Page and Route versions (EDT); the console's shell; design of the Catalog and its filters, and Catalog editing in the console (`S3.1-01`).
 - **Requirements:** `CAT-2`, `CAT-3`, `CUR-11`
 - **Decisions:** ADR-0010 (point 2)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-01`
 
 **Outcome.** Curators assemble and publish Catalog Routes for the Reference City, and people filter the Catalog by duration, themes, district and Travel Mode.
@@ -7793,8 +7696,6 @@ flowchart LR
 - **Needs:** Design of publishing a Route (`S3.1-01`).
 - **Requirements:** `CAT-4`, `CAT-5`, `CAT-8`
 - **Decisions:** ADR-0010 (point 3); README "Decisions left for later stages" (covers, screening)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-02`
 
 **Outcome.** A User publishes a Route with a title, description and cover, screened automatically before publication; editing publishes a new version keeping rating and Reviews; the Author can unpublish; a restricted person cannot publish.
@@ -7819,8 +7720,6 @@ flowchart LR
 - **Needs:** Completed Outings per Route (OUT); design of Catalog entries, ratings and Reviews (`S3.1-01`).
 - **Requirements:** `CAT-6`, `CAT-7`, `CAT-10`
 - **Decisions:** —
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-03`
 
 **Outcome.** Catalog entries show rating, number of Outings and Reviews; only a User who completed an Outing on a Route can write one Review of it, editable and deletable; ratings influence the Catalog's order.
@@ -7843,8 +7742,6 @@ flowchart LR
 - **Needs:** Design of Complaints about publications and hidden items (`S3.1-01`).
 - **Requirements:** `FBK-4`, `CAT-9`, `CUR-11`
 - **Decisions:** —
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-05`
 
 **Outcome.** Published Routes, Reviews and Custom Place names can receive Complaints; several Complaints from different people hide the item automatically until a Moderator decides; the Author sees the reason.
@@ -7859,32 +7756,26 @@ flowchart LR
 
 - The hiding rules of §4.9's acceptance pass as tests.
 
-### S3.1-99 · Gate: the critic's review of S3.1
+### S3.1-99 · Gate: closing S3.1
 
 - **Status:** todo
 - **Kind:** gate
 - **Depends on:** S3.1-01, S3.1-02, S3.1-03, S3.1-04, S3.1-05
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 
-**Outcome.** An independent critic has used what S3.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S3.1.md`.
+**Outcome.** S3.1 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
 
 **Done when**
 
 - Every build step of S3.1 is done or dropped.
-- `docs/reviews/S3.1.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S3.1 really built, and corrected where it no longer fits.
+- The screens S3.1 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** Publish a Route as a User with a title, a description and a cover, including one that the screening should refuse. Find it through each filter of the Catalog, take a copy, complete an Outing on it from recorded tracks, rate it and write a Review; try to review without having completed it. File Complaints from several people until the item hides, and decide them as a Moderator. Hold it to `CAT-1…10` and `FBK-4`.
+**The front review looks at.** The screens S3.1 builds, each beside its image under `design/approved/`, in both themes and both languages: the Catalog with its filters and a Route of the Catalog (`catalog`, `catalog-route`); publishing a Route with a title, a description and a cover; ratings and Reviews; and Complaints about publications with the Moderator's side of them in the console.
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S3.1.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 
 ## S3.2 — What the Catalog teaches, and closing stage S3
 
@@ -7946,8 +7837,6 @@ flowchart LR
 - **Needs:** Place scores in the city data (ADR-0015); the regeneration of draft Stories and the Curator's queue (KNW); design of Profile suggestions (`S3.1-01`).
 - **Requirements:** `FBK-5`, `KNW-21`, `PRF-8`
 - **Decisions:** ADR-0015, ADR-0012 (point 9)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-04`
 
 **Outcome.** Once enough ratings exist, they influence which Places are chosen for other people; draft Stories with poor ratings or Corrections are regenerated automatically while verified ones go to the Curator's queue; the system may suggest Profile changes that apply only on confirmation.
@@ -7970,8 +7859,6 @@ flowchart LR
 - **Needs:** Visits and Outing history (OUT); design of the Recap and the personal map (`S3.1-01`).
 - **Requirements:** `OUT-21`, `ACC-10`
 - **Decisions:** —
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-06`
 
 **Outcome.** At the end of an Outing the person gets a Recap, and a personal map shows the cities, Places and Outings they visited.
@@ -7993,8 +7880,6 @@ flowchart LR
 - **Needs:** Dossiers of the current and nearby Places; the language-model and speech-recognition ports (KNW); design of ask the guide (`S3.1-01`).
 - **Requirements:** `KNW-22`
 - **Decisions:** ADR-0004, ADR-0014; README "Decisions left for later stages"
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-07`
 
 **Outcome.** By a button a person asks a question in text or voice; the answer uses only the Dossiers of the current and nearby Places and says when it does not know; without a network, pre-generated answers to frequent questions per Place are available.
@@ -8019,8 +7904,6 @@ flowchart LR
 - **Needs:** Story generation per language (KNW); design of Story text in Belarusian (`S3.1-01`).
 - **Requirements:** `KNW-24`
 - **Decisions:** ADR-0004
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-08`
 
 **Outcome.** Stories are available as text in Belarusian, without Narration (should).
@@ -8043,8 +7926,6 @@ flowchart LR
 - **Needs:** Design of Plus, the Pass, the subscription and checkout (`S3.1-01`).
 - **Requirements:** `ENT-7`, `ENT-8`, `ENT-9`
 - **Decisions:** ADR-0022 (points 3, 6)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-09`
 
 **Outcome.** Plus can be obtained as a Pass for a few days or a yearly subscription, both modelled with start, end and source; payment goes through a `PaymentProvider` port with a sandbox provider; the model allows access codes granting a Pass.
@@ -8068,29 +7949,26 @@ flowchart LR
 - **Depends on:** S3.2-01, S3.1-05, S3.2-02, S3.2-03, S3.2-04, S3.2-05
 - **Requirements:** `CAT-1`
 - **Decisions:** ADR-0027 (point 15)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S3-10`
 
-**Outcome.** An independent critic has used what S3 built and the report is in `docs/reviews/S3.2.md`; and: `SC-7` passes without a developer's help, and S3's limitations are recorded.
+**Outcome.** Stage S3 is closed by the rule of specification §7.4: `SC-7` passes without a developer's help, S3's limitations are recorded, and the screens of S3.2 have had their front review.
 
 **Tasks**
 
 - [ ] Automated `SC-7`: publish, find, take a copy, start an Outing, rate, review, complain, hide.
-- [ ] Compare every screen built in this stage with its image under `design/approved/` and list the differences for the owner.
+- [ ] Compare every screen built in this stage with its image under `design/approved/`, list the differences, and correct those the front review finds.
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S3.2, as the gate that closes the stage.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
 
 **Done when**
 
-- Every step of S3 is done or dropped, checks included.
-- `docs/reviews/S3.2.md` holds the critic's findings, each with its evidence, and what was done about each; no finding marked blocking is open.
+- Every build step of S3 is done or dropped. An open check does not hold the stage (the owner's rule of 14 December 2026): a check still open at the stage's close goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
 - The `SC-7` scenario test passes in the pipeline.
+- The screens S3.2 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**Owner only.** Declaring the stage done.
+**Owner only.** Declaring the stage done; it does not hold the gate.
 
-**The critic walks this.** Walk SC-7 from publishing to the hidden Review on the deployed product, then finish an Outing and read the Recap and the personal map, ask the guide three questions of which one has no answer in the Dossiers, read a Story in Belarusian, and buy a Pass from the sandbox provider and let it run out. Read the stage's requirements one by one against what happened.
+**The front review looks at.** The screens S3.2 builds, each beside its image under `design/approved/`, in both themes and both languages: the Recap and the personal map (`recap`, `visits`); asking the guide, its answers and "I do not know"; a Story in Belarusian; buying a Pass or a subscription from the sandbox provider and its end; and what the console shows of learning from ratings.
 
 ## S4.1 — Beta: the way in the app, and the Outing without a network
 
@@ -8112,27 +7990,25 @@ flowchart LR
   S4_1_01["<b>S4.1-01</b><br/>The map and the street network in the Route Pack"]:::todo
   S4_1_02["<b>S4.1-02</b><br/>Straying, the way back, and triggers on the approach"]:::todo
   S4_1_03["<b>S4.1-03</b><br/>The whole Outing in airplane mode"]:::todo
-  S4_1_99{{"<b>S4.1-99</b><br/>Gate: the critic's review of S4.1"}}:::todo
+  S4_1_99{{"<b>S4.1-99</b><br/>Gate: closing S4.1"}}:::todo
   S1_1_01(["S1.1-01"]):::outside
   S1_1_09(["S1.1-09"]):::outside
   S1_3_10(["S1.3-10"]):::outside
   S1_6_02(["S1.6-02"]):::outside
-  S1_6_03(["S1.6-03"]):::outside
-  S1_6_05(["S1.6-05"]):::outside
-  S1_6_06(["S1.6-06"]):::outside
+  S1_6_04(["S1.6-04"]):::outside
   S2_0_12(["S2.0-12"]):::outside
   S3_2_99(["S3.2-99"]):::outside
   S3_2_99 --> S4_1_01
   S1_6_02 --> S4_1_01
-  S1_6_05 --> S4_1_01
+  S1_6_04 --> S4_1_01
   S1_1_01 --> S4_1_01
   S1_1_09 --> S4_1_01
   S4_1_01 --> S4_1_02
   S1_3_10 --> S4_1_02
-  S1_6_03 --> S4_1_02
+  S1_6_02 --> S4_1_02
   S4_1_01 --> S4_1_03
   S4_1_02 --> S4_1_03
-  S1_6_06 --> S4_1_03
+  S1_6_04 --> S4_1_03
   S2_0_12 --> S4_1_03
   S4_1_01 --> S4_1_99
   S4_1_02 --> S4_1_99
@@ -8145,11 +8021,9 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S3.2-99, S1.6-02, S1.6-05, S1.1-01, S1.1-09
+- **Depends on:** S3.2-99, S1.6-02, S1.6-04, S1.1-01, S1.1-09
 - **Requirements:** `OUT-23`, `NFR-8`
 - **Decisions:** ADR-0008 (point 4), ADR-0009 (points 5, 8, 11), ADR-0010 (point 5), ADR-0005 (point 6)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-RTE-02`, `S1-OUT-02`, `S1-OUT-11`, `S1-OUT-16`, `S1-OUT-07`, `C-01`, `C-07`
 
 **Outcome.** A Route Pack also holds the map of the Route's area and a cut of the street network around the Route and its spare Places; the phone draws the map from the Pack, and a replanned Route has routed times and walking lines without a network.
@@ -8179,11 +8053,9 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S4.1-01, S1.3-10, S1.6-03
+- **Depends on:** S4.1-01, S1.3-10, S1.6-02
 - **Requirements:** `OUT-12`, `OUT-4`
 - **Decisions:** ADR-0009 (point 5), specification §4.7 (rule T5)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OUT-17`, `S1-OUT-04`
 
 **Outcome.** When the person strays, the app shows the way back to the Route on the map and in words, without resetting the Outing. When the position is uncertain, it asks instead of guessing. A Story can begin on the approach to a Place with poor reception.
@@ -8207,11 +8079,9 @@ flowchart LR
 
 - **Status:** todo
 - **Kind:** build
-- **Depends on:** S4.1-01, S4.1-02, S1.6-06, S2.0-12
+- **Depends on:** S4.1-01, S4.1-02, S1.6-04, S2.0-12
 - **Requirements:** `OUT-15`, `NFR-8`
 - **Decisions:** ADR-0005 (point 5), ADR-0017 (point 1), ADR-0027 (points 6, 14)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-OUT-18`, `S1-OUT-22`, `S1-GATE-01`
 
 **Outcome.** With a complete Route Pack the whole Outing works in airplane mode.
@@ -8229,32 +8099,26 @@ flowchart LR
 
 **Owner only.** Complete a test Outing in airplane mode on both phones; walk the reference Outing once in airplane mode.
 
-### S4.1-99 · Gate: the critic's review of S4.1
+### S4.1-99 · Gate: closing S4.1
 
 - **Status:** todo
 - **Kind:** gate
 - **Depends on:** S4.1-01, S4.1-02, S4.1-03
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 
-**Outcome.** An independent critic has used what S4.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S4.1.md`.
+**Outcome.** S4.1 is closed: every build step is done or dropped, and the screens it built have had their one front review, with what it found improved.
 
 **Done when**
 
 - Every build step of S4.1 is done or dropped.
-- `docs/reviews/S4.1.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S4.1 really built, and corrected where it no longer fits.
+- The screens S4.1 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** Download the Route Pack of a Route of the first city and switch the emulator to airplane mode before Start. Play back a recorded track that strays from the Route, comes back, passes a Place on the approach side and skips another; look at the map, the way back drawn and spoken, the replanned Route and its walking lines. Restore the network and check that the journal drains once. Compare the screens with their images under `design/approved/`, where straying and the Outing without a network were drawn for stage S1. Hold it to `OUT-12`, `OUT-15`, `OUT-23`, rule T5 and `NFR-8`.
+**The front review looks at.** The screens S4.1 builds, each beside its image under `design/approved/`, where straying and the Outing without a network were drawn for stage S1, in both themes and both languages: the map from the Route Pack with no network, the replanned Route with its walking lines, the way back drawn and spoken (`stray`), and every screen of the Outing in airplane mode.
 
 **Tasks**
 
 - [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S4.1.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
 
 ## S4.2 — Beta: bicycle and car
 
@@ -8300,8 +8164,6 @@ flowchart LR
 - **Depends on:** S4.1-99, S0.1-99
 - **Requirements:** —
 - **Decisions:** ADR-0005, ADR-0009
-- **Review:** —
-- **Asked:** —
 - **Was:** `D-08`
 
 **Outcome.** The screens that stages S4 and S5 add exist in the approved design system, and the owner has approved them.
@@ -8328,8 +8190,6 @@ flowchart LR
 - **Needs:** The city-data build and the travel-time and path ports (ADR-0009); parking points of Places (`PLC-9`, field from S1).
 - **Requirements:** `RTE-18`, `RTE-1`, `PLC-9`
 - **Decisions:** ADR-0009 (point 6), ADR-0010 (point 4)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S4-01`
 
 **Outcome.** Valhalla supplies times and paths for bicycle and car behind the existing ports as a batch step of the city-data build, the area may be "the city and its surroundings", and whether Valhalla is also needed at request time is decided.
@@ -8354,8 +8214,6 @@ flowchart LR
 - **Needs:** The planner and verifier.
 - **Requirements:** `RTE-18`, `PTY-19`
 - **Decisions:** ADR-0006, ADR-0009
-- **Review:** —
-- **Asked:** —
 - **Was:** `S4-02`
 
 **Outcome.** Between Territories and stand-alone Places the Party rides or drives, inside a Territory it walks, with a parking allowance; a Party has one Travel Mode.
@@ -8377,8 +8235,6 @@ flowchart LR
 - **Needs:** The trigger rules (T5 approach triggers) and Outing screens; design of the Outing while moving (`S4.2-01`).
 - **Requirements:** `OUT-22`, `NFR-35`
 - **Decisions:** ADR-0005 (point 3)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S4-03`
 
 **Outcome.** While a bicycle or car moves, the app only speaks; the screen shows the next Place and one large pause control; Stories begin on the approach; no interaction is required while moving.
@@ -8400,26 +8256,20 @@ flowchart LR
 - **Kind:** gate
 - **Depends on:** S4.2-01, S4.2-02, S4.2-03, S4.2-04
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 
-**Outcome.** An independent critic has used what S4.2 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S4.2.md`.
+**Outcome.** Stage S4 is closed by the rule of specification §7.4 — `SC-4` and `SC-8` pass without a developer's help, its acceptance criteria pass automatically where they can, its thresholds are measured and its limitations are written down — and the screens of S4.2 have had their front review.
 
 **Done when**
 
-- Every build step of S4.2 is done or dropped.
-- `docs/reviews/S4.2.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S4.2 really built, and corrected where it no longer fits.
+- Every build step of S4 is done or dropped. An open check does not hold the stage (the owner's rule of 14 December 2026): a check still open at the stage's close goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
+- The screens S4.2 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** Plan a day by car between two Territories of the data and a ride by bicycle within the city, and play both back from recorded tracks: the Party drives or rides between Territories and walks inside, a parking allowance is in the timing, and while the vehicle moves the app only speaks and asks for no touch. Then walk SC-4 and SC-8 as the people in them would, and read the stage's requirements one by one against what happened — the beta features of S4.1 with them.
+**The front review looks at.** The screens S4.2 builds, each beside its image under `design/approved/`, in both themes and both languages: choosing a bicycle or a car and other cities, a day by car between Territories and a ride by bicycle within a city, and the Outing while the vehicle moves, when the app only speaks and asks for no touch.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S4.2.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
+- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S4.2, as the gate that closes the stage.
 
 ## S5.1 — Other cities of Belarus
 
@@ -8468,8 +8318,6 @@ flowchart LR
 - **Needs:** The city-data build and Coverage computation (PLC); design of public Coverage (`S4.2-01`).
 - **Requirements:** `PLC-10`
 - **Decisions:** ADR-0010 (point 4), ADR-0030
-- **Review:** —
-- **Asked:** —
 - **Was:** `S5-01`
 
 **Outcome.** A second city is added by publishing its data only, and every city shows its Coverage to people requesting Routes there.
@@ -8490,8 +8338,6 @@ flowchart LR
 - **Needs:** Preparation with de-duplication (KNW-1…3); design of Story progress on a Route (`S4.2-01`).
 - **Requirements:** `RTE-17`
 - **Decisions:** ADR-0009 (point 9), ADR-0012 (point 2)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S5-02`
 
 **Outcome.** In an area with few Dossiers a Route is built at once from light data, Stories are prepared in the background with visible progress, and the Outing can start without waiting.
@@ -8512,8 +8358,6 @@ flowchart LR
 - **Depends on:** S5.1-02, S1.4-01, S1.1-07
 - **Requirements:** `KNW-23`
 - **Decisions:** ADR-0028 (point 3), ADR-0022 (point 1)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S5-03`
 
 **Outcome.** A User triggers Preparation for Places without a Dossier within a quota by Plan, counted in the database, with the budgets as the last line.
@@ -8535,26 +8379,20 @@ flowchart LR
 - **Kind:** gate
 - **Depends on:** S5.1-01, S5.1-02, S5.1-03
 - **Requirements:** —
-- **Review:** —
-- **Asked:** —
 
-**Outcome.** An independent critic has used what S5.1 built, every finding is either corrected or answered in writing, and the report is in `docs/reviews/S5.1.md`.
+**Outcome.** Stage S5 is closed by the rule of specification §7.4 — `SC-9` passes without a developer's help, its acceptance criteria pass automatically where they can, its thresholds are measured and its limitations are written down — and the screens of S5.1 have had their front review.
 
 **Done when**
 
-- Every build step of S5.1 is done or dropped.
-- `docs/reviews/S5.1.md` holds the critic's findings, each with its evidence, and what was done about each.
-- No finding that the critic marked blocking is open.
-- The plan of the next increment was re-read against what S5.1 really built, and corrected where it no longer fits.
+- Every build step of S5 is done or dropped. An open check does not hold the stage (the owner's rule of 14 December 2026): a check still open at the stage's close goes into the known limitations of the record of §7.4 as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step.
+- The screens S5.1 built had one front review by `.claude/skills/ui-review/SKILL.md`, which looked for what reads as machine-made and for poor UI; what it found is corrected in the gate's pull request.
+- The gate's "Review" field holds the outcome of that review.
 
-**The critic walks this.** Add a city by loading its data only, and check that no code and no test names it. Ask for a Route there before anything is prepared, watch the Stories arrive, and ask again from a second account a minute later: no second Preparation of the same Places may start. Exhaust a quota and a budget on purpose. Read the Coverage a person is shown against what the base really holds. Then read the stage's requirements one by one against what happened.
+**The front review looks at.** The screens S5.1 builds, each beside its image under `design/approved/`, in both themes and both languages: choosing among several cities, the Coverage a person is shown, Routes offered on light data while Stories are still being prepared, and Preparation started by a User within a quota.
 
 **Tasks**
 
-- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S5.1.
-- [ ] Verify every finding yourself before acting on it; correct the confirmed ones.
-- [ ] Bring to the owner what only the owner can decide.
-- [ ] Re-read the next increment of this plan and correct it.
+- [ ] Run the procedure of `.claude/skills/stage-gate/SKILL.md` for S5.1, as the gate that closes the stage.
 
 ## What only the owner can do
 
@@ -8584,32 +8422,29 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.3-04** — Confirm the labels of the doubtful pairs in the labelled set of match decisions. (data · Matching and the gathering job)
 - **S1.3-05** — Running the job that grants the first Administrator and Curator roles, locally, and in the cloud once it exists. (api · Internal roles, the console's guard and the audit log)
 - **S1.3-12** — Open the first city's area to a Curator. (data · Belarus gathered and the first city published)
-- **S1.4-02** — Create the Groq account, enable Vertex AI, and store the keys. Any real recording run is started by the owner with their key. (api · Language-model cloud adapters and recordings)
-- **S1.4-02** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (api · Sources of facts, then photos)
-- **S1.4-06** — Run the comparison with real models (cents) and read the report; this is check S1.4-07. (tools · Model comparison harness and the ten Places)
-- **S1.4-06** — Label the sample; this is check S1.4-08. (tools · Labelled sample material and threshold calibration)
-- **S1.4-07** — Accounts and keys of the model providers, approval of the spend, reading the Stories and choosing.
-- **S1.4-08** — Labelling the sample.
-- **S1.4-10** — Review and approve the labelled set. Run the scoring script against the real model with the owner's key, inside the budget, and accept the ≥ 90 % field-by-field result of `NFR-36` or ask for a prompt change. (api · Wish interpretation through the language-model port)
-- **S1.4-13** — Approve the spend and start the run. Verifying Dossiers is the Curator's work, done by the owner.
-- **S1.5-01** — Enable the speech service and store the keys. Real recordings are made by the owner. (api · Speech cloud adapters and recordings)
-- **S1.5-02** — Produce the open-model samples, run the real synthesis, listen and mark; this is check S1.5-03. (tools · Listening comparison material and harness)
-- **S1.5-03** — Listening and choosing; the cloud account the voices are synthesised with; which paid voices, if any, are bought for the comparison, and whether the chosen voice may cost money.
-- **S1.5-04** — If S1.5-03 shows that ordinary-word stress needs an automatic step, decide whether to add the small Python job of ADR-0003 point 7. That is a separate package not drafted here. (api · Chosen voice and Narration references)
-- **S1.5-06** — Approve the spend of synthesis and start the run. Listening to the Narrations flagged for listening is the Curator's work, done by the owner.
-- **S1.6-01** — Decide, from S1.3-11, whether this step is needed at all. Repeat the device check with it. (client · Native location, trigger and audio module)
-- **S1.6-03** — Walk a test Outing with the screen locked. (client · Outing screen and lifecycle)
-- **S1.6-04** — Confirm by ear that a whole test Outing works from the pocket. (client · Guided Mode, Quiet Mode and Story playback)
-- **S1.6-04** — Measure the battery use per hour with the screen off and on, on both phones (`NFR-7`). (client · Battery warnings and saver mode)
-- **S1.6-05** — Judge by ear whether assembled bridges sound continuous (ADR-0016, "Not verified"). (client · Bridges, introduction and finale on the device)
-- **S1.6-05** — Measure the replanning time on a mid-range phone against the 2 seconds of `NFR-4`. (client · Replanning on the device)
+- **S1.4-01** — Create the Groq account, enable Vertex AI, and store the keys in `apps/api/.env`. It blocks nothing: the adapters are built and tested on recordings, and a real recording run uses whatever free-tier key is present there. (api · Language-model cloud adapters and recordings)
+- **S1.4-01** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (api · Sources of facts, then photos)
+- **S1.4-09** — Reading the labelled set and the result of the scoring run, if the owner wishes; it blocks nothing. (api · Wish interpretation through the language-model port)
+- **S1.4-06** — A real run with a key the owner adds later, if the free tiers left a candidate out; it blocks nothing. The session runs the comparison itself (below). (tools · Model comparison harness and the ten Places)
+- **S1.4-06** — Labelling the sample again by hand, if the owner wishes: a person's labels then replace the session's. It blocks nothing; the session labels it (below). (tools · Labelled sample material and threshold calibration)
+- **S1.4-06** — Accounts and keys of the model providers. Reading the comparison and the Stories, and labelling the sample again by hand, if the owner wishes: a person's labels then replace the session's. None of it blocks anything. (tools · The comparison run, the choice and the labels)
+- **S1.4-06** — Verifying Dossiers is the Curator's work, done by the owner; it blocks nothing. (data · The first city prepared as text)
 - **S1.8-01** — Buying a domain and choosing the e-mail provider for the cloud; until then sign-in by code works locally only and the cloud offers Google, as recorded in ADR-0019 and ADR-0024. (api · Sign-in by e-mail one-time code)
 - **S1.8-01** — Creating the OAuth client for Google and the Apple Services identifier and key (Apple needs a developer account, ADR-0023); confirming Sign in with Apple on a real iPhone, which is a recorded limitation until a paid Apple account exists. (client · Sign-in in the app and on the web)
-- **S1.10-01** — The walk-through and the approval.
-- **S1.10-03** — The usability run with people who have not seen the form: answering takes under a minute. Until the cloud they answer on phones on the same network as the local environment.
+- **S1.10-01** — The walk-through and the approval of the Party's screens, if the owner wishes; it blocks nothing — the front review of `S1.10-99` covers them. (design · The Party's screens in full)
+- **S1.10-01** — The usability run with people who have not seen the form: answering takes under a minute. Until the cloud they answer on phones on the same network as the local environment. It blocks nothing. (client · Answers of Participants)
+- **S1.5-01** — Enable the speech service and store the keys in `apps/api/.env`. It blocks nothing: the adapters are built on recordings, a real recording run uses whatever free-tier key is present, and without one the free local synthesis may stand in. (api · Speech cloud adapters and recordings)
+- **S1.5-01** — Producing samples of other open models, listening to the blind set and marking it, if the owner wishes; the cloud account the voices are synthesised with; which paid voices, if any, are bought for a comparison, and whether the chosen voice may cost money. None of it blocks anything — the session chooses by back-transcription and the harness, on free voices. (tools · Listening comparison material and harness)
+- **S1.5-05** — Listening to the Narrations flagged for listening is the Curator's work, done by the owner; it blocks nothing. (data · Narration of the first city)
+- **S1.6-02** — Walk a test Outing with the screen locked. (client · Outing screen and lifecycle)
+- **S1.6-04** — Confirm by ear that a whole test Outing works from the pocket. (client · Guided Mode, Quiet Mode and Story playback)
+- **S1.6-04** — Measure the battery use per hour with the screen off and on, on both phones (`NFR-7`). (client · Battery warnings and saver mode)
+- **S1.6-04** — Judge by ear whether assembled bridges sound continuous (ADR-0016, "Not verified"). (client · Bridges, introduction and finale on the device)
+- **S1.6-04** — Measure the replanning time on a mid-range phone against the 2 seconds of `NFR-4`. (client · Replanning on the device)
+- **S1.9-01** — Repeating the device check on the native implementation, if this step is built; it blocks nothing. Whether the step is built is the verdict of S1.3-11, not a question. (client · Native location, trigger and audio module)
 - **S1.9-02** — Walk SC-5 by hand in the console on the first city (§7.4). (console · SC-5 through the console)
 - **S1.9-02** — The screen-reader pass by hand on the web and on both phones before the stage is called done. (tools · Accessibility checks of the web)
-- **S1.9-99** — Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, noting which Places started their Story by themselves, any false start and the battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start — the export of the device log and the script that measure such a walk come with the field protocol (`S2.0-12`); opening a handed-over Route in each supported map application on both phones (SC-10); answering an Invitation on a phone on the same network; running `SC-5` in the console personally; the screen-reader pass; declaring the stage done.
+- **S1.9-99** — Walking the reference Outing in Minsk twice with the screen locked on an iPhone and an Android phone, noting which Places started their Story by themselves, any false start and the battery use (`NFR-5`, `NFR-7`), and once with the network cut after Start — the export of the device log and the script that measure such a walk come with the field protocol (`S2.0-12`); opening a handed-over Route in each supported map application on both phones (SC-10); answering an Invitation on a phone on the same network; running `SC-5` in the console personally; the screen-reader pass; the real runs of `S1.4-06` and `S1.5-05` — the first city prepared as text and narrated with the providers' keys —, and the scoring of the Wish against the real model (`S1.4-09`), if those steps closed on the recorded doubles; declaring the stage done. None of it holds the gate (the owner's rule of 14 December 2026): what is not done by then is written into the known limitations of the stage.
 - **S2.0-08** — Putting the real keys of the model and speech providers into the local bundle, outside the repository. (infra · Configuration and secrets, as the cloud will mount them)
 - **S2.0-08** — Choosing the crash reporter's provider, which needs an account; until then the no-op adapter stays. (client · Crash reporter wrapper)
 - **S2.0-09** — Opening the page on a phone on the home network.
@@ -8625,13 +8460,13 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S2.0-07** — Setting the budget amounts and the ceiling's notification address; deciding to accept a missed threshold as a limitation or to spend to meet it.
 - **S2.2-01** — Accepting the recorded limit of one instance (about a thousand connections) until the broker adapter is written.
 - **S2.3-01** — Buying the domain and switching on the e-mail provider for Guests in the cloud.
-- **S2.3-99** — A real Party of several people on phones and browsers; declaring the stage done.
+- **S2.3-99** — A real Party of several people on phones and browsers; declaring the stage done. Neither holds the gate.
 - **S3.1-01** — The walk-through and the approval.
 - **S3.1-03** — Accepting the decision record on covers and screening.
 - **S3.2-03** — Accepting the decision; reading the quality set.
 - **S3.2-04** — Reading a sample of Belarusian Stories.
 - **S3.2-05** — Which real providers get adapters (a launch decision).
-- **S3.2-99** — Declaring the stage done.
+- **S3.2-99** — Declaring the stage done; it does not hold the gate.
 - **S4.1-01** — Confirm the map from a local file on the iPhone and the Android phone in airplane mode.
 - **S4.1-03** — Complete a test Outing in airplane mode on both phones; walk the reference Outing once in airplane mode.
 - **S4.2-01** — The walk-through and the approval.
@@ -8643,7 +8478,7 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 
 ## Stage gates
 
-A stage is closed by the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done): its scenarios pass without a developer's help, the acceptance criteria of its requirements pass automatically where they can, the thresholds that apply are measured, the system starts locally with one command and is deployed by the pipeline — for S1, started with one command on the developer's machine, where it is closed; the release by digest into the local imitation of the cloud, and the cloud itself, follow in `S2.0`, by the owner's decisions of 5 and 13 December 2026 — and the known limitations are written down. The last gate of a stage applies it.
+A stage is closed by the rule of [specification §7.4](PRODUCT-SPEC.md#74-when-a-stage-is-done): its scenarios pass without a developer's help, the acceptance criteria of its requirements pass automatically where they can, the thresholds that apply are measured, the system starts locally with one command and is deployed by the pipeline — for S1, started with one command on the developer's machine, where it is closed; the release by digest into the local imitation of the cloud, and the cloud itself, follow in `S2.0`, by the owner's decisions of 5 and 13 December 2026 — and the known limitations are written down. The last gate of a stage applies it, and waits for every build step of the stage but for none of its checks: a check still open at the stage's close goes into the known limitations as "pending the owner's check: <step ID> — <what it measures>", and if its verdict later changes anything, that becomes a new step (the owner's rule of 14 December 2026).
 
 | Stage | What it adds                                                                                                                                   | Closed by | Scenarios that must pass                                                  |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------- |
@@ -8988,6 +8823,7 @@ Steps added, split, reordered or dropped, and why.
 | At the gate of `S1.2`, the step `S1.2-07` (walking lines for edited Routes, and copies that can be edited) was added to the increment, and its gate waits for it: once the server has applied an edit of the device, the app and the web read the version back through the version endpoint and take in the lines of the legs they hold without one, and no distance is measured along a straight leg; the server draws the legs of a Custom Place it adds and fills the ground of a copy with its Custom Places; the word of the finish comes from the ends of the request, and a leg of no time and no length is not shown                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Found by the critic at the gate of `S1.2` on 13 December 2026 (findings 1a, 1b, 2 and 13) and verified by the session against the code: a leg an edit made on the device stayed straight for good, against `RTE-19` and ADR-0009, point 5; a copy holding a Custom Place could not be edited, against `CAT-1` and `EDT-5`. The approach needs no change of contract or decision record                                                                                                                    | —             |
 | The increment critic reshaped `S1.3` before its first step, its proposals verified by the session against the code at `fc52b30`: thirteen steps became nine — seven to build, the device check and the gate. `S1.3-10` and `S1.3-11` come first. `S1.3-01`, `S1.3-02`, `S1.3-06` and `S1.3-09` are `dropped`, their work merged by outcome: change records, matching, names and the fixed town gathered from its Source doubles into `S1.3-04`; the internal roles, the guard and the audit log, sign-in, the list of Places and the Place editor into `S1.3-05`; the job launcher, the hourly tick, the Freshness Checks of the map, Wikidata and popularity, the status rules and the daily refresh into `S1.3-07`; the outbox with its e-mail channel, held runs, the queue of Proposed Changes, durable workflows, the website Freshness Check, the Sources tab and the in-person list into `S1.3-08`. Moved out: the heritage bank with its quarterly Freshness Check to `S1.4-02`; Coverage and freshness by area and kind to `S1.4-09`; the cloud adapter of the job launcher, the scheduler's identity and the push channel of Firebase Cloud Messaging to `S1.7-04`; the device's push token and the owner's set-up of Firebase messaging to `S1.8-05`; the endpoints of Administration and the places module's part of account deletion to `S1.8-06`; the intake of a Correction to `S1.8-04`. Dropped: the fault doubles that exist or are planned elsewhere. Added: Routes saved or copied on an earlier city version stay editable, and retention names what refers to a version (`S1.3-07`); a refresh reuses the map, graph and matrix it did not change, and says what a changed horizon is (`S1.3-07`); the list of Places with its Key Places (`S1.3-05`); a base loaded from a seed adopted by matching (`S1.3-04`). `S1.3-03` reuses what `S1.1-10` built; `S1.3-10` takes its Android build from the pipeline and logs audio focus; `S1.3-12` names what its "Done when" proves; the gate walks what was added. Later steps depend on the steps that now hold what they use | The increment critic's proposals of 13 December 2026, verified by the session: the increment was cut by layer, so infrastructure came before anything used it, pieces before what they need, and the device check that decides `S1.6` stood tenth; the gate of `S1.2` asked that Routes stay editable across city versions, which a daily refresh makes daily. No requirement is lost. How a Curator signs in before `S1.8-01`, SC-10 in the device check and where photographs come are put to the owner | —             |
 | Stage S1 reshaped, nothing dropped and nothing made a mockup: steps moved whole, with their requirements, tasks and "Done when", and kept their numbers where the rules allow (the stage of a step is read from its number). `S1.7` moved whole to the start of `S2.0`: `S1.7-01` … `S1.7-05` became `S2.0-08` … `S2.0-12`, and the walk of its gate `S1.7-99` joined `S2.0-99`. The accounts of `S1.8` became one step, `S1.8-01` "Registration and sign-in, and a person's data on every device", which took the whole of `S1.8-07` and `S1.8-02` (both `dropped`). `S1.8-03`, `S1.8-04`, `S1.8-05`, `S1.8-06`, `S1.9-01` and `S1.9-03` moved whole and in their order to `S2.0`, after the imitation of the cloud and before the cloud itself, as `S2.0-13` … `S2.0-18`; `S2.0` is now "Feedback and operations, on this machine and then in the cloud". The whole of `S2.1` moved into S1 as the new increment `S1.10`, after the accounts and before `S1.9`: `S2.1-01` … `S2.1-05` and `S2.1-99` became `S1.10-01` … `S1.10-05` and `S1.10-99`; until the cloud an Invitation opens over the local network that `compose.lan.yaml` opens, and the tally is read when the page is opened. `S1.9-02` lost SC-6, whose console test went with the Corrections to `S2.0-14`; `S1.9-04` and `S1.9-99` hold what stays in S1, and `S2.3-99` closes S2 with SC-6. Dependencies were repointed: `S1.8-01` waits for `S1.6-99`, `S1.10-02` for the account of `S1.8-01`, `S1.9-02` for `S1.10-99`, `S2.0-08` for `S1.9-99`, `S2.2-01` for `S2.0-99`. The specification's stage boundaries changed with it (§1.5, §4, §7.1, §7.3, §7.4): S1 gains the Party's agreement on a Route (`PTY-2…12`, `RTE-16`, `I18N-4` for the answers) and loses the imitation of the cloud, ratings, Corrections, the notifications of `NTF-1`, the measures, backups, administration and account deletion (`ACC-6`, `FBK-1…3`, `FBK-5`, `FBK-6`, `CUR-7`, `CUR-9`, `ANL-1`, `ANL-2`, `ANL-4`); SC-6 is a scenario of S2                                                                                                | The owner's decision of 13 December 2026: S1 is prepared to be shown to investors without mockups and without less care for the architecture, the code and the foundations, so that nothing is rewritten later — "we move, we do not delete". `S2.0-07` needs `S2.0-18`, which needs the imitation, the operations view, events and deletion: all six steps belong in `S2.0`, before the cloud by local first. Every requirement kept its step                                                            | —             |
+| The way of working and the rest of S1, by the owner's decision of 14 December 2026. The increment critic, the gate's critic with its report, and the review after every fifth step are gone: a step is built right the first time and checked by its worker; a gate holds one front review of the screens its increment built, by `ui-review`, whose outcome its "Review" field holds; "Review" and "Asked" are no longer fields of a step. The session asks nothing and takes the best option, amending the specification, a decision record or the glossary in the step's pull request when needed; "Owner only" blocks nothing; a gate that closes a stage waits for its build steps only, and an open check goes into the stage's known limitations. Every open gate became "Gate: closing …" with what its front review looks at. The rest of S1 runs S1.3 → S1.4 → S1.8 → S1.10 → S1.5 → S1.6 → S1.9, merged by outcome with what a person sees first: `S1.4-01` took `S1.4-02`; `S1.4-03` took `S1.4-04` and `S1.4-05`, and `S1.4-11` stays apart for size; `S1.4-09` took `S1.4-10` and gained the screens of a Place and of a Story; `S1.4-06` took `S1.4-12`, `S1.4-13` and the checks `S1.4-07` and `S1.4-08`, now made by the session; `S1.10-01` took `S1.10-02`, `S1.10-03` and the base of the Outings module from `S1.6-03`; `S1.10-04` took `S1.10-05`; `S1.5-01` took `S1.5-02`, `S1.5-04` and the check `S1.5-03`, the voice chosen by back-transcription; `S1.5-05` took `S1.5-06` and, for size, their two console parts; `S1.6-02` took `S1.6-03` and the past Outings of `S1.8-01`; `S1.6-04` took `S1.6-05`, `S1.6-06` and the entitlement snapshot of `S1.6-02`; `S1.6-01` became `S1.9-01`; `S1.9-02` took `S1.9-04`. Nineteen steps are `dropped`, none losing a requirement, and every dependency on them was repointed                                                                                                                                                                                                                                              | The owner's decision of 14 December 2026, in translation: "Time is short; the product must look as ready as possible. Remove the critic entirely, and the review after every fifth step. Ask me no more questions: pick the best option — the one that improves the project or makes it more interesting or faster — and build it. Build the front by best practice; review it once per increment, at its gate, for AI slop and poor UI. Fewer steps, tasks merged; what a person sees first."            | —             |
 
 ## Where the work packages of the first plan went
 
@@ -8998,9 +8834,9 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | Work package | Now in |
 |---|---|
 | C-01 | S1.3-11, S4.1-01 |
-| C-02 | S1.4-07 |
-| C-03 | S1.5-03 |
-| C-04 | S1.4-08 |
+| C-02 | S1.4-06 |
+| C-03 | S1.5-01 |
+| C-04 | S1.4-06 |
 | C-05 | S2.0-04 |
 | C-06 | S2.0-03 |
 | C-07 | S2.0-06, S4.1-01 |
@@ -9030,10 +8866,10 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-ACC-03 | S1.3-05, S2.0-16 |
 | S1-ACC-04 | S1.8-01 |
 | S1-ACC-05 | S1.8-01 |
-| S1-ACC-06 | S1.8-01 |
-| S1-ACC-07 | S1.8-01 |
+| S1-ACC-06 | S1.8-01, S1.6-02 |
+| S1-ACC-07 | S1.6-02 |
 | S1-ACC-08 | S1.4-01 |
-| S1-ACC-09 | S1.6-02 |
+| S1-ACC-09 | S1.6-04 |
 | S1-ACC-10 | S1.1-08 |
 | S1-ACC-11 | S2.0-16 |
 | S1-CUR-01 | S1.3-05 |
@@ -9043,8 +8879,8 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-CUR-05 | S1.3-08 |
 | S1-CUR-06 | S1.4-11 |
 | S1-CUR-07 | S1.4-03, S2.0-14 |
-| S1-CUR-08 | S1.4-09, S1.5-04 |
-| S1-CUR-09 | S1.5-02 |
+| S1-CUR-08 | S1.4-09, S1.5-05 |
+| S1-CUR-09 | S1.5-05 |
 | S1-CUR-10 | S2.0-14 |
 | S1-CUR-11 | S1.4-09 |
 | S1-CUR-12 | S1.4-09 |
@@ -9057,29 +8893,29 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-FBK-05 | S2.0-15 |
 | S1-FBK-06 | S2.0-15 |
 | S1-FBK-07 | S2.0-15 |
-| S1-GATE-01 | S1.9-04, S4.1-03 |
+| S1-GATE-01 | S1.9-02, S4.1-03 |
 | S1-KNW-01 | S1.3-08 |
 | S1-KNW-02 | S1.4-01 |
-| S1-KNW-03 | S1.4-02 |
+| S1-KNW-03 | S1.4-01 |
 | S1-KNW-04 | S1.5-01 |
-| S1-KNW-05 | S1.4-02 |
+| S1-KNW-05 | S1.4-01 |
 | S1-KNW-06 | S1.4-03 |
-| S1-KNW-07 | S1.4-05, S1.5-01 |
-| S1-KNW-08 | S1.4-04 |
-| S1-KNW-09 | S1.4-04 |
+| S1-KNW-07 | S1.4-03, S1.5-01 |
+| S1-KNW-08 | S1.4-03 |
+| S1-KNW-09 | S1.4-03 |
 | S1-KNW-10 | S1.5-01 |
-| S1-KNW-11 | S1.5-02 |
-| S1-KNW-12 | S1.4-05, S1.5-02 |
+| S1-KNW-11 | S1.5-01 |
+| S1-KNW-12 | S1.4-03, S1.5-01 |
 | S1-KNW-13 | S1.4-11 |
 | S1-KNW-14 | S1.4-11 |
-| S1-KNW-15 | S1.4-02 |
-| S1-KNW-16 | S1.4-09, S1.5-04 |
+| S1-KNW-15 | S1.4-01 |
+| S1-KNW-16 | S1.4-09, S1.5-01 |
 | S1-KNW-17 | S1.5-05 |
 | S1-KNW-18 | S1.4-06 |
-| S1-KNW-19 | S1.5-02 |
+| S1-KNW-19 | S1.5-01 |
 | S1-KNW-20 | S1.4-06 |
-| S1-KNW-21 | S1.4-12, S1.5-04 |
-| S1-KNW-22 | S1.4-13, S1.5-06 |
+| S1-KNW-21 | S1.4-06, S1.5-01 |
+| S1-KNW-22 | S1.4-06, S1.5-05 |
 | S1-OPS-01 | S1.3-07 |
 | S1-OPS-02 | S2.0-01 |
 | S1-OPS-03 | S2.0-08 |
@@ -9099,26 +8935,26 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-OUT-05 | S1.3-10 |
 | S1-OUT-06 | S1.3-10 |
 | S1-OUT-07 | S1.3-10, S4.1-01 |
-| S1-OUT-08 | S1.2-01, S1.6-03 |
-| S1-OUT-09 | S1.2-01, S1.6-03 |
+| S1-OUT-08 | S1.2-01, S1.6-02 |
+| S1-OUT-09 | S1.2-01, S1.10-01, S1.6-02 |
 | S1-OUT-10 | S1.2-01 |
 | S1-OUT-11 | S1.6-02, S4.1-01 |
 | S1-OUT-12 | S1.6-02 |
-| S1-OUT-13 | S1.6-03 |
+| S1-OUT-13 | S1.6-02 |
 | S1-OUT-14 | S1.6-04 |
-| S1-OUT-15 | S1.6-05 |
-| S1-OUT-16 | S1.6-05, S4.1-01 |
+| S1-OUT-15 | S1.6-04 |
+| S1-OUT-16 | S1.6-04, S4.1-01 |
 | S1-OUT-17 | S4.1-02 |
-| S1-OUT-18 | S1.6-06, S4.1-03 |
+| S1-OUT-18 | S1.6-04, S4.1-03 |
 | S1-OUT-19 | S1.6-04 |
-| S1-OUT-20 | S1.5-04 |
-| S1-OUT-21 | S1.6-01 |
+| S1-OUT-20 | S1.5-01 |
+| S1-OUT-21 | S1.9-01 |
 | S1-OUT-22 | S2.0-12, S4.1-03 |
 | S1-PLC-01 | S1.1-01 |
 | S1-PLC-02 | S1.3-04 |
 | S1-PLC-03 | S1.1-02, S1.3-04 |
 | S1-PLC-04 | S1.3-03 |
-| S1-PLC-05 | S1.3-03, S1.4-02 |
+| S1-PLC-05 | S1.3-03, S1.4-01 |
 | S1-PLC-06 | S1.3-04 |
 | S1-PLC-07 | S1.3-04 |
 | S1-PLC-08 | S1.3-07 |
@@ -9142,18 +8978,18 @@ The first plan was cut by module into 182 work packages (`F-03`, `S1-RTE-09`, �
 | S1-RTE-07 | S1.1-05 |
 | S1-RTE-08 | S1.1-05 |
 | S1-RTE-09 | S1.1-07 |
-| S1-RTE-10 | S1.4-10 |
+| S1-RTE-10 | S1.4-09 |
 | S1-RTE-11 | S1.2-01 |
 | S1-RTE-12 | S1.2-02 |
 | S1-RTE-13 | S1.1-09 |
-| S1-RTE-14 | S1.1-09, S1.2-01, S1.4-10 |
+| S1-RTE-14 | S1.1-09, S1.2-01, S1.4-09 |
 | S1-RTE-15 | S1.2-02 |
 | S1-RTE-16 | S1.2-04 |
 | S1-RTE-17 | S1.2-05 |
-| S2-01 | S1.10-02 |
-| S2-02 | S1.10-03 |
+| S2-01 | S1.10-01 |
+| S2-02 | S1.10-01 |
 | S2-03 | S1.10-04 |
-| S2-04 | S1.10-05 |
+| S2-04 | S1.10-04 |
 | S2-05 | S2.2-01 |
 | S2-06 | S2.2-02 |
 | S2-07 | S2.2-03 |
