@@ -25,20 +25,20 @@ Done when you can name the step and its batch, and say why the step is ready.
 
 ## 2. Read
 
-The step; every requirement it names in `docs/PRODUCT-SPEC.md` with the rules, edge cases and acceptance criteria of its area; every point of every decision record it names; the glossary terms it uses; the code it will touch. For a screen, its image under `design/approved/` and `docs/ui-rules.md`.
+The session does not read the step for its worker, and sends no researcher or reader ahead of it: the `step-worker` reads the step, every requirement and decision record it names, the glossary terms it uses and the code it will touch (the owner's decision of 14 December 2026). The session reads the step's Outcome and "Done when" — enough to brief the worker and to check what comes back.
 
-Done when you could say what the step delivers and what it leaves out.
+Done when you can say what the step delivers.
 
 ## 3. Decide
 
-Where the documents are silent, or a better way than the step's exists, choose the best option — the one that improves the product, makes it more interesting or makes it faster — and put it in the brief. Each decision goes under "Decided" in the batch's pull request, under the step's ID, in one line with its reason.
+Where the documents are silent, or a better way than the step's exists, the best option is taken — the one that improves the product, makes it more interesting or makes it faster. The worker takes it while it builds and reports it under "Decided"; the brief carries only what the session already knows — a decision of the owner, the result of an earlier step, a choice the batch needs to keep consistent. When the worker returns, the session reads each decision it reports and keeps it or sends it back. Each goes under "Decided" in the batch's pull request, under the step's ID, in one line with its reason. Whoever decides, these rules hold:
 
 - **The specification, a decision record or the glossary** is amended in the pull request that carries the step, in the step's own commits, when the step needs it — never to make a step lighter than its Outcome. The change is written where each document keeps its history: a row of the specification's decision log (Appendix A), for a change to the glossary too, and an **Amended** row at the head of a decision record. Each is marked `amended on <date> by the session under the owner's rule of 14 December 2026`.
 - **Money, accounts and cloud resources: never.** Take the free path behind the same port, and name the paid alternative, with its price, under "Left for the owner".
 - **Real runs that need keys** run when free-tier keys are present in `apps/api/.env`. Otherwise the step closes on the recorded doubles (`docs/development.md`, "Recorded responses"), and the real run becomes an "Owner only" line of the step.
 - **An improvement inside the step's Outcome** goes into the brief and the improvement log. An idea beyond it is not built in this step: add it to the plan as a step where it belongs, with a row in the change log, or write it into "Proposals for the owner" when it is not worth a step now.
 
-Done when every open point of the step is decided and in the brief.
+Done when the brief holds what the session already knew, and every decision the worker reported has been kept or sent back.
 
 ## 4. Claim
 
@@ -53,7 +53,7 @@ Dispatch one `step-worker` with a **step brief**:
 ```
 Step <ID> · <title> of docs/WORK-PLAN.md, the whole step.
 Working tree: <absolute path>, branch <name> at <sha>.
-Decided: <what part 3 decided for the step, one line each>.
+Decided: <what the session already knows or decided for the step, one line each — or "nothing: decide by the best option and report it">.
 <For a screen: follow the build-screen skill.>
 Environment:
 - docker --context default.
@@ -82,13 +82,15 @@ When the worker returns:
 - send back to the same worker (by its agent ID, so that it keeps its context) a task unbuilt without a reason you accept, or a line of "Done when" without its proof;
 - decide each "Needs from the session" as part 3 does, and send the decision back;
 - read each amendment to the specification, a decision record or the glossary: the step needed it, and it is marked;
-- run `pnpm lint`, `pnpm test`, and `pnpm test:integration` and the smoke test when the step touches the API, the database or the image; for a screen, look at the pictures it kept;
+- run `pnpm lint`, `pnpm test`, and the tests of the packages the step touched — for the API, the integration test files the step added or changed; the full `pnpm test:integration` and the smoke test run once per batch, before it is marked ready (part 8); for a screen, look at the pictures it kept;
 - commit its work as its "Changes" group it — one logical change per commit, with the scope of its part of the repository and `Refs: <step ID>` of this step, never of the batch;
 - correct the step's text where a departure from its division or paths stands, and tick each task; reword a task the worker found unnecessary to say so.
 
 A line of "Done when" that needs money, an account or the owner's hands becomes an "Owner only" line, and the step closes on what can be proven without it. A line that cannot hold for another reason is rewritten in the plan when another line proves the same Outcome (change log); otherwise set the step to `blocked`, say why in the pull request and in the report, and go on with the next step of the batch that does not wait for it. The blocked step, and every step of the batch that waits for it, go into a later batch.
 
 Done when every line of "Done when" holds with its proof, every task is ticked, the checks pass, and, for a step with screens, the worker reported the self-check of the `build-screen` skill passed and you looked at its pictures.
+
+The four checks run on every push, and the next step does not wait for them: a failure they report goes back to the worker of its step while the next step goes on. Start the next step's worker as soon as this step is committed, and wait on nothing the next action does not need — no watcher, no timer.
 
 ## 7. Close the step
 
@@ -100,6 +102,6 @@ Then take the next step of the batch (part 1). When there is none, close the bat
 
 ## 8. Close the batch
 
-When the batch's last step is closed: bring `main` into the branch if it moved, run `pnpm plan:update` and the checks again, push, mark the pull request ready, and merge it by squash when the four checks pass (`CLAUDE.md`, "Pushing"), with a `Refs:` line naming every step of the batch as the squash commit's description.
+When the batch's last step is closed: bring `main` into the branch if it moved, run `pnpm plan:update`, `pnpm lint`, `pnpm test`, the full `pnpm test:integration` and the smoke test, push, mark the pull request ready, and merge it by squash when the four checks pass (`CLAUDE.md`, "Pushing"), with a `Refs:` line naming every step of the batch as the squash commit's description.
 
 Tell the owner, in Russian, as information and never as a question, for each step of the batch: what now works and how to see it, what was decided and amended, what was made better, and what only they can do. When the batch held the last build step of a stage, the gate that closes it is next — it ends the batch when the plan names it there.
