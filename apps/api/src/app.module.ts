@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 
+import { ConsoleModule } from './modules/console/index.ts';
 import { IdentityModule } from './modules/identity/index.ts';
 import { JournalModule } from './modules/journal/index.ts';
+import { KnowledgeModule } from './modules/knowledge/index.ts';
 import { PlacesModule } from './modules/places/index.ts';
 import { PlanningModule } from './modules/planning/index.ts';
 import { AuthenticationModule } from './platform/auth/index.ts';
@@ -37,6 +39,8 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     JournalModule,
     PlacesModule,
     PlanningModule,
+    KnowledgeModule,
+    ConsoleModule,
   ],
 })
 export class AppModule {}

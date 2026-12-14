@@ -80,6 +80,8 @@ export class Territories implements TerritoriesApi {
           from places.place place
          where place.city_id = ${cityId}
            and place.boundary is not null
+           and place.merged_into_place_id is null
+           and place.removed_at is null
       ),
       computed as (
         select place.place_id,
@@ -97,6 +99,8 @@ export class Territories implements TerritoriesApi {
                  limit 1) as parent_territory_id
           from places.place place
          where place.city_id = ${cityId}
+           and place.merged_into_place_id is null
+           and place.removed_at is null
       ),
       changed as (
         select place.place_id,
@@ -154,6 +158,8 @@ export class Territories implements TerritoriesApi {
         from places.place place
        where place.city_id = ${cityId}
          and place.boundary is not null
+         and place.merged_into_place_id is null
+         and place.removed_at is null
          and not exists (
                select
                  from places.entrance entrance
@@ -223,6 +229,8 @@ export class Territories implements TerritoriesApi {
        where place.city_id = ${cityId}
          and place.parent_territory_id is not null
          and place.manual
+         and place.merged_into_place_id is null
+         and place.removed_at is null
        order by place.place_id
     `);
 

@@ -51,6 +51,8 @@ export class SqlPopularityPlaces implements PopularityPlaces {
                where ST_Covers(area.boundary, place.location)) as area_ids
         from places.place place
        where place.city_id = ${cityId}
+         and place.merged_into_place_id is null
+         and place.removed_at is null
        order by place.place_id
     `);
     return found.rows.map((row) => {

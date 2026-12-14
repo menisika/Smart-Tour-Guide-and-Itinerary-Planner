@@ -102,6 +102,17 @@ function jobWith(options: {
         return Promise.resolve(replayed(cityId));
       },
     }),
+    keyPlacesOf: () => ({
+      seedKeyPlaces: (cityId: string) => {
+        order.push(`key places ${cityId}`);
+        return Promise.resolve({
+          cityId,
+          onList: { views: 5, heritage: 0, curator: 0 },
+          changed: 5,
+          keptForCurator: 0,
+        });
+      },
+    }),
     builderOf: () => ({ buildCity }),
     now: () => new Date('2030-01-07T08:00:00Z'),
   });
@@ -109,7 +120,7 @@ function jobWith(options: {
 }
 
 describe('the job fixed-city', () => {
-  it('loads the frame, gathers the town from its doubles, writes its Curator’s decisions, composes its popularity, then builds it on the day of the clock', async () => {
+  it('loads the frame, gathers the town from its doubles, writes its Curator’s decisions, composes its popularity, seeds its Key Places, then builds it on the day of the clock', async () => {
     const { job, gather, order } = jobWith({});
 
     await job.run(app, []);
@@ -119,6 +130,7 @@ describe('the job fixed-city', () => {
       'gather a/gathering.json a/recordings.json',
       'decisions a/decisions.json',
       'popularity city-a a/seed',
+      'key places city-a',
       'build city-a 2030-01-07T08:00:00.000Z',
     ]);
     // The Routes people keep are asked which Places they refer to.

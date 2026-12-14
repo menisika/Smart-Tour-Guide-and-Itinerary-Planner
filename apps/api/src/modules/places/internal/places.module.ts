@@ -15,6 +15,7 @@ import {
   cityVersionExports,
   cityVersionProviders,
 } from './city-version/city-version.providers.ts';
+import { curatorExports, curatorProviders } from './curator/curator.providers.ts';
 import { gatheringExports, gatheringProviders } from './gathering/gathering.providers.ts';
 import { HoursService } from './hours/hours.service.ts';
 import { PlacesService } from './places.service.ts';
@@ -41,8 +42,9 @@ export class StreetsSourceNotConfiguredError extends Error {
  * Offers the module to the others through its interfaces only — `PLACES_API`,
  * the three parts of the base behind `TERRITORIES_API`, `HOURS_API` and
  * `SEED_API`, the build of a city version behind `CITY_BUILD_API`, the city
- * made from its extract behind `CITY_FROM_EXTRACT` and its popularity behind
- * `POPULARITY_API`; the classes and the tables of the base (`PlacesBase`)
+ * made from its extract behind `CITY_FROM_EXTRACT`, its popularity behind
+ * `POPULARITY_API`, and the Curator's work behind `CURATOR_API` and
+ * `KEY_PLACES_API`; the classes and the tables of the base (`PlacesBase`)
  * stay inside.
  *
  * The build reads two things the configuration names — the streets and the
@@ -86,6 +88,7 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...sourcesProviders,
     ...popularityProviders,
     ...gatheringProviders,
+    ...curatorProviders,
   ],
   exports: [
     PLACES_API,
@@ -96,6 +99,7 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...sourcesExports,
     ...popularityExports,
     ...gatheringExports,
+    ...curatorExports,
   ],
 })
 export class PlacesModule {}

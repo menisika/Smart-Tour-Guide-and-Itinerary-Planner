@@ -984,6 +984,9 @@ export class PlacesBase {
                'tags', jsonb_build_object(
                  'setBy', place.tags_set_by::text,
                  'confirmedBy', place.tags_confirmed_by::text),
+               'keyPlace', jsonb_build_object(
+                 'setBy', place.key_place_set_by::text,
+                 'confirmedBy', place.key_place_confirmed_by::text),
                'entrances', (select jsonb_build_object(
                                 'setBy', max(gate.set_by)::text,
                                 'confirmedBy', max(gate.confirmed_by)::text)
@@ -1133,6 +1136,10 @@ export class PlacesBase {
          and (${which.regionIds === null ? null : [...which.regionIds]}::text[] is null
               or place.region_id = any(${which.regionIds === null ? null : [...which.regionIds]}::text[]))
          and (${keys}::bigint[] is null or place.place_id = any(${keys}::bigint[]))
+         -- A Place merged into another or removed is no Place of a city or a
+         -- region any more; asked for by its identifier, it is still read.
+         and (${which.key}::bigint is not null or ${keys}::bigint[] is not null
+              or (place.merged_into_place_id is null and place.removed_at is null))
        order by place.place_id
     `);
 

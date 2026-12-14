@@ -2,6 +2,7 @@ import type {
   AttributeValue,
   ChangeOrigin,
   GeoPoint,
+  KeyPlaceValue,
   Place,
   PlaceNameOrigin,
 } from '@promenade/contracts';
@@ -28,6 +29,7 @@ import { canonicalJson } from '../city-version/canonical-json.ts';
  * | `name:<language>`         | `{ name, origin, local }`, or `null`                    |
  * | `theme:<theme>`           | the score in fixed point, or `null`                     |
  * | `parking:<Travel Mode>`   | `{ latitude, longitude }`, or `null`                    |
+ * | `keyPlace`                | `{ how }` — `views`, `heritage`, `curator` —, or `null` |
  *
  * The mark of a name — from a Source, transliterated, generated, set by a
  * Curator — is part of its value (ADR-0030, point 4).
@@ -79,11 +81,16 @@ export function hoursValue(
 
 /**
  * The state of a Place as change records see it: every attribute it holds,
- * from the Place as the base reads it and the Entrances of a Territory.
- * Attributes of a family — names, themes, parking — appear for the members
- * the Place has; a member that is absent holds `null`.
+ * from the Place as the base reads it, the Entrances of a Territory and its
+ * place on the list of Key Places. Attributes of a family — names, themes,
+ * parking — appear for the members the Place has; a member that is absent
+ * holds `null`, and so does `keyPlace` for a Place that is not on the list.
  */
-export function stateOfPlace(place: Place, entrances: readonly GeoPoint[]): PlaceState {
+export function stateOfPlace(
+  place: Place,
+  entrances: readonly GeoPoint[],
+  keyPlace: KeyPlaceValue = null,
+): PlaceState {
   const state: Record<string, AttributeValue> = {
     kindId: place.kindId,
     experience: place.experience,
@@ -115,6 +122,7 @@ export function stateOfPlace(place: Place, entrances: readonly GeoPoint[]): Plac
   for (const point of place.parking) {
     state[`parking:${point.travelMode}`] = pointValue(point.location);
   }
+  if (keyPlace !== null) state['keyPlace'] = { how: keyPlace.how };
   return state;
 }
 

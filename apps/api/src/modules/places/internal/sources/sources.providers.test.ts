@@ -9,7 +9,7 @@ import { APP_CONFIG, type AppConfig } from '../../../../platform/config/app-conf
 import { Database, UnitOfWork } from '../../../../platform/database/index.ts';
 import { OBJECT_STORE } from '../../../../ports/object-store/index.ts';
 import { InMemoryObjectStore } from '../../../../ports/object-store/testing/in-memory-object-store.ts';
-import { SEED_API } from '../../places.api.ts';
+import { KEY_PLACES_API, SEED_API } from '../../places.api.ts';
 import {
   STREET_EXTRACT_SOURCE,
   type StreetExtractSource,
@@ -69,6 +69,7 @@ describe('the bindings of the snapshots of Sources', () => {
         { provide: SEED_API, useValue: {} },
         { provide: CITY_BUILD_API, useValue: {} },
         { provide: POPULARITY_API, useValue: new FixedPopularity() },
+        { provide: KEY_PLACES_API, useValue: {} },
         ...sourcesProviders,
         extractStreetsProvider(() => fallback),
       ],

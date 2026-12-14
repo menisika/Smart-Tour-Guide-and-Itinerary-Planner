@@ -20,11 +20,19 @@ import type {
   ChangeRecord,
   CityVersionManifest,
   CityVersionPlace,
+  ConsoleErrorCode,
+  ConsoleHistory,
+  ConsoleHours,
+  ConsolePlace,
+  ConsolePlaces,
+  ConsolePlacesQuery,
+  CuratorEdit,
   HoursConfidence,
   PlaceHistory,
   PlaceName,
   Price,
   ProposedChange,
+  SourceRecordRef,
   TravelMode,
 } from '@promenade/contracts';
 
@@ -176,6 +184,17 @@ export interface HoursApi {
   resolveHoursOfCity(cityId: string, horizon: HoursHorizon): Promise<readonly ResolvedHours[]>;
   /** The same for one Place; `null` when the base holds no such Place. */
   resolveHours(placeId: string, horizon: HoursHorizon): Promise<ResolvedHours | null>;
+  /**
+   * The hours of one Place as they would resolve with other hours of its own —
+   * `null` for none — and the Territories above it as they are: the preview a
+   * Curator sees before an edit is saved (`CUR-5`). `null` when the base holds
+   * no such Place.
+   */
+  resolveHoursWith(
+    placeId: string,
+    horizon: HoursHorizon,
+    own: Pick<AccessRules, 'openingHours' | 'hoursConfidence'> | null,
+  ): Promise<ResolvedHours | null>;
 }
 export const HOURS_API = Symbol('HoursApi');
 
@@ -307,6 +326,171 @@ export interface PlaceReferrers {
   /** Of these Places, those something outside the module refers to. */
   referredPlaces(placeIds: readonly string[]): Promise<ReadonlySet<string>>;
 }
+
+// ── The Curator's work on Places (S1.3-05) ──────────────────────────────────
+
+/**
+ * A Curator's operation that the base refuses, with the code of the console
+ * it is answered with: a Place or a record that is not there, a Place merged
+ * into another, an edit that does not fit, an undo, a merge or a split that
+ * cannot be done. The message says why, for developers; the console chooses
+ * its words by the code.
+ */
+export class CuratorRefusalError extends Error {
+  constructor(
+    readonly code: ConsoleErrorCode,
+    message: string,
+    /** For an undo refused because the attribute changed since: the later record. */
+    readonly later: { readonly recordId: string; readonly at: string } | null = null,
+  ) {
+    super(message);
+    this.name = 'CuratorRefusalError';
+  }
+}
+
+/**
+ * Moves the Dossier of a Place to another: the knowledge module's, handed in
+ * by the caller, so that the places module imports no module that will one
+ * day import it.
+ */
+export interface DossierRelinker {
+  relinkDossier(tx: Transaction, fromPlaceId: string, toPlaceId: string): Promise<boolean>;
+}
+
+/** What a merge, a split or a move wrote, and the Places it left. */
+export interface CuratorOutcome {
+  /** The change records written, in the order they were written. */
+  readonly records: readonly ChangeRecord[];
+}
+
+export interface SplitOutcome extends CuratorOutcome {
+  /** The Place split off: the one merged in before, given back, or a new one. */
+  readonly splitPlaceId: string;
+  readonly restored: boolean;
+}
+
+export interface MoveOutcome extends CuratorOutcome {
+  readonly dossierRelinked: boolean;
+}
+
+/**
+ * The Curator's operations on Places (`CUR-5`, `CUR-6`, `PLC-6`, `PLC-11`,
+ * `PLC-12`; ADR-0030, points 2 and 3; ADR-0031, points 2 and 5), and what
+ * the console reads of the base to do them. Every operation is change
+ * records in the caller's unit of work — the console writes its entry of the
+ * audit log in the same one — and refuses with a {@link CuratorRefusalError}.
+ *
+ * A Curator's value is a record accepted as it is made and outranks every
+ * Source: a run of the gathering proposes a different value to the Curator
+ * and never applies it (`decideOffer` of `changes/change-records.ts`).
+ */
+export interface CuratorApi {
+  /** Edits attributes of a Place together: one accepted record each. */
+  edit(
+    tx: Transaction,
+    placeId: string,
+    edits: readonly CuratorEdit[],
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /** Hides a Place from every city version, or gives it back (`CUR-5`). */
+  hide(
+    tx: Transaction,
+    placeId: string,
+    hidden: boolean,
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /** Selects a Venue for Routes or takes the selection back; only a Venue is selected (`PLC-6`). */
+  selectVenue(
+    tx: Transaction,
+    placeId: string,
+    selected: boolean,
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /** Adds a Place to its city's list of Key Places, or takes it off (ADR-0030, point 20). */
+  setKeyPlace(
+    tx: Transaction,
+    placeId: string,
+    key: boolean,
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /**
+   * Merges a duplicate into a Place (`PLC-11`): the duplicate keeps its row
+   * with a marker, so that its identifier resolves to the Place, its records
+   * of Sources and its Dossier come along, and the attributes named are taken
+   * from it. Reversed by {@link split}.
+   */
+  merge(
+    tx: Transaction,
+    placeId: string,
+    mergedPlaceId: string,
+    take: readonly string[],
+    curator: CuratorRef,
+    dossiers: DossierRelinker,
+  ): Promise<CuratorOutcome>;
+  /**
+   * Splits records of Sources off a Place (`PLC-11`): a Place that brought
+   * exactly those records when it was merged in is given back with its
+   * identifier; otherwise a new Place is made, as the Place stands, for the
+   * Curator to correct. The Dossier goes along when asked.
+   */
+  split(
+    tx: Transaction,
+    placeId: string,
+    links: readonly SourceRecordRef[],
+    moveDossier: boolean,
+    curator: CuratorRef,
+    dossiers: DossierRelinker,
+  ): Promise<SplitOutcome>;
+  /** The Place moved (§4.3): it is closed for good, and its Dossier re-linked to the Place it is now. */
+  move(
+    tx: Transaction,
+    placeId: string,
+    toPlaceId: string,
+    curator: CuratorRef,
+    dossiers: DossierRelinker,
+  ): Promise<MoveOutcome>;
+  /** Undoes a change (ADR-0031, point 5): a new record restoring the value before it. */
+  undo(tx: Transaction, recordId: string, curator: CuratorRef): Promise<readonly ChangeRecord[]>;
+
+  /** A Place with every attribute traced to its record; `null` when there is none. */
+  place(placeId: string, referrers: PlaceReferrers): Promise<ConsolePlace | null>;
+  /** The Places of a city as the console's list finds them; `null` for a city the base does not hold. */
+  places(cityId: string, query: ConsolePlacesQuery): Promise<ConsolePlaces | null>;
+  /** The history of a Place with what can be undone; `null` when there is no such Place. */
+  history(placeId: string): Promise<ConsoleHistory | null>;
+  /** The hours of a Place over two weeks, with other hours of its own when given; `null` when there is no such Place. */
+  hours(
+    placeId: string,
+    query: { readonly openingHours?: string; readonly firstDay?: string },
+    now: Date,
+  ): Promise<ConsoleHours | null>;
+  /** The Place a record is of; `null` when there is no such record. */
+  placeOfRecord(recordId: string): Promise<string | null>;
+}
+export const CURATOR_API = Symbol('CuratorApi');
+
+/** What seeding a city's list of Key Places did. */
+export interface KeyPlacesReport {
+  readonly cityId: string;
+  /** How many Places are on the list now, by how they got on it. */
+  readonly onList: { readonly views: number; readonly heritage: number; readonly curator: number };
+  /** Records the rule wrote this time: Places put on the list or taken off it. */
+  readonly changed: number;
+  /** Places a Curator decided, which the rule left as they are. */
+  readonly keptForCurator: number;
+}
+
+/**
+ * The list of Key Places of a city (ADR-0030, points 17 and 20; the
+ * glossary), seeded from how often the Places' articles are read and from
+ * their heritage category, as the last run of popularity read them. A
+ * Curator's addition or removal is never undone by the rule. The jobs that
+ * compose a city's popularity seed it after they do.
+ */
+export interface KeyPlacesApi {
+  seedKeyPlaces(cityId: string): Promise<KeyPlacesReport>;
+}
+export const KEY_PLACES_API = Symbol('KeyPlacesApi');
 
 /** Identifies one immutable, published version of a city's data (ADR-0010, point 4). */
 export interface CityVersionRef {

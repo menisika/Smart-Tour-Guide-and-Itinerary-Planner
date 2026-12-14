@@ -4,6 +4,7 @@ import {
   changeRecordSchema,
   type GeoPoint,
   isPlaceAttributeKey,
+  type KeyPlaceHow,
 } from '@promenade/contracts';
 
 import { sql, type Transaction } from '../../../../platform/database/index.ts';
@@ -13,7 +14,7 @@ import type { AttributeReferences, PlaceReferences } from '../base/provenance.ts
 import { originKeyOf, type PlaceState, stateOfPlace, valueIn } from './attributes.ts';
 import type { AttributeHolding, ChangeStore, Decision, NewChangeRecord } from './change-store.ts';
 
-interface RecordRow {
+export interface RecordRow {
   change_record_id: string;
   place_id: string;
   subject: unknown;
@@ -28,7 +29,7 @@ interface RecordRow {
   run_id: string | null;
 }
 
-function recordOf(row: RecordRow): ChangeRecord {
+export function recordOf(row: RecordRow): ChangeRecord {
   return changeRecordSchema.parse({
     recordId: row.change_record_id,
     placeId: row.place_id,
@@ -56,7 +57,7 @@ function attributeOf(record: NewChangeRecord): string | null {
 const NO_REFERENCES: AttributeReferences = { setBy: null, confirmedBy: null };
 
 /** The references of one attribute among all of a Place's. */
-function referencesIn(references: PlaceReferences, attribute: string): AttributeReferences {
+export function referencesIn(references: PlaceReferences, attribute: string): AttributeReferences {
   const [family, member] = attribute.includes(':')
     ? [attribute.slice(0, attribute.indexOf(':')), attribute.slice(attribute.indexOf(':') + 1)]
     : [attribute, ''];
@@ -192,9 +193,14 @@ export class SqlChangeStore implements ChangeStore {
     const place = await this.base.findPlace(placeId, this.tx);
     if (place === null) return null;
     const entrances = await this.base.listEntrances(placeId, this.tx);
+    const key = await this.tx.query<{ key_place: KeyPlaceHow | null }>(sql`
+      select key_place from places.place where place_id = ${placeId}::bigint
+    `);
+    const how = key.rows[0]?.key_place ?? null;
     return stateOfPlace(
       place,
       entrances.map((entrance) => entrance.location),
+      how === null ? null : { how },
     );
   }
 
@@ -295,7 +301,9 @@ export class SqlChangeStore implements ChangeStore {
                  boundary_confirmed_by = case when ${family} = 'boundary'
                    then ${recordId}::bigint else place.boundary_confirmed_by end,
                  tags_confirmed_by = case when ${family} = 'tags'
-                   then ${recordId}::bigint else place.tags_confirmed_by end
+                   then ${recordId}::bigint else place.tags_confirmed_by end,
+                 key_place_confirmed_by = case when ${family} = 'keyPlace'
+                   then ${recordId}::bigint else place.key_place_confirmed_by end
            where place.place_id = ${placeId}::bigint
         `);
     }
@@ -386,7 +394,13 @@ export class SqlChangeStore implements ChangeStore {
              tags_set_by = case when ${attribute} = 'tags'
                then ${recordId}::bigint else place.tags_set_by end,
              tags_confirmed_by = case when ${attribute} = 'tags'
-               then ${recordId}::bigint else place.tags_confirmed_by end
+               then ${recordId}::bigint else place.tags_confirmed_by end,
+             key_place = case when ${attribute} = 'keyPlace'
+               then ${given}::jsonb ->> 'how' else place.key_place end,
+             key_place_set_by = case when ${attribute} = 'keyPlace'
+               then ${recordId}::bigint else place.key_place_set_by end,
+             key_place_confirmed_by = case when ${attribute} = 'keyPlace'
+               then ${recordId}::bigint else place.key_place_confirmed_by end
        where place.place_id = ${placeId}::bigint
     `);
   }

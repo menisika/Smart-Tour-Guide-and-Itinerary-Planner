@@ -1,5 +1,6 @@
 import { type INestApplicationContext, Logger } from '@nestjs/common';
 
+import type { KeyPlacesReport } from '../modules/places/index.ts';
 import type { BatchJob } from './batch-job.ts';
 import { cityBuildLines, type CityBuildSummary } from './city-build.job.ts';
 
@@ -28,6 +29,8 @@ export interface CityFromExtractSummary {
     readonly localNamesLost: number;
   };
   readonly loaded: boolean;
+  /** The list of Key Places as seeded after popularity; `null` when it was not. */
+  readonly keyPlaces: KeyPlacesReport | null;
   readonly popularity: {
     readonly runId: string;
     readonly configId: string;
@@ -124,11 +127,18 @@ export function cityFromExtractLines(summary: CityFromExtractSummary): {
         : `The base holds "${summary.cityId}" from this seed already; nothing was loaded`,
       `Map cut from ${summary.map.address}`,
       `Popularity: run ${popularity.runId} under ${popularity.configId}, ${popularity.placeCount} Places valued${sources === '' ? '' : ` (${sources})`}`,
+      ...(summary.keyPlaces === null ? [] : [keyPlacesLine(summary.keyPlaces)]),
       ...built.lines,
       `Took ${summary.phases.map((phase) => `${phase.phase} ${(phase.milliseconds / 1000).toFixed(1)} s`).join(', ')}`,
     ],
     warnings: [...warnings, ...built.warnings],
   };
+}
+
+/** What the seeding of the list of Key Places did, in one line. */
+export function keyPlacesLine(report: KeyPlacesReport): string {
+  const { views, heritage, curator } = report.onList;
+  return `Key Places of "${report.cityId}": ${String(views + heritage + curator)} on the list — ${String(views)} by page views, ${String(heritage)} by heritage, ${String(curator)} added by a Curator; ${String(report.changed)} changed by the rule, ${String(report.keptForCurator)} left as a Curator decided`;
 }
 
 /**
