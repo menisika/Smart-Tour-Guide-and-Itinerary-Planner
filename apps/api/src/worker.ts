@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
+import { asLaunched } from './platform/scheduler/index.ts';
 import { WorkerModule } from './worker.module.ts';
 
 /**
@@ -14,7 +15,10 @@ export async function runWorker(): Promise<void> {
   const logger = new Logger('Worker');
 
   try {
-    logger.log('The Preparation queue does not exist yet: nothing to do.');
+    await asLaunched(app, () => {
+      logger.log('The Preparation queue does not exist yet: nothing to do.');
+      return Promise.resolve();
+    });
   } finally {
     await app.close();
   }

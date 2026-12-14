@@ -9,6 +9,7 @@ import { DomainEventsModule } from './platform/events/index.ts';
 import { PlannerPoolModule } from './platform/planner-pool/index.ts';
 import { RateLimitsModule } from './platform/rate-limits/index.ts';
 import { ModelPortsModule } from './ports/model-ports.module.ts';
+import { JobLauncherModule } from './ports/job-launcher/index.ts';
 import { ObjectStoreModule } from './ports/object-store/index.ts';
 
 /**
@@ -22,6 +23,8 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     DomainEventsModule,
     ModelPortsModule,
     ObjectStoreModule,
+    // An execution the API launched records its start and its end under its launch.
+    JobLauncherModule,
     // The build of a city version is a job, and it lives in the places module.
     PlacesModule,
     // A run of Route requests is a job of the planning module (S1.1-10). It

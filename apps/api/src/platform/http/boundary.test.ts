@@ -84,8 +84,14 @@ describe('every route is bound to an endpoint of contracts', () => {
     expect(routes).toEqual(declared);
   });
 
-  it('the exempt routes are the health checks only, as docs/development.md lists them', () => {
-    expect(exempt.map((endpoint) => endpoint.path)).toEqual(['/health', '/health/live']);
+  it('the exempt routes are the health checks and the scheduler, as docs/development.md lists them', () => {
+    expect(exempt.map((endpoint) => `${endpoint.method} ${endpoint.path}`)).toEqual([
+      'GET /health',
+      'GET /health/live',
+      'POST /api/scheduler/tick',
+      'POST /api/scheduler/launches',
+      'GET /api/scheduler/launches/:launchId',
+    ]);
   });
 
   it.each(endpoints)('$method $path rejects a query parameter it does not know', (endpoint) => {
@@ -204,7 +210,12 @@ describe('the version of the client (ADR-0025, point 4)', () => {
   it.each(exempt)('$method $path does not ask for the version', async (endpoint) => {
     const response = await call(baseUrl, endpoint);
 
-    expect(response.status).toBe(200);
+    // The scheduler's own endpoints refuse a call without its credential, and for nothing else.
+    if (endpoint.access === 'scheduler') {
+      expect(await errorOf(response)).toEqual({ status: 403, code: 'access.refused' });
+    } else {
+      expect(response.status).toBe(200);
+    }
   });
 
   it('GET /api/compatibility tells the minimum of each client', async () => {

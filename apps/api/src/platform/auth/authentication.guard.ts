@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 import {
   type CanActivate,
@@ -14,6 +14,7 @@ import {
   AUTHORIZATION_SCHEME,
   type Endpoint,
   type InternalRole,
+  SCHEDULER_HEADER,
 } from '@promenade/contracts';
 import type { Request } from 'express';
 
@@ -22,6 +23,7 @@ import {
   type IdentityProvider,
   TokenRefusedError,
 } from '../../ports/identity-provider/index.ts';
+import { APP_CONFIG, type AppConfig } from '../config/app-config.ts';
 import { endpointOf } from '../http/contract.interceptor.ts';
 import { ApiError, setPersonOfRequest } from '../http/index.ts';
 import { sentTokenOf } from './bearer-token.ts';
@@ -47,6 +49,11 @@ import { INTERNAL_ROLES, type InternalRolesReader } from './internal-roles.ts';
  *   person with no role, a person with another role — is refused with
  *   `access.refused`, and the refusal is logged with the endpoint, the
  *   roles it needs, a hash of the person's identifier and the time (`ACC-9`).
+ * - **`scheduler`** — needs the scheduler's credential in the header
+ *   `x-promenade-scheduler` (ADR-0024, rule 3): the configured secret, which
+ *   only the cron container of the local environment holds. A configuration
+ *   with no secret refuses every call. S2.0-11 checks the cloud scheduler's
+ *   identity token here instead.
  *
  * The guard verifies and nothing more: it writes no record of the person.
  * That record appears at the first action the server must remember
@@ -65,6 +72,9 @@ export class AuthenticationGuard implements CanActivate {
     private readonly reflector: Reflector,
     @Inject(IDENTITY_PROVIDER) private readonly identities: IdentityProvider,
     @Optional() @Inject(INTERNAL_ROLES) private readonly roles: InternalRolesReader | null = null,
+    @Optional()
+    @Inject(APP_CONFIG)
+    private readonly config: Pick<AppConfig, 'scheduler'> | null = null,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -99,7 +109,24 @@ export class AuthenticationGuard implements CanActivate {
           `This endpoint needs the internal role ${endpoint.roles.join(' or ')}.`,
         );
       }
+      case 'scheduler': {
+        if (this.schedulerAccepts(request.header(SCHEDULER_HEADER))) return true;
+        this.logger.warn(
+          `Refused ${endpoint.operationId} (${endpoint.method} ${endpoint.path}), which needs the credential of the scheduler, at ${new Date().toISOString()}.`,
+        );
+        throw new ApiError(
+          'access.refused',
+          `This endpoint needs the credential of the scheduler in the ${SCHEDULER_HEADER} header.`,
+        );
+      }
     }
+  }
+
+  /** Whether the header holds the configured secret, compared in constant time. */
+  private schedulerAccepts(sent: string | undefined): boolean {
+    const secret = this.config?.scheduler.secret ?? null;
+    if (secret === null || sent === undefined) return false;
+    return timingSafeEqual(digestOf(sent), digestOf(secret));
   }
 
   /** The person a sent token names, or `null` for a request without a token. */
@@ -139,6 +166,11 @@ export class AuthenticationGuard implements CanActivate {
       `Refused ${endpoint.operationId} (${endpoint.method} ${endpoint.path}), which needs the role ${endpoint.roles.join(' or ')}: asked by ${who} at ${new Date().toISOString()}.`,
     );
   }
+}
+
+/** A secret as a digest of one length, so that a comparison takes the same time whatever was sent. */
+function digestOf(text: string): Buffer {
+  return createHash('sha256').update(text).digest();
 }
 
 /** Logs carry a hash of a person's identifier, never the identifier (ADR-0019, point 8). */

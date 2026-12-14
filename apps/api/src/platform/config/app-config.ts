@@ -70,6 +70,7 @@ const environmentSchema = z.object({
   RECORDINGS_DIR: z.string().min(1).optional(),
   PUBLIC_WEB_DIR: z.string().min(1).optional(),
   PREVIEW_FONT_DIR: z.string().min(1).optional(),
+  SCHEDULER_SECRET: z.string().min(16).max(256).optional(),
 });
 
 /** At most `maxRequests` in every `windowSeconds`. */
@@ -221,6 +222,14 @@ export interface AppConfig {
    * (S1.2-04): the repository's `design/assets/fonts/unbounded` unless set.
    */
   readonly previewFontDir: string;
+  /**
+   * The credential of the scheduler that calls the hourly tick (ADR-0024,
+   * rule 3; S1.3-07): in the local environment a secret shared with the cron
+   * container, sent in the header `x-promenade-scheduler`. `null` refuses
+   * every call of the scheduler's endpoints. S2.0-11 replaces it with the
+   * identity token of the cloud's scheduler.
+   */
+  readonly scheduler: { readonly secret: string | null };
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -311,5 +320,6 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
     recordingsDir: values.RECORDINGS_DIR ?? defaultRecordingsDir,
     publicWebDir: values.PUBLIC_WEB_DIR ?? null,
     previewFontDir: values.PREVIEW_FONT_DIR ?? defaultPreviewFontDir,
+    scheduler: { secret: values.SCHEDULER_SECRET ?? null },
   };
 }

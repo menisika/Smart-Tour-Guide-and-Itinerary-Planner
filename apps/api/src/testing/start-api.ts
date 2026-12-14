@@ -55,6 +55,7 @@ export const testConfig: AppConfig = {
   previewFontDir: fileURLToPath(
     new URL('../../../../design/assets/fonts/unbounded', import.meta.url),
   ),
+  scheduler: { secret: null },
 };
 
 export interface FakePool {
