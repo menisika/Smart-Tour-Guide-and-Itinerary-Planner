@@ -11,6 +11,7 @@ import { classify, type Classified, type Tags } from './extract-rules.ts';
  */
 export const LIFECYCLE_PREFIXES = [
   'abandoned',
+  'closed',
   'construction',
   'demolished',
   'destroyed',

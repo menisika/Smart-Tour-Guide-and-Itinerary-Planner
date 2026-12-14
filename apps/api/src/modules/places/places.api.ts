@@ -37,6 +37,7 @@ import type {
 } from '@promenade/contracts';
 
 import type { Transaction } from '../../platform/database/index.ts';
+import type { JobLaunch } from '../../ports/job-launcher/index.ts';
 import type { Seed } from './internal/seed-format.ts';
 
 export type {
@@ -524,9 +525,137 @@ export interface PlacesApi {
    */
   publishedCity(cityId: string, travelMode: TravelMode): Promise<PublishedCity | null>;
   /**
+   * One version of the city, published now or earlier, with the network of
+   * the Travel Mode (S1.3-07): what a Route saved or copied on an earlier
+   * version is edited on. Its files are fetched once and kept by version.
+   * `null` when the base holds no such version, when retention removed it,
+   * or when it has no network for that mode.
+   */
+  cityVersion(
+    cityId: string,
+    versionId: string,
+    travelMode: TravelMode,
+  ): Promise<PublishedCity | null>;
+  /**
    * The time zone of the city's clock, as its published version names it
    * (`RTE-1`): a Route Page tells its times by it. `null` when the city has
    * no published version.
    */
   cityTimeZone(cityId: string): Promise<string | null>;
 }
+
+// ── Freshness Checks, the daily refresh and the versions kept (S1.3-07) ─────
+
+/**
+ * A Freshness Check (ADR-0031, point 15): a row of a table — what, how
+ * often, last run, next run, on or off — that the hourly tick launches as
+ * the job `freshness-check <check>` when it is due.
+ */
+export interface FreshnessCheck {
+  /** What is checked: `map`, `wikidata`, `popularity`. */
+  readonly checkId: string;
+  readonly everyDays: number;
+  readonly enabled: boolean;
+  readonly nextRunAt: Date;
+  readonly lastLaunchedAt: Date | null;
+  readonly lastLaunchId: string | null;
+  readonly lastRunAt: Date | null;
+  readonly lastOutcome: 'succeeded' | 'failed' | 'launch-failed' | null;
+  readonly lastFailure: string | null;
+}
+
+/** What one run of a Freshness Check did. */
+export interface FreshnessRunReport {
+  readonly checkId: string;
+  readonly outcome: 'succeeded' | 'failed';
+  /** One line per country or city it read, for whoever started it to print. */
+  readonly lines: readonly string[];
+  /** Why it failed: a Source that did not answer, whose last snapshot stays in force (`NFR-11`). */
+  readonly failures: readonly string[];
+}
+
+/**
+ * The Freshness Checks of the base (ADR-0031, points 7, 8, 10, 11, 15, 16;
+ * ADR-0011, point 6): the map and Wikidata re-read and compared with the
+ * snapshot in force by what their records say, what they find written as
+ * change records — applied or proposed to a Curator by the routing table —
+ * or confirmations; the Sources of popularity composed again. The hourly
+ * tick launches each when its row is due; the console's switch (S1.3-08)
+ * starts one by hand through {@link startByHand}.
+ */
+export interface FreshnessChecksApi {
+  /** The table of checks, by identifier. */
+  checks(): Promise<readonly FreshnessCheck[]>;
+  /**
+   * Runs one check to its end, as its job does: what it read, what it wrote
+   * and what failed are on the lines of the ledger and on its row. A Source
+   * that does not answer changes nothing in the base and leaves its last
+   * snapshot in force (`NFR-11`).
+   */
+  run(checkId: string, referrers: PlaceReferrers, now: Date): Promise<FreshnessRunReport>;
+  /**
+   * Launches a check's job now, through the `JobLauncher` port: a Curator's
+   * start by hand. Two starts of one check within a minute launch one job.
+   */
+  startByHand(checkId: string, now: Date): Promise<JobLaunch>;
+}
+export const FRESHNESS_CHECKS_API = Symbol('FreshnessChecksApi');
+
+/** A check that is not one of the table. */
+export class UnknownFreshnessCheckError extends Error {
+  constructor(readonly checkId: string) {
+    super(`No Freshness Check "${checkId}": the table holds map, wikidata and popularity.`);
+    this.name = 'UnknownFreshnessCheckError';
+  }
+}
+
+/**
+ * Which versions of a city something outside the module refers to (S1.3-07):
+ * a saved Route version, a copy, an edit computed and kept for a device, the
+ * stored request of a Route Page. The planning module answers it; the job of
+ * the daily refresh hands its answer to the retention of versions, so that
+ * neither module imports the other here.
+ */
+export interface CityVersionReferrers {
+  /** The identifiers of the versions of the city that something refers to. */
+  referredVersions(cityId: string): Promise<ReadonlySet<string>>;
+}
+
+/** What a daily refresh of one city did. */
+export interface CityRefreshReport {
+  readonly cityId: string;
+  /**
+   * `unchanged` — nothing the planner reads differs from the version in
+   * force, which stays published; `published` — a new version was published;
+   * `first` — the city had no version, and its first was published.
+   */
+  readonly outcome: 'unchanged' | 'published' | 'first';
+  /** The version in force after the refresh. */
+  readonly versionId: string;
+  /** Why a new version was published: what differs from the version it follows. */
+  readonly reasons: readonly string[];
+  /** The parts of the version it follows that the new version reuses, by part: `network foot`, `map`. */
+  readonly reused: readonly string[];
+  /** The versions the retention removed, and the files it took out of the buckets. */
+  readonly removedVersions: readonly string[];
+  readonly removedBlobs: number;
+}
+
+/**
+ * The daily refresh of the cities (ADR-0029, points 2 and 7; ADR-0031,
+ * point 9): once a day the horizon of each published city is resolved
+ * again, and a new version is published only when something the planner
+ * reads has changed — so a closure applied reaches Routes within a day. A
+ * version is built with the map, the graph and the matrix of the one it
+ * follows wherever their inputs are unchanged. Afterwards the versions that
+ * nothing refers to and that are not published are removed.
+ */
+export interface CityRefreshApi {
+  /** Refreshes every city with a published version, or the one named. */
+  refresh(request: {
+    readonly cityId?: string;
+    readonly now: Date;
+    readonly referrers: CityVersionReferrers;
+  }): Promise<readonly CityRefreshReport[]>;
+}
+export const CITY_REFRESH_API = Symbol('CityRefreshApi');

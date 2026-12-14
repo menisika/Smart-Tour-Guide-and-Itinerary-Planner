@@ -19,7 +19,7 @@ import { httpGetOf } from '../sources/sources.providers.ts';
 import type { WikidataInterfaces } from '../sources/wikidata/wikidata-connector.ts';
 import { type DecisionsWritten, writeCuratorDecisions } from './curator-decisions.ts';
 import { gatheringFiles } from './gathering-files.ts';
-import { type GatheringReport, PlacesGathering } from './places-gathering.ts';
+import { type GatheringReport, type GatherRead, PlacesGathering } from './places-gathering.ts';
 import type { DoubtfulMatch, SqlGatheringStore } from './sql-gathering-store.ts';
 
 export const PLACES_GATHERING_API = Symbol('PlacesGatheringApi');
@@ -36,6 +36,13 @@ export interface GatherRequest {
   readonly recordings: string | null;
   /** What outside the module refers to a Place: the planning module's answer. */
   readonly referrers: PlaceReferrers;
+  /**
+   * Which Sources are read: both by default; one of them for its Freshness
+   * Check, with the snapshot in force of the other (ADR-0031, point 15).
+   */
+  readonly read?: GatherRead;
+  /** The clock of the run; the time it starts when left out. */
+  readonly now?: Date;
 }
 
 /** What applying a Curator's decisions wrote. */
@@ -118,7 +125,11 @@ export class PlacesGatheringService implements PlacesGatheringApi {
       store: parts.store,
       ledger: parts.ledger,
       territories: parts.territories,
-    }).gather(gathering, request.referrers);
+    }).gather(gathering, request.referrers, {
+      read: request.read ?? 'all',
+      now: request.now ?? new Date(),
+      signals: await gatheringFiles.readStatusSignals(),
+    });
   }
 
   async applyCuratorDecisions(decisionsFile: string): Promise<CuratorDecisionsReport> {

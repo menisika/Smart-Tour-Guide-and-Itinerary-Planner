@@ -108,27 +108,60 @@ export interface OfferPlace {
   readonly openedArea: boolean;
 }
 
+/** The kind of an origin from its key: `source:map` → `source`. */
+function kindOfOriginKey(originKey: string): string {
+  const colon = originKey.indexOf(':');
+  return colon < 0 ? originKey : originKey.slice(0, colon);
+}
+
 /**
- * The rules of what a value offered by a Source or a Freshness Check does
- * (ADR-0031, point 11, as far as S1.3-04 needs them; S1.3-07 adds the rows
- * of Corrections, websites and the limit of a run):
+ * The routing table of ADR-0031, point 11: what a value offered by an origin
+ * other than a Curator's own edit does — applied without a person, and then
+ * marked as not reviewed (`PLC-13`), proposed to a Curator, or kept, the
+ * current value staying. The rules are code; the distances and limits in
+ * them are settings (`routing-settings.ts`). Row by row, in the order they
+ * are read:
  *
- * - an attribute that holds nothing is filled;
- * - an attribute a Curator has set is never changed automatically: the value
- *   is proposed to the Curator;
- * - a change of kind, status, position or ground of a protected Place, or of
- *   any Place in an area opened to a Curator, is the Curator's;
- * - the Source that supplied the current value changes it;
- * - any other origin disagrees with the one that set it — or with a value no
- *   record set, of a Place loaded from a seed: in an opened area that is the
- *   Curator's, elsewhere the current value stays.
+ * 1. **A Correction** — the Curator's, everywhere: its author is owed an
+ *    outcome (`FBK-3`). Corrections reach this through the intake of S2.0-14.
+ * 2. **Any change to an attribute a Curator has set** — the Curator's,
+ *    everywhere (ADR-0030, point 2): a Curator's own record, or a proposal a
+ *    Curator accepted.
+ * 3. **Anything a Freshness Check read from a page** — the Curator's in an
+ *    area opened to a Curator; it runs nowhere else, and elsewhere the value
+ *    stays.
+ * 4. **A closure, a reopening, a change of kind, a move of a protected
+ *    Place** — one with a Dossier, a decision of a Curator, a Route or a
+ *    Visit referring to it — the Curator's, everywhere. So a protected Place
+ *    is never closed without a Curator: its status is never empty.
+ * 5. **Filling an attribute that holds nothing** — applied.
+ * 6. **A closure, a reopening, a change of kind or a move of any other
+ *    Place** — the Curator's in an opened area.
+ * 7. **A value the base derives** — a transliterated name, a parent the
+ *    boundaries give — **or a name Preparation proposes** — applied, a name
+ *    marked as generated.
+ * 8. **An attribute changed by the Source that supplied the current value**
+ *    — applied; a closure of 6 elsewhere is applied this way, marked as not
+ *    reviewed.
+ * 9. **Two origins that disagree** — the Curator's in an opened area;
+ *    elsewhere the current value stays, and the disagreement is counted in
+ *    the freshness of the area (`places.disagreement`). A Place loaded from
+ *    a seed, whose values no record set, disagrees with every origin.
+ *
+ * A new Place matched above the strict threshold and a confirmation are
+ * applied too; they are written by the gathering and by `confirm`, not here.
+ * Merges and splits are never offered: a job never merges or splits a Place.
  */
 export function decideOffer(situation: OfferSituation, place: OfferPlace): OfferDecision {
-  if (situation.holding.value === null) return 'apply';
+  const kind = kindOfOriginKey(situation.origin);
+  const structural = STRUCTURAL_ATTRIBUTES.has(situation.attribute);
+  if (kind === 'correction') return 'propose';
   if (situation.setBy?.byCurator === true) return 'propose';
-  if (STRUCTURAL_ATTRIBUTES.has(situation.attribute) && (place.protected || place.openedArea)) {
-    return 'propose';
-  }
+  if (kind === 'freshness-check') return place.openedArea ? 'propose' : 'keep';
+  if (structural && place.protected && situation.holding.value !== null) return 'propose';
+  if (situation.holding.value === null) return 'apply';
+  if (structural && place.openedArea) return 'propose';
+  if (kind === 'derived' || kind === 'preparation') return 'apply';
   if (situation.setBy?.origin === situation.origin) return 'apply';
   return place.openedArea ? 'propose' : 'keep';
 }

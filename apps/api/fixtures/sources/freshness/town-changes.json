@@ -1,0 +1,35 @@
+{
+  "about": "A later extract of the fixed town's map, as its map Source would give it a week on (S1.3-07): one café keeps other hours, one object is deleted, one café closed and has its kind written under `disused:`. An element of `replace` takes the place of the element of its type and identifier in ../../small-fixed-city/sources/town.osm.json; an element of `remove` is deleted. The map Freshness Check reads it in integration/freshness-checks.test.ts, which expects what expected-records.json says.",
+  "replace": [
+    {
+      "type": "node",
+      "id": 8019,
+      "lat": 1.007,
+      "lon": 2.0082,
+      "tags": {
+        "amenity": "cafe",
+        "name": "Кафе «Беседка»",
+        "opening_hours": "Mo-Fr 08:00-20:00; Sa-Su 10:00-18:00",
+        "outdoor_seating": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 8038,
+      "lat": 1.0056,
+      "lon": 2.0036,
+      "tags": {
+        "disused:amenity": "cafe",
+        "cuisine": "tea",
+        "name": "Чайная «Самовар»",
+        "name:en": "Samovar Tea Room"
+      }
+    }
+  ],
+  "remove": [
+    {
+      "type": "node",
+      "id": 8035
+    }
+  ]
+}
