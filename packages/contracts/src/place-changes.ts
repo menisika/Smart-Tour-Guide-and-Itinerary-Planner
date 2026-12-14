@@ -42,6 +42,7 @@ export const placeRecordedAttributes = [
   'openingHours',
   'price',
   'ticketRequired',
+  'keyPlace',
 ] as const;
 export type PlaceRecordedAttribute = (typeof placeRecordedAttributes)[number];
 
@@ -89,6 +90,20 @@ export function nameAttribute(locale: string): string {
 export const attributeValueSchema = z.json();
 export type AttributeValue = z.infer<typeof attributeValueSchema>;
 
+// ── Key Places ──────────────────────────────────────────────────────────────
+
+/**
+ * How a Place got on its city's list of Key Places (ADR-0030, point 20): by
+ * how often its articles are read, by its heritage category — the two the
+ * list is seeded from — or because a Curator added it. The value of the
+ * attribute `keyPlace` is `{ how }` for a Key Place and `null` for any other.
+ */
+export const keyPlaceHows = ['views', 'heritage', 'curator'] as const;
+export const keyPlaceHowSchema = z.enum(keyPlaceHows);
+export type KeyPlaceHow = z.infer<typeof keyPlaceHowSchema>;
+export const keyPlaceValueSchema = z.strictObject({ how: keyPlaceHowSchema }).nullable();
+export type KeyPlaceValue = z.infer<typeof keyPlaceValueSchema>;
+
 // ── Origin and evidence ─────────────────────────────────────────────────────
 
 /**
@@ -110,8 +125,12 @@ export const changeOriginKinds = [
 ] as const;
 export type ChangeOriginKind = (typeof changeOriginKinds)[number];
 
-/** The rules a derived value comes from. */
-export const derivedRules = ['transliteration', 'tree'] as const;
+/**
+ * The rules a derived value comes from: the transliteration of a name, the
+ * parent a boundary gives, and the list of Key Places seeded from page views
+ * and heritage categories (ADR-0030, points 17 and 20).
+ */
+export const derivedRules = ['transliteration', 'tree', 'key-places'] as const;
 export type DerivedRule = (typeof derivedRules)[number];
 
 export const changeOriginSchema = z.discriminatedUnion('kind', [
@@ -167,6 +186,12 @@ export const changeEvidenceSchema = z.discriminatedUnion('kind', [
 ]);
 export type ChangeEvidence = z.infer<typeof changeEvidenceSchema>;
 
+/** A record of a Source, by the Source and its own identifier: `way/9001` of the map, `Q42` of Wikidata. */
+export const sourceRecordRefSchema = z
+  .strictObject({ sourceId: identifierSchema, recordId: z.string().min(1).max(256) })
+  .readonly();
+export type SourceRecordRef = z.infer<typeof sourceRecordRefSchema>;
+
 // ── Subject ─────────────────────────────────────────────────────────────────
 
 /** The statuses in which a Place is closed. */
@@ -183,7 +208,9 @@ export const closedStatuses: readonly PlaceStatus[] = ['temporarily-closed', 'pe
  * - `closed` and `reopened` are changes of status into or out of a closed
  *   status; any other change of status is an `attribute` change.
  * - `merged` leaves a marker on the merged Place, so that its identifier
- *   resolves to the one it was merged into; `split` names the Place split off.
+ *   resolves to the one it was merged into, and names the records of Sources
+ *   it took along; `split` names the Place split off and the records that
+ *   went to it — a Place merged in before is given back its identifier.
  */
 export const changeSubjectSchema = z.discriminatedUnion('kind', [
   z.strictObject({
@@ -199,8 +226,20 @@ export const changeSubjectSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ kind: z.literal('closed'), from: placeStatusSchema, to: placeStatusSchema }),
   z.strictObject({ kind: z.literal('reopened'), from: placeStatusSchema, to: placeStatusSchema }),
-  z.strictObject({ kind: z.literal('merged'), into: identifierSchema }),
-  z.strictObject({ kind: z.literal('split'), off: identifierSchema }),
+  z.strictObject({
+    kind: z.literal('merged'),
+    into: identifierSchema,
+    /** The records of Sources that were the merged Place's and went with it: what a split gives back. */
+    links: z.array(sourceRecordRefSchema).max(1000).optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('split'),
+    off: identifierSchema,
+    /** The records of Sources that went to the Place split off. */
+    links: z.array(sourceRecordRefSchema).max(1000).optional(),
+    /** The Place split off is one merged into this one before, given back its identifier. */
+    restored: z.boolean().optional(),
+  }),
   z.strictObject({
     kind: z.literal('confirmed'),
     attribute: placeAttributeKeySchema,

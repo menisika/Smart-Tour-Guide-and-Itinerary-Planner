@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { placesErrorCodes } from './city-version.ts';
+import { consoleErrorCodes } from './console.ts';
 import { journalErrorCodes } from './journal.ts';
 import { planningErrorCodes } from './planning.ts';
 import { routeEditErrorCodes } from './planning-editing.ts';
@@ -92,6 +93,7 @@ export const errorCodes = [
   ...routeEditErrorCodes,
   ...routePageErrorCodes,
   ...journalErrorCodes,
+  ...consoleErrorCodes,
 ] as const;
 
 export const errorCodeSchema = z.enum(errorCodes);
