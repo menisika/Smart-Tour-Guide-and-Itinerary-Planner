@@ -8,11 +8,13 @@ import type { IconName } from '../../ui/icons.generated';
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
 import { Icon } from '../../ui/base/Icon';
 import { Txt } from '../../ui/base/Txt';
+import { PhotoCredits } from '../../ui/route/PhotoCredits';
 import { Thumb } from '../../ui/route/Thumb';
 import { withAlpha } from '../../ui/theme/colour';
 import { useTheme } from '../../ui/theme/theme';
 import { sharedTheme, type ShownLeg, type ShownOption, type ShownStop } from './offered';
 import { distanceText, durationText } from './say';
+import { creditsOfStops, photoOfStop } from './stop-photos';
 
 /**
  * The stops of a Route in order, as the approved screen `route--list` draws
@@ -20,8 +22,10 @@ import { distanceText, durationText } from './say';
  * time in a column of its own, the start, a capsule with the number of each
  * stop on the line, the walk of each leg between them, and the finish. A row
  * is as tall as what it says, so that every reason and every warning is read
- * in full. A stop has its photograph beside it, or the sign of its kind until
- * the base has one (the owner's decision of 5 December 2026).
+ * in full. A stop has its photograph beside it, or the sign of its kind where
+ * the base has none (the owner's decision of 5 December 2026); whom the
+ * photographs are to be credited to is one tap away under the list, behind
+ * the camera (`PhotoCredits`; S1.11-01).
  */
 
 const KNOWN_KEYS: ReadonlySet<string> = new Set(messageKeys);
@@ -220,7 +224,7 @@ export function Timeline({
 
   const stop = (shown: ShownStop) => {
     const why = whyText(t, shown);
-    const photo = shown.place === null ? undefined : photos?.get(shown.place.placeId);
+    const photo = photoOfStop(shown, photos);
     return (
       <View key={`stop-${shown.order}`} role="listitem" style={{ flexDirection: 'row' }}>
         {time(clock(shown.arriveAt))}
@@ -282,16 +286,6 @@ export function Timeline({
               {t('options.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
             </Txt>
           )}
-          {photo === undefined ? null : (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
-              <View style={{ marginTop: space[2] }}>
-                <Icon name="camera" tone="ink2" size={SIGN} />
-              </View>
-              <Txt type="caption" tone="ink2" style={{ flex: 1 }}>
-                {t('routes.page.photo', { author: photo.author, licence: photo.licence })}
-              </Txt>
-            </View>
-          )}
           {shown.warnings.map((warning) => (
             <View
               key={warning}
@@ -338,12 +332,16 @@ export function Timeline({
     rows.push(end('finish', option.finishAt, finishWord, 'flag'));
   }
 
+  const credits = creditsOfStops(option.stops, photos);
   const list = (
-    <View role="list" aria-label={label}>
-      {rows}
-    </View>
+    <>
+      <View role="list" aria-label={label}>
+        {rows}
+      </View>
+      <PhotoCredits label={t('routes.photos.credits')} credits={credits} />
+    </>
   );
-  if (shared === null) return list;
+  if (shared === null) return <View style={{ gap: space[8] }}>{list}</View>;
   return (
     <View style={{ gap: space[12] }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>

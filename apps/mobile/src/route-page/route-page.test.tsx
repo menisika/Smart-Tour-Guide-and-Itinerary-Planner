@@ -73,7 +73,7 @@ if (fromPosition === undefined) throw new Error('No sample.');
 const firstPlace = fromPosition.route.stops.find((stop) => stop.type === 'place');
 if (firstPlace?.type !== 'place') throw new Error('No Place.');
 
-/** A photograph of the first Place, as the read returns it once the sources of photos exist (S1.4-02). */
+/** A photograph of the first Place, as the read of a page returns it (S1.11-01). */
 const PHOTO: PlacePhoto = {
   placeId: firstPlace.placeId,
   url: 'https://photos.promenade.test/first.jpg',
@@ -212,13 +212,22 @@ describe.each(supportedLocales)('the Route Page, in "%s"', (locale) => {
     expect(within(list).queryByText(say('planning.why.pinned'))).toBeNull();
   });
 
-  it('shows a Place with its photograph, its author and its licence', () => {
+  it('shows a Place with its photograph, and its author and licence one tap away behind the camera', () => {
     const { say } = page(locale, { ok: true, route: sharedOf(fromPosition) });
-    screen.getByText(say('routes.page.photo', { author: PHOTO.author, licence: PHOTO.licence }));
     const images = Array.from(document.querySelectorAll('img')).map((image) =>
       image.getAttribute('src'),
     );
     expect(images).toContain(PHOTO.url);
+    expect(screen.queryByText(`${PHOTO.author} · ${PHOTO.licence}`)).toBeNull();
+
+    const credits = screen.getByRole('button', { name: say('routes.photos.credits') });
+    expect(credits.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(credits);
+
+    expect(credits.getAttribute('aria-expanded')).toBe('true');
+    const list = screen.getByRole('list', { name: say('routes.photos.credits') });
+    const credit = within(list).getByRole('link');
+    within(credit).getByText(`${PHOTO.author} · ${PHOTO.licence}`);
   });
 
   it('takes a copy into the collection of this device, under the name it was shared with, and opens it', async () => {

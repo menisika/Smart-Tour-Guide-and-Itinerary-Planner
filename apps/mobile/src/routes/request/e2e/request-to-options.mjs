@@ -832,6 +832,49 @@ function expectMember(on, member) {
  * From the first launch to the options on the map, another option, and one opened.
  * @param {On} on @param {(typeof RUNS)[number]} run @param {Town} town @param {string} origin
  */
+/**
+ * The stops of a list whose Place has a photograph show it, read from the public bucket, and
+ * whom the photographs are to be credited to is one tap away behind the camera, under the list
+ * (S1.11-01; `KNW-17`, `NFR-19`). The fixed town's job reads the photographs of its town hall,
+ * its history museum and its old bridge from the answers recorded for its Sources.
+ * @param {import('playwright').Page} page
+ * @param {(key: string, values?: Record<string, unknown>) => string} say
+ * @param {readonly { url: string, sourcePage: string }[]} photos what the list's stops show
+ * @param {(name: string) => Promise<void>} picture
+ */
+async function photographsShown(page, say, photos, picture) {
+  expect(
+    photos.length > 0,
+    'no stop of the list has a photograph: the town was published without its photographs (job fixed-city)',
+  );
+  const list = page.getByRole('list', { name: say('options.stops') });
+  for (const photo of photos) {
+    await list.locator(`img[src="${photo.url}"]`).first().waitFor({ state: 'attached' });
+    const served = await fetch(photo.url);
+    expect(
+      served.ok && (served.headers.get('content-type') ?? '').startsWith('image/'),
+      `the photograph ${photo.url} is not served by the public bucket: ${served.status}`,
+    );
+  }
+  const credits = page.getByRole('button', { name: say('routes.photos.credits') });
+  await credits.scrollIntoViewIfNeeded();
+  expect(
+    (await credits.getAttribute('aria-expanded')) === 'false',
+    'the credits of the photographs are open before they are asked for',
+  );
+  await credits.click();
+  const listed = page.getByRole('list', { name: say('routes.photos.credits') }).getByRole('link');
+  await listed.first().waitFor();
+  await listed.last().scrollIntoViewIfNeeded();
+  const pages = new Set(photos.map((photo) => photo.sourcePage));
+  expect(
+    (await listed.count()) === pages.size,
+    `${await listed.count()} photographs are credited, the stops show ${pages.size}`,
+  );
+  await picture('photo-credits');
+  await credits.click();
+}
+
 async function toOptions(on, run, town, origin) {
   const { say, accessible, here, page, sent, answers, shot, button, answered, tapMap } = on;
 
@@ -1054,6 +1097,19 @@ async function toOptions(on, run, town, origin) {
   await rows.last().scrollIntoViewIfNeeded();
   await shot('opened-end');
   await accessible('an option opened');
+  const placesOffered = new Map(
+    (answers[0].body?.places ?? []).map((/** @type {any} */ place) => [place.placeId, place]),
+  );
+  await photographsShown(
+    page,
+    say,
+    chosen.route.stops.flatMap((/** @type {any} */ stop) => {
+      const photo = stop.type === 'place' ? placesOffered.get(stop.placeId)?.photo : undefined;
+      return photo === undefined ? [] : [photo];
+    }),
+    shot,
+  );
+  await accessible('an option opened, with the credits of its photographs');
 
   // 8. Back to the options, and back to the form.
   await button(say('options.back')).click();
@@ -2200,6 +2256,17 @@ async function toShared(on, run, browser, origin) {
   // The walking line follows the streets onto the map a moment after them.
   await page.waitForTimeout(1500);
   await shot('route-screen');
+  // The saved version keeps the photographs its Places were offered with, and shows them.
+  const keptPlaces = new Map(version.places.map((place) => [place.placeId, place]));
+  await photographsShown(
+    page,
+    say,
+    version.route.stops.flatMap((stop) => {
+      const photo = stop.type === 'place' ? keptPlaces.get(stop.placeId)?.photo : undefined;
+      return photo === undefined ? [] : [photo];
+    }),
+    shot,
+  );
   await button(say('routes.share.title')).click();
   await page.getByRole('dialog', { name: say('routes.share.title') }).waitFor();
   await button(new RegExp(`^${escaped(say('routes.share.copy'))}`)).click();
@@ -2353,6 +2420,16 @@ async function toShared(on, run, browser, origin) {
     );
     await visitorShot('route-page');
     await accessibleOn(guest, 'the Route Page');
+    await photographsShown(
+      guest,
+      say,
+      (shared.photos ?? []).filter((/** @type {any} */ photo) =>
+        shared.stops.some(
+          (/** @type {any} */ stop) => stop.type === 'place' && stop.placeId === photo.placeId,
+        ),
+      ),
+      visitorShot,
+    );
 
     // 5. Handed over from the Route Page: the same links and files as from the application.
     await guest

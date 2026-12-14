@@ -1,65 +1,21 @@
 import { useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { useInterfaceLanguage } from '../i18n/InterfaceLanguage';
 import { useTranslator } from '../i18n/LocaleProvider';
 import { useDeviceDatabase } from '../storage/DeviceDatabaseContext';
-import { Icon } from '../ui/base/Icon';
-import { Touch } from '../ui/base/Touch';
-import { Txt } from '../ui/base/Txt';
 import { Options } from '../ui/controls/Options';
 import { Heading } from '../ui/layout/Heading';
 import { Over } from '../ui/layout/Over';
+import { CreditRow } from '../ui/lists/CreditRow';
 import { SettingList } from '../ui/lists/Settings';
-import { Thumb } from '../ui/route/Thumb';
 import { Banner } from '../ui/states/Banner';
 import { useTheme } from '../ui/theme/theme';
 import { PageColumn, ROOT_TOP } from './PageColumn';
 import { tasteCounts, withStoryLanguage } from './profile-edits';
 import { useProfile } from './ProfileProvider';
-import { photoCredits, type PhotoCredit } from './set-up-pictures';
+import { photoCredits } from './set-up-pictures';
 import type { SetUpStep } from './SetUpScreen';
-
-/** The side of a photograph in the list of credits, as in a row of Places (`PlaceRow`). */
-const THUMB = 44;
-
-/**
- * Whom one photograph is to be credited to: the photograph itself, what it
- * shows, its author and its licence. The row leads to the page the
- * photograph was taken from, which holds the licence itself.
- */
-function CreditRow({ credit, first }: { readonly credit: PhotoCredit; readonly first: boolean }) {
-  const theme = useTheme();
-  const { space } = theme;
-  return (
-    <Touch
-      accessibilityRole="link"
-      onPress={() => {
-        // A device with nothing to open a page with keeps the credit in sight all the same.
-        Linking.openURL(credit.page).catch(() => undefined);
-      }}
-      style={[
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space[12],
-          minHeight: theme.size.control,
-          paddingVertical: space[8],
-        },
-        first ? null : { boxShadow: `inset 0 0.5px 0 ${theme.color.rule}` },
-      ]}
-    >
-      <Thumb photo={credit.source} kind={credit.kind} size={THUMB} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt type="body">{credit.name}</Txt>
-        <Txt type="caption" tone="ink2">
-          {`${credit.author} · ${credit.licence}`}
-        </Txt>
-      </View>
-      <Icon name="external" tone="ink3" size={theme.size.iconS} />
-    </Touch>
-  );
-}
 
 export interface ProfileViewProps {
   /** Opens a page of the set-up, to change what is set. */
@@ -263,7 +219,17 @@ export function ProfileView({ onEdit }: ProfileViewProps) {
           <View role="list" aria-label={t('profile.photoCredits')}>
             {credits.map((credit, index) => (
               <View key={credit.page} role="listitem">
-                <CreditRow credit={credit} first={index === 0} />
+                <CreditRow
+                  credit={{
+                    photo: credit.source,
+                    kind: credit.kind,
+                    name: credit.name,
+                    author: credit.author,
+                    licence: credit.licence,
+                    page: credit.page,
+                  }}
+                  first={index === 0}
+                />
               </View>
             ))}
           </View>

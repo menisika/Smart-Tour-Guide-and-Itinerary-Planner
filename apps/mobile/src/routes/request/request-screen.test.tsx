@@ -42,6 +42,7 @@ import { durationText, timeSpanText } from './say';
 import {
   cityList,
   classicRoute,
+  GARDEN_PHOTO,
   inTown,
   ok,
   otherRoute,
@@ -84,6 +85,7 @@ configure({ asyncUtilTimeout: 10_000 });
 afterEach(() => {
   cleanup();
   map.props = null;
+  vi.unstubAllGlobals();
 });
 
 const DENIED: PositionAnswer = { kind: 'denied' };
@@ -282,6 +284,52 @@ describe.each(supportedLocales)('requesting a Route and choosing an option, in "
     await press(say('options.back'));
     expect(button(say('request.build'))).toBeTruthy();
     expect(map.props?.routes).toEqual([]);
+  });
+
+  it('shows the photograph of a stop on the options and in the option opened, the sign of its kind where it has none, and its credit one tap away (KNW-17)', async () => {
+    // The test's browser fetches no image: a photograph stays "loading", and is drawn as such.
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: unknown = null;
+        onerror: unknown = null;
+        src = '';
+      },
+    );
+    const { say } = open(locale);
+    await askFromPickedStart(say);
+    const options = await screen.findByRole('radiogroup', { name: say('options.name') });
+    // The photographs are drawn once their loading has begun.
+    await settle();
+
+    const sources = () =>
+      Array.from(document.querySelectorAll('img')).map((image) => image.getAttribute('src'));
+    // Each option shows its Places as photographs: the garden's, the others' signs.
+    expect(sources().filter((source) => source === GARDEN_PHOTO.url).length).toBeGreaterThan(0);
+    expect(
+      within(options).queryByText(`${GARDEN_PHOTO.author} · ${GARDEN_PHOTO.licence}`),
+    ).toBeNull();
+
+    await press(say('options.open'));
+    const stops = screen.getByRole('list', { name: say('options.stops') });
+    const garden = within(stops)
+      .getAllByRole('listitem')
+      .find((row) =>
+        row.textContent.includes(locale === 'ru' ? 'Botanichesky sad' : 'Botanical Garden'),
+      );
+    expect(garden?.querySelector('img')?.getAttribute('src')).toBe(GARDEN_PHOTO.url);
+    const museum = within(stops)
+      .getAllByRole('listitem')
+      .find((row) =>
+        row.textContent.includes(locale === 'ru' ? 'Muzey chasov' : 'Museum of Clocks'),
+      );
+    expect(museum?.querySelector('img')).toBeNull();
+
+    await press(say('routes.photos.credits'));
+    const credits = screen.getByRole('list', { name: say('routes.photos.credits') });
+    const [credit, ...others] = within(credits).getAllByRole('link');
+    expect(others).toEqual([]);
+    expect(credit?.textContent).toContain(`${GARDEN_PHOTO.author} · ${GARDEN_PHOTO.licence}`);
   });
 
   it("steps back on Android's own back as the control at the top does, and leaves the form to the system", async () => {

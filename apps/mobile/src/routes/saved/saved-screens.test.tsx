@@ -59,6 +59,7 @@ configure({ asyncUtilTimeout: 10_000 });
 afterEach(() => {
   cleanup();
   map.props = null;
+  vi.unstubAllGlobals();
 });
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -109,9 +110,23 @@ const noPages: RoutePagesApi = {
   page: () => Promise.resolve({ kind: 'unreachable' }),
 };
 
-async function savedRouteScreen(locale: Locale, pages: RoutePagesApi = noPages) {
+/** A photograph the server named with a Place of a saved version (S1.11-01). */
+const PHOTO = {
+  url: 'https://photos.promenade.test/b-330.jpg',
+  largeUrl: 'https://photos.promenade.test/b-1280.jpg',
+  author: 'A. Photographer',
+  licence: 'CC BY-SA 4.0',
+  licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  sourcePage: 'https://photos.promenade.test/File:B.jpg',
+} as const;
+
+async function savedRouteScreen(
+  locale: Locale,
+  pages: RoutePagesApi = noPages,
+  change: (version: RouteVersion) => RouteVersion = (version) => version,
+) {
   const { collection, sent } = collectionWithServer();
-  const { version } = editableVersion(3);
+  const version = change(editableVersion(3).version);
   await collection.save(version);
   const onBack = vi.fn();
   render(
@@ -157,6 +172,41 @@ describe.each(supportedLocales)('a saved Route, in "%s"', (locale) => {
       expect(copy()).not.toBeNull();
     });
     expect(screen.queryByText(say('routes.share.waiting'))).toBeNull();
+  });
+
+  it('shows the photograph its Place carries on a stop and in the list being edited, the sign of the kind elsewhere, and the credit one tap away (KNW-17)', async () => {
+    // The test's browser fetches no image: a photograph stays "loading", and is drawn as such.
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: unknown = null;
+        onerror: unknown = null;
+        src = '';
+      },
+    );
+    const { say } = await savedRouteScreen(locale, noPages, (version) => ({
+      ...version,
+      places: version.places.map((place) =>
+        place.placeId === 'place-b' ? { ...place, photo: PHOTO } : place,
+      ),
+    }));
+    const rowOf = (name: string) =>
+      within(screen.getByRole('list', { name: say('options.stops') }))
+        .getAllByRole('listitem')
+        .find((row) => row.textContent.includes(name));
+    // The photograph is drawn once its loading has begun.
+    await settle();
+
+    expect(rowOf('place-b')?.querySelector('img')?.getAttribute('src')).toBe(PHOTO.url);
+    expect(rowOf('place-a')?.querySelector('img')).toBeNull();
+    expect(screen.queryByText(`${PHOTO.author} · ${PHOTO.licence}`)).toBeNull();
+    await press(say('routes.photos.credits'));
+    const credits = screen.getByRole('list', { name: say('routes.photos.credits') });
+    within(credits).getByText(`${PHOTO.author} · ${PHOTO.licence}`);
+
+    await press(say('routes.route.edit'));
+    await screen.findByRole('heading', { name: say('routes.edit.title') });
+    expect(rowOf('place-b')?.querySelector('img')?.getAttribute('src')).toBe(PHOTO.url);
   });
 
   it('is reordered by the keys alone, with no network, and lists both versions', async () => {
