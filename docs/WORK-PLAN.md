@@ -79,7 +79,7 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>7 of 13 done"]:::progress
+    S1_3["<b>S1.3</b> · The base of Places<br/>8 of 13 done"]:::progress
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>0 of 14 done"]:::todo
     S1_5["<b>S1.5</b> · Voice<br/>0 of 7 done"]:::todo
     S1_6["<b>S1.6</b> · The guided Outing<br/>0 of 7 done"]:::todo
@@ -118,7 +118,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 98 todo · 2 in progress · 0 blocked · 40 done · 7 dropped.
+147 steps in 19 increments: 98 todo · 1 in progress · 0 blocked · 41 done · 7 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -167,7 +167,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-02 | Change records, history and undo; doubles that fail on purpose | build | **dropped** | S1.3-01, S1.1-01, S1.1-02, S1.0-06 |
 | S1.3-03 | Sources: the map, Wikidata and popularity on one connector framework | build | **done** | S1.2-99, S1.1-06, S1.1-10, S1.0-06 |
 | S1.3-04 | The base gathered and matched through change records | build | **done** | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
-| S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | **in progress** | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
+| S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | **done** | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
 | S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | todo | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
 | S1.3-08 | The Curator's queues | build | todo | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
@@ -2661,7 +2661,7 @@ flowchart LR
   S1_3_02["<b>S1.3-02</b><br/>Change records, history and undo; doubles that fail on purpose"]:::outside
   S1_3_03["<b>S1.3-03</b><br/>Sources: the map, Wikidata and popularity on one connector framework"]:::done
   S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::done
-  S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::progress
+  S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::done
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
   S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::todo
   S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::todo
@@ -3083,12 +3083,12 @@ The city version already reads the base: it leaves out hidden, permanently close
 
 ### S1.3-05 · The console: a Curator signs in, finds, traces and edits Places
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99
 - **Requirements:** `ACC-7`, `ACC-8`, `ACC-9`, `NFR-31`, `CUR-5`, `CUR-9`, `CUR-12`, `PLC-1`, `PLC-2`, `PLC-6`, `PLC-9`, `PLC-11`, `PLC-12`
 - **Decisions:** ADR-0019 (points 3, 6, 7), ADR-0007 (point 5), ADR-0028 (point 7), ADR-0030 (points 2, 3, 4, 17, 20), ADR-0031 (points 2, 4, 5, 10, 21, 22), ADR-0029 (point 8), ADR-0010 (point 1), ADR-0008 (point 2), ADR-0025
-- **Review:** —
+- **Review:** covered by the next review (2 of 5) — #76
 - **Asked:** how a Curator signs in before S1.8-01 (the increment critic's question): the owner chose Google through Firebase Authentication, the screen showing only the methods that exist until S1.8-01 adds the e-mail code; which library draws boundaries, Entrances and parking points on the console's map: the owner chose `terra-draw` with its MapLibre adapter (MIT, in MapLibre's own examples; a multipolygon is kept as several polygons and joined on save) — both 13 December 2026
 - **Was:** `S1-ACC-03`, `S1-CUR-01`, `S1-CUR-02`, `S1-CUR-03`, `S1-PLC-09`, `S1-PLC-17` (part)
 
@@ -3098,7 +3098,7 @@ The city version already reads the base: it leaves out hidden, permanently close
 
 The console is a placeholder today (`apps/console/src/App.tsx`). Boundaries, Entrances and parking points are drawn on the map with `terra-draw` and its MapLibre adapter, a new dependency the owner approved on 13 December 2026.
 
-**Contract first.** The session commits the console's API conventions in `packages/contracts` — the console endpoint group, its error envelope, a Place as the console reads it with names and their marks per language, and the endpoints of the list of Places, the Place page and the Curator operations; the declaration an endpoint uses to name the internal role it needs, and the audit writer's call signature; the migrations of roles and of the audit log; the Curator operations of `places/index.ts` as signatures (edit an attribute, merge, split, hide and unhide, select and deselect a Venue, move with a re-linked Dossier, preview resolved intervals, add and remove a Key Place); the knowledge module's interface for re-linking a Dossier, declared with an implementation that has nothing to re-link until S1.4-03; and the interface texts in `packages/i18n` in both languages.
+**Contract first.** The step's first commits hold the console's API conventions in `packages/contracts` — the console endpoint group, its error envelope, a Place as the console reads it with names and their marks per language, and the endpoints of the list of Places, the Place page and the Curator operations; the declaration an endpoint uses to name the internal role it needs, and the audit writer's call signature; the migrations of roles and of the audit log; the Curator operations of `places/index.ts` as signatures (edit an attribute, merge, split, hide and unhide, select and deselect a Venue, move with a re-linked Dossier, preview resolved intervals, add and remove a Key Place); the knowledge module's interface for re-linking a Dossier, declared with an implementation that has nothing to re-link until S1.4-03; and the interface texts in `packages/i18n` in both languages. The worker wrote them with the rest; they come first in the branch, and the migrations open the api commits that follow. The console module has a schema of its own, empty until a console table is needed, as the migration check asks of a module.
 
 **Done when**
 
@@ -3116,12 +3116,12 @@ The console is a placeholder today (`apps/console/src/App.tsx`). Boundaries, Ent
 
 **Tasks**
 
-- [ ] Add roles to the `identity` schema (person, role, granted by, granted at, revoked at); several roles per person; Moderator exists from S1 with no powers until S2.
-- [ ] Mirror roles into Firebase custom claims on change; the guard always checks the database, the claim only shapes the console's interface.
-- [ ] Add the internal guard in place of today's refusal of everyone: an endpoint declares the role it needs; a request without it is refused with the envelope's code and logged with the hashed identifier, the endpoint and the time.
-- [ ] Write the audit writer on the unit of work of S1.0-04: who, what (action code), when, on what (entity type and identifier), with the before and after of changed fields where small; the audit table accepts inserts only (no update or delete grants).
-- [ ] Add a check that fails any console endpoint without an audit-log write (a test that enumerates the routes).
-- [ ] Add a one-off job, run by the owner, that grants the first Administrator and Curator roles to a person named by their account. The endpoints that grant and revoke roles and read the audit log come with Administration, the first to call them (S2.0-16).
+- [x] Add roles to the `identity` schema (person, role, granted by, granted at, revoked by, revoked at); several roles per person; Moderator exists from S1 with no powers until S2.
+- [x] Mirror roles into Firebase custom claims on change; the guard always checks the database, the claim only shapes the console's interface.
+- [x] Add the internal guard in place of today's refusal of everyone: an endpoint declares the role it needs; a request without it is refused with the envelope's code and logged with the hashed identifier, the endpoint and the time.
+- [x] Write the audit writer on the unit of work of S1.0-04: who, what (action code), when, on what (entity type and identifier), with the before and after of changed fields where small; the audit table accepts inserts only: update and delete are revoked from the application's role, and triggers refuse update, delete and truncate. The migration check learned grants and revokes on a module's own tables and repeatable functions and triggers in its own schema.
+- [x] Add a check that fails any console endpoint without an audit-log write (a test that enumerates the routes).
+- [x] Add a one-off job, run by the owner, that grants the first Administrator and Curator roles to a person named by their account — `job grant-roles <account> [roles…]`, the account given by its identifier or its address. The endpoints that grant and revoke roles and read the audit log come with Administration, the first to call them (S2.0-16).
 
 **Lane done when**
 
@@ -3139,35 +3139,35 @@ The console is a placeholder today (`apps/console/src/App.tsx`). Boundaries, Ent
 
 **Tasks**
 
-- [ ] Implement merge and split. They carry Routes, Visits and Dossiers through markers and are reversible by the opposite operation. A Place protected in the sense of S1.3-04 is shown as such, and its merge or split is the Curator's decision.
-- [ ] Implement hide and unhide. A hidden Place is never in a city version.
-- [ ] Implement Venue selection: a Venue is a stop in city versions only while it is selected, and lodging and entertainment are never Venues.
-- [ ] Implement edits of every Curator-editable attribute: boundary, Entrances, Access Rules, kind, outside or inside, manual flag, trigger radius, parking points per Travel Mode and names. Each edit is recorded as an accepted change record and outranks every Source.
-- [ ] Preview the resolved intervals of an edited Place for the next two weeks before it is saved.
-- [ ] Re-link the Dossier of a moved Place to the new Place through the knowledge module's interface.
-- [ ] Seed each city's list of Key Places from page views and the highest heritage categories — the Sources of popularity of S1.1-10 and the heritage identifiers of Wikidata — and let a Curator add and remove entries as change records (moved from S1.3-09). The queue of Proposed Changes of S1.3-08 orders by it.
+- [x] Implement merge and split. They carry Routes, Visits and Dossiers through markers and are reversible by the opposite operation. Splitting off a merged Place's own records gives it back under its old identifier; splitting a Place never merged creates a new one with a copy of its state and a Curator's creation record. A Place protected in the sense of S1.3-04 is shown as such, and its merge or split is the Curator's decision.
+- [x] Implement hide and unhide. A hidden Place is never in a city version.
+- [x] Implement Venue selection: a Venue is a stop in city versions only while it is selected, and lodging and entertainment are never Venues.
+- [x] Implement edits of every Curator-editable attribute: boundary, Entrances, Access Rules, kind, outside or inside, manual flag, trigger radius, parking points per Travel Mode and names. Each edit is recorded as an accepted change record and outranks every Source. One save of the Place page sends up to 40 edits as one action, so it writes one `place.edit` entry of the audit log that lists every changed field.
+- [x] Preview the resolved intervals of an edited Place for the next two weeks before it is saved — a read (`GET`), which writes no audit entry.
+- [x] Re-link the Dossier of a moved Place to the new Place through the knowledge module's interface — `KnowledgeApi.relinkDossier` of a new `knowledge` module (`apps/api/src/modules/knowledge/**`), which has nothing to re-link until S1.4-03.
+- [x] Seed each city's list of Key Places from page views and the highest heritage categories — the Sources of popularity of S1.1-10 and the heritage identifiers of Wikidata — and let a Curator add and remove entries as change records (moved from S1.3-09). The queue of Proposed Changes of S1.3-08 orders by it. A Key Place is an attribute of the Place (`keyPlace`), set through change records under the derived rule `key-places` by `fixed-city` and `city-from-extract`; a Place that is both national heritage and among the most read is listed by heritage, which does not move with the month's page views.
 
 **Lane done when**
 
 - Merge then split restores the original Places, and old identifiers resolve to the right Place after a merge.
 - A Venue no Curator selected is no stop in any city version — only the place of a Break (S1.1-10) — and a selected one is.
-- After any Curator edit, a gathering run on the fixture leaves the edited attribute unchanged (part of the Base of Places suite).
+- After any Curator edit, a gathering run on the fixture leaves the edited attribute unchanged (the console's integration test, which runs the gathering again over the edit).
 
 #### console · Sign-in, the list of Places and the map
 
 - **Owns:** `apps/console/src/**`, `apps/api/src/modules/console/**`
 - **Was:** `S1-CUR-01`
 
-**Goal.** The console signs a person in, shows only what their internal roles allow, calls the API through typed clients generated from the shared contracts, renders a MapLibre map from the city's PMTiles, and lets a Curator find one Place among a city's thousands — by name in the list of Places, among the Key Places, or on the map.
+**Goal.** The console signs a person in, shows only what their internal roles allow, calls the API through a typed client that checks every answer against the shared contracts, renders a MapLibre map from the city's PMTiles, and lets a Curator find one Place among a city's thousands — by name in the list of Places, among the Key Places, or on the map.
 
 **Tasks**
 
-- [ ] Add sign-in as the owner decides (above), and the two refusals of `console-sign-in` (D-05).
-- [ ] Add routing, layout and navigation by role.
-- [ ] Add a typed API client validated against `packages/contracts`, with the error envelope handled.
-- [ ] Add a map component with MapLibre GL JS reading the city version's PMTiles and showing OpenStreetMap attribution.
-- [ ] Add the list of Places as the approved `console-places` draws it (D-05): a search by name in either language, filters by kind, area and status (`usual`), the list of Key Places with how each got on it (`keys`), the Territories with no tagged Entrance flagged (`flagged`), and nothing found (`empty`).
-- [ ] Add interface texts to `packages/i18n` in both languages.
+- [x] Add sign-in as the owner decides (above), and the two refusals of `console-sign-in` (D-05).
+- [x] Add routing, layout and navigation by role — a small router on the History API, since a routing library would be a new dependency. Below 1024 px the layout narrows (the navigation becomes a band, the map sits above its pane) so that text at 200 % fits; the drawings are for a desk.
+- [x] Add a typed API client validated against `packages/contracts`, with the error envelope handled — the endpoint definitions and schemas of `packages/contracts` themselves, the ones the server validates with, and no generated code; every request has a 30-second limit.
+- [x] Add a map component with MapLibre GL JS reading the city version's PMTiles and showing OpenStreetMap attribution.
+- [x] Add the list of Places as the approved `console-places` draws it (D-05): a search by name in either language, filters by kind, area and status (`usual`), the list of Key Places with how each got on it (`keys`), the Territories with no tagged Entrance flagged (`flagged`), and nothing found (`empty`).
+- [x] Add interface texts to `packages/i18n` in both languages.
 
 **Lane done when**
 
@@ -3182,14 +3182,14 @@ The console is a placeholder today (`apps/console/src/App.tsx`). Boundaries, Ent
 
 **Tasks**
 
-- [ ] Add the Place page with all attributes, each showing provenance, licence and last confirmation.
-- [ ] Add drawing and editing of Territory boundaries and Entrances on the map.
-- [ ] Add the Access Rules editor with a preview of the resolved intervals for the next two weeks.
-- [ ] Add edits for kind, outside or inside, manual flag, trigger radius, the parking points per Travel Mode, and names with their marks.
-- [ ] Save each edit through the Curator operations above as an accepted change record.
-- [ ] Show the history of a Place: change records in order, with origin, evidence and state.
-- [ ] Add undo where allowed, with the reason shown where it is refused.
-- [ ] Add merge (pick a duplicate on the map or in the list), split, and hide or unhide, each with a confirmation.
+- [x] Add the Place page with all attributes, each showing provenance, licence and last confirmation.
+- [x] Add drawing and editing of Territory boundaries and Entrances on the map.
+- [x] Add the Access Rules editor with a preview of the resolved intervals for the next two weeks.
+- [x] Add edits for kind, outside or inside, manual flag, trigger radius, the parking points per Travel Mode, and names with their marks.
+- [x] Save each edit through the Curator operations above as an accepted change record.
+- [x] Show the history of a Place: change records in order, with origin, evidence and state.
+- [x] Add undo where allowed, with the reason shown where it is refused.
+- [x] Add merge (pick a duplicate on the map or in the list), split, and hide or unhide, each with a confirmation.
 
 **Lane done when**
 
@@ -8836,6 +8836,12 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.3-04 | Each ledger line of a run gets its counts of matched and unmatched records                                                                                                                                                                                                                                                                                                                        | #74          |
 | S1.3-04 | A Place outside every city gets the region of the area it lies in, and a city loaded after its Places takes them in                                                                                                                                                                                                                                                                               | #74          |
 | S1.3-04 | A change of parent is a change record in the city build too, not only in the gathering                                                                                                                                                                                                                                                                                                            | #74          |
+| S1.3-05 | Every request of the console has a 30-second limit, and a request lost on the way says the network is the cause                                                                                                                                                                                                                                                                                   | #76          |
+| S1.3-05 | Undoing an undo is offered as "Give the edit back"                                                                                                                                                                                                                                                                                                                                                | #76          |
+| S1.3-05 | The console's map redraws when the theme changes, and zooms without motion when the system asks for reduced motion                                                                                                                                                                                                                                                                                | #76          |
+| S1.3-05 | A page address with broken escapes opens "not found" instead of failing                                                                                                                                                                                                                                                                                                                           | #76          |
+| S1.3-05 | The list of Places has a map view beside the list                                                                                                                                                                                                                                                                                                                                                 | #76          |
+| S1.3-05 | The console lays itself out below 1024 px, so that text at 200 % fits                                                                                                                                                                                                                                                                                                                             | #76          |
 
 ## Proposals for the owner
 
@@ -8941,6 +8947,12 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.3-04                                 | When one Source fails, match the other against the failed Source's snapshot in force instead of holding the whole gathering                                                                                                                                                                                                                      | Today a failing Source changes nothing in the base, as `NFR-11` asks, but a Source that keeps failing also stops the updates of the other                                                                                                                                                                                                                                              |
 | S1.3-04                                 | Fill `lastCheckedOn` of a city version from the confirmation records (`PLC-1`, `RTE-12`)                                                                                                                                                                                                                                                         | The version's check date does not yet come from what was confirmed                                                                                                                                                                                                                                                                                                                     |
 | S1.3-04                                 | A GIN index on the Places of `planning.route_version` once saved Routes grow                                                                                                                                                                                                                                                                     | The question "does a kept Route refer to this Place" scans the versions                                                                                                                                                                                                                                                                                                                |
+| S1.3-05                                 | Put Google's own "G" mark on the console's sign-in button; no Apple sign-in in the console                                                                                                                                                                                                                                                       | The approved drawing shows a plain button, and the mark is Google's asset under its brand rules (free); Apple sign-in on the web needs a paid Apple developer account, and a few Curators all have Google. Recommended: the mark when S1.8-01 rebuilds sign-in, no Apple                                                                                                               |
+| S1.3-05                                 | Russian nested quotes as «Пекарня „Корица“» instead of «Пекарня «Корица»»                                                                                                                                                                                                                                                                        | The Russian norm nests „…“ inside «…»; a name in quotes within a quoted text reads as two closings today. Recommended: yes, in `packages/i18n` for every surface                                                                                                                                                                                                                       |
+| S1.3-05                                 | A tooltip with the Place's name on the dots of the map of Places in the console                                                                                                                                                                                                                                                                  | Today a dot says nothing until it is clicked; with thousands of Places a Curator scans the map. Recommended: yes                                                                                                                                                                                                                                                                       |
+| S1.3-05                                 | "Add to the list" by search from the panel of Key Places                                                                                                                                                                                                                                                                                         | Today a Curator adds a Key Place from the Place's own page only. Recommended: yes, when S1.3-08 builds the queues                                                                                                                                                                                                                                                                      |
+| S1.3-05                                 | Write the terms of D-04 in lower case ("ключевое место", "вложенные места")                                                                                                                                                                                                                                                                      | The drawing capitalises them, while ui-rules 7.2 writes glossary terms in lower case in running text; the console follows the rules. Recommended: correct the drawing                                                                                                                                                                                                                  |
+| S1.3-05                                 | Decide whether the history offers "Give the edit back" on an undo that was applied                                                                                                                                                                                                                                                               | The API allows undoing an undo, and the console offers it; a Curator may read it as a second undo. Recommended: keep it, the label says what it does                                                                                                                                                                                                                                   |
 
 ## Plan change log
 
