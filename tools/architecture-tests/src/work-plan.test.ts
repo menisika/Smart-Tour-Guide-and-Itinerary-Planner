@@ -9,10 +9,10 @@ import { repositoryRoot } from './repository.ts';
 
 /**
  * `scripts/check-work-plan.mjs` is what makes the plan's process leave traces:
- * a step cannot be closed without the pull request of its review and a record
- * of what the owner was asked, an increment cannot be closed without the
- * critic's report, and the next one cannot start before that. Each rule is
- * proven here on a small plan that breaks exactly that rule.
+ * a step cannot be closed with a task open, an increment cannot be closed
+ * without the outcome of the front review of its screens, and the next one
+ * cannot start before that. Each rule is proven here on a small plan that
+ * breaks exactly that rule.
  */
 const script = join(repositoryRoot, 'scripts/check-work-plan.mjs');
 const scratch = mkdtempSync(join(tmpdir(), 'promenade-work-plan-'));
@@ -35,8 +35,6 @@ const SPECIFICATION = `# Specification
 |---|---|---|
 | NFR-1 | Every Route shown is feasible. | 100 % |
 `;
-
-const REPORT = '# The gate\n\n## Findings\n\nNone.\n';
 
 interface StepOptions {
   readonly status?: string;
@@ -63,8 +61,9 @@ function step(id: string, options: StepOptions = {}): string {
     `- **Depends on:** ${options.dependsOn ?? '—'}`,
     `- **Requirements:** ${options.requirements ?? '—'}`,
     ...(kind === 'gate' || options.decisions === false ? [] : ['- **Decisions:** ADR-0006']),
-    `- **Review:** ${options.review ?? '—'}`,
-    `- **Asked:** ${options.asked ?? '—'}`,
+    // Since 14 December 2026 a build step has neither field; those closed before keep theirs.
+    ...(options.review === undefined ? [] : [`- **Review:** ${options.review}`]),
+    ...(options.asked === undefined ? [] : [`- **Asked:** ${options.asked}`]),
     ...(options.dropped === undefined ? [] : [`- **Dropped:** ${options.dropped}`]),
     '',
     '**Outcome.** Something a person can see.',
@@ -78,22 +77,18 @@ function step(id: string, options: StepOptions = {}): string {
   ].join('\n');
 }
 
-/** A step that was closed as the rules ask. */
-const closed = (extra: StepOptions = {}): StepOptions => ({
-  status: 'done',
-  review: '2 findings, both corrected — #21',
-  asked: 'nothing: the step left no question open',
-  ...extra,
-});
+/** A step that was closed as the rules ask: done, with every task ticked. */
+const closed = (extra: StepOptions = {}): StepOptions => ({ status: 'done', ...extra });
 
-/** A gate that was closed as the rules ask; its report must exist too. */
+/** A gate that was closed as the rules ask, with the outcome of its front review. */
 const closedGate = (increment: string, extra: StepOptions = {}): StepOptions => ({
   kind: 'gate',
   status: 'done',
-  review: `docs/reviews/${increment}.md — 1 finding, corrected`,
-  asked: 'the owner decided the one open finding',
+  review: `Front review: 6.5 → 8.5 / 10, 4 findings — 3 corrected, 1 answered — docs/reviews/${increment}.md`,
   ...extra,
 });
+
+const NO_SCREENS = 'No screens were built — nothing to review';
 
 function increment(id: string, ...steps: string[]): string {
   return [
@@ -140,13 +135,14 @@ interface Overrides {
   readonly secondExtra?: string[];
   readonly secondGate?: StepOptions;
   readonly beta?: StepOptions;
+  readonly betaGate?: StepOptions;
 }
 
-const betaIncrement = (beta: StepOptions = {}): string =>
+const betaIncrement = (beta: StepOptions = {}, betaGate: StepOptions = {}): string =>
   increment(
     'S4.1',
     step('S4.1-01', { requirements: '`OUT-15`', body: '', ...beta }),
-    step('S4.1-99', { kind: 'gate', title: 'Closing stage S4', body: '' }),
+    step('S4.1-99', { kind: 'gate', title: 'Closing stage S4', body: '', ...betaGate }),
   );
 
 /**
@@ -167,30 +163,23 @@ function soundPlan(overrides: Overrides = {}): string {
       ...(overrides.secondExtra ?? []),
       step('S1.2-99', { kind: 'gate', title: 'Closing stage S1', ...overrides.secondGate }),
     ),
-    betaIncrement(overrides.beta),
+    betaIncrement(overrides.beta, overrides.betaGate),
   );
 }
 
 let run = 0;
 
 /** Regenerates the blocks of the plan, then checks it, as `plan:update` and `lint:plan` do. */
-function check(
-  planText: string,
-  reports: Readonly<Record<string, string>> = {},
-): { ok: boolean; output: string; regenerated: string } {
+function check(planText: string): { ok: boolean; output: string; regenerated: string } {
   run += 1;
   const directory = join(scratch, String(run));
-  const reviews = join(directory, 'reviews');
-  mkdirSync(reviews, { recursive: true });
-  for (const [name, text] of Object.entries(reports)) {
-    writeFileSync(join(reviews, `${name}.md`), text);
-  }
+  mkdirSync(directory, { recursive: true });
   const planPath = join(directory, 'plan.md');
   const specPath = join(directory, 'spec.md');
   writeFileSync(planPath, planText);
   writeFileSync(specPath, SPECIFICATION);
 
-  const options = ['--plan', planPath, '--spec', specPath, '--reviews', reviews];
+  const options = ['--plan', planPath, '--spec', specPath];
   spawnSync(process.execPath, [script, ...options, '--write'], { encoding: 'utf8' });
   const result = spawnSync(process.execPath, [script, ...options], { encoding: 'utf8' });
   return {
@@ -213,86 +202,35 @@ describe('the work plan is checked', () => {
     expect(result.status).toBe(0);
   });
 
-  describe('a step is closed only with the traces of how it was closed', () => {
-    it('accepts a step closed with its review, its questions and its tasks ticked', () => {
-      expect(check(soundPlan({ first: closed() })).ok).toBe(true);
+  describe('a step is closed with its tasks ticked', () => {
+    it('accepts a build step closed with no "Review" and no "Asked" field', () => {
+      expect(step('S1.1-01', closed())).not.toMatch(/\*\*(?:Review|Asked):\*\*/);
+      const result = check(soundPlan({ first: closed() }));
+      expect(result.output).toContain('Work plan: 6 steps');
+      expect(result.ok).toBe(true);
     });
 
-    it('refuses one without a review', () => {
-      const result = check(soundPlan({ first: closed({ review: '—' }) }));
-      expect(result.ok).toBe(false);
-      expect(result.output).toContain('S1.1-01 is done, but its "Review" field is empty');
+    it('keeps the "Review" and "Asked" fields of steps closed before 14 December 2026 as history', () => {
+      const old = closed({ review: 'covered by the review after S1.1-07 — #22', asked: '—' });
+      expect(check(soundPlan({ first: old })).ok).toBe(true);
     });
 
-    it('refuses a review that names no pull request', () => {
-      const result = check(soundPlan({ first: closed({ review: 'ok' }) }));
-      expect(result.ok).toBe(false);
-      expect(result.output).toContain("names the step's own pull request");
-    });
-
-    it('refuses one with no record of what the owner was asked', () => {
-      const result = check(soundPlan({ first: closed({ asked: '—' }) }));
-      expect(result.ok).toBe(false);
-      expect(result.output).toContain('S1.1-01 is done, but its "Asked" field is empty');
+    it('lets any number of closed build steps go without a review', () => {
+      const waiting = (number: number): string =>
+        step(
+          `S1.1-0${String(number)}`,
+          closed({ review: `covered by the next review (${String(number)} of 5)` }),
+        );
+      const result = check(
+        soundPlan({ first: closed(), firstExtra: [2, 3, 4, 5, 6].map(waiting) }),
+      );
+      expect(result.ok).toBe(true);
     });
 
     it('refuses one with a task not ticked', () => {
       const result = check(soundPlan({ first: closed({ body: '- [x] One.\n- [ ] Another.' }) }));
       expect(result.ok).toBe(false);
       expect(result.output).toContain('S1.1-01 is done, but one of its tasks is not ticked');
-    });
-
-    describe('a review every fifth closed build step covers the steps before it', () => {
-      const covered = (by: string): StepOptions => closed({ review: `covered by ${by} — #22` });
-      const extra = (number: number, options: StepOptions): string =>
-        step(`S1.1-0${String(number)}`, options);
-
-      it('accepts a step waiting for the next review, and one covered by a later review', () => {
-        expect(check(soundPlan({ first: covered('the next review (1 of 5)') })).ok).toBe(true);
-        const result = check(
-          soundPlan({
-            first: covered('the review after S1.1-02'),
-            firstExtra: [extra(2, closed())],
-          }),
-        );
-        expect(result.ok).toBe(true);
-      });
-
-      it('refuses a step waiting for the review without its own pull request', () => {
-        const result = check(
-          soundPlan({ first: closed({ review: 'covered by the next review' }) }),
-        );
-        expect(result.ok).toBe(false);
-        expect(result.output).toContain("names the step's own pull request");
-      });
-
-      it('refuses a covering review that does not exist, is not done or is itself covered', () => {
-        const by = (holder: StepOptions): string =>
-          check(
-            soundPlan({
-              first: covered('the review after S1.1-02'),
-              firstExtra: [extra(2, holder)],
-            }),
-          ).output;
-
-        expect(check(soundPlan({ first: covered('the review after S1.1-07') })).output).toContain(
-          'covered by the review after S1.1-07, which does not exist',
-        );
-        expect(by({})).toContain('but S1.1-02 holds no review');
-        expect(by(covered('the next review (2 of 5)'))).toContain('but S1.1-02 holds no review');
-      });
-
-      it('refuses a fifth closed build step that waits instead of carrying the review', () => {
-        const waiting = (number: number): string =>
-          extra(number, covered(`the next review (${String(number)} of 5)`));
-        const four = [2, 3, 4].map(waiting);
-        const first = covered('the next review (1 of 5)');
-
-        expect(check(soundPlan({ first, firstExtra: four })).ok).toBe(true);
-        const five = check(soundPlan({ first, firstExtra: [...four, waiting(5)] }));
-        expect(five.ok).toBe(false);
-        expect(five.output).toContain('5 closed build steps wait for the next review');
-      });
     });
 
     it('refuses one that rests on a step that is not done', () => {
@@ -317,44 +255,63 @@ describe('the work plan is checked', () => {
   describe('an increment is closed only by its gate', () => {
     const closedIncrement = { first: closed(), firstGate: closedGate('S1.1') };
 
-    it('accepts a gate closed with the report of the critic', () => {
-      expect(check(soundPlan(closedIncrement), { 'S1.1': REPORT }).ok).toBe(true);
+    it('accepts a gate closed with the outcome of the front review of its screens', () => {
+      expect(check(soundPlan(closedIncrement)).ok).toBe(true);
     });
 
-    it('refuses a gate closed without the report', () => {
-      const result = check(soundPlan(closedIncrement));
-      expect(result.ok).toBe(false);
-      expect(result.output).toContain("the critic's report docs/reviews/S1.1.md does not exist");
+    it('accepts a gate closed with no screens to review', () => {
+      const result = check(
+        soundPlan({ first: closed(), firstGate: closedGate('S1.1', { review: NO_SCREENS }) }),
+      );
+      expect(result.ok).toBe(true);
     });
 
-    it('refuses a report with no findings section', () => {
-      const result = check(soundPlan(closedIncrement), { 'S1.1': '' });
-      expect(result.ok).toBe(false);
-      expect(result.output).toContain('docs/reviews/S1.1.md has no "## Findings" section');
+    it('accepts closed gates with no report file', () => {
+      // No file docs/reviews/S4.1.md exists, here or in the repository.
+      const result = check(
+        soundPlan({
+          ...closedIncrement,
+          second: closed(),
+          secondGate: closedGate('S1.2', { review: NO_SCREENS }),
+          beta: closed(),
+          betaGate: closedGate('S4.1'),
+        }),
+      );
+      expect(result.regenerated).toContain('| S4.1-99 | Closing stage S4 | gate | **done** |');
+      expect(result.ok).toBe(true);
     });
 
-    it('refuses a gate whose review does not name the report', () => {
+    it('refuses a closed gate with an empty "Review" field, or none', () => {
+      const empty = check(
+        soundPlan({ first: closed(), firstGate: closedGate('S1.1', { review: '—' }) }),
+      );
+      expect(empty.ok).toBe(false);
+      expect(empty.output).toContain('S1.1-99 is done, but its "Review" field is empty');
+
+      const none = check(
+        soundPlan({ first: closed(), firstGate: { kind: 'gate', status: 'done' } }),
+      );
+      expect(none.ok).toBe(false);
+      expect(none.output).toContain('S1.1-99 is done, but its "Review" field is empty');
+    });
+
+    it('refuses a gate whose "Review" neither names the record nor says no screens were built', () => {
       const result = check(
         soundPlan({ first: closed(), firstGate: closedGate('S1.1', { review: 'fine — #30' }) }),
-        { 'S1.1': REPORT },
       );
       expect(result.ok).toBe(false);
       expect(result.output).toContain('its "Review" field names docs/reviews/S1.1.md');
     });
 
     it('refuses a gate closed over an open build step', () => {
-      const result = check(soundPlan({ ...closedIncrement, firstExtra: [step('S1.1-02')] }), {
-        'S1.1': REPORT,
-      });
+      const result = check(soundPlan({ ...closedIncrement, firstExtra: [step('S1.1-02')] }));
       expect(result.ok).toBe(false);
       expect(result.output).toContain('S1.1-99 closes S1.1, but S1.1-02 is todo');
     });
 
     it('lets an open check outlive the gate of its increment', () => {
       const openCheck = step('S1.1-02', { kind: 'check' });
-      const result = check(soundPlan({ ...closedIncrement, firstExtra: [openCheck] }), {
-        'S1.1': REPORT,
-      });
+      const result = check(soundPlan({ ...closedIncrement, firstExtra: [openCheck] }));
       expect(result.ok).toBe(true);
     });
 
@@ -363,7 +320,7 @@ describe('the work plan is checked', () => {
         soundPlan({ first: closed(), firstGate: { status: 'dropped', dropped: 'no time' } }),
       );
       expect(result.ok).toBe(false);
-      expect(result.output).toContain('S1.1-99: a gate is closed by its critic, never dropped');
+      expect(result.output).toContain('S1.1-99: a gate closes its increment, never dropped');
     });
 
     it('refuses work in the next increment while the gate is open', () => {
@@ -415,17 +372,22 @@ describe('the work plan is checked', () => {
   });
 
   describe('a stage is closed by its last gate', () => {
-    it('refuses a stage closed while a check of it is open', () => {
-      const result = check(
-        soundPlan({
-          first: closed(),
-          firstExtra: [step('S1.1-02', { kind: 'check' })],
-          firstGate: closedGate('S1.1'),
-          second: closed(),
-          secondGate: closedGate('S1.2'),
-        }),
-        { 'S1.1': REPORT, 'S1.2': REPORT },
-      );
+    const closedStage = (extra: StepOptions): Overrides => ({
+      first: closed(),
+      firstExtra: [step('S1.1-02', extra)],
+      firstGate: closedGate('S1.1'),
+      second: closed(),
+      secondGate: closedGate('S1.2'),
+    });
+
+    it('accepts a stage closed with a check of it still open: the owner does it when he can', () => {
+      const result = check(soundPlan(closedStage({ kind: 'check' })));
+      expect(result.output).not.toContain('closes stage S1');
+      expect(result.ok).toBe(true);
+    });
+
+    it('refuses a stage closed while a build step of it is open', () => {
+      const result = check(soundPlan(closedStage({ kind: 'build' })));
       expect(result.ok).toBe(false);
       expect(result.output).toContain('S1.2-99 closes stage S1, but S1.1-02 is todo');
     });
@@ -549,13 +511,12 @@ describe('the work plan is checked', () => {
 
   it('reports generated blocks that are out of date', () => {
     const directory = join(scratch, 'stale');
-    const reviews = join(directory, 'reviews');
-    mkdirSync(reviews, { recursive: true });
+    mkdirSync(directory, { recursive: true });
     const planPath = join(directory, 'plan.md');
     const specPath = join(directory, 'spec.md');
     writeFileSync(planPath, soundPlan());
     writeFileSync(specPath, SPECIFICATION);
-    const options = ['--plan', planPath, '--spec', specPath, '--reviews', reviews];
+    const options = ['--plan', planPath, '--spec', specPath];
 
     const stale = spawnSync(process.execPath, [script, ...options], { encoding: 'utf8' });
     expect(stale.status).toBe(1);
