@@ -12,7 +12,7 @@
     "build": "tsc -b tsconfig.build.json",
     "clean": "tsc -b tsconfig.build.json --clean",
     "lint": "pnpm lint:eslint && pnpm lint:styles && pnpm lint:boundaries && pnpm lint:types && pnpm lint:plan && pnpm lint:design && pnpm lint:openapi && pnpm lint:format",
-    "lint:eslint": "eslint .",
+    "lint:eslint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js .",
     "lint:styles": "stylelint \"apps/console/src/**/*.css\"",
     "lint:boundaries": "depcruise apps packages tools --config .dependency-cruiser.cjs",
     "lint:types": "tsc --noEmit -p tsconfig.json && pnpm -r --no-bail=false run typecheck",
