@@ -14,14 +14,14 @@
 
 <!-- Commands run, scenarios walked, what could not be checked. -->
 
-## Asked and proposed
+## Decided
 
-<!-- What was put to the owner before and during the step and what was answered; what was made better without asking; what is proposed for later. -->
+<!-- What the session decided where the documents were silent or a better way existed, one line each with its reason; each amendment of the specification, a decision record or the glossary, as written; what was made better. -->
 
-## Review
+## Screens
 
-<!-- On the fifth build step since the last review: what the reviewer found over its range, each finding, and whether it was corrected or why it was not. On another step: that the next review covers it. For a step with screens, what the self-check of build-screen left. For a gate, the critic's verdict and the path of the report. -->
+<!-- For a step with screens: what the self-check of build-screen covered and what it left. At a gate: the front review's score (first → last / 10), each finding and what became of it, and the path of docs/reviews/<increment>.md — or that no screens were built. Delete the heading if no screen changed. -->
 
 ## Left for the owner
 
-<!-- Anything only the owner can do or decide; delete the heading if nothing. -->
+<!-- What only the owner can do — the "Owner only" lines — and each paid alternative with its price; delete the heading if nothing. -->

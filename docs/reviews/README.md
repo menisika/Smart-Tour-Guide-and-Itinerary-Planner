@@ -1,9 +1,5 @@
 # Reviews at the gates
 
-One file per increment of the [work plan](../WORK-PLAN.md): what an independent critic found when it used what the increment built, how each finding was verified, and what was done about it. The gate of an increment cannot be closed without its file, and the next increment cannot start before the gate is closed (`pnpm lint`).
+From 14 December 2026, one file per increment of the [work plan](../WORK-PLAN.md) that built or changed screens: the front review of those screens at the increment's gate. An independent [`ui-reviewer`](../../.claude/agents/ui-reviewer.md) scores them out of 10 against [the rules of a screen](../ui-rules.md) — the tells of a machine-made look, glance, signs, interaction, accessibility, craft, words, fit — and the file holds the scores, each finding, how the session reproduced it and what was done about it. The procedure is the skill [`ui-review`](../../.claude/skills/ui-review/SKILL.md), run by [`stage-gate`](../../.claude/skills/stage-gate/SKILL.md). An increment that built no screen has no file; its gate says so in its "Review" field.
 
-The procedure is the skill [`stage-gate`](../../.claude/skills/stage-gate/SKILL.md); the critic is the agent [`stage-critic`](../../.claude/agents/stage-critic.md).
-
-At the gate the screens the increment built are also scored out of 10 against [the rules of a screen](../ui-rules.md), by the skill [`ui-review`](../../.claude/skills/ui-review/SKILL.md) and its agent [`ui-reviewer`](../../.claude/agents/ui-reviewer.md); the score heads the report.
-
-The review between gates is shorter: after every fifth closed build step, over everything merged since the last one, it lives in the pull request of that fifth step, with one line in the "Review" field of each step it covers.
+The files of S0.1 to S1.2 are the reports of the gates before the owner dropped the critics on 14 December 2026 — for S1.0, S1.1 and S1.2 the critic who used the increment, for S0.1 the owner's walk-through of the design. They are kept as history.

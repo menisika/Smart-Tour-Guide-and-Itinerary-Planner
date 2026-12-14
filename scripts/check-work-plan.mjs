@@ -22,30 +22,30 @@
  *  - a step names a requirement or a dependency that does not exist;
  *  - dependencies form a cycle, point forward to a later increment, or a
  *    `done` step rests on one that is not done;
- *  - a step is `done` with a task still open, without its pull request and
- *    the review that holds or covers it, or without a record of what the
- *    owner was asked;
- *  - a step covered by a later review names one that does not hold a review,
- *    or more than four closed build steps wait for the next review;
+ *  - a step is `done` with a task still open;
  *  - a step is `dropped` without a reason, or a gate is dropped at all;
  *  - an increment does not end with exactly one gate numbered 99, a gate is
  *    closed while a step it guards is open, or it is closed without the
- *    critic's report with its findings;
- *  - a stage does not end with the gate that closes it;
+ *    outcome of the front review of the increment's screens in its "Review"
+ *    field — or the words that no screens were built;
+ *  - a stage does not end with the gate that closes it, or that gate is closed
+ *    while a build step of the stage is open — an owner's check never holds it;
  *  - work is under way in an increment before the gates before it are done;
  *  - a step lacks a field, a part's heading is malformed, or a generated block
  *    is out of date.
  *
+ * A build step has had no "Review" and no "Asked" field since 14 December 2026,
+ * when the owner dropped the review between gates and the questions before a
+ * step. The steps closed before then keep theirs as history; nothing reads them.
+ *
  * Options, for tests and for work on a part of the plan:
  *     --plan <file>      the plan to check          (default docs/WORK-PLAN.md)
  *     --spec <file>      the specification          (default docs/PRODUCT-SPEC.md)
- *     --reviews <dir>    where the critic's reports are (default docs/reviews)
  *     --fragment         the file holds some increments only: skip what needs
  *                        the whole plan (coverage, gates, generated blocks,
  *                        dependencies on steps the file does not hold)
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** @param {string} name @param {string} fallback */
@@ -60,7 +60,6 @@ const specPath = option(
   fileURLToPath(new URL('../docs/PRODUCT-SPEC.md', import.meta.url)),
 );
 const planPath = option('--plan', fileURLToPath(new URL('../docs/WORK-PLAN.md', import.meta.url)));
-const reviewsDir = option('--reviews', fileURLToPath(new URL('../docs/reviews', import.meta.url)));
 const writeMode = process.argv.includes('--write');
 const fragment = process.argv.includes('--fragment');
 
@@ -76,9 +75,11 @@ const started = (status) => status === 'in progress' || status === 'done';
 
 /**
  * `build` makes something. `check` is a measurement or a verdict that needs
- * the owner — a walk with a phone, a listening comparison — and does not hold
- * the gate of its increment: it holds only the steps that depend on it.
- * `gate` closes an increment with the critic's report.
+ * the owner — a walk with a phone, a listening comparison — and holds neither
+ * the gate of its increment nor the gate of its stage: it holds only the steps
+ * that depend on it. One still open when its stage closes is a known limitation
+ * of the stage, pending the owner's check.
+ * `gate` closes an increment, with the front review of the screens it built.
  */
 const KINDS = ['build', 'check', 'gate'];
 
@@ -90,14 +91,8 @@ const INCREMENT_HEADING = new RegExp(`^## (${INCREMENT_ID}) — (.+)$`);
 const STEP_HEADING = new RegExp(`^### (${INCREMENT_ID}-\\d{2}) · (.+)$`);
 const PART_HEADING = /^#### ([a-z]+) · (.+)$/;
 
-/**
- * The build steps between two reviews say which review covers them: "covered
- * by the next review (2 of 5) — #55" until it runs, then "covered by the review
- * after S1.2-06 — #55". The fifth carries the review and reports its findings.
- */
-const COVERED = /^covered by the (?:next review|review after (S[0-5]\.\d+-\d{2}))\b/;
-/** How many closed build steps may wait for the next review: the fifth carries it. */
-const STEPS_BETWEEN_REVIEWS = 4;
+/** What the "Review" field of a closed gate says when the increment built no screen. */
+const NO_SCREENS = /\bno screens were built\b/i;
 
 /** @type {string[]} */
 const problems = [];
@@ -153,9 +148,7 @@ function readRequirements() {
  * @property {string} kind
  * @property {string[]} dependsOn
  * @property {string[]} requirements
- * @property {string} review
- * @property {string | null} coveredBy  the step whose review covers this one, "" for the next review, null when it holds its own
- * @property {string} asked       what the owner was asked before the step, or why nothing
+ * @property {string} review      of a gate: the outcome of the front review of its increment's screens
  * @property {string} dropped     why the step was dropped
  * @property {boolean} hasOpenTask
  * @property {string[]} was       work packages of the first plan this step took over
@@ -222,8 +215,6 @@ for (let index = 0; index < planLines.length; index += 1) {
     dependsOn: [],
     requirements: [],
     review: '',
-    coveredBy: null,
-    asked: '',
     dropped: '',
     hasOpenTask: false,
     was: [],
@@ -284,14 +275,7 @@ for (let index = 0; index < planLines.length; index += 1) {
     if (requirements !== null) step.requirements = requirements.match(/[A-Z0-9]+-\d+/g) ?? [];
 
     const review = fieldValue(body, 'Review');
-    if (review !== null) {
-      step.review = review;
-      const covered = COVERED.exec(review);
-      step.coveredBy = covered ? (covered[1] ?? '') : null;
-    }
-
-    const asked = fieldValue(body, 'Asked');
-    if (asked !== null) step.asked = asked;
+    if (review !== null) step.review = review;
 
     const dropped = fieldValue(body, 'Dropped');
     if (dropped !== null) step.dropped = dropped;
@@ -318,32 +302,27 @@ for (let index = 0; index < planLines.length; index += 1) {
     problems.push(`${id}: the gate of an increment, and only the gate, is numbered 99.`);
   }
 
-  // What a tool can hold a closed step to. Whether the review was a good one
-  // it cannot know; that the review, the questions and the tasks left a trace it can.
+  // What a tool can hold a closed step to. Whether the front review was a good
+  // one it cannot know; that the tasks and the review left a trace it can.
   if (step.status === 'done') {
     if (step.hasOpenTask) problems.push(`${id} is done, but one of its tasks is not ticked.`);
-    if (isEmpty(step.review)) {
-      problems.push(
-        `${id} is done, but its "Review" field is empty: a step is closed with the review that holds or covers it.`,
-      );
-    } else if (step.kind === 'gate') {
-      if (!step.review.includes(`docs/reviews/${increment}.md`)) {
-        problems.push(`${id} is done: its "Review" field names docs/reviews/${increment}.md.`);
+    if (step.kind === 'gate') {
+      if (isEmpty(step.review)) {
+        problems.push(
+          `${id} is done, but its "Review" field is empty: a gate is closed with the outcome of the front review of its increment's screens, or "No screens were built — nothing to review".`,
+        );
+      } else if (
+        !step.review.includes(`docs/reviews/${increment}.md`) &&
+        !NO_SCREENS.test(step.review)
+      ) {
+        problems.push(
+          `${id} is done: its "Review" field names docs/reviews/${increment}.md, where the front review is recorded, or says "No screens were built".`,
+        );
       }
-    } else if (!/#\d+/.test(step.review)) {
-      problems.push(
-        `${id} is done: its "Review" field names the step's own pull request ("#21"), whether it holds the review or a later one covers it.`,
-      );
-    }
-    if (isEmpty(step.asked)) {
-      problems.push(
-        `${id} is done, but its "Asked" field is empty: write what was put to the owner before the step, or that nothing needed asking and why.`,
-      );
     }
   }
   if (step.status === 'dropped') {
-    if (step.kind === 'gate')
-      problems.push(`${id}: a gate is closed by its critic, never dropped.`);
+    if (step.kind === 'gate') problems.push(`${id}: a gate closes its increment, never dropped.`);
     if (isEmpty(step.dropped)) {
       problems.push(`${id} is dropped, but has no "Dropped" field saying why.`);
     }
@@ -393,35 +372,6 @@ for (const step of steps) {
   }
 }
 
-// ── Reviews: one every fifth closed build step covers the steps before it ────
-
-for (const step of steps) {
-  if (step.status !== 'done' || step.kind === 'gate' || !step.coveredBy) continue;
-  const holder = byId.get(step.coveredBy);
-  if (!holder) {
-    if (!fragment) {
-      problems.push(
-        `${step.id} is covered by the review after ${step.coveredBy}, which does not exist.`,
-      );
-    }
-  } else if (holder.status !== 'done' || holder.coveredBy !== null) {
-    problems.push(
-      `${step.id} is covered by the review after ${step.coveredBy}, but ${step.coveredBy} holds no review.`,
-    );
-  }
-}
-if (!fragment) {
-  const waiting = steps.filter(
-    (step) => step.status === 'done' && step.kind === 'build' && step.coveredBy === '',
-  );
-  if (waiting.length > STEPS_BETWEEN_REVIEWS) {
-    problems.push(
-      `${waiting.length} closed build steps wait for the next review (${waiting.map((step) => step.id).join(', ')}): ` +
-        `the fifth carries it, and the steps before it name it.`,
-    );
-  }
-}
-
 /** @type {Map<string, 'visiting' | 'visited'>} */
 const visitState = new Map();
 /** @param {string} id @param {string[]} path */
@@ -440,7 +390,7 @@ function visit(id, path) {
 }
 for (const { id } of steps) visit(id, []);
 
-// ── Gates: every increment ends with one, and the critic's report closes it ──
+// ── Gates: every increment ends with one, and it closes the increment ───────
 
 /** @param {string} incrementId */
 const stepsOf = (incrementId) => steps.filter((step) => step.increment === incrementId);
@@ -479,21 +429,17 @@ if (!fragment) {
         problems.push(`${gate.id} closes ${increment.id}, but ${step.id} is ${step.status}.`);
       }
     }
-    const report = join(reviewsDir, `${increment.id}.md`);
-    if (!existsSync(report)) {
-      problems.push(
-        `${gate.id} is done, but the critic's report docs/reviews/${increment.id}.md does not exist.`,
-      );
-    } else if (!/^## Findings$/m.test(readFileSync(report, 'utf8'))) {
-      problems.push(
-        `${gate.id} is done, but docs/reviews/${increment.id}.md has no "## Findings" section.`,
-      );
-    }
-    // The gate that closes a stage waits for everything in it, checks included.
+    // The gate that closes a stage waits for every build step of the stage, as a
+    // gate does for its increment's; an open check is left to the owner.
     const stage = closes;
     if (stage) {
       for (const step of steps) {
-        if (step.stage === stage && step !== gate && !settled(step.status)) {
+        if (
+          step.stage === stage &&
+          step.increment !== increment.id &&
+          step.kind === 'build' &&
+          !settled(step.status)
+        ) {
           problems.push(`${gate.id} closes stage ${stage}, but ${step.id} is ${step.status}.`);
         }
       }
@@ -509,7 +455,7 @@ if (!fragment) {
       if (gate && gate.status !== 'done') {
         problems.push(
           `${step.id} is ${step.status}, but the gate ${gate.id} of ${earlier.id} is not closed: ` +
-            'an increment starts after the critic has been through the one before it.',
+            'an increment starts after the gate of the one before it is closed.',
         );
         break;
       }

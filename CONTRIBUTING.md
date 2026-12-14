@@ -6,14 +6,14 @@ How a change gets into this repository. There is one developer, and Claude sessi
 
 `main` is the only long-lived branch and is always green.
 
-1. **One piece of work, one branch, one pull request.** A piece of work is normally one step of [docs/WORK-PLAN.md](docs/WORK-PLAN.md), or the reshaping of an increment before its first step.
-2. **Name the branch** `<type>/<step-id>-<short-slug>`, for example `feat/s1.1-03-verifier-and-scoring`; an increment is reshaped before its first step on `docs/s1.3-plan` and closed at its gate on `docs/s1.3-gate`. Work outside the plan: `<type>/<short-slug>`.
+1. **One piece of work, one branch, one pull request.** A piece of work is normally one step of [docs/WORK-PLAN.md](docs/WORK-PLAN.md), or the gate that closes an increment.
+2. **Name the branch** `<type>/<step-id>-<short-slug>`, for example `feat/s1.1-03-verifier-and-scoring`; an increment is closed at its gate on `docs/s1.3-gate`. Work outside the plan: `<type>/<short-slug>`.
 3. **Title the pull request as a commit header** (see below). It becomes the one commit on `main`: pull requests are squash-merged and the branch is deleted.
-4. **Merge when the four checks pass:** `Lint and tests`, `Planner on both engines`, `Compose smoke test`, `Terraform format and validation`. No review by a second person is required. The agent that builds a step checks it against the step and runs the checks before it returns; every fifth closed build step, an agent that built none of them reviews everything merged since the last review, before that fifth step is merged, and its pull request says what the review found and what became of each finding (the [`run-step`](.claude/skills/run-step/SKILL.md) skill). Each increment ends with a critic who uses what it built (the [`stage-gate`](.claude/skills/stage-gate/SKILL.md) skill). The session that did the work merges, by squash, with the step's `Refs:` line as the description. A ruleset on `main` refuses a direct push, a merge with a check failing, and any merge method but squash.
+4. **Merge when the four checks pass:** `Lint and tests`, `Planner on both engines`, `Compose smoke test`, `Terraform format and validation`. No review by a second person is required. The agent that builds a step checks it against the step and runs the checks before it returns, and its pull request says what the session decided where the documents were silent (the [`run-step`](.claude/skills/run-step/SKILL.md) skill). Each increment is closed at its gate, with one front review of the screens it built or changed by an agent that built none of them; its corrections are made in the gate's own pull request (the [`stage-gate`](.claude/skills/stage-gate/SKILL.md) skill). The session that did the work merges, by squash, with the step's `Refs:` line as the description. A ruleset on `main` refuses a direct push, a merge with a check failing, and any merge method but squash.
 
 Parallel sessions each work in their own worktree, on their own branch. A step is built by one agent in the step's own worktree — two, when the step has two independent halves in different files; agents do not commit — the session commits their work when it returns.
 
-**Why pull requests for one developer.** Every change must pass automated checks before it reaches `main` (`NFR-38`, ADR-0002); on GitHub that is a required check on a pull request. A pull request is also the unit a session hands over, a reviewer reads, and a `git revert` undoes. Release branches and a `develop` branch would add nothing: there is one deployable, built from `main`.
+**Why pull requests for one developer.** Every change must pass automated checks before it reaches `main` (`NFR-38`, ADR-0002); on GitHub that is a required check on a pull request. A pull request is also the unit a session hands over, the owner reads, and a `git revert` undoes. Release branches and a `develop` branch would add nothing: there is one deployable, built from `main`.
 
 ## Commit messages
 
@@ -69,6 +69,7 @@ When a hook is wrong, fix the hook in a commit of its own; `--no-verify` leaves 
 
 ## What the owner decides
 
-- Any change to [the specification](docs/PRODUCT-SPEC.md), [a decision record](docs/adr/README.md), [the glossary](GLOSSARY.md) or `CONCEPT.md`.
-- Anything that costs money or creates an account or a cloud resource.
+- Anything that costs money or creates an account or a cloud resource. A session never asks: it takes the free path and names the paid one in its pull request, under "Left for the owner".
 - A change to the rules of `main` or to who may reach it. Sessions merge their own pull requests and keep the repository's settings as this file describes them.
+
+A change to [the specification](docs/PRODUCT-SPEC.md), [a decision record](docs/adr/README.md), [the glossary](GLOSSARY.md) or `CONCEPT.md` is made by the session, in the pull request of the step that needs it, under the owner's rule of 14 December 2026: marked `amended on <date> by the session under the owner's rule of 14 December 2026` where the document keeps its history, and listed under "Decided" in the pull request.

@@ -31,8 +31,8 @@ How the repository is put together and how to work in it. The decisions behind i
 
 ```
 .claude/
-  agents/     who reshapes an increment of the work plan before it starts, builds and reviews a step, and criticises an increment at its gate
-  skills/     the procedures of the work plan: run a step, close an increment at its gate
+  agents/     who builds a step of the work plan, and who reviews the screens of an increment at its gate
+  skills/     the procedures of the work plan: run a step, close an increment at its gate, build a screen, review an increment's screens
 apps/
   api/        NestJS modular monolith; also the worker, the batch jobs and the migrations
   mobile/     Expo application: iOS, Android and the public web
@@ -761,7 +761,7 @@ Postgres is published on 5433, not 5432, so that it does not collide with a Post
 - **Authentication emulator.** Its project identifier is `demo-promenade`; an identifier that starts with `demo-` never reaches a real project. Users live in memory and are gone when the container stops.
 - **Object storage.** Two buckets. `promenade-public` can be read by anyone; `promenade-private` answers only to a signed request. The local key pair is in `docker/object-storage/s3.json`.
 - **Mail.** Whatever is sent to `mail:1025` is caught and shown in the interface; nothing leaves the machine.
-- **Images.** Compose builds two images and names them after the project: `migrate` builds the application's, which `api`, `worker` and `job` run, and `firebase-auth` builds the emulator's. The project is `promenade` (the `name:` of `compose.yaml`), so they are `promenade-app:local` and `promenade-firebase-emulator:local`. Another copy of the environment — a critic's, a worktree's, the journal suite's — started with `-p <name>` or `COMPOSE_PROJECT_NAME=<name>` builds `<name>-app:local` and `<name>-firebase-emulator:local` and leaves these alone, as it does the containers and the volumes; its ports it moves with the variables above. Compose puts the project's name into `compose.yaml` however it was given, which `docker compose -p <name> config --images` shows.
+- **Images.** Compose builds two images and names them after the project: `migrate` builds the application's, which `api`, `worker` and `job` run, and `firebase-auth` builds the emulator's. The project is `promenade` (the `name:` of `compose.yaml`), so they are `promenade-app:local` and `promenade-firebase-emulator:local`. Another copy of the environment — a worker's, a front review's, the journal suite's — started with `-p <name>` or `COMPOSE_PROJECT_NAME=<name>` builds `<name>-app:local` and `<name>-firebase-emulator:local` and leaves these alone, as it does the containers and the volumes; its ports it moves with the variables above. Compose puts the project's name into `compose.yaml` however it was given, which `docker compose -p <name> config --images` shows.
 
 To start from nothing, remove the volumes:
 
