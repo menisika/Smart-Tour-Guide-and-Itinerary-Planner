@@ -251,7 +251,10 @@ export class PlacesBase {
     );
   }
 
-  /** Adds a region. The region above it, if it names one, is in the base already. */
+  /**
+   * Adds a region, with its names when it has them. The region above it, if
+   * it names one, is in the base already.
+   */
   async addRegion(tx: Transaction, region: Region): Promise<void> {
     const row = regionSchema.parse(region);
 
@@ -259,15 +262,54 @@ export class PlacesBase {
       insert into places.region (region_id, parent_region_id)
       values (${row.regionId}, ${row.parentRegionId})
     `);
+    await this.addRegionNames(tx, row.regionId, row.names ?? []);
   }
 
+  /**
+   * Adds the names of a region, one per language (S1.3-08): what a person
+   * reads where the console counts the Places of a country or a region. A
+   * language it has a name in keeps that name; a region the base does not
+   * hold gets none.
+   */
+  async addRegionNames(
+    tx: Transaction,
+    regionId: string,
+    names: readonly LocalizedName[],
+  ): Promise<void> {
+    const given = localizedNamesSchema.parse(names);
+    if (given.length === 0) return;
+
+    await tx.query(sql`
+      insert into places.region_name (region_id, locale, name)
+      select ${regionId}::text, given.locale, given.name
+        from jsonb_to_recordset(${JSON.stringify(given)}::jsonb) as given(locale text, name text)
+       where exists (select 1 from places.region held where held.region_id = ${regionId})
+      on conflict (region_id, locale) do nothing
+    `);
+  }
+
+  /** The regions, each with its names in ascending order of language when it has any. */
   async listRegions(): Promise<readonly Region[]> {
-    const found = await this.database.query<{ region_id: string; parent_region_id: string | null }>(
-      sql`select region_id, parent_region_id from places.region order by region_id`,
-    );
+    const found = await this.database.query<{
+      region_id: string;
+      parent_region_id: string | null;
+      names: { locale: string; name: string }[] | null;
+    }>(sql`
+      select region.region_id, region.parent_region_id,
+             (select jsonb_agg(jsonb_build_object('locale', named.locale, 'name', named.name)
+                               order by named.locale)
+                from places.region_name named
+               where named.region_id = region.region_id) as names
+        from places.region region
+       order by region.region_id
+    `);
 
     return found.rows.map((row) =>
-      regionSchema.parse({ regionId: row.region_id, parentRegionId: row.parent_region_id }),
+      regionSchema.parse({
+        regionId: row.region_id,
+        parentRegionId: row.parent_region_id,
+        ...(row.names === null ? {} : { names: row.names }),
+      }),
     );
   }
 
