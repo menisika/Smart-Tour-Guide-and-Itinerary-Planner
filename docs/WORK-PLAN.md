@@ -87,7 +87,7 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>10 of 13 done"]:::progress
+    S1_3["<b>S1.3</b> · The base of Places<br/>11 of 13 done"]:::progress
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>9 of 14 done"]:::progress
     S1_8["<b>S1.8</b> · Accounts<br/>3 of 4 done"]:::progress
     S1_10["<b>S1.10</b> · A Party agrees on a Route<br/>4 of 6 done"]:::progress
@@ -126,7 +126,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 71 todo · 2 in progress · 0 blocked · 42 done · 32 dropped.
+147 steps in 19 increments: 71 todo · 1 in progress · 0 blocked · 43 done · 32 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -178,7 +178,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | **done** | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
 | S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | **done** | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
-| S1.3-08 | The Curator's queues | build | **in progress** | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
+| S1.3-08 | The Curator's queues | build | **done** | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
 | S1.3-09 | City versions from the base, refreshed daily | build | **dropped** | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
 | S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-07, S1.2-05 |
 | S1.3-99 | Gate: closing S1.3 | gate | **dropped** | S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12 |
@@ -2672,7 +2672,7 @@ flowchart LR
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::done
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
   S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::done
-  S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::progress
+  S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::done
   S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::outside
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
   S1_3_99{{"<b>S1.3-99</b><br/>Gate: closing S1.3"}}:::outside
@@ -3322,13 +3322,11 @@ It is two halves that touch different files, if the session wants two workers: t
 
 ### S1.3-08 · The Curator's queues
 
-- **Status:** in progress
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99
 - **Requirements:** `PLC-7`, `PLC-13`, `CUR-12`, `NTF-1`, `NFR-6`, `NFR-11`, `NFR-12`, `NFR-17`, `NFR-23`, `KNW-2`, `KNW-3`
 - **Decisions:** ADR-0020 (points 1, 2, 4, 5), ADR-0012 (points 1–4, 7, 8), ADR-0024 (rules 1–3), ADR-0003 (point 2), ADR-0031 (points 3, 12, 13, 15, 17, 18, 19, 21), ADR-0030 (points 7, 10, 11, 15), ADR-0027 (points 6, 7, 11)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-FBK-01` (part), `S1-CUR-04`, `S1-KNW-01`, `S1-PLC-11`, `S1-CUR-05`, `S1-PLC-17` (part)
 
 **Outcome.** What the base cannot decide reaches a Curator: a run that would change too much is held and its alert reaches the mail catcher through the notification outbox; in the console the Curator answers Proposed Changes and held runs, decides doubtful matches, switches and starts Freshness Checks, reads what the website Freshness Check found and confirms Places from the list of those to check in person; and the worker drains durable workflows — the website Freshness Check the first of them — and exits.
@@ -3354,12 +3352,12 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Create the `notifications` module and schema: outbox (kind, recipient, payload by schema, due time, attempts, delivered time).
-- [ ] Define notification kinds and payload schemas in `contracts`; payloads carry what happened and where to look, never a position or free text from another person.
-- [ ] Define the `Notifier` port with the e-mail channel — SMTP to the mail catcher locally; a provider adapter switched on by configuration — and its fault double, which the check of doubles of S1.3-07 then finds.
-- [ ] Deliver after commit inside the request; register an outbox task with the hourly tick (S1.3-07) that delivers what failed and what is due.
-- [ ] Send the alert of a held run to an address set in configuration: `identity.person` holds no e-mail address before S1.8-01.
-- [ ] Tests: a rolled-back change sends nothing; a failing channel leaves the entry for the next tick, which delivers it once; a due entry is not sent before its time.
+- [x] Create the `notifications` module and schema: outbox (kind, recipient, payload by schema, due time, attempts, delivered time).
+- [x] Define notification kinds and payload schemas in `contracts`; payloads carry what happened and where to look, never a position or free text from another person.
+- [x] Define the `Notifier` port with the e-mail channel — SMTP to the mail catcher locally; a provider adapter switched on by configuration — and its fault double, which the check of doubles of S1.3-07 then finds.
+- [x] Deliver after commit inside the request; register an outbox task with the hourly tick (S1.3-07) that delivers what failed and what is due.
+- [x] Send the alert of a held run to an address set in configuration: `identity.person` holds no e-mail address before S1.8-01.
+- [x] Tests: a rolled-back change sends nothing; a failing channel leaves the entry for the next tick, which delivers it once; a due entry is not sent before its time.
 
 **Lane done when**
 
@@ -3374,8 +3372,8 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Hold a run that would close more than the set number of Places, or change more than the set share of an area: apply nothing from it, keep its changes held, and write the alert's intent to the outbox in the same transaction.
-- [ ] Expose through `places/index.ts` the Proposed Changes grouped by Place and by run and ordered by Key Place, popularity and age, with accept, reject, edit-and-accept, batch-accept of a group of one low-risk sort, and release or discard of a held run; each is a Curator action with its audit entry.
+- [x] Hold a run that would close more than the set number of Places, or change more than the set share of an area: apply nothing from it, keep it held — its tally and the snapshots it read, which a release gathers again with its limits lifted —, and write the alert's intent to the outbox in the same transaction.
+- [x] Expose through `places/index.ts` the Proposed Changes grouped by Place and by run and ordered by Key Place, popularity and age, with accept, reject, edit-and-accept, batch-accept of a group of one low-risk sort, and release or discard of a held run; each is a Curator action with its audit entry.
 
 **Lane done when**
 
@@ -3390,9 +3388,9 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add the queue view with grouping, ordering and filters (area, origin, kind).
-- [ ] Show evidence beside the current value, with origins that disagree side by side.
-- [ ] Add accept, reject, edit-and-accept, batch-accept of a low-risk group, and release or discard of a held run.
+- [x] Add the queue view with grouping, ordering and filters (area, origin, kind).
+- [x] Show evidence beside the current value, with origins that disagree side by side.
+- [x] Add accept, reject, edit-and-accept, batch-accept of a low-risk group, and release or discard of a held run.
 
 **Lane done when**
 
@@ -3407,12 +3405,12 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add the DBOS TypeScript library pinned to a version, with its tables owned by the worker's module and migrated by the library.
-- [ ] Replace the placeholder in `worker.ts`: launch, drain the queues, shut down, exit. Use the direct connection.
-- [ ] Add an enqueue-and-start call for modules. It enqueues with a given workflow identifier and starts the worker through the job launcher.
-- [ ] Write a test workflow with five steps, each writing content-hashed output, and a harness that kills the worker process at each step and restarts it.
-- [ ] Add a harness that starts the same workflow ten times concurrently.
-- [ ] Assert that an idle worker process makes no database query after it has exited, and that the API holds no queue connection.
+- [x] Add the DBOS TypeScript library pinned to a version, with its tables owned by the worker's module and migrated by the library.
+- [x] Replace the placeholder in `worker.ts`: launch, drain the queues, shut down, exit. Use the direct connection.
+- [x] Add an enqueue-and-start call for modules. It enqueues with a given workflow identifier and starts the worker through the job launcher.
+- [x] Write a test workflow with five steps, each writing content-hashed output, and a harness that kills the worker process at each step and restarts it.
+- [x] Add a harness that starts the same workflow ten times concurrently.
+- [x] Assert that an idle worker process makes no database query after it has exited, and that the API holds no queue connection.
 
 **Lane done when**
 
@@ -3427,14 +3425,14 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add its quarterly row to the table of Freshness Checks (S1.3-07); it runs only in areas opened to a Curator.
-- [ ] Select eligible Places: an address that belongs to that Place alone, not a social network, map, listing service, chain or directory.
-- [ ] Fetch with one request that obeys the robots file and identifies the client, and accept a refusal. Keep the address, time, hash and fragment, never the page.
-- [ ] Treat a page that names neither the Place nor its street as no evidence, and propose removing the address.
-- [ ] Read schema.org opening hours with a program. Otherwise find a time range beside a word about working time in Russian, Belarusian and English, and take the fragment around it.
-- [ ] Confirm hours equal to the base, propose different hours from markup, and attach a fragment as evidence beside the current value.
-- [ ] Mark the step between "find the fragment" and "propose" as the place for a later model step, with no model called.
-- [ ] Add recorded pages as fixtures, covering markup, text only, a refusal, a vanished host and a page about something else.
+- [x] Add its quarterly row to the table of Freshness Checks (S1.3-07); it runs only in areas opened to a Curator.
+- [x] Select eligible Places: an address that belongs to that Place alone, not a social network, map, listing service, chain or directory.
+- [x] Fetch with one request that obeys the robots file and identifies the client, and accept a refusal. Keep the address, time, hash and fragment, never the page.
+- [x] Treat a page that names neither the Place nor its street as no evidence, and propose removing the address.
+- [x] Read schema.org opening hours with a program. Otherwise find a time range beside a word about working time in Russian, Belarusian and English, and take the fragment around it.
+- [x] Confirm hours equal to the base, propose different hours from markup, and attach a fragment as evidence beside the current value.
+- [x] Mark the step between "find the fragment" and "propose" as the place for a later model step, with no model called.
+- [x] Add recorded pages as fixtures, covering markup, text only, a refusal, a vanished host and a page about something else.
 
 **Lane done when**
 
@@ -3451,8 +3449,8 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Build the list of Places to check in person, ordered by how long ago each was confirmed and how much it matters (Key Place, popularity); a Place whose website vanished joins it (moved from S1.3-09).
-- [ ] Let a Curator confirm a Place from it, as a confirmation, or correct it, as a change record.
+- [x] Build the list of Places to check in person, ordered by how long ago each was confirmed and how much it matters (Key Place, popularity); a Place whose website vanished joins it (moved from S1.3-09).
+- [x] Let a Curator confirm a Place from it, as a confirmation, or correct it, as a change record.
 
 **Lane done when**
 
@@ -3467,11 +3465,11 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add the Sources view from the ledger of runs, with counts by country, region and city. Names of regions per language are the owner's open proposal (of S1.1-01); ask before the step if it is still open.
-- [ ] Add the doubtful-match queue: two records on a map, with match or keep-apart.
-- [ ] Add the Freshness Check table: switch on or off, change interval, start now, and see the runs.
-- [ ] Add the fragments from websites beside current hours, with "enter hours" and "dismiss".
-- [ ] Add the list of Places to check in person, with confirm or correct.
+- [x] Add the Sources view from the ledger of runs, with counts by country, region and city. Names of regions per language are kept as those of cities and areas, closing the open proposal of S1.1-01.
+- [x] Add the doubtful-match queue: two records on a map, with match or keep-apart.
+- [x] Add the Freshness Check table: switch on or off, change interval, start now, and see the runs.
+- [x] Add the fragments from websites beside current hours, with "enter hours" and "dismiss".
+- [x] Add the list of Places to check in person, with confirm or correct.
 
 **Lane done when**
 
@@ -3486,11 +3484,11 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Nest quotes in Russian texts as «Пекарня „Корица“» instead of «Пекарня «Корица»», in `packages/i18n` for every surface.
-- [ ] Show the name of a Place when its dot on the console's map of Places is hovered or focused.
-- [ ] Let a Curator add a Key Place by searching for it from the panel of Key Places, not only from the Place's own page.
-- [ ] Show the hours in the console's list of Places in the reader's language, not in the syntax of OpenStreetMap.
-- [ ] Write the glossary terms of `console-place` (D-04) in lower case in running text, as ui-rules 7.2 does, and export its pictures again.
+- [x] Nest quotes in Russian texts as «Пекарня „Корица“» instead of «Пекарня «Корица»», in `packages/i18n` for every surface.
+- [x] Show the name of a Place when its dot on the console's map of Places is hovered or focused.
+- [x] Let a Curator add a Key Place by searching for it from the panel of Key Places, not only from the Place's own page.
+- [x] Show the hours in the console's list of Places in the reader's language, not in the syntax of OpenStreetMap.
+- [x] Write the glossary terms of `console-place` (D-04) in lower case in running text, as ui-rules 7.2 does, and export its pictures again.
 
 **Lane done when**
 
@@ -8695,6 +8693,12 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.3-07 | The DuckDB extension of the integration tests is kept in DuckDB's home folder instead of being downloaded on every run                                                                                                                                                                                                                                                                            | #78          |
 | S1.3-07 | Every city build, not only the daily refresh, reuses the map, the graph and the matrix when nothing they depend on changed                                                                                                                                                                                                                                                                        | #78          |
 | S1.3-07 | Snapshot retention ignores the versions already removed                                                                                                                                                                                                                                                                                                                                           | #78          |
+| S1.3-08 | Region names romanise a missing language by the country's own scheme                                                                                                                                                                                                                                                                                                                              | #80          |
+| S1.3-08 | A doubtful pair keeps the record's location, so both points are drawn on the map                                                                                                                                                                                                                                                                                                                  | #80          |
+| S1.3-08 | Hours that say "closed" or "off" are never low-risk, and a data file that lists a never-low-risk sort is refused on load                                                                                                                                                                                                                                                                          | #80          |
+| S1.3-08 | Two overlapping workers are serialised by an advisory lock                                                                                                                                                                                                                                                                                                                                        | #80          |
+| S1.3-08 | The console map of S1.3-05: the focus ring no longer hides under the canvas, and the map keeps its height below 1,024 px                                                                                                                                                                                                                                                                          | #80          |
+| S1.3-08 | The area share of a held run counts only from 10 changed Places of the area, so one café's new hours never hold a small area                                                                                                                                                                                                                                                                      | #80          |
 
 ## Proposals for the owner
 
@@ -8724,7 +8728,6 @@ Ideas that came up while working and that are not the business of the step in ha
 | the critic of S1.0                      | Say in the "update required" notice of the web what to do when reloading does not help                                                                                                                                                                                                                                                           | The page is served by the same server that refuses its version, so after a wrong minimum version "reload" loops. It is a misconfiguration and cannot happen before the cloud; the notice gets its designed screen with `S1.1-09`                                                                                                                                                       |
 | S1.1-03                                 | Two more codes in the closed list of violations: a warning on a stop that the Place does not call for, and a Route whose option number is not the problem's                                                                                                                                                                                      | The verifier cannot report either today: there is no code for them, and the list is part of the contract every client reads                                                                                                                                                                                                                                                            |
 | S1.1-03                                 | Look at the ceiling per kind (50) on the real Routes; consider a ceiling per kind as city data, and a second pass that refills the list when only the ceiling kept it short                                                                                                                                                                      | They are starting values chosen by the session, and the step leaves them to the owner (ADR-0006, "Not verified")                                                                                                                                                                                                                                                                       |
-| S1.1-01                                 | Names of regions per language, as those of cities and areas are kept since S1.1-10                                                                                                                                                                                                                                                               | The console's counts by country, region and city (ADR-0030, point 11) and the request screen will show them, and `contracts` has none; needed by the console of `S1.3-05` and `S1.3-08` at the latest                                                                                                                                                                                  |
 | S1.1-01                                 | Run a corpus of generated graphs through both engines in `tools/engine-parity`, beside the planning corpus                                                                                                                                                                                                                                       | A one-off run by the lane gave the same bytes on Node.js and on Hermes for 200 generated towns; nothing checks it on every change, and the device computes with `routing` from S1.6                                                                                                                                                                                                    |
 | S1.1-01                                 | A lint rule that refuses the names of the loaded cities and countries anywhere in the repository, fed by `apps/api/fixtures/names-kept-out-of-code.json`                                                                                                                                                                                         | Today the test covers the places module and the migrations only (the lane's "Room to improve")                                                                                                                                                                                                                                                                                         |
 | S1.1-08                                 | Say whether the web needs a notice for the cookie that keeps the choice of language                                                                                                                                                                                                                                                              | It is a first-party preference cookie holding a language code for a year; the server cannot render the page in the person's language without it. Whether a notice is wanted is the owner's call (specification §9.3 defers the legal side to a launch)                                                                                                                                 |
