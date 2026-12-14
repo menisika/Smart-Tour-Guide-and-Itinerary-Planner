@@ -88,7 +88,11 @@ export function mountPublicWeb(app: NestExpressApplication, parts: PublicWebPart
   const { publicWebDir, routePages } = parts;
 
   (globalThis as { [ROUTE_PAGE_READER_KEY]?: RoutePageReader })[ROUTE_PAGE_READER_KEY] = routePages;
-  const images = previewImagesOf(parts.previewFontDir);
+  const images = new RoutePreviewImages(parts.previewFontDir);
+  // Its decompressed fonts go when the server goes: an API that is closed leaves no file behind.
+  app.getHttpServer().once('close', () => {
+    images.dispose();
+  });
   // The fonts are made ready at start, so that the first picture is drawn as fast as the next.
   images.loadFonts().catch((error: unknown) => {
     logger.error(`The fonts of the link previews could not be loaded: ${String(error)}`);
@@ -131,18 +135,6 @@ export function mountPublicWeb(app: NestExpressApplication, parts: PublicWebPart
   });
 
   logger.log(`Serving the public web from ${publicWebDir}`);
-}
-
-/** One maker of pictures for each folder of fonts in the process: the fonts are decompressed once. */
-const previewImages = new Map<string, RoutePreviewImages>();
-
-function previewImagesOf(fontDir: string): RoutePreviewImages {
-  let images = previewImages.get(fontDir);
-  if (images === undefined) {
-    images = new RoutePreviewImages(fontDir);
-    previewImages.set(fontDir, images);
-  }
-  return images;
 }
 
 /**

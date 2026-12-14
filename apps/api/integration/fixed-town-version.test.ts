@@ -39,6 +39,7 @@ import {
   ObjectStoreModule,
 } from '../src/ports/object-store/index.ts';
 import { testConfig } from '../src/testing/start-api.ts';
+import { duckdbExtensionDir } from './test-caches.ts';
 import { createScratchDatabase, type ScratchDatabase } from './scratch-database.ts';
 
 /**
@@ -93,7 +94,7 @@ describe('the city version of the fixed town, built against the compose environm
         mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
         mapTool: toolIsThere ? tool : null,
         sourceCacheDir: join(tmpdir(), 'promenade-sources-test'),
-        duckdbExtensionDir: join(tmpdir(), 'promenade-sources-test', 'duckdb-extensions'),
+        duckdbExtensionDir,
         sourcesUserAgent: 'Promenade/0.0 (test)',
       },
     };

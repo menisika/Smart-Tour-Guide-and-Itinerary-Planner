@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { defaultClientConditions, defaultServerConditions } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -19,6 +21,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Every temporary file of the run in one folder, removed when it ends.
+    globalSetup: [fileURLToPath(new URL('./vitest.temporary-folder.ts', import.meta.url))],
     projects: [
       {
         extends: true,

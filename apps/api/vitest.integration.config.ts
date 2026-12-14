@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { defineConfig } from 'vitest/config';
 
 /**
@@ -21,6 +23,8 @@ export default defineConfig({
     name: 'api-integration',
     root: import.meta.dirname,
     include: ['integration/**/*.test.ts'],
+    // Every temporary file of the run in one folder, removed when it ends.
+    globalSetup: [fileURLToPath(new URL('../../vitest.temporary-folder.ts', import.meta.url))],
     testTimeout: 30_000,
     hookTimeout: 60_000,
   },
