@@ -178,6 +178,8 @@ export function inMemoryBase(): InMemoryBase {
           place === undefined ? null : hoursOf(place, horizon.firstDay, horizon.days),
         );
       },
+      // A build never previews hours: that is the console's.
+      resolveHoursWith: () => Promise.reject(new Error('Not asked of a build.')),
     },
 
     unitOfWork: { run: (work) => work(tx) },

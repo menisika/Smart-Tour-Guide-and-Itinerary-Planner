@@ -2,6 +2,7 @@ import type { Transaction } from '../../../../platform/database/index.ts';
 import type { SeedApi } from '../../places.api.ts';
 import { canonicalJsonBytes } from '../city-version/canonical-json.ts';
 import type { CityBuildApi, CityBuildReport } from '../city-version/city-build.ts';
+import type { KeyPlacesApi, KeyPlacesReport } from '../../places.api.ts';
 import type { PopularityApi, PopularityRunReport } from '../popularity/popularity.api.ts';
 import { seedOfContent } from '../seed/seed-files.ts';
 import type { CityFile } from './city-file.ts';
@@ -49,6 +50,8 @@ export interface CityFromExtractReport {
   /** `false` when the base held the city already, loaded from this very seed. */
   readonly loaded: boolean;
   readonly popularity: PopularityRunReport;
+  /** The list of Key Places as the new readings of popularity seed it (S1.3-05); `null` when it is not seeded here. */
+  readonly keyPlaces: KeyPlacesReport | null;
   readonly build: CityBuildReport;
   readonly phases: readonly CityFromExtractPhase[];
 }
@@ -80,6 +83,8 @@ export interface CityFromExtractParts {
   readonly unitOfWork: { run<Result>(work: (tx: Transaction) => Promise<Result>): Promise<Result> };
   readonly seed: Pick<SeedApi, 'ensureSeedLoaded'>;
   readonly popularity: Pick<PopularityApi, 'refreshCity'>;
+  /** Seeds the city's list of Key Places from the readings popularity kept (S1.3-05). */
+  readonly keyPlaces?: Pick<KeyPlacesApi, 'seedKeyPlaces'>;
   readonly build: Pick<CityBuildApi, 'buildCity'>;
 }
 
@@ -201,6 +206,10 @@ export class CityFromExtract implements CityFromExtractApi {
     );
 
     const ran = await time('popularity', () => popularity.refreshCity(city.cityId));
+    const keyPlaces =
+      this.parts.keyPlaces === undefined
+        ? null
+        : await this.parts.keyPlaces.seedKeyPlaces(city.cityId);
     const built = await time('build', () =>
       build.buildCity({
         cityId: city.cityId,
@@ -217,6 +226,7 @@ export class CityFromExtract implements CityFromExtractApi {
       read,
       loaded,
       popularity: ran,
+      keyPlaces,
       build: built,
       phases,
     };

@@ -1,11 +1,14 @@
 import type { INestApplicationContext } from '@nestjs/common';
 
+import { ROLES_API, type RolesApi } from '../modules/identity/index.ts';
 import {
   CITY_BUILD_API,
   CITY_FROM_EXTRACT,
   type CityBuildApi,
   type CityFromExtractApi,
   cityMeasureLines,
+  KEY_PLACES_API,
+  type KeyPlacesApi,
   type PlaceReferrers,
   PLACES_GATHERING_API,
   type PlacesGatheringApi,
@@ -21,12 +24,14 @@ import {
 } from '../modules/planning/index.ts';
 import { APP_CONFIG, type AppConfig } from '../platform/config/app-config.ts';
 import { UnitOfWork } from '../platform/database/index.ts';
+import { IDENTITY_PROVIDER, type IdentityProvider } from '../ports/identity-provider/index.ts';
 import type { BatchJob } from './batch-job.ts';
 import { createCityBuildJob } from './city-build.job.ts';
 import { createCityFromExtractJob } from './city-from-extract.job.ts';
 import { createCityMeasureJob } from './city-measure.job.ts';
 import { environmentReportJob } from './environment-report.job.ts';
 import { createFixedCityJob } from './fixed-city.job.ts';
+import { createGrantRolesJob } from './grant-roles.job.ts';
 import { createPlacesGatherJob } from './places-gather.job.ts';
 import { createRouteBenchJob } from './route-bench.job.ts';
 import { createRouteRunJob } from './route-run.job.ts';
@@ -79,6 +84,7 @@ export const batchJobs: readonly BatchJob[] = [
     gathererOf: gatheringOf,
     referrersOf,
     popularityOf: (app) => app.get<PopularityApi>(POPULARITY_API, { strict: false }),
+    keyPlacesOf: (app) => app.get<KeyPlacesApi>(KEY_PLACES_API, { strict: false }),
     builderOf: cityBuildOf,
   }),
   createPlacesGatherJob({
@@ -91,4 +97,16 @@ export const batchJobs: readonly BatchJob[] = [
   }),
   createRouteRunJob(runsOf),
   createRouteBenchJob(runsOf),
+  createGrantRolesJob((app) => {
+    const identities = app.get<IdentityProvider>(IDENTITY_PROVIDER, { strict: false });
+    const roles = app.get<RolesApi>(ROLES_API, { strict: false });
+    const unitOfWork = app.get(UnitOfWork, { strict: false });
+    return {
+      personByAddress: (address) => identities.findPersonByAddress(address),
+      grant: (personId, granted) =>
+        unitOfWork.run((tx) =>
+          roles.grantRoles(tx, personId, granted, { kind: 'job', job: 'grant-roles' }),
+        ),
+    };
+  }),
 ];

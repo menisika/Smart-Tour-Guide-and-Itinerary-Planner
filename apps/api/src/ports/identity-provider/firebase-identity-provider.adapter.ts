@@ -53,8 +53,8 @@ let adapters = 0;
  *
  * In the cloud the SDK takes the credentials of the service it runs as.
  * Verifying a token needs none; `createCustomToken` needs the permission to
- * sign as the service account, and `link` and `deleteUser` the permission to
- * administer users.
+ * sign as the service account, and `link`, `deleteUser`, `setInternalRoles`
+ * and `findPersonByAddress` the permission to administer users.
  */
 export class FirebaseIdentityProvider implements IdentityProvider {
   private client: Promise<Auth> | null = null;
@@ -107,6 +107,27 @@ export class FirebaseIdentityProvider implements IdentityProvider {
       // Already gone: the deletion of an account is retried until it is whole.
       if (codeOf(error) === 'auth/user-not-found') return;
       throw failure('delete a user', error);
+    }
+  }
+
+  async setInternalRoles(personId: string, roles: readonly string[]): Promise<void> {
+    const auth = await this.auth();
+    try {
+      // The claims are replaced whole: the roles are the only claim we set.
+      await auth.setCustomUserClaims(personId, roles.length === 0 ? null : { roles: [...roles] });
+    } catch (error) {
+      if (codeOf(error) === 'auth/user-not-found') throw new UnknownUserError();
+      throw failure('set the claims of a user', error);
+    }
+  }
+
+  async findPersonByAddress(address: string): Promise<string | null> {
+    const auth = await this.auth();
+    try {
+      return (await auth.getUserByEmail(address)).uid;
+    } catch (error) {
+      if (codeOf(error) === 'auth/user-not-found') return null;
+      throw failure('find a user by address', error);
     }
   }
 

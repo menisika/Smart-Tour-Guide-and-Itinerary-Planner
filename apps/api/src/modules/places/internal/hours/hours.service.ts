@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { Database, sql, type Transaction } from '../../../../platform/database/index.ts';
 import {
+  type AccessRules,
   type HolidayCalendarDay,
   type HoursApi,
   type HoursHorizon,
@@ -124,7 +125,10 @@ export class HoursService implements HoursApi {
     if (city === undefined) return [];
 
     const places = await this.database.query<PlaceRow>(sql`
-      select place_id, experience from places.place where city_id = ${cityId} order by place_id
+      select place_id, experience
+        from places.place
+       where city_id = ${cityId} and merged_into_place_id is null and removed_at is null
+       order by place_id
     `);
     const resolve = placeResolver(await this.timeOf(city), horizon);
 
@@ -134,6 +138,23 @@ export class HoursService implements HoursApi {
   }
 
   async resolveHours(placeId: string, horizon: HoursHorizon): Promise<ResolvedHours | null> {
+    return this.resolveOne(placeId, horizon, undefined);
+  }
+
+  async resolveHoursWith(
+    placeId: string,
+    horizon: HoursHorizon,
+    own: Pick<AccessRules, 'openingHours' | 'hoursConfidence'> | null,
+  ): Promise<ResolvedHours | null> {
+    return this.resolveOne(placeId, horizon, own);
+  }
+
+  /** One Place's hours; with `own` other than `undefined`, its own hours are those, the rest of its rules as they are. */
+  private async resolveOne(
+    placeId: string,
+    horizon: HoursHorizon,
+    own: Pick<AccessRules, 'openingHours' | 'hoursConfidence'> | null | undefined,
+  ): Promise<ResolvedHours | null> {
     readHorizon(horizon);
 
     const key = issuedKeyOf(placeId);
@@ -157,7 +178,19 @@ export class HoursService implements HoursApi {
             holiday_calendar_id: place.holiday_calendar_id,
           });
 
-    return placeResolver(city, horizon)(await this.toResolve(place));
+    const toResolve = await this.toResolve(place);
+    if (own === undefined) return placeResolver(city, horizon)(toResolve);
+    const [first, ...above] = toResolve.levels;
+    const rules: AccessRules = {
+      openingHours: own?.openingHours ?? null,
+      hoursConfidence: own?.openingHours == null ? 'unknown' : own.hoursConfidence,
+      price: first?.rules?.price ?? null,
+      ticketRequired: first?.rules?.ticketRequired ?? null,
+    };
+    return placeResolver(
+      city,
+      horizon,
+    )({ ...toResolve, levels: [{ placeId: place.place_id, rules }, ...above] });
   }
 
   private async timeOf(city: CityRow): Promise<CityTime> {

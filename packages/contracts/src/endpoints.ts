@@ -8,7 +8,25 @@ import {
   nearbyPlacesSchema,
 } from './city-version.ts';
 import { compatibilityReportSchema } from './compatibility.ts';
+import {
+  consoleChangeAnswerSchema,
+  consoleEditsSchema,
+  consoleHistorySchema,
+  consoleHoursQuerySchema,
+  consoleHoursSchema,
+  consoleMeSchema,
+  consoleMergeSchema,
+  consoleMoveAnswerSchema,
+  consoleMoveSchema,
+  consolePlaceSchema,
+  consolePlacesQuerySchema,
+  consolePlacesSchema,
+  consoleSplitAnswerSchema,
+  consoleSplitSchema,
+  consoleUndoSchema,
+} from './console.ts';
 import type { ErrorCode } from './errors.ts';
+import { type InternalRole, internalRoles } from './internal-roles.ts';
 import { healthReportSchema, livenessReportSchema } from './health.ts';
 import { journalAcknowledgementSchema, journalBatchSchema } from './journal.ts';
 import { geoPointSchema } from './places.ts';
@@ -61,8 +79,10 @@ type NamedValues = z.ZodObject;
  * - `person` — a person, Guest or User: the request carries a token of
  *   Firebase Authentication, and without a valid one it is answered with
  *   `access.unauthenticated`.
- * - `internal` — a person with an internal role (`ACC-7…9`); anything else is
- *   refused with `access.refused` and logged.
+ * - `internal` — a person who holds one of the internal roles the endpoint
+ *   names in `roles` (`ACC-7…9`); anything else is refused with
+ *   `access.refused` and logged. Who holds which role is read from the
+ *   database on every request, never from the token (ADR-0019, point 6).
  *
  * The token travels in the header {@link AUTHORIZATION_HEADER} as
  * `Bearer <token>`. A token that is sent is verified whatever the endpoint:
@@ -107,6 +127,12 @@ export interface Endpoint<
   readonly clientVersion: 'required' | 'exempt';
   /** Who may call it. */
   readonly access: EndpointAccess;
+  /**
+   * The internal roles any one of which lets a person call an `internal`
+   * endpoint; empty for every other access. An internal endpoint names at
+   * least one: `defineEndpoint` refuses one that names none.
+   */
+  readonly roles: readonly InternalRole[];
 }
 
 interface EndpointDefinition<
@@ -127,11 +153,24 @@ interface EndpointDefinition<
   readonly errors?: readonly ErrorCode[];
   readonly clientVersion?: 'required' | 'exempt';
   readonly access?: EndpointAccess;
+  readonly roles?: readonly InternalRole[];
+}
+
+/** An endpoint is declared wrongly: internal with no role, or a role on one that is not internal. */
+export class EndpointDeclarationError extends Error {
+  constructor(operationId: string, problem: string) {
+    super(`The endpoint ${operationId} ${problem}.`);
+    this.name = 'EndpointDeclarationError';
+  }
 }
 
 const nothing = z.strictObject({});
 
-/** Fills what an endpoint leaves out: no parameters, no query, no body, `200`, version required, public. */
+/**
+ * Fills what an endpoint leaves out: no parameters, no query, no body, `200`,
+ * version required, public. An `internal` endpoint names the roles that may
+ * call it; any other names none.
+ */
 export function defineEndpoint<
   Params extends NamedValues = typeof nothing,
   Query extends NamedValues = typeof nothing,
@@ -140,6 +179,17 @@ export function defineEndpoint<
 >(
   definition: EndpointDefinition<Params, Query, Body, Response>,
 ): Endpoint<Params, Query, Body, Response> {
+  const access = definition.access ?? 'public';
+  const roles = [...(definition.roles ?? [])];
+  if (access === 'internal' && roles.length === 0) {
+    throw new EndpointDeclarationError(definition.operationId, 'is internal and names no role');
+  }
+  if (access !== 'internal' && roles.length > 0) {
+    throw new EndpointDeclarationError(
+      definition.operationId,
+      `names roles and is ${access}: only an internal endpoint needs a role`,
+    );
+  }
   return {
     operationId: definition.operationId,
     method: definition.method,
@@ -152,7 +202,8 @@ export function defineEndpoint<
     status: definition.status ?? 200,
     errors: definition.errors ?? [],
     clientVersion: definition.clientVersion ?? 'required',
-    access: definition.access ?? 'public',
+    access,
+    roles,
   };
 }
 
@@ -416,6 +467,151 @@ export const routeRunEndpoint = defineEndpoint({
   errors: ['planning.run-unknown'],
 });
 
+// The internal console (S1.3-05). Every endpoint needs an internal role, which
+// the API reads from its database on every request (ADR-0019, point 6), and
+// refuses and logs anyone else (`ACC-9`). Every endpoint that changes
+// something writes one entry of the audit log in the transaction of its change
+// (`ACC-8`). The work on Places is the Curator's.
+
+/** The roles the person holds: the first thing the console asks, and what it opens to them. */
+export const consoleMeEndpoint = defineEndpoint({
+  operationId: 'consoleMe',
+  method: 'GET',
+  path: '/api/console/me',
+  summary:
+    'The internal roles the person of the token holds, as the database says. A person with none is refused and the refusal is logged.',
+  response: consoleMeSchema,
+  access: 'internal',
+  roles: internalRoles,
+});
+
+const consolePlaceParams = z.strictObject({ placeId: z.string().min(1).max(128) });
+
+export const consolePlacesEndpoint = defineEndpoint({
+  operationId: 'consolePlaces',
+  method: 'GET',
+  path: '/api/console/cities/:cityId/places',
+  summary:
+    'The Places of a city found by a part of a name in any language, a kind, an area, a status, among the Key Places or the flagged Territories, with the counts of the city and how its Key Places got on the list.',
+  params: cityParams,
+  query: consolePlacesQuerySchema,
+  response: consolePlacesSchema,
+  errors: ['console.city-unknown', 'console.place-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consolePlaceEndpoint = defineEndpoint({
+  operationId: 'consolePlace',
+  method: 'GET',
+  path: '/api/console/places/:placeId',
+  summary:
+    'A Place with every attribute it holds, each with the change record that set it — its Source, the record there and its licence — and the one that last confirmed it; its parent, nested Places, records of Sources and protection.',
+  params: consolePlaceParams,
+  response: consolePlaceSchema,
+  errors: ['console.place-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleHistoryEndpoint = defineEndpoint({
+  operationId: 'consolePlaceHistory',
+  method: 'GET',
+  path: '/api/console/places/:placeId/history',
+  summary:
+    'The change records of a Place in the order they were written, with those of other Places that name it, each with whether it can be undone and why not.',
+  params: consolePlaceParams,
+  response: consoleHistorySchema,
+  errors: ['console.place-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleHoursEndpoint = defineEndpoint({
+  operationId: 'consolePlaceHours',
+  method: 'GET',
+  path: '/api/console/places/:placeId/hours',
+  summary:
+    'The opening hours of a Place resolved into intervals over two weeks, as the planner sees them — with hours given in the query in place of its own, for a preview before an edit is saved. Changes nothing.',
+  params: consolePlaceParams,
+  query: consoleHoursQuerySchema,
+  response: consoleHoursSchema,
+  errors: ['console.place-unknown'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleEditsEndpoint = defineEndpoint({
+  operationId: 'consoleEditPlace',
+  method: 'POST',
+  path: '/api/console/places/:placeId/edits',
+  summary:
+    "Saves a Curator's edits of a Place's attributes, each a change record accepted as it is made, which no Source changes afterwards; in one transaction with one entry of the audit log.",
+  params: consolePlaceParams,
+  body: consoleEditsSchema,
+  response: consoleChangeAnswerSchema,
+  errors: ['console.place-unknown', 'console.place-merged', 'console.edit-refused'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleUndoEndpoint = defineEndpoint({
+  operationId: 'consoleUndoChange',
+  method: 'POST',
+  path: '/api/console/changes/:recordId/undo',
+  summary:
+    'Undoes a change of an attribute of a Place: a new record restoring the value before it, refused when a later record changed the same attribute.',
+  params: z.strictObject({ recordId: z.string().min(1).max(128) }),
+  body: consoleUndoSchema,
+  response: consoleChangeAnswerSchema,
+  errors: ['console.change-unknown', 'console.undo-refused', 'console.place-merged'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleMergeEndpoint = defineEndpoint({
+  operationId: 'consoleMergePlaces',
+  method: 'POST',
+  path: '/api/console/places/:placeId/merge',
+  summary:
+    'Merges a duplicate into the Place: the duplicate keeps its row with a marker that resolves to this Place, and its records of Sources come along. A split gives it back.',
+  params: consolePlaceParams,
+  body: consoleMergeSchema,
+  response: consoleChangeAnswerSchema,
+  errors: ['console.place-unknown', 'console.place-merged', 'console.merge-refused'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleSplitEndpoint = defineEndpoint({
+  operationId: 'consoleSplitPlace',
+  method: 'POST',
+  path: '/api/console/places/:placeId/split',
+  summary:
+    'Splits records of Sources off the Place: a Place merged in before is given back with its identifier, otherwise a new Place is made of them.',
+  params: consolePlaceParams,
+  body: consoleSplitSchema,
+  response: consoleSplitAnswerSchema,
+  status: 201,
+  errors: ['console.place-unknown', 'console.place-merged', 'console.split-refused'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
+export const consoleMoveEndpoint = defineEndpoint({
+  operationId: 'consoleMovePlace',
+  method: 'POST',
+  path: '/api/console/places/:placeId/move',
+  summary:
+    'The Place moved: it is closed for good and its Dossier is re-linked to the Place it is now.',
+  params: consolePlaceParams,
+  body: consoleMoveSchema,
+  response: consoleMoveAnswerSchema,
+  errors: ['console.place-unknown', 'console.place-merged', 'console.edit-refused'],
+  access: 'internal',
+  roles: ['curator'],
+});
+
 /** Every endpoint of the API. A test of the API checks that each route is bound to one of these. */
 export const endpoints: readonly Endpoint[] = [
   healthEndpoint,
@@ -434,4 +630,14 @@ export const endpoints: readonly Endpoint[] = [
   routePageEndpoint,
   routeRunsEndpoint,
   routeRunEndpoint,
+  consoleMeEndpoint,
+  consolePlacesEndpoint,
+  consolePlaceEndpoint,
+  consoleHistoryEndpoint,
+  consoleHoursEndpoint,
+  consoleEditsEndpoint,
+  consoleUndoEndpoint,
+  consoleMergeEndpoint,
+  consoleSplitEndpoint,
+  consoleMoveEndpoint,
 ];

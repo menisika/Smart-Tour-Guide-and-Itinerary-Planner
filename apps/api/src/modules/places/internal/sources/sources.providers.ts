@@ -3,7 +3,7 @@ import type { Provider } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../../../../platform/config/app-config.ts';
 import { Database, UnitOfWork } from '../../../../platform/database/index.ts';
 import { OBJECT_STORE, type ObjectStore } from '../../../../ports/object-store/index.ts';
-import { SEED_API, type SeedApi } from '../../places.api.ts';
+import { KEY_PLACES_API, type KeyPlacesApi, SEED_API, type SeedApi } from '../../places.api.ts';
 import {
   STREET_EXTRACT_SOURCE,
   type StreetExtractSource,
@@ -170,6 +170,7 @@ export const sourcesProviders: Provider[] = [
       UnitOfWork,
       SEED_API,
       POPULARITY_API,
+      KEY_PLACES_API,
       CITY_BUILD_API,
     ],
     useFactory: (
@@ -179,6 +180,7 @@ export const sourcesProviders: Provider[] = [
       unitOfWork: UnitOfWork,
       seed: SeedApi,
       popularity: PopularityApi,
+      keyPlaces: KeyPlacesApi,
       build: CityBuildApi,
     ) =>
       new CityFromExtract({
@@ -188,6 +190,7 @@ export const sourcesProviders: Provider[] = [
         unitOfWork,
         seed,
         popularity,
+        keyPlaces,
         build,
       }),
   },

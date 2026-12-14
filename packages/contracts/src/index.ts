@@ -5,12 +5,15 @@
  * The server validates against these schemas at its boundary and clients take
  * their types from them. Only the first few shapes exist so far.
  */
+export * from './audit.ts';
 export * from './city-version.ts';
 export * from './client-version.ts';
 export * from './compatibility.ts';
+export * from './console.ts';
 export * from './endpoints.ts';
 export * from './errors.ts';
 export * from './health.ts';
+export * from './internal-roles.ts';
 export * from './journal-sender.ts';
 export * from './journal.ts';
 export * from './locale.ts';

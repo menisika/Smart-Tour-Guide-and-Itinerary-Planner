@@ -146,9 +146,41 @@ describe('the schema rules fail on a deliberate violation', () => {
   });
 
   it('refuses a statement it does not know rather than letting it through', () => {
-    expect(ofMigration('planning_grants')).toEqual([
-      expect.stringContaining('`GrantStmt` is not a statement the migration check knows'),
+    expect(ofMigration('planning_creates-view')).toEqual([
+      expect.stringContaining('`ViewStmt` is not a statement the migration check knows'),
     ]);
+  });
+
+  describe('functions, triggers and rights belong to the module, as its tables do', () => {
+    it("catches a right on another module's table", () => {
+      expect(ofMigration('planning_grants-on-places')).toEqual([
+        expect.stringContaining('`places.place`, which belongs to module `places`'),
+      ]);
+    });
+
+    it('catches a right on every table of a schema, which would reach tables added later', () => {
+      expect(ofMigration('planning_grants-schema-wide')).toEqual([
+        expect.stringContaining('name the tables one by one'),
+      ]);
+    });
+
+    it('catches a function created once only, outside the schema of its module', () => {
+      expect(ofMigration('planning_function-not-repeatable')).toEqual([
+        expect.stringContaining('CREATE FUNCTION without OR REPLACE'),
+        expect.stringContaining('creates the function `public.shout`'),
+      ]);
+    });
+
+    it("catches a trigger created once only, on another module's table", () => {
+      expect(ofMigration('planning_trigger-on-places')).toEqual([
+        expect.stringContaining('`places.place`, which belongs to module `places`'),
+        expect.stringContaining('CREATE TRIGGER without OR REPLACE'),
+      ]);
+    });
+
+    it('accepts an append-only table of the module: its rights taken away, and a trigger that refuses', () => {
+      expect(ofMigration('planning_append-only')).toEqual([]);
+    });
   });
 
   it('accepts migrations that keep every rule', () => {

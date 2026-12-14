@@ -2915,3 +2915,381 @@
 .cs-m-green {
   fill: var(--m-green);
 }
+
+/* ── The console at work (S1.3-05) ─────────────────────────────────────── */
+
+/* The choice of the city: the browser's own list, over the drawn button, so
+   that it opens with the keyboard and a screen reader names it. */
+.cs .cs-city {
+  position: relative;
+}
+
+.cs-city select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cs-city:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A section of the navigation is a link: it opens in a new tab as well. */
+a.cs-nav-item {
+  text-decoration: none;
+}
+
+a.cs-btn {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* The person's own menu: the language and signing out. */
+.cs-me-box {
+  position: relative;
+}
+
+.cs-me-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-4));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-width: 220px;
+  padding: var(--space-12);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    var(--lift-md-2);
+}
+
+/* The live map fills its pane; the tools, the legend and the attribution
+   stand over it as they do over the drawn one. MapLibre makes its container
+   relative; the pane holds it to its whole size. */
+.cs-map > .cs-map-live {
+  position: absolute;
+  inset: 0;
+}
+
+.cs-map-live:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.cs-map .maplibregl-ctrl-attrib {
+  font: var(--type-micro);
+}
+
+.cs-live-entrance {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+
+.cs .cs-live-mark {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--marker);
+  color: var(--on-marker);
+  box-shadow: 0 0 0 1.5px var(--on-marker);
+  font: var(--type-numeral);
+  cursor: pointer;
+}
+
+.cs .cs-live-mark.is-chosen {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.cs .cs-live-mark.is-off {
+  min-width: 14px;
+  height: 14px;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1.5px var(--ink-2);
+}
+
+/* Where a value came from: who said it, over the day it was last checked. */
+.cs-from {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.cs-from b {
+  font: var(--type-caption);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.cs-from small {
+  font: var(--type-micro);
+  color: var(--ink-2);
+}
+
+/* The parts of the page of a Place: the tabs stay, the part scrolls. */
+.cs-place-parts {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cs-place-part {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--space-24);
+}
+
+.cs-list-pane {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cs-list-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-16);
+}
+
+.cs-list-loading {
+  padding: var(--space-16) var(--space-24);
+}
+
+.cs-cell-cut {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-gate-wait {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-16) 0;
+}
+
+/* A question that stops the work: the browser's own modal dialog. */
+.cs-dialog {
+  width: min(480px, calc(100vw - 2 * var(--space-24)));
+  padding: var(--space-20) var(--space-24);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--lift-md-3);
+  font: var(--type-label);
+}
+
+.cs-dialog::backdrop {
+  background: var(--scrim);
+}
+
+.cs-dialog > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.cs-dialog > header :is(h1, h2, h3) {
+  flex: 1;
+  margin: 0;
+  font: var(--type-title);
+}
+
+.cs-dialog-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+}
+
+.cs-dialog-text {
+  margin: var(--space-12) 0 var(--space-20);
+  color: var(--ink-2);
+}
+
+.cs-dialog > footer {
+  justify-content: flex-end;
+}
+
+/* The parts of the page of a Place hold their rows off the edges, as a pane does. */
+.cs-place-parts > .cs-tabs {
+  padding: 0 var(--space-24);
+}
+
+.cs-place-part {
+  padding: 0 var(--space-24) var(--space-24);
+}
+
+/* A row whose control is several controls lets them wrap, clear of where the value came from. */
+.cs-row-control,
+.cs-row-control > .cs-actions {
+  flex-wrap: wrap;
+}
+
+.cs .cs-row-control > .cs-actions {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The heading a page gives focus to, for a screen reader, draws no ring. */
+.cs-main :is(h1, h2)[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* A field among other controls of its row takes the room they leave. */
+.cs-row-control > .cs-actions > .cs-input {
+  flex: 1 1 160px;
+}
+
+/* A pane beside a map scrolls by itself, and the map stays. */
+.cs-split > .cs-pane > .cs-pane-body {
+  overflow-y: auto;
+}
+
+/* The keys of + and −, over the map's corner, clear of its attribution. */
+.cs-map > .cs-map-zoom {
+  position: absolute;
+  right: var(--space-12);
+  bottom: var(--space-40);
+}
+
+/* ── A narrow window, or large text (S1.3-05) ──────────────────────────────
+   The console is drawn for a desk (D-04, D-05). Below a desk's width — a
+   narrow window, or the text set to 200 % — nothing may be cut or out of
+   reach (WCAG 1.4.4, 1.4.10): the navigation becomes a band over the page,
+   the page scrolls as a whole, a map stands over its pane, and a row of a
+   form puts its label, its control and where its value came from one under
+   another. */
+@media (max-width: 1023px) {
+  .cs {
+    position: relative;
+    inset: auto;
+    min-height: 100vh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+
+  .cs-nav {
+    grid-row: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    box-shadow: inset 0 -1px 0 var(--rule);
+  }
+
+  .cs-bar {
+    flex-wrap: wrap;
+    padding: var(--space-8) var(--space-16);
+  }
+
+  .cs-bar > .cs-input {
+    flex: 1 1 100%;
+    width: auto;
+  }
+
+  .cs-main {
+    overflow: visible;
+  }
+
+  .cs-head {
+    flex-wrap: wrap;
+  }
+
+  /* The name of the page takes the whole line, and its actions go under it. */
+  .cs-head-words {
+    flex: 1 1 calc(100% - 3 * var(--space-24));
+  }
+
+  .cs-head :is(h1, h2, h3, h4, h5, h6),
+  .cs-kicker > span:first-child {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .cs .cs-kicker,
+  .cs-head > .cs-actions {
+    flex-wrap: wrap;
+  }
+
+  /* A split's columns are set on the element itself: the narrow window overrides them. */
+  .cs-split {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+  }
+
+  /* High enough for the column of tools and the legend under it. */
+  .cs-split > .cs-map {
+    height: 60vh;
+    min-height: 440px;
+  }
+
+  .cs-split > * + * {
+    box-shadow: inset 0 1px 0 var(--rule);
+  }
+
+  .cs-split > .cs-pane,
+  .cs-split > .cs-pane > .cs-pane-body,
+  .cs-place-part {
+    overflow: visible;
+  }
+
+  .cs-filters,
+  .cs-filters > * {
+    flex-wrap: wrap;
+  }
+
+  /* A table wider than the window scrolls across in its own box; the page does not. */
+  .cs-list-pane {
+    overflow: auto hidden;
+  }
+
+  /* The name of a Place keeps a column of its own beside the columns of set width. */
+  .cs-list-pane .cs-table {
+    min-width: 1240px;
+  }
+
+  .cs-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-row-from {
+    max-width: none;
+    text-align: left;
+  }
+
+  .cs-from {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+/* The filters of a list keep each choice whole: a row that has no room for
+   them all — the longer words of a language, a narrower window — goes on in
+   a second line instead of cutting them. */
+.cs-filters {
+  flex-wrap: wrap;
+  row-gap: var(--space-8);
+}
+
+.cs .cs-filters > .cs-select {
+  flex: none;
+}

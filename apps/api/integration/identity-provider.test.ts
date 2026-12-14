@@ -43,6 +43,10 @@ describe('the Firebase adapter against the compose Authentication emulator', () 
     expiredTokenOf: (personId) => Promise.resolve(device.expiredTokenOf(personId)),
     forgedToken: () => Promise.resolve(device.forgedToken()),
     freshAddress: () => device.freshAddress(),
+    rolesInTokenOf: async (personId) =>
+      device.claimsOf(
+        (await device.signInWithCustomToken(await provider.createCustomToken(personId))).token,
+      ).roles ?? [],
   }));
 
   describe('a token of somewhere else', () => {

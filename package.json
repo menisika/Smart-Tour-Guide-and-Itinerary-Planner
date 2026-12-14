@@ -40,7 +40,8 @@
     "design": "node design/serve.mjs",
     "design:build": "node design/tools/build-system.mjs",
     "prepare": "husky",
-    "test:e2e:web": "node apps/mobile/src/routes/request/e2e/request-to-options.mjs"
+    "test:e2e:web": "node apps/mobile/src/routes/request/e2e/request-to-options.mjs",
+    "test:e2e:console": "node --conditions=@promenade/source apps/console/e2e/curator-walk.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
@@ -57,9 +58,9 @@
     "globals": "catalog:",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
-    "maplibre-gl": "^6.19.0",
+    "maplibre-gl": "catalog:",
     "playwright": "^1.65.1",
-    "pmtiles": "^4.5.0",
+    "pmtiles": "catalog:",
     "prettier": "catalog:",
     "stylelint": "^18.1.0",
     "stylelint-declaration-strict-value": "^1.13.0",

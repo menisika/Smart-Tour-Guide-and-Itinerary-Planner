@@ -13,7 +13,7 @@ export function FormRow({
   readonly label: string;
   readonly control: ReactNode;
   /** The source of the value and the date it was last checked. */
-  readonly from?: string;
+  readonly from?: ReactNode;
   /** A line under the label. */
   readonly note?: string;
 }) {

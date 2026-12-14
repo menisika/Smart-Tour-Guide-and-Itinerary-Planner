@@ -60,6 +60,8 @@ export async function combinedAccessRulesOfCity(
              array[place.place_id] as met
         from places.place place
        where place.city_id = ${cityId}
+         and place.merged_into_place_id is null
+         and place.removed_at is null
       union all
       select chain.bound_id,
              parent.place_id,

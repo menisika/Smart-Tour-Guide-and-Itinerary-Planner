@@ -656,9 +656,9 @@ export function describePlacesBase(context: () => PlacesBaseContext): void {
         const references = await base.referencesOfPlace(place.placeId);
 
         expect(Object.keys(references?.attributes ?? {}).sort()).toEqual(
-          [...placeAttributes, 'entrances'].sort(),
+          [...placeAttributes, 'keyPlace', 'entrances'].sort(),
         );
-        for (const attribute of [...placeAttributes, 'entrances'] as const) {
+        for (const attribute of [...placeAttributes, 'keyPlace', 'entrances'] as const) {
           expect(references?.attributes[attribute]).toEqual(noReferences);
         }
         expect(references?.accessRules).toEqual({

@@ -55,6 +55,8 @@ export function MapTools({
     readonly icon: IconName;
     readonly name: string;
     readonly on?: boolean;
+    /** Taking the tool up. */
+    readonly onUse?: () => void;
   }[])[];
 }) {
   return groups.map((group, i) => (
@@ -65,6 +67,7 @@ export function MapTools({
           icon={tool.icon}
           name={tool.name}
           {...(tool.on === undefined ? {} : { on: tool.on })}
+          {...(tool.onUse === undefined ? {} : { onClick: tool.onUse })}
         />
       ))}
     </span>

@@ -6,9 +6,15 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AUTHORIZATION_HEADER, AUTHORIZATION_SCHEME, type Endpoint } from '@promenade/contracts';
+import {
+  AUTHORIZATION_HEADER,
+  AUTHORIZATION_SCHEME,
+  type Endpoint,
+  type InternalRole,
+} from '@promenade/contracts';
 import type { Request } from 'express';
 
 import {
@@ -19,6 +25,7 @@ import {
 import { endpointOf } from '../http/contract.interceptor.ts';
 import { ApiError, setPersonOfRequest } from '../http/index.ts';
 import { sentTokenOf } from './bearer-token.ts';
+import { INTERNAL_ROLES, type InternalRolesReader } from './internal-roles.ts';
 
 /**
  * Who is asking, on every route of the API (ADR-0019; ADR-0028, point 5). The
@@ -33,9 +40,13 @@ import { sentTokenOf } from './bearer-token.ts';
  *   never reaches the identity provider, so opening pages and reading public
  *   data cost it nothing and work while it is down.
  * - **`person`** — needs a valid token; without one, `access.unauthenticated`.
- * - **`internal`** — needs an internal role (`ACC-7…9`). Roles come with
- *   `S1.3-01`; until then nobody has one, so everyone is refused with
- *   `access.refused`, and the refusal is logged (`ACC-9`).
+ * - **`internal`** — needs one of the internal roles the endpoint names
+ *   (`ACC-7…9`). The roles are read from the database on every request
+ *   (`INTERNAL_ROLES`, which the identity module answers), never from the
+ *   token, whose claim only shapes the console. Anyone else — no token, a
+ *   person with no role, a person with another role — is refused with
+ *   `access.refused`, and the refusal is logged with the endpoint, the
+ *   roles it needs, a hash of the person's identifier and the time (`ACC-9`).
  *
  * The guard verifies and nothing more: it writes no record of the person.
  * That record appears at the first action the server must remember
@@ -53,6 +64,7 @@ export class AuthenticationGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     @Inject(IDENTITY_PROVIDER) private readonly identities: IdentityProvider,
+    @Optional() @Inject(INTERNAL_ROLES) private readonly roles: InternalRolesReader | null = null,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -75,9 +87,18 @@ export class AuthenticationGuard implements CanActivate {
           );
         }
         return true;
-      case 'internal':
-        this.logRefusal(endpoint, personId);
-        throw new ApiError('access.refused', 'This endpoint needs an internal role.');
+      case 'internal': {
+        const held =
+          personId === null || this.roles === null
+            ? new Set<InternalRole>()
+            : await this.roles.rolesOf(personId);
+        if (endpoint.roles.some((role) => held.has(role))) return true;
+        this.logRefusal(endpoint, personId, held);
+        throw new ApiError(
+          'access.refused',
+          `This endpoint needs the internal role ${endpoint.roles.join(' or ')}.`,
+        );
+      }
     }
   }
 
@@ -105,11 +126,17 @@ export class AuthenticationGuard implements CanActivate {
     }
   }
 
-  private logRefusal(endpoint: Endpoint, personId: string | null): void {
+  private logRefusal(
+    endpoint: Endpoint,
+    personId: string | null,
+    held: ReadonlySet<InternalRole>,
+  ): void {
+    const who =
+      personId === null
+        ? 'nobody known'
+        : `person #${hashOf(personId)} holding ${held.size === 0 ? 'no internal role' : [...held].join(', ')}`;
     this.logger.warn(
-      `Refused ${endpoint.operationId} (${endpoint.method} ${endpoint.path}), which needs an internal role: asked by ${
-        personId === null ? 'nobody known' : `person #${hashOf(personId)}`
-      }.`,
+      `Refused ${endpoint.operationId} (${endpoint.method} ${endpoint.path}), which needs the role ${endpoint.roles.join(' or ')}: asked by ${who} at ${new Date().toISOString()}.`,
     );
   }
 }

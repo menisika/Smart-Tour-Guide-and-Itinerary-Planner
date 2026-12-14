@@ -243,22 +243,53 @@ export interface InputProps {
   /** What the number counts, after it. */
   readonly unit?: string;
   readonly icon?: IconName;
-  readonly type?: 'text' | 'search' | 'email';
+  readonly type?: 'text' | 'search' | 'email' | 'number';
   /** `active` draws the field being typed into; `wrong` one whose value is refused. */
   readonly is?: 'serif' | 'wrong' | 'active';
+  /** With it the field holds `value` and says each change; without it, `value` is where it starts. */
+  readonly onChange?: (value: string) => void;
+  /** Enter in the field. */
+  readonly onEnter?: () => void;
+  /** The element of another that says more of the field, for a screen reader. */
+  readonly describedBy?: string;
 }
 
 /** A field of one line. */
-export function Input({ name, value, hint, unit, icon, type = 'text', is }: InputProps) {
+export function Input({
+  name,
+  value,
+  hint,
+  unit,
+  icon,
+  type = 'text',
+  is,
+  onChange,
+  onEnter,
+  describedBy,
+}: InputProps) {
   return (
     <span className={`cs-input${is === undefined ? '' : ` is-${is}`}`}>
       {icon === undefined ? null : <Icon name={icon} size="small" />}
       <input
         type={type}
         aria-label={name}
-        defaultValue={value}
+        {...(onChange === undefined
+          ? { defaultValue: value }
+          : {
+              value: value ?? '',
+              onChange: (event) => {
+                onChange(event.target.value);
+              },
+            })}
+        onKeyDown={
+          onEnter &&
+          ((event) => {
+            if (event.key === 'Enter') onEnter();
+          })
+        }
         placeholder={hint}
         aria-invalid={is === 'wrong' ? true : undefined}
+        aria-describedby={describedBy}
       />
       {unit === undefined ? null : <small>{unit}</small>}
     </span>
@@ -294,13 +325,14 @@ export function Select({ name, value, options, icon, onChange }: SelectProps) {
       )}
       <select
         aria-label={name}
-        defaultValue={value}
-        onChange={
-          onChange &&
-          ((event) => {
-            onChange(event.target.value);
-          })
-        }
+        {...(onChange === undefined
+          ? { defaultValue: value }
+          : {
+              value,
+              onChange: (event) => {
+                onChange(event.target.value);
+              },
+            })}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -323,6 +355,8 @@ export function Stepper({
   more,
   onLess,
   onMore,
+  atLeast = false,
+  atMost = false,
 }: {
   readonly name: string;
   readonly value: string;
@@ -331,14 +365,27 @@ export function Stepper({
   readonly more: string;
   readonly onLess?: () => void;
   readonly onMore?: () => void;
+  /** The value is at its bound: the key that would pass it says so and does nothing. */
+  readonly atLeast?: boolean;
+  readonly atMost?: boolean;
 }) {
   return (
     <span className="cs-stepper" role="group" aria-label={name}>
-      <button type="button" aria-label={less} onClick={onLess}>
+      <button
+        type="button"
+        aria-label={less}
+        aria-disabled={atLeast ? true : undefined}
+        onClick={atLeast ? undefined : onLess}
+      >
         <Icon name="minus" size="small" />
       </button>
-      <output>{value}</output>
-      <button type="button" aria-label={more} onClick={onMore}>
+      <output aria-live="polite">{value}</output>
+      <button
+        type="button"
+        aria-label={more}
+        aria-disabled={atMost ? true : undefined}
+        onClick={atMost ? undefined : onMore}
+      >
         <Icon name="plus" size="small" />
       </button>
     </span>

@@ -2,10 +2,12 @@ import { type INestApplicationContext, Logger } from '@nestjs/common';
 
 import type {
   CuratorDecisionsReport,
+  KeyPlacesApi,
   PlaceReferrers,
   PopularityApi,
 } from '../modules/places/index.ts';
 import type { BatchJob } from './batch-job.ts';
+import { keyPlacesLine } from './city-from-extract.job.ts';
 import { cityBuildLines, type CityBuilder } from './city-build.job.ts';
 import { gatheringLines, type PlacesGatherer } from './places-gather.job.ts';
 
@@ -57,8 +59,9 @@ function required(value: string | null, variable: string): string {
  * calendar, city and areas) unless it is there, gathers and matches its
  * Places from the doubles of its Sources (the map and Wikidata, recorded
  * beside it), writes its Curator's decisions through the Curator's path,
- * composes the popularity its Sources of popularity are recorded to say, and
- * builds and publishes its version, whose streets are those of the extract
+ * composes the popularity its Sources of popularity are recorded to say,
+ * seeds its list of Key Places from that, and builds and publishes its
+ * version, whose streets are those of the extract
  * the map Source keeps. It reaches no network.
  *
  * Over a base that holds the town loaded from its seed before, the gathering
@@ -76,6 +79,7 @@ export function createFixedCityJob(parts: {
   };
   readonly referrersOf: (app: INestApplicationContext) => PlaceReferrers;
   readonly popularityOf: (app: INestApplicationContext) => Pick<PopularityApi, 'replayCity'>;
+  readonly keyPlacesOf: (app: INestApplicationContext) => Pick<KeyPlacesApi, 'seedKeyPlaces'>;
   readonly builderOf: (app: INestApplicationContext) => CityBuilder;
   /** The clock, so that a test can fix the day the horizon starts on. */
   readonly now?: () => Date;
@@ -126,6 +130,7 @@ export function createFixedCityJob(parts: {
       logger.log(
         `Composed the popularity of ${String(popularity.placeCount)} Places of "${cityId}" from ${String(popularity.sources.length)} recorded Sources.`,
       );
+      logger.log(`${keyPlacesLine(await parts.keyPlacesOf(app).seedKeyPlaces(cityId))}.`);
 
       const summary = await parts
         .builderOf(app)

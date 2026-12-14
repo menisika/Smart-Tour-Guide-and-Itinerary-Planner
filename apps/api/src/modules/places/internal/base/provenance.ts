@@ -38,8 +38,11 @@ export const placeAttributes = [
   'tags',
 ] as const satisfies readonly (keyof Place)[];
 
-/** What the references of a Place hold for its own row: its attributes and its Entrances. */
-export type PlaceAttribute = (typeof placeAttributes)[number] | 'entrances';
+/**
+ * What the references of a Place hold for its own row: its attributes, its
+ * place on the list of Key Places, and its Entrances.
+ */
+export type PlaceAttribute = (typeof placeAttributes)[number] | 'keyPlace' | 'entrances';
 
 /** The Access Rules that are referred to one by one; the confidence belongs to the hours. */
 export const accessRuleAttributes = [

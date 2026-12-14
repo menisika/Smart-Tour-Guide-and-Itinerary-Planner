@@ -1,7 +1,10 @@
+import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 
-import type { SqlQuery, Transaction } from '../../../platform/database/index.ts';
+import { Database, type SqlQuery, type Transaction } from '../../../platform/database/index.ts';
+import { IDENTITY_PROVIDER } from '../../../ports/identity-provider/index.ts';
+import { InMemoryIdentityProvider } from '../../../ports/identity-provider/testing/in-memory-identity-provider.ts';
 import { IDENTITY_API, type IdentityApi, IdentityModule } from '../index.ts';
 
 /**
@@ -24,8 +27,25 @@ function recordingTransaction(): { tx: Transaction; sent: SqlQuery[] } {
   };
 }
 
+/** What the module takes from the platform and the ports, with nothing running. */
+@Global()
+@Module({
+  providers: [
+    // Nothing here reads outside the transaction it is given.
+    { provide: Database, useValue: { query: () => Promise.reject(new Error('unused')) } },
+  ],
+  exports: [Database],
+})
+class Surroundings {}
+
 async function identityApi(): Promise<IdentityApi> {
-  const moduleRef = await Test.createTestingModule({ imports: [IdentityModule] }).compile();
+  const moduleRef = await Test.createTestingModule({
+    imports: [Surroundings, IdentityModule],
+  })
+    // The module brings the provider's port; the provider is the in-memory one here.
+    .overrideProvider(IDENTITY_PROVIDER)
+    .useValue(new InMemoryIdentityProvider())
+    .compile();
   return moduleRef.get<IdentityApi>(IDENTITY_API);
 }
 

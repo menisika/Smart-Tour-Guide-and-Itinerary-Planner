@@ -51,6 +51,18 @@ export type { GatheringReport } from './internal/gathering/places-gathering.ts';
 export type { DoubtfulMatch } from './internal/gathering/sql-gathering-store.ts';
 export { UndoRefusedError } from './internal/changes/change-records.ts';
 export {
+  CURATOR_API,
+  CuratorRefusalError,
+  KEY_PLACES_API,
+  type CuratorApi,
+  type CuratorOutcome,
+  type DossierRelinker,
+  type KeyPlacesApi,
+  type KeyPlacesReport,
+  type MoveOutcome,
+  type SplitOutcome,
+} from './places.api.ts';
+export {
   HOURS_API,
   PLACE_CHANGES_API,
   SEED_API,

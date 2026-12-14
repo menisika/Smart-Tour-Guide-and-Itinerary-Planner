@@ -23,6 +23,8 @@ export interface IdentityBench {
   forgedToken(): Promise<string>;
   /** An address nobody has, different on every call. */
   freshAddress(): string;
+  /** The internal roles the claims of a new token of the user name, as the console reads them. */
+  rolesInTokenOf(personId: string): Promise<readonly string[]>;
 }
 
 /**
@@ -167,6 +169,42 @@ export function describeIdentityProviderContract(makeBench: () => IdentityBench)
         await expect(
           provider.link(guest.personId, { kind: 'email', address: bench.freshAddress() }),
         ).rejects.toBeInstanceOf(UnknownUserError);
+      });
+    });
+
+    describe('mirroring the internal roles into the claims', () => {
+      it('puts them into the next token of the user, and takes them out again', async () => {
+        const person = await bench.signInAnonymously();
+
+        await provider.setInternalRoles(person.personId, ['curator', 'administrator']);
+        expect(await bench.rolesInTokenOf(person.personId)).toEqual(['curator', 'administrator']);
+
+        await provider.setInternalRoles(person.personId, []);
+        expect(await bench.rolesInTokenOf(person.personId)).toEqual([]);
+      });
+
+      it('fails for a user the provider does not know', async () => {
+        const guest = await bench.signInAnonymously();
+        await provider.deleteUser(guest.personId);
+
+        await expect(provider.setInternalRoles(guest.personId, ['curator'])).rejects.toBeInstanceOf(
+          UnknownUserError,
+        );
+      });
+    });
+
+    describe('finding a user by the address of its account', () => {
+      it('names the user the address belongs to, whatever its capitals', async () => {
+        const person = await bench.signInAnonymously();
+        const address = bench.freshAddress();
+        await provider.link(person.personId, { kind: 'email', address });
+
+        expect(await provider.findPersonByAddress(address)).toBe(person.personId);
+        expect(await provider.findPersonByAddress(address.toUpperCase())).toBe(person.personId);
+      });
+
+      it('finds nobody for an address nobody has', async () => {
+        expect(await provider.findPersonByAddress(bench.freshAddress())).toBeNull();
       });
     });
 

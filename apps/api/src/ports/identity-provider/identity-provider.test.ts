@@ -35,6 +35,7 @@ describe('the in-memory provider', () => {
       },
       forgedToken: () => Promise.resolve(`in-memory-token.1.${randomBytes(6).toString('hex')}`),
       freshAddress: () => `${randomBytes(6).toString('hex')}@example.test`,
+      rolesInTokenOf: (personId) => Promise.resolve(provider.claimedRolesOf(personId)),
     };
   });
 

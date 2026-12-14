@@ -59,4 +59,15 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'journal.entry-kind-unhandled': 422,
   'journal.entry-version-unknown': 422,
   'journal.entry-invalid': 422,
+
+  // The console (`packages/contracts/src/console.ts`).
+  'console.place-unknown': 404,
+  'console.city-unknown': 404,
+  'console.change-unknown': 404,
+  // The Place is still there, merged into another: what is asked conflicts with that.
+  'console.place-merged': 409,
+  'console.edit-refused': 422,
+  'console.undo-refused': 409,
+  'console.merge-refused': 409,
+  'console.split-refused': 409,
 };

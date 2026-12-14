@@ -35,6 +35,12 @@ const summary = (changes: Partial<CityFromExtractSummary> = {}): CityFromExtract
   },
   loaded: true,
   popularity: { runId: 'run-1', configId: 'open-base-1', placeCount: 5, sources: [] },
+  keyPlaces: {
+    cityId: 'city-a',
+    onList: { views: 3, heritage: 1, curator: 0 },
+    changed: 4,
+    keptForCurator: 0,
+  },
   build: {
     manifest: {
       cityId: 'city-a',
@@ -94,6 +100,7 @@ describe('the job city-from-extract', () => {
       'Loaded "city-a" into the base',
       'Map cut from https://example.test/maps/2030-01-02',
       'Popularity: run run-1 under open-base-1, 5 Places valued',
+      'Key Places of "city-a": 4 on the list — 3 by page views, 1 by heritage, 0 added by a Curator; 4 changed by the rule, 0 left as a Curator decided',
       'City "city-a": published version version-1',
       'Horizon: 14 days from 2030-01-07',
       'Places: 5 of 5 in the base',
@@ -129,7 +136,7 @@ describe('the job city-from-extract', () => {
     expect(lines[4]).toBe(
       'Popularity: run run-2 under open-base-1, 5 Places valued (qrank kept (4 found), osm-tags fresh (5 found))',
     );
-    expect(lines[5]).toBe(
+    expect(lines[6]).toBe(
       'City "city-a": version version-1 was published already, nothing changed',
     );
     expect(warnings).toEqual([

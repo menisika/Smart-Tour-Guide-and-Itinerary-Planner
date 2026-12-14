@@ -18,7 +18,8 @@ Forward-only SQL files, applied in order by `node dist/entrypoint.js migrate` (A
 
   The `DROP` comes in a later release, when no deployed image uses the old shape. A drop of something that no earlier migration marked is refused.
 
-- **Safe to apply twice:** every statement says `IF NOT EXISTS` or `IF EXISTS`, so that applying a migration again changes nothing.
+- **Safe to apply twice:** every statement says `IF NOT EXISTS` or `IF EXISTS`, so that applying a migration again changes nothing. A function and a trigger say `CREATE OR REPLACE`; a `GRANT` or `REVOKE` gives the same rights again.
+- **Rights and triggers stay in the module's schema:** a `GRANT` or `REVOKE` names tables of the module's own schema one by one — never another module's table, never every table of a schema —, and a function or a trigger is created in, and on a table of, the module's own schema. That is how a module makes a table append-only (`identity.audit_entry`).
 
 ## How the rules are checked
 
@@ -28,7 +29,7 @@ Forward-only SQL files, applied in order by `node dist/entrypoint.js migrate` (A
 | Own schema only, expand only, `IF [NOT] EXISTS` — read with PostgreSQL's own parser | `tools/architecture-tests/src/schema-ownership.test.ts` | `pnpm test`             |
 | Every migration applies to an empty database; applied twice, each changes nothing   | `integration/migrations.test.ts`                        | `pnpm test:integration` |
 
-The static check fails closed: a statement it does not know — a `GRANT`, a `CREATE TYPE` — is refused with a message that says so. When such a statement is legitimate, teach `tools/architecture-tests/src/sql/migration-rules.ts` about it in the same pull request, with a fixture that shows the rule still fires.
+The static check fails closed: a statement it does not know — a `CREATE TYPE`, a `GRANT` on a schema — is refused with a message that says so. When such a statement is legitimate, teach `tools/architecture-tests/src/sql/migration-rules.ts` about it in the same pull request, with a fixture that shows the rule still fires.
 
 "An earlier release" is checked as "an earlier migration file": the repository does not record yet which migration each release ended with. Until deployment does (`S2.0-09`), a mark and its drop in two files of one pull request pass the check and are caught in review.
 

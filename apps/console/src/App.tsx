@@ -1,43 +1,55 @@
-import { type HealthReport, healthReportSchema } from '@promenade/contracts';
-import { useEffect, useState } from 'react';
+import type { InternalRole } from '@promenade/contracts';
+import { useCallback, useEffect, useState } from 'react';
 
-import { callApi, updateRequired } from './client.ts';
-import { useInterfaceLanguage, useTranslator } from './i18n/InterfaceLanguage.tsx';
-
-type ApiState =
-  | { readonly kind: 'checking' }
-  | { readonly kind: 'answered'; readonly report: HealthReport }
-  | { readonly kind: 'unreachable' };
-
-/** Asks the API once how it is; the answer is validated against the shared contract. */
-async function fetchHealth(signal: AbortSignal): Promise<ApiState> {
-  try {
-    const response = await callApi('/health', { signal });
-    return { kind: 'answered', report: healthReportSchema.parse(await response.json()) };
-  } catch {
-    return { kind: 'unreachable' };
-  }
-}
+import { updateRequired } from './client.ts';
+import { ConsoleFrame } from './frame/ConsoleFrame.tsx';
+import { CityProvider } from './frame/city.tsx';
+import { useTranslator } from './i18n/InterfaceLanguage.tsx';
+import { Router, pageOf, useRouting } from './routing/router.tsx';
+import {
+  RefusedGate,
+  SignInGate,
+  UnconfiguredGate,
+  UnreachableGate,
+  WaitGate,
+} from './screens/gates/Gates.tsx';
+import { MergeScreen } from './screens/places/MergeScreen.tsx';
+import { PlaceScreen } from './screens/places/PlaceScreen.tsx';
+import { PlacesScreen } from './screens/places/PlacesScreen.tsx';
+import { SplitScreen } from './screens/places/SplitScreen.tsx';
+import type { IdentityClient, SignedInPerson } from './session/firebase-sdk.ts';
+import { SessionProvider, useSession } from './session/session.tsx';
+import { Button } from './ui/components/controls.tsx';
+import { Gate } from './ui/components/Gate.tsx';
+import { Centred, State } from './ui/components/layout.tsx';
 
 /**
- * PLACEHOLDER: the shell of the console. It proves the path from this
- * application to the API through the shared contracts; the tables, the
- * Dossier editor and the queues of the Curator come later.
- *
- * When the API no longer serves this version of the console, it says so in
- * plain words (ADR-0025, point 4); the designed screen comes with the
- * console's own screens.
+ * The internal console (ADR-0007, points 4 and 5; S1.3-05): a person signs
+ * in, the API says which internal roles the database gives them, and the
+ * console opens the sections those roles may use. Before that, and for a
+ * person with no role, nothing of the base is shown. The API checks the role
+ * on every request; the console's own checks only shape what it draws.
  */
-export function App() {
+export function App({ identity }: { readonly identity: () => Promise<IdentityClient | null> }) {
+  return (
+    <SessionProvider identity={identity}>
+      <Router>
+        <Console />
+      </Router>
+    </SessionProvider>
+  );
+}
+
+function Console() {
   const { t } = useTranslator();
-  const [api, setApi] = useState<ApiState>({ kind: 'checking' });
+  const session = useSession();
+  const { access } = session;
+  const [signingIn, setSigningIn] = useState(false);
   const [outdated, setOutdated] = useState(false);
 
+  // An old console hears "update" once, when it starts (ADR-0025, point 4).
   useEffect(() => {
     const controller = new AbortController();
-    void fetchHealth(controller.signal).then((state) => {
-      if (!controller.signal.aborted) setApi(state);
-    });
     void updateRequired(controller.signal).then((required) => {
       if (!controller.signal.aborted) setOutdated(required);
     });
@@ -46,60 +58,144 @@ export function App() {
     };
   }, []);
 
-  return (
-    <main>
-      <h1>{t('console.title')}</h1>
-      <LanguageSwitch />
-      {outdated && <p role="alert">{t('update.required.page')}</p>}
-      <p>{t('skeleton.notice')}</p>
-      <ApiStatus api={api} />
-    </main>
-  );
-}
+  useEffect(() => {
+    if (access.kind !== 'open') document.title = t('console.title');
+  }, [access.kind, t]);
 
-/** PLACEHOLDER in look: switches the language of the console at once, with no reload. */
-function LanguageSwitch() {
-  const { t } = useTranslator();
-  const { locale, languages, choose } = useInterfaceLanguage();
+  if (outdated) {
+    return (
+      <Gate
+        brand={t('console.brand')}
+        word={t('console.word')}
+        icon="reload"
+        title={t('console.update.title')}
+        text={t('update.required.page')}
+      />
+    );
+  }
 
-  return (
-    <div role="radiogroup" aria-label={t('console.language')}>
-      {languages.map(({ code, name }) => (
-        <button
-          key={code}
-          type="button"
-          role="radio"
-          aria-checked={code === locale}
-          lang={code}
-          onClick={() => {
-            choose(code);
+  switch (access.kind) {
+    case 'starting':
+      return <WaitGate words={t('console.starting')} />;
+    case 'unconfigured':
+      return <UnconfiguredGate />;
+    case 'signed-out':
+      return (
+        <SignInGate
+          failed={access.failed}
+          busy={signingIn}
+          onSignIn={() => {
+            setSigningIn(true);
+            void session.signIn().finally(() => {
+              setSigningIn(false);
+            });
           }}
-        >
-          {name}
-        </button>
-      ))}
-    </div>
-  );
+        />
+      );
+    case 'checking':
+      return <WaitGate words={t('console.checking')} />;
+    case 'refused':
+      return (
+        <RefusedGate
+          person={access.person}
+          at={access.at}
+          onSignOut={() => void session.signOut()}
+        />
+      );
+    case 'unreachable':
+      return <UnreachableGate onRetry={session.retry} onSignOut={() => void session.signOut()} />;
+    case 'open':
+      return (
+        <CityProvider>
+          <Pages roles={access.roles} person={access.person} />
+        </CityProvider>
+      );
+  }
 }
 
-function ApiStatus({ api }: { readonly api: ApiState }) {
+/** The pages of the console, by their addresses, inside its frame. */
+function Pages({
+  roles,
+  person,
+}: {
+  readonly roles: readonly InternalRole[];
+  readonly person: SignedInPerson;
+}) {
   const { t } = useTranslator();
+  const { location, go } = useRouting();
+  const page = pageOf(location.path);
+  const [title, setTitle] = useState<string | null>(null);
+  const onTitle = useCallback((next: string | null) => {
+    setTitle(next);
+  }, []);
 
-  if (api.kind === 'checking') {
-    return <p role="status">{t('console.api.checking')}</p>;
-  }
-  if (api.kind === 'unreachable' || api.report.status !== 'ok') {
-    return <p role="alert">{t('console.api.unavailable')}</p>;
-  }
+  // The title of the document follows the page, and focus goes to the new page's heading.
+  const section =
+    page.kind === 'unknown' ? t('console.not-found.title') : t('console.places.title');
+  const heading =
+    page.kind === 'merge'
+      ? t('console.merge.title')
+      : page.kind === 'split'
+        ? t('console.split.title')
+        : null;
+  useEffect(() => {
+    document.title = [title, heading, section, t('console.title')]
+      .filter((part) => part !== null)
+      .join(' — ');
+  }, [title, heading, section, t]);
+  useEffect(() => {
+    const found = document.querySelector<HTMLElement>('.cs-main h1');
+    if (found !== null) {
+      found.tabIndex = -1;
+      found.focus({ preventScroll: true });
+    }
+  }, [location.path, title]);
 
-  const { postgresVersion, postgisVersion } = api.report.database;
+  const crumbs =
+    page.kind === 'places' || page.kind === 'unknown'
+      ? [section]
+      : [
+          t('console.places.title'),
+          ...(title === null ? [] : [title]),
+          ...(heading === null ? [] : [heading]),
+        ];
+
   return (
-    <p role="status">
-      {t('console.api.ok')}{' '}
-      {t('console.api.versions', {
-        postgres: postgresVersion ?? '?',
-        postgis: postgisVersion ?? '?',
-      })}
-    </p>
+    <ConsoleFrame crumbs={crumbs} roles={roles} person={person}>
+      {page.kind === 'places' ? (
+        <PlacesScreen roles={roles} />
+      ) : page.kind === 'place' ? (
+        <PlaceScreen
+          key={page.placeId}
+          placeId={page.placeId}
+          tab={page.tab}
+          roles={roles}
+          me={person.personId}
+          onTitle={onTitle}
+        />
+      ) : page.kind === 'merge' ? (
+        <MergeScreen key={page.placeId} placeId={page.placeId} roles={roles} onTitle={onTitle} />
+      ) : page.kind === 'split' ? (
+        <SplitScreen key={page.placeId} placeId={page.placeId} roles={roles} onTitle={onTitle} />
+      ) : (
+        <Centred>
+          <State
+            icon="question"
+            title={t('console.not-found.title')}
+            text={t('console.not-found.text')}
+            actions={
+              <Button
+                label={t('console.not-found.action')}
+                kind="main"
+                icon="pin"
+                onClick={() => {
+                  go('/places');
+                }}
+              />
+            }
+          />
+        </Centred>
+      )}
+    </ConsoleFrame>
   );
 }
