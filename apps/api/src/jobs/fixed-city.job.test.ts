@@ -119,13 +119,31 @@ function jobWith(options: {
       },
     }),
     builderOf: () => ({ buildCity }),
+    photosOf: () => ({
+      readPhotos: (request) => {
+        order.push(`photos ${request.cityId} ${request.recordings ?? 'network'}`);
+        return Promise.resolve({
+          cityId: request.cityId,
+          unknownItems: [],
+          asked: 3,
+          alreadyRead: 0,
+          kept: 2,
+          noImage: 0,
+          refused: { 'CC BY-NC 2.0': 1 },
+          noAuthor: 0,
+          failed: [],
+          stopped: null,
+          requests: {},
+        });
+      },
+    }),
     now: () => new Date('2030-01-07T08:00:00Z'),
   });
   return { job, gather, buildCity, order };
 }
 
 describe('the job fixed-city', () => {
-  it('loads the frame, gathers the town from its doubles, writes its Curator’s decisions, composes its popularity, seeds its Key Places, then builds it on the day of the clock', async () => {
+  it('loads the frame, gathers the town from its doubles, writes its Curator’s decisions, composes its popularity, seeds its Key Places, builds it on the day of the clock, then reads its photographs from the doubles', async () => {
     const { job, gather, order } = jobWith({});
 
     await job.run(app, []);
@@ -137,6 +155,7 @@ describe('the job fixed-city', () => {
       'popularity city-a a/seed',
       'key places city-a',
       'build city-a 2030-01-07T08:00:00.000Z',
+      'photos city-a a/recordings.json',
     ]);
     // The Routes people keep are asked which Places they refer to.
     expect(gather.mock.calls[0]?.[0].referrers).toBe(nobody);

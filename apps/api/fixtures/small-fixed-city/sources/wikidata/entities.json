@@ -82,6 +82,20 @@
             "type": "statement",
             "rank": "normal"
           }
+        ],
+        "P18": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P18",
+              "datavalue": {
+                "value": "Town Hall Pierrefonds Oise.jpg",
+                "type": "string"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
         ]
       },
       "sitelinks": {
@@ -148,6 +162,20 @@
                   "id": "Q900000202"
                 },
                 "type": "wikibase-entityid"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
+        ],
+        "P18": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P18",
+              "datavalue": {
+                "value": "General view of the MAP museum site, Sint-Niklaas, 2025.jpg",
+                "type": "string"
               }
             },
             "type": "statement",
@@ -338,6 +366,20 @@
             "type": "statement",
             "rank": "normal"
           }
+        ],
+        "P18": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P18",
+              "datavalue": {
+                "value": "Planetarium of Talverin at dusk.jpg",
+                "type": "string"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
         ]
       },
       "sitelinks": {}
@@ -388,6 +430,20 @@
                   "id": "Q900000205"
                 },
                 "type": "wikibase-entityid"
+              }
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
+        ],
+        "P18": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P18",
+              "datavalue": {
+                "value": "Stone aqueduct, Limbourg, 2025.jpg",
+                "type": "string"
               }
             },
             "type": "statement",

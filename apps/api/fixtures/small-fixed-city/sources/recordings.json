@@ -1,5 +1,5 @@
 {
-  "about": "What the Source doubles of the fixed town answer in the local environment when its base is gathered (S1.3-04), which reaches no Source: the town's extract and its MD5 at the addresses of gathering.json, and the query service and the Action API of Wikidata by endpoint, whatever the query. Any other address is answered 404. Read by src/modules/places/internal/sources/source-recordings.ts when FIXED_CITY_SOURCES names this file.",
+  "about": "What the Source doubles of the fixed town answer in the local environment when its base is gathered (S1.3-04), which reaches no Source: the town's extract and its MD5 at the addresses of gathering.json, the query service and the Action API of Wikidata by endpoint, whatever the query, and the Action API of Wikimedia Commons by the width a photograph is asked at, with the thumbnails it names (S1.11-01). Any other address is answered 404. Read by src/modules/places/internal/sources/source-recordings.ts when FIXED_CITY_SOURCES names this file.",
   "answers": [
     {
       "address": "https://extracts.example.test/arkelia/arkelia-261213.osm.pbf",
@@ -23,6 +23,56 @@
       },
       "file": "wikidata/entities.json",
       "mediaType": "application/json"
+    },
+    {
+      "endpoint": "https://commons.wikimedia.org/w/api.php",
+      "parameters": {
+        "action": "query",
+        "prop": "imageinfo",
+        "iiurlwidth": "330"
+      },
+      "file": "commons/imageinfo-330.json",
+      "mediaType": "application/json"
+    },
+    {
+      "endpoint": "https://commons.wikimedia.org/w/api.php",
+      "parameters": {
+        "action": "query",
+        "prop": "imageinfo",
+        "iiurlwidth": "1280"
+      },
+      "file": "commons/imageinfo-1280.json",
+      "mediaType": "application/json"
+    },
+    {
+      "address": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Town_Hall_Pierrefonds_Oise.jpg/330px-Town_Hall_Pierrefonds_Oise.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "file": "commons/town-hall-330.jpg",
+      "mediaType": "image/jpeg"
+    },
+    {
+      "address": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Stone_aqueduct%2C_Limbourg%2C_2025.jpg/330px-Stone_aqueduct%2C_Limbourg%2C_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "file": "commons/old-bridge-330.jpg",
+      "mediaType": "image/jpeg"
+    },
+    {
+      "address": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/General_view_of_the_MAP_museum_site%2C_Sint-Niklaas%2C_2025.jpg/330px-General_view_of_the_MAP_museum_site%2C_Sint-Niklaas%2C_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "file": "commons/history-museum-330.jpg",
+      "mediaType": "image/jpeg"
+    },
+    {
+      "address": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Town_Hall_Pierrefonds_Oise.jpg/1280px-Town_Hall_Pierrefonds_Oise.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "file": "commons/town-hall-1280.jpg",
+      "mediaType": "image/jpeg"
+    },
+    {
+      "address": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Stone_aqueduct%2C_Limbourg%2C_2025.jpg/1280px-Stone_aqueduct%2C_Limbourg%2C_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "file": "commons/old-bridge-1280.jpg",
+      "mediaType": "image/jpeg"
+    },
+    {
+      "address": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/General_view_of_the_MAP_museum_site%2C_Sint-Niklaas%2C_2025.jpg/1280px-General_view_of_the_MAP_museum_site%2C_Sint-Niklaas%2C_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "file": "commons/history-museum-1280.jpg",
+      "mediaType": "image/jpeg"
     }
   ]
 }
