@@ -115,13 +115,63 @@ export type Page =
     }
   | { readonly kind: 'merge'; readonly placeId: string }
   | { readonly kind: 'split'; readonly placeId: string }
+  /** The queue of Proposed Changes, with a change or a held run chosen in it (S1.3-08). */
+  | {
+      readonly kind: 'changes';
+      readonly chosen:
+        | { readonly kind: 'none' }
+        | { readonly kind: 'change'; readonly recordId: string }
+        | { readonly kind: 'held'; readonly heldRunId: string };
+    }
+  /** The Sources and their freshness, by tab (S1.3-08). */
+  | { readonly kind: 'sources'; readonly tab: SourcesTab }
   | { readonly kind: 'unknown' };
+
+/** The tabs of the page of Sources: the Sources and their matches, the Freshness Checks, the websites and the Places to check in person. */
+export type SourcesTab = 'sources' | 'freshness' | 'websites';
+
+/** A part of a path, read back; `null` for a broken escape, which names no page. */
+function partOf(part: string): string | null {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return null;
+  }
+}
+
+/** The pages of the queues of S1.3-08 an address names; `null` for an address of another section. */
+function queuePageOf(parts: readonly string[]): Page | null {
+  const [section, second, third, ...rest] = parts;
+  if (section === 'changes') {
+    if (second === undefined) return { kind: 'changes', chosen: { kind: 'none' } };
+    if (second === 'held') {
+      const heldRunId = third === undefined ? null : partOf(third);
+      return heldRunId === null || rest.length > 0
+        ? { kind: 'unknown' }
+        : { kind: 'changes', chosen: { kind: 'held', heldRunId } };
+    }
+    const recordId = partOf(second);
+    return recordId === null || third !== undefined
+      ? { kind: 'unknown' }
+      : { kind: 'changes', chosen: { kind: 'change', recordId } };
+  }
+  if (section === 'sources') {
+    if (third !== undefined) return { kind: 'unknown' };
+    if (second === undefined) return { kind: 'sources', tab: 'sources' };
+    return second === 'freshness' || second === 'websites'
+      ? { kind: 'sources', tab: second }
+      : { kind: 'unknown' };
+  }
+  return null;
+}
 
 /** The page an address names. */
 export function pageOf(path: string): Page {
   const parts = path.split('/').filter((part) => part !== '');
   if (parts.length === 0 || (parts.length === 1 && parts[0] === 'places'))
     return { kind: 'places' };
+  const queue = queuePageOf(parts);
+  if (queue !== null) return queue;
   if (parts[0] !== 'places' || parts[1] === undefined || parts.length > 3)
     return { kind: 'unknown' };
   let placeId: string;
@@ -156,5 +206,13 @@ export function addressOfPage(page: Exclude<Page, { kind: 'unknown' }>): string 
     case 'merge':
     case 'split':
       return `/places/${encodeURIComponent(page.placeId)}/${page.kind}`;
+    case 'changes':
+      return page.chosen.kind === 'none'
+        ? '/changes'
+        : page.chosen.kind === 'change'
+          ? `/changes/${encodeURIComponent(page.chosen.recordId)}`
+          : `/changes/held/${encodeURIComponent(page.chosen.heldRunId)}`;
+    case 'sources':
+      return page.tab === 'sources' ? '/sources' : `/sources/${page.tab}`;
   }
 }

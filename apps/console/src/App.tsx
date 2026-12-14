@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { updateRequired } from './client.ts';
 import { ConsoleFrame } from './frame/ConsoleFrame.tsx';
 import { CityProvider } from './frame/city.tsx';
+import { QueueCountProvider } from './frame/queue-count.tsx';
 import { useTranslator } from './i18n/InterfaceLanguage.tsx';
 import { Router, pageOf, useRouting } from './routing/router.tsx';
 import {
@@ -17,6 +18,8 @@ import { MergeScreen } from './screens/places/MergeScreen.tsx';
 import { PlaceScreen } from './screens/places/PlaceScreen.tsx';
 import { PlacesScreen } from './screens/places/PlacesScreen.tsx';
 import { SplitScreen } from './screens/places/SplitScreen.tsx';
+import { ChangesScreen } from './screens/proposed-changes/ChangesScreen.tsx';
+import { SourcesScreen } from './screens/sources/SourcesScreen.tsx';
 import type { IdentityClient, SignedInPerson } from './session/firebase-sdk.ts';
 import { SessionProvider, useSession } from './session/session.tsx';
 import { Button } from './ui/components/controls.tsx';
@@ -107,7 +110,9 @@ function Console() {
     case 'open':
       return (
         <CityProvider>
-          <Pages roles={access.roles} person={access.person} />
+          <QueueCountProvider>
+            <Pages roles={access.roles} person={access.person} />
+          </QueueCountProvider>
         </CityProvider>
       );
   }
@@ -131,38 +136,80 @@ function Pages({
 
   // The title of the document follows the page, and focus goes to the new page's heading.
   const section =
-    page.kind === 'unknown' ? t('console.not-found.title') : t('console.places.title');
+    page.kind === 'unknown'
+      ? t('console.not-found.title')
+      : page.kind === 'changes'
+        ? t('console.changes.title')
+        : page.kind === 'sources'
+          ? t('console.sources.title')
+          : t('console.places.title');
   const heading =
     page.kind === 'merge'
       ? t('console.merge.title')
       : page.kind === 'split'
         ? t('console.split.title')
-        : null;
+        : page.kind === 'sources' && page.tab !== 'sources'
+          ? t(`console.sources.tab.${page.tab}`)
+          : null;
+  // What a page names of its own: a Place, a change's Place, a held run. The list of
+  // Places and the Sources name nothing, whatever a page before them named.
+  const named =
+    page.kind === 'place' ||
+    page.kind === 'merge' ||
+    page.kind === 'split' ||
+    (page.kind === 'changes' && page.chosen.kind !== 'none')
+      ? title
+      : null;
   useEffect(() => {
-    document.title = [title, heading, section, t('console.title')]
+    document.title = [named, heading, section, t('console.title')]
       .filter((part) => part !== null)
       .join(' — ');
-  }, [title, heading, section, t]);
+  }, [named, heading, section, t]);
+  // Focus goes to the heading when the page changes. Choosing a change in the queue or a tab
+  // of the Sources is a step inside one page: focus stays where the person put it.
+  const focusKey =
+    page.kind === 'changes' || page.kind === 'sources'
+      ? page.kind
+      : `${location.path} ${title ?? ''}`;
   useEffect(() => {
     const found = document.querySelector<HTMLElement>('.cs-main h1');
     if (found !== null) {
       found.tabIndex = -1;
       found.focus({ preventScroll: true });
     }
-  }, [location.path, title]);
+  }, [focusKey]);
 
   const crumbs =
     page.kind === 'places' || page.kind === 'unknown'
       ? [section]
-      : [
-          t('console.places.title'),
-          ...(title === null ? [] : [title]),
-          ...(heading === null ? [] : [heading]),
-        ];
+      : page.kind === 'changes'
+        ? [section, ...(named === null ? [] : [named])]
+        : page.kind === 'sources'
+          ? [section, ...(heading === null ? [] : [heading])]
+          : [
+              t('console.places.title'),
+              ...(title === null ? [] : [title]),
+              ...(heading === null ? [] : [heading]),
+            ];
 
   return (
-    <ConsoleFrame crumbs={crumbs} roles={roles} person={person}>
-      {page.kind === 'places' ? (
+    <ConsoleFrame
+      crumbs={crumbs}
+      roles={roles}
+      person={person}
+      section={
+        page.kind === 'changes' || page.kind === 'sources'
+          ? page.kind
+          : page.kind === 'unknown'
+            ? 'none'
+            : 'places'
+      }
+    >
+      {page.kind === 'changes' ? (
+        <ChangesScreen chosen={page.chosen} roles={roles} me={person.personId} onTitle={onTitle} />
+      ) : page.kind === 'sources' ? (
+        <SourcesScreen tab={page.tab} roles={roles} />
+      ) : page.kind === 'places' ? (
         <PlacesScreen roles={roles} />
       ) : page.kind === 'place' ? (
         <PlaceScreen

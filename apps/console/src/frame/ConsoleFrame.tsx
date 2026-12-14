@@ -8,6 +8,10 @@ import { useSession } from '../session/session.tsx';
 import { Button, Seg } from '../ui/components/controls.tsx';
 import { Shell } from '../ui/components/shell.tsx';
 import { useCity } from './city.tsx';
+import { useQueueCount } from './queue-count.tsx';
+
+/** The section of the console a page belongs to: its item of the navigation is the current one. */
+export type ConsoleSection = 'places' | 'changes' | 'sources' | 'none';
 
 /** The name of a city or an area in the language of the interface, else its first. */
 export function localName(names: readonly LocalizedName[], locale: string): string {
@@ -18,16 +22,19 @@ export function localName(names: readonly LocalizedName[], locale: string): stri
  * The console around a page (D-05): the navigation by section, the city it
  * works on, where one is, the search of Places, the role and the person,
  * whose menu holds the language and signing out. The sections are those the
- * console has: Places, today; a section a person's roles do not open says
- * so when it is opened (`console-sign-in--wrongrole`).
+ * console has: Places, the queue of Proposed Changes with the count that
+ * waits, and the Sources (S1.3-08); a section a person's roles do not open
+ * says so when it is opened (`console-sign-in--wrongrole`).
  */
 export function ConsoleFrame({
   crumbs,
   roles,
   person,
+  section = 'places',
   children,
 }: {
   readonly crumbs: readonly string[];
+  readonly section?: ConsoleSection;
   readonly roles: readonly InternalRole[];
   readonly person: { readonly name: string; readonly address: string | null };
   readonly children: ReactNode;
@@ -39,6 +46,7 @@ export function ConsoleFrame({
   const { cities, city, choose } = useCity();
   const { languages, choose: chooseLanguage } = useInterfaceLanguage();
   const role = roles[0];
+  const { waiting } = useQueueCount();
   const cityName = city === null ? t('console.city.none') : localName(city.names, locale);
 
   return (
@@ -64,10 +72,32 @@ export function ConsoleFrame({
             {
               icon: 'pin',
               label: t('console.nav.places'),
-              current: true,
+              current: section === 'places',
               href: '/places',
               onGo: () => {
                 go('/places');
+              },
+            },
+            {
+              icon: 'swap',
+              label: t('console.nav.changes'),
+              // How many wait for a Curator; none is shown while it is not known.
+              ...(waiting === null || waiting === 0
+                ? {}
+                : { count: waiting.toLocaleString(locale) }),
+              current: section === 'changes',
+              href: '/changes',
+              onGo: () => {
+                go('/changes');
+              },
+            },
+            {
+              icon: 'book',
+              label: t('console.nav.sources'),
+              current: section === 'sources',
+              href: '/sources',
+              onGo: () => {
+                go('/sources');
               },
             },
           ],
