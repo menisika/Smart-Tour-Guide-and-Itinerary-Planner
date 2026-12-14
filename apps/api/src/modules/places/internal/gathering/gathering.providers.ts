@@ -3,6 +3,7 @@ import type { Provider } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../../../../platform/config/app-config.ts';
 import { Database, UnitOfWork } from '../../../../platform/database/index.ts';
 import { OBJECT_STORE, type ObjectStore } from '../../../../ports/object-store/index.ts';
+import { NOTIFICATIONS_API, type NotificationsApi } from '../../../notifications/index.ts';
 import { PLACE_CHANGES_API, TERRITORIES_API, type TerritoriesApi } from '../../places.api.ts';
 import { PlacesBase } from '../base/places-base.ts';
 import { PlaceChangesService } from '../changes/place-changes.service.ts';
@@ -20,6 +21,7 @@ import {
   WIKIDATA_SOURCE_INTERFACES,
   type WikidataInterfaces,
 } from '../sources/wikidata/wikidata-connector.ts';
+import { HeldRunStore } from './held-runs.ts';
 import { PLACES_GATHERING_API, PlacesGatheringService } from './places-gathering.service.ts';
 import { SqlGatheringStore } from './sql-gathering-store.ts';
 
@@ -46,6 +48,7 @@ export const gatheringProviders: Provider[] = [
       WIKIDATA_SOURCE_INTERFACES,
       SOURCES_FETCH,
       PlacesBase,
+      NOTIFICATIONS_API,
     ],
     useFactory: (
       config: AppConfig,
@@ -60,6 +63,7 @@ export const gatheringProviders: Provider[] = [
       wikidataInterfaces: WikidataInterfaces,
       network: SourceFetch,
       base: PlacesBase,
+      notifications: NotificationsApi,
     ) =>
       new PlacesGatheringService({
         database,
@@ -75,6 +79,8 @@ export const gatheringProviders: Provider[] = [
         userAgent: config.cityData.sourcesUserAgent,
         base,
         store: new SqlGatheringStore(database),
+        holds: new HeldRunStore(database),
+        notifications,
       }),
   },
 ];
