@@ -1,0 +1,525 @@
+{
+  "about": "The centre of the city as a person walks it in an outing of two or three hours, about 2.8 km from west to east and 2 km from south to north: the Upper Town on its hill above the Svislach — Freedom Square, the City Hall and the cathedrals —, Nemiga below it, the Trinity Suburb and the Island of Tears across the river, Independence Avenue from Independence Square — the Red Church, the Government House — past October Square and the Alexander Garden to Victory Square, the Church of St Roch beyond it on the Golden Hill, and Gorky Park and Janka Kupala Park along the river. It holds the most-read Key Places of the city within a walk of each other; the National Library and the Palace of Independence, read as much, lie kilometres out and are left to the city at large. The Island of Tears holds no Key Place of the base: the memorial is not among its Places yet.",
+  "cityId": "minsk",
+  "chosen": "The Key Places of the city inside the outline, by their popularity in the run of popularity of 14 December 2026 under the configuration open-base-1 (QRank, the heritage category of Wikidata, the languages of Wikipedia, Wikivoyage and the tags of the map), most popular first: the first fifty, leaving out the one memorial plaque, which a Route leaves out unless it is asked for (PLC-5). Read from the base of the show with `pnpm show:candidates`, which lists them again after a new run of popularity. A Key Place here is what the rule of the list made one: a heritage building still in use as an office stays on it until a Curator takes it off.",
+  "outline": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [27.542, 53.8935],
+        [27.5415, 53.9],
+        [27.544, 53.9095],
+        [27.556, 53.9125],
+        [27.57, 53.913],
+        [27.584, 53.9125],
+        [27.584, 53.906],
+        [27.581, 53.902],
+        [27.565, 53.8975],
+        [27.553, 53.8925],
+        [27.542, 53.8935]
+      ]
+    ]
+  },
+  "places": [
+    {
+      "item": "Q2567982",
+      "name": "Минский тюремный замок",
+      "kind": "sight",
+      "popularity": 9212,
+      "location": {
+        "latitude": 53.898884,
+        "longitude": 27.548076
+      }
+    },
+    {
+      "item": "Q1742825",
+      "name": "Костёл Святого Симеона и Святой Елены",
+      "kind": "sight",
+      "popularity": 9147,
+      "location": {
+        "latitude": 53.896471,
+        "longitude": 27.547629
+      }
+    },
+    {
+      "item": "Q2576529",
+      "name": "Министерство обороны Республики Беларусь",
+      "kind": "sight",
+      "popularity": 9091,
+      "location": {
+        "latitude": 53.910359,
+        "longitude": 27.566522
+      }
+    },
+    {
+      "item": "Q2588857",
+      "name": "Кафедральный собор Сошествия Святого Духа",
+      "kind": "sight",
+      "popularity": 9062,
+      "location": {
+        "latitude": 53.905039,
+        "longitude": 27.556192
+      }
+    },
+    {
+      "item": "Q2584571",
+      "name": "Национальный художественный музей",
+      "kind": "sight",
+      "popularity": 9038,
+      "location": {
+        "latitude": 53.898377,
+        "longitude": 27.560645
+      }
+    },
+    {
+      "item": "Q2502875",
+      "name": "Собор Святых Апостолов Петра и Павла",
+      "kind": "sight",
+      "popularity": 9032,
+      "location": {
+        "latitude": 53.904688,
+        "longitude": 27.551709
+      }
+    },
+    {
+      "item": "Q4146916",
+      "name": "Государственный пограничный комитет РБ",
+      "kind": "sight",
+      "popularity": 8988,
+      "location": {
+        "latitude": 53.895257,
+        "longitude": 27.553912
+      }
+    },
+    {
+      "item": "Q1637149",
+      "name": "Архикафедральный собор Пресвятого Имени Пресвятой Девы Марии",
+      "kind": "sight",
+      "popularity": 8962,
+      "location": {
+        "latitude": 53.903092,
+        "longitude": 27.554615
+      }
+    },
+    {
+      "item": "Q2027201",
+      "name": "Белорусский государственный педагогический университет имени Максима Танка",
+      "kind": "sight",
+      "popularity": 8938,
+      "location": {
+        "latitude": 53.894092,
+        "longitude": 27.544346
+      }
+    },
+    {
+      "item": "Q2510885",
+      "name": "4 корпус БГМУ",
+      "kind": "sight",
+      "popularity": 8935,
+      "location": {
+        "latitude": 53.894703,
+        "longitude": 27.550522
+      }
+    },
+    {
+      "item": "Q2067888",
+      "name": "Дворец спорта",
+      "kind": "sight",
+      "popularity": 8829,
+      "location": {
+        "latitude": 53.910753,
+        "longitude": 27.549747
+      }
+    },
+    {
+      "item": "Q3315400",
+      "name": "Министерство по чрезвычайным ситуациям Республики Беларусь",
+      "kind": "sight",
+      "popularity": 8829,
+      "location": {
+        "latitude": 53.902787,
+        "longitude": 27.55316
+      }
+    },
+    {
+      "item": "Q445830",
+      "name": "Ратуша",
+      "kind": "sight",
+      "popularity": 8811,
+      "location": {
+        "latitude": 53.903564,
+        "longitude": 27.556131
+      }
+    },
+    {
+      "item": "Q1964947",
+      "name": "Дворец Республики",
+      "kind": "sight",
+      "popularity": 8799,
+      "location": {
+        "latitude": 53.903325,
+        "longitude": 27.560343
+      }
+    },
+    {
+      "item": "Q6538813",
+      "name": "Тюрьма КГБ",
+      "kind": "sight",
+      "popularity": 8741,
+      "location": {
+        "latitude": 53.898791,
+        "longitude": 27.553465
+      }
+    },
+    {
+      "item": "Q2976316",
+      "name": "Костёл Святой Троицы (Святого Роха)",
+      "kind": "sight",
+      "popularity": 8722,
+      "location": {
+        "latitude": 53.910998,
+        "longitude": 27.580196
+      }
+    },
+    {
+      "item": "Q4504296",
+      "name": "Парк Горького",
+      "kind": "entertainment",
+      "popularity": 8681,
+      "location": {
+        "latitude": 53.90335,
+        "longitude": 27.573144
+      }
+    },
+    {
+      "item": "Q3917571",
+      "name": "Центральный Дом Офицеров",
+      "kind": "sight",
+      "popularity": 8673,
+      "location": {
+        "latitude": 53.902342,
+        "longitude": 27.565561
+      }
+    },
+    {
+      "item": "Q2500923",
+      "name": "Белорусский Государственный Архив Научно-Технической Документации",
+      "kind": "sight",
+      "popularity": 8625,
+      "location": {
+        "latitude": 53.904717,
+        "longitude": 27.557045
+      }
+    },
+    {
+      "item": "Q2034395",
+      "name": "Национальный исторический музей Беларуси",
+      "kind": "sight",
+      "popularity": 8609,
+      "location": {
+        "latitude": 53.896814,
+        "longitude": 27.555616
+      }
+    },
+    {
+      "item": "Q3831641",
+      "name": "Монумент Победы",
+      "kind": "sight",
+      "popularity": 8543,
+      "location": {
+        "latitude": 53.908674,
+        "longitude": 27.575087
+      }
+    },
+    {
+      "item": "Q55191017",
+      "name": "Клуб им. Ф.Э.Дзержинского",
+      "kind": "sight",
+      "popularity": 8364,
+      "location": {
+        "latitude": 53.899553,
+        "longitude": 27.554653
+      }
+    },
+    {
+      "item": "Q2576493",
+      "name": "Монастырь Св. Духа базилиан: жилой корпус",
+      "kind": "sight",
+      "popularity": 8347,
+      "location": {
+        "latitude": 53.903754,
+        "longitude": 27.557444
+      }
+    },
+    {
+      "item": "Q3809104",
+      "name": "Александровский сквер",
+      "kind": "nature",
+      "popularity": 8233,
+      "location": {
+        "latitude": 53.901539,
+        "longitude": 27.563088
+      }
+    },
+    {
+      "item": "Q6472793",
+      "name": "Ленин",
+      "kind": "sight",
+      "popularity": 8217,
+      "location": {
+        "latitude": 53.895579,
+        "longitude": 27.545516
+      }
+    },
+    {
+      "item": "Q3917693",
+      "name": "Место размещения костёла Святого Фомы Аквинского",
+      "kind": "sight",
+      "popularity": 8196,
+      "location": {
+        "latitude": 53.903479,
+        "longitude": 27.558923
+      }
+    },
+    {
+      "item": "Q53855555",
+      "name": "Марату Казею",
+      "kind": "sight",
+      "popularity": 7972,
+      "location": {
+        "latitude": 53.908607,
+        "longitude": 27.56374
+      }
+    },
+    {
+      "item": "Q9349066",
+      "name": "Место Минской холодной синагоги",
+      "kind": "sight",
+      "popularity": 7939,
+      "location": {
+        "latitude": 53.904313,
+        "longitude": 27.553332
+      }
+    },
+    {
+      "item": "Q3918730",
+      "name": "Парк Янки Купалы",
+      "kind": "nature",
+      "popularity": 7920,
+      "location": {
+        "latitude": 53.906546,
+        "longitude": 27.567182
+      }
+    },
+    {
+      "item": "Q4343240",
+      "name": "Максим Богданович",
+      "kind": "sight",
+      "popularity": 7907,
+      "location": {
+        "latitude": 53.910391,
+        "longitude": 27.559307
+      }
+    },
+    {
+      "item": "Q4343429",
+      "name": "Янка Купала",
+      "kind": "sight",
+      "popularity": 7874,
+      "location": {
+        "latitude": 53.905743,
+        "longitude": 27.566563
+      }
+    },
+    {
+      "item": "Q13032906",
+      "name": "Усадьба Пшездецких",
+      "kind": "sight",
+      "popularity": 7858,
+      "location": {
+        "latitude": 53.903963,
+        "longitude": 27.553491
+      }
+    },
+    {
+      "item": "Q4155952",
+      "name": "Дворец культуры профсоюзов",
+      "kind": "sight",
+      "popularity": 7858,
+      "location": {
+        "latitude": 53.903354,
+        "longitude": 27.563381
+      }
+    },
+    {
+      "item": "Q3917580",
+      "name": "Замковая церковь",
+      "kind": "sight",
+      "popularity": 7837,
+      "location": {
+        "latitude": 53.907242,
+        "longitude": 27.553302
+      }
+    },
+    {
+      "item": "Q18941620",
+      "name": "Главпочтамт",
+      "kind": "sight",
+      "popularity": 7774,
+      "location": {
+        "latitude": 53.896391,
+        "longitude": 27.5515
+      }
+    },
+    {
+      "item": "Q61667564",
+      "name": "Дом масонов",
+      "kind": "sight",
+      "popularity": 7760,
+      "location": {
+        "latitude": 53.9052,
+        "longitude": 27.559436
+      }
+    },
+    {
+      "item": "Q13030644",
+      "name": "Государственный литературный музей Янки Купалы",
+      "kind": "sight",
+      "popularity": 7737,
+      "location": {
+        "latitude": 53.906139,
+        "longitude": 27.565264
+      }
+    },
+    {
+      "item": "Q18941625",
+      "name": "ГУМ",
+      "kind": "sight",
+      "popularity": 7695,
+      "location": {
+        "latitude": 53.900553,
+        "longitude": 27.558106
+      }
+    },
+    {
+      "item": "Q5289183",
+      "name": "Роял Плаза",
+      "kind": "sight",
+      "popularity": 7679,
+      "location": {
+        "latitude": 53.907686,
+        "longitude": 27.549799
+      }
+    },
+    {
+      "item": "Q4297788",
+      "name": "Михайловский сквер",
+      "kind": "nature",
+      "popularity": 7628,
+      "location": {
+        "latitude": 53.894598,
+        "longitude": 27.551636
+      }
+    },
+    {
+      "item": "Q12859205",
+      "name": "Гостиный двор",
+      "kind": "sight",
+      "popularity": 7613,
+      "location": {
+        "latitude": 53.904138,
+        "longitude": 27.555746
+      }
+    },
+    {
+      "item": "Q4165182",
+      "name": "Дом-музей I-ого съезда РСДРП",
+      "kind": "sight",
+      "popularity": 7586,
+      "location": {
+        "latitude": 53.907806,
+        "longitude": 27.571557
+      }
+    },
+    {
+      "item": "Q12337378",
+      "name": "Литературный музей Максима Богдановича",
+      "kind": "sight",
+      "popularity": 7550,
+      "location": {
+        "latitude": 53.908079,
+        "longitude": 27.556053
+      }
+    },
+    {
+      "item": "Q3916003",
+      "name": "Дом-усадьба Ваньковичей",
+      "kind": "sight",
+      "popularity": 7502,
+      "location": {
+        "latitude": 53.905045,
+        "longitude": 27.560053
+      }
+    },
+    {
+      "item": "Q25395518",
+      "name": "Минск",
+      "kind": "sight",
+      "popularity": 7465,
+      "location": {
+        "latitude": 53.897091,
+        "longitude": 27.551204
+      }
+    },
+    {
+      "item": "Q18380292",
+      "name": "Экономический суд ЕврАзЭС",
+      "kind": "sight",
+      "popularity": 7417,
+      "location": {
+        "latitude": 53.893742,
+        "longitude": 27.551992
+      }
+    },
+    {
+      "item": "Q4228246",
+      "name": "Колокол Нагасаки",
+      "kind": "sight",
+      "popularity": 7173,
+      "location": {
+        "latitude": 53.896054,
+        "longitude": 27.547256
+      }
+    },
+    {
+      "item": "Q3918904",
+      "name": "Синагога Зальцмана",
+      "kind": "sight",
+      "popularity": 7050,
+      "location": {
+        "latitude": 53.905215,
+        "longitude": 27.547115
+      }
+    },
+    {
+      "item": "Q3809105",
+      "name": "Начало дорог Беларуси",
+      "kind": "sight",
+      "popularity": 6955,
+      "location": {
+        "latitude": 53.902214,
+        "longitude": 27.561933
+      }
+    },
+    {
+      "item": "Q123484648",
+      "name": "Танк-освободитель",
+      "kind": "sight",
+      "popularity": 6919,
+      "location": {
+        "latitude": 53.901633,
+        "longitude": 27.565075
+      }
+    }
+  ]
+}

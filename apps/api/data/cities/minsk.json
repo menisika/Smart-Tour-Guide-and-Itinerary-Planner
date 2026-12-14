@@ -1,5 +1,5 @@
 {
-  "about": "The first city (S1.1-10): what makes it of the extract of its country. Read by the job city-from-extract (docs/development.md). Its boundary, areas, Places and streets come from the extract; its names from the tags of its boundary. The calendar holds the public holidays of Decree No. 157 and the days the Council of Ministers moved for 2026 and 2027: a moved day off is a holiday, the Saturday worked in its place a working day. The margin of the graph joins the two parts of the city that lie apart from it: measured on the extract of 22 November 2026, 2 of its 5 690 Places reach no other within 45 minutes at 3 500 m, against 21 at 2 000 m and 39 at none, for a graph of 10.2 MB against 9.6 and 8.3. S1.3-12 completes the file with the country and its regions.",
+  "about": "The first city (S1.1-10): what makes it of the extract of its country. Read by the job city-from-extract (docs/development.md). Its boundary, areas, Places and streets come from the extract; its names from the tags of its boundary. The calendar holds the public holidays of Decree No. 157 and the days the Council of Ministers moved for 2026 and 2027: a moved day off is a holiday, the Saturday worked in its place a working day. The margin of the graph joins the two parts of the city that lie apart from it: measured on the extract of 22 November 2026, 2 of its 5 690 Places reach no other within 45 minutes at 3 500 m, against 21 at 2 000 m and 39 at none, for a graph of 10.2 MB against 9.6 and 8.3. S1.3-12 completes the file with the country and its regions. The map is cut from the build of 11 August 2026, the last of its version of the basemap, which Protomaps keeps while its daily builds go after seven days; the build of 2 December 2026 was gone by 14 December (S1.11-01).",
   "cityId": "minsk",
   "regions": [
     { "regionId": "by", "parentRegionId": null },
@@ -65,7 +65,7 @@
   },
   "map": {
     "sourceId": "protomaps-builds",
-    "address": "https://build.protomaps.com/20261202.pmtiles",
-    "upstreamDate": "2026-12-02"
+    "address": "https://build.protomaps.com/20260811.pmtiles",
+    "upstreamDate": "2026-08-11"
   }
 }
