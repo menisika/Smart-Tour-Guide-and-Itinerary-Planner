@@ -14,6 +14,7 @@ import {
 } from './map-archive.ts';
 import { type MapArea, bboxArgument, mapAreaOf } from './map-area.ts';
 import { attributionOf } from './map-attribution.ts';
+import { canonicalJson, sha256Hex } from '../../city-version/canonical-json.ts';
 import { MAP_EXTRACTOR, type MapExtractor } from './map-extractor.ts';
 import { CITY_MAP_SETTINGS, type CityMapSettings } from './map-settings.ts';
 
@@ -80,6 +81,19 @@ export class PmtilesCityMapCutter implements CityMapCutter {
     @Inject(MAP_EXTRACTOR) private readonly extractor: MapExtractor,
     @Inject(CITY_MAP_SETTINGS) private readonly settings: CityMapSettings,
   ) {}
+
+  inputKeyOf(city: City, sourceOfCity?: string): string {
+    const area = mapAreaOf(city.boundary, city.graphMarginMeters);
+    return sha256Hex(
+      new TextEncoder().encode(
+        canonicalJson({
+          map: 'pmtiles',
+          bbox: bboxArgument(area),
+          source: sourceOfCity ?? this.settings.source,
+        }),
+      ),
+    );
+  }
 
   async cutMap(city: City, sourceOfCity?: string): Promise<CityMap> {
     const source = sourceOfCity ?? this.settings.source;

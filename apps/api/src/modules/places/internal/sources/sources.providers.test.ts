@@ -56,6 +56,7 @@ describe('the bindings of the snapshots of Sources', () => {
     } as AppConfig;
     const fallback: StreetExtractSource = {
       streetsOf: () => Promise.resolve({ nodes: [], ways: [] }),
+      identityOf: () => Promise.resolve('no streets'),
     };
 
     const moduleRef = await Test.createTestingModule({

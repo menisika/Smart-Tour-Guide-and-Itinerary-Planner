@@ -61,9 +61,10 @@ export class SqlSnapshotRetention implements SnapshotRetention {
              UNION SELECT snapshot_id FROM places.city_input
              UNION SELECT jsonb_array_elements(manifest -> 'inputs') ->> 'snapshotId'
                FROM places.city_version
+               WHERE removed_at IS NULL
              UNION SELECT jsonb_array_elements(manifest -> 'popularity' -> 'sources') ->> 'snapshotId'
                FROM places.city_version
-               WHERE jsonb_typeof(manifest -> 'popularity') = 'object')
+               WHERE jsonb_typeof(manifest -> 'popularity') = 'object' AND removed_at IS NULL)
       SELECT s.snapshot_id, s.bucket, s.object_key
       FROM places.source_snapshot s
       WHERE s.snapshot_id IN (SELECT snapshot_id FROM named)

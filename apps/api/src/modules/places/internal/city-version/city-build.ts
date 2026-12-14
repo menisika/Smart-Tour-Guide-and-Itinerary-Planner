@@ -2,9 +2,13 @@ import { performance } from 'node:perf_hooks';
 
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  type City,
+  type CityMap,
   type CityNetwork,
   type CityVersionInput,
   type CityVersionManifest,
+  type CityVersionPlace,
+  type CityVersionPopularity,
   type TravelMode,
   travelModes,
 } from '@promenade/contracts';
@@ -25,6 +29,7 @@ import {
   CITY_NETWORK_BUILDER,
   type CityMapCutter,
   type CityNetworkBuilder,
+  type CityNetworkRequest,
 } from '../city-build/city-build.api.ts';
 import { dayNumberOf } from '../hours/civil-day.ts';
 import { POPULARITY_API, type PopularityApi } from '../popularity/popularity.api.ts';
@@ -95,12 +100,18 @@ export interface CityBuildReport {
   readonly leftOut: readonly LeftOutPlace[];
   /**
    * Per network, the Places that reach no other Place within the cut-off:
-   * listed, never dropped in silence.
+   * listed, never dropped in silence. A network taken from the version the
+   * build follows (`reused`) is not listed again: it was when it was built.
    */
   readonly unreachable: readonly {
     readonly travelMode: TravelMode;
     readonly placeIds: readonly string[];
   }[];
+  /**
+   * The parts taken from the version the build follows, whose inputs had not
+   * changed: `network foot`, `map` (S1.3-07).
+   */
+  readonly reused: readonly string[];
   /**
    * How long each part of the build took, in the order they ran, in whole
    * milliseconds: what a build of thousands of Places spends its minutes on.
@@ -224,7 +235,42 @@ export type CityBuildBase = Pick<
   'findCity' | 'placesOfCity' | 'combinedAccessRulesOfCity' | 'listKinds'
 >;
 /** What the build asks of the register of versions. */
-export type CityBuildRegister = Pick<CityVersionRegister, 'publish' | 'publishedManifest'>;
+export type CityBuildRegister = Pick<
+  CityVersionRegister,
+  'publish' | 'publishedManifest' | 'publishedVersion'
+>;
+
+/** The version a build follows, with the keys of what its parts were made from. */
+export interface PreviousVersion {
+  readonly manifest: CityVersionManifest;
+  /** `null` for a version built before the keys were kept: none of its parts is reused. */
+  readonly partKeys: Readonly<Record<string, string>> | null;
+}
+
+/** The Places of the version a city would have now, before its network and its map. */
+export interface AssembledCity {
+  readonly city: City;
+  readonly horizon: HoursHorizon;
+  /** In ascending order of identifier: the order of the version. */
+  readonly places: readonly CityVersionPlace[];
+  readonly leftOut: readonly LeftOutPlace[];
+  readonly placesInBase: number;
+  readonly scoreVersions: readonly string[];
+  readonly manifestInputs: readonly CityVersionInput[];
+  /** The build of the world map the city records, or `null` for the one configured. */
+  readonly mapSource: string | null;
+  readonly popularity: CityVersionPopularity | null;
+  readonly watch: Stopwatch;
+}
+
+/** A version made, not yet published. */
+export interface FinishedVersion {
+  readonly manifest: CityVersionManifest;
+  readonly partKeys: Readonly<Record<string, string>>;
+  /** The parts taken from the version it follows: `network foot`, `map`. */
+  readonly reused: readonly string[];
+  readonly unreachable: CityBuildReport['unreachable'];
+}
 /** What the build asks of the files of a version. */
 export type CityBuildBlobs = Pick<CityVersionBlobs, 'writePlaces' | 'read' | 'readPlaces'>;
 /** What the build asks of popularity. */
@@ -251,7 +297,7 @@ function manifestInputsOf(
 }
 
 /** Runs the parts of a build and keeps how long each took. */
-class Stopwatch {
+export class Stopwatch {
   readonly phases: CityBuildPhase[] = [];
 
   async time<Result>(phase: CityBuildPhase['phase'], work: () => Promise<Result>): Promise<Result> {
@@ -305,6 +351,29 @@ export class CityBuild implements CityBuildApi {
   ) {}
 
   async buildCity(request: CityBuildRequest): Promise<CityBuildReport> {
+    const assembled = await this.assemble(request);
+    const previous = await this.register.publishedVersion(assembled.city.cityId);
+    const finished = await this.finish(assembled, previous);
+    const outcome = await this.publish(assembled, finished);
+
+    return {
+      manifest: finished.manifest,
+      outcome,
+      placesInBase: assembled.placesInBase,
+      leftOut: assembled.leftOut,
+      unreachable: finished.unreachable,
+      reused: finished.reused,
+      phases: assembled.watch.phases,
+    };
+  }
+
+  /**
+   * The Places of the version the city would have now — parents computed,
+   * hours resolved over the horizon, read, scored and put in order — and
+   * nothing of its network or its map yet: what the daily refresh compares
+   * with the version in force before it builds anything more.
+   */
+  async assemble(request: CityBuildRequest): Promise<AssembledCity> {
     const city = await this.base.findCity(request.cityId);
     if (city === null) throw new UnknownCityError(request.cityId);
 
@@ -365,26 +434,86 @@ export class CityBuild implements CityBuildApi {
     });
 
     const rules = currentFallbackRules;
-    const { places, leftOut, placesBlob } = await watch.time('places', async () => {
-      const assembled = assembleVersionPlaces({
-        kinds,
-        places: read,
-        rejectedAsStops: new Set(rejectedAsStops),
-        rules,
-      });
-      return { ...assembled, placesBlob: await this.blobs.writePlaces(assembled.places) };
-    });
+    const { places, leftOut } = await watch.time('places', () =>
+      Promise.resolve(
+        assembleVersionPlaces({
+          kinds,
+          places: read,
+          rejectedAsStops: new Set(rejectedAsStops),
+          rules,
+        }),
+      ),
+    );
+
+    const mapInput = inputs.find((input) => input.role === MAP_INPUT_ROLE);
+    return {
+      city,
+      horizon,
+      places,
+      leftOut,
+      placesInBase: read.length,
+      scoreVersions: [rules.id],
+      manifestInputs,
+      mapSource: mapInput?.snapshot.address ?? null,
+      popularity: popularity?.provenance ?? null,
+      watch,
+    };
+  }
+
+  /**
+   * What each part of the version is made from, as a key per part — the
+   * network of each Travel Mode and the map (S1.3-07): two versions with one
+   * key of a part have the same files of it.
+   */
+  async partKeysOf(assembled: AssembledCity): Promise<Readonly<Record<string, string>>> {
+    const keys: Record<string, string> = {};
+    for (const travelMode of travelModes) {
+      keys[`network ${travelMode}`] = await this.networks.inputKeyOf(
+        this.networkRequestOf(assembled, travelMode),
+      );
+    }
+    keys['map'] =
+      assembled.mapSource === null
+        ? this.maps.inputKeyOf(assembled.city)
+        : this.maps.inputKeyOf(assembled.city, assembled.mapSource);
+    return keys;
+  }
+
+  /**
+   * The rest of the version — the Places' file, the network of each Travel
+   * Mode that is built, the map — and its manifest. A part whose key is the
+   * one `previous` was built with is taken from `previous` instead of being
+   * made again (S1.3-07): a refresh that changed hours cuts no map and builds
+   * no graph, and a map whose pinned build is gone upstream is never asked
+   * for again while nothing it is cut for has changed.
+   */
+  async finish(
+    assembled: AssembledCity,
+    previous: PreviousVersion | null,
+  ): Promise<FinishedVersion> {
+    const { city, watch } = assembled;
+    const placesBlob = await this.blobs.writePlaces(assembled.places);
+    const partKeys: Record<string, string> = {};
+    const reused: string[] = [];
 
     const built: CityNetwork[] = [];
     const unreachable: CityBuildReport['unreachable'][number][] = [];
     for (const travelMode of travelModes) {
       const started = performance.now();
-      const network = await this.networks.buildNetwork({
-        city,
-        travelMode,
-        places: places.map(({ placeId, location }) => ({ placeId, location })),
-        cutOffSeconds: this.settings.walkingCutOffSeconds,
-      });
+      const request = this.networkRequestOf(assembled, travelMode);
+      const key = await this.networks.inputKeyOf(request);
+      partKeys[`network ${travelMode}`] = key;
+      const before = previous?.manifest.networks.find((one) => one.travelMode === travelMode);
+      if (previous?.partKeys?.[`network ${travelMode}`] === key) {
+        // The same inputs as the version it follows: the same network, or none
+        // again. What reaches no other was listed when it was built.
+        if (before === undefined) continue;
+        built.push(before);
+        reused.push(`network ${travelMode}`);
+        watch.record(`network ${travelMode}`, started);
+        continue;
+      }
+      const network = await this.networks.buildNetwork(request);
       // A mode that is not built yet has no entry: only `foot` is before S4 (`NFR-37`).
       if (network.outcome === 'mode-not-built') continue;
       watch.record(`network ${travelMode}`, started);
@@ -404,36 +533,54 @@ export class CityBuild implements CityBuildApi {
 
     // A city that records the build of the world map it is cut from is cut
     // from that one; any other, from the one the configuration names.
-    const mapInput = inputs.find((input) => input.role === MAP_INPUT_ROLE);
-    const map = await watch.time('map', () =>
-      mapInput === undefined
-        ? this.maps.cutMap(city)
-        : this.maps.cutMap(city, mapInput.snapshot.address),
-    );
+    const mapKey =
+      assembled.mapSource === null
+        ? this.maps.inputKeyOf(city)
+        : this.maps.inputKeyOf(city, assembled.mapSource);
+    partKeys['map'] = mapKey;
+    let map: CityMap;
+    if (previous !== null && previous.partKeys?.['map'] === mapKey) {
+      map = previous.manifest.map;
+      reused.push('map');
+    } else {
+      map = await watch.time('map', () =>
+        assembled.mapSource === null
+          ? this.maps.cutMap(city)
+          : this.maps.cutMap(city, assembled.mapSource),
+      );
+    }
 
     const manifest = manifestOf({
       cityId: city.cityId,
       timeZone: city.timeZone,
-      horizon,
+      horizon: assembled.horizon,
       places: placesBlob,
-      placeCount: places.length,
+      placeCount: assembled.places.length,
       networks: built,
       map,
-      scoreVersions: [rules.id],
-      inputs: manifestInputs,
-      popularity: popularity?.provenance ?? null,
+      scoreVersions: assembled.scoreVersions,
+      inputs: assembled.manifestInputs,
+      popularity: assembled.popularity,
     });
-    const outcome = await watch.time('publish', () =>
-      this.unitOfWork.run((tx) => this.register.publish(tx, manifest)),
-    );
+    return { manifest, partKeys, reused, unreachable };
+  }
 
+  /** Makes a finished version the published one of its city. */
+  publish(
+    assembled: AssembledCity,
+    finished: FinishedVersion,
+  ): Promise<'published' | 'already-published'> {
+    return assembled.watch.time('publish', () =>
+      this.unitOfWork.run((tx) => this.register.publish(tx, finished.manifest, finished.partKeys)),
+    );
+  }
+
+  private networkRequestOf(assembled: AssembledCity, travelMode: TravelMode): CityNetworkRequest {
     return {
-      manifest,
-      outcome,
-      placesInBase: read.length,
-      leftOut,
-      unreachable,
-      phases: watch.phases,
+      city: assembled.city,
+      travelMode,
+      places: assembled.places.map(({ placeId, location }) => ({ placeId, location })),
+      cutOffSeconds: this.settings.walkingCutOffSeconds,
     };
   }
 

@@ -45,6 +45,14 @@ export interface CityNetworkOutcome {
 /** Builds the graph of a city from its streets, and the matrix between its Places. */
 export interface CityNetworkBuilder {
   /**
+   * What the network of the request is a function of, as one hash: the city's
+   * ground and margin, what its streets are read from, the Places with their
+   * points in their order, the cut-off and the builder's own settings (S1.3-07).
+   * Two requests with one key give the same files, so a build may take them
+   * from the version it follows instead of building them again.
+   */
+  inputKeyOf(request: CityNetworkRequest): Promise<string>;
+  /**
    * Answers `mode-not-built` for a Travel Mode whose network is not built
    * yet — only `foot` is before S4 (`NFR-37`).
    */
@@ -59,6 +67,13 @@ export const CITY_NETWORK_BUILDER = Symbol('CityNetworkBuilder');
 
 /** Cuts the base map of a city and puts the archive into the public bucket. */
 export interface CityMapCutter {
+  /**
+   * What the map of the city is a function of, as one hash: the area cut —
+   * the city's ground and margin — and the source, which its address pins
+   * (S1.3-07). Two cuts with one key give the same archive, so a build may
+   * take it from the version it follows, asking the source nothing.
+   */
+  inputKeyOf(city: City, source?: string): string;
   /**
    * The archive covers the boundary of the city and its margin.
    *

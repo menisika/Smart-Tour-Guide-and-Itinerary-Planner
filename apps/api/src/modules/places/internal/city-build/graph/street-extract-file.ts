@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
 import {
@@ -23,6 +24,20 @@ export class StreetExtractFile implements StreetExtractSource {
   /** @param path the file that is read whichever city is asked for: it holds the streets of one. */
   constructor(path: string) {
     this.path = path;
+  }
+
+  /** The file by the hash of its content: the same streets, the same identity. */
+  async identityOf(): Promise<string> {
+    let content: Buffer;
+    try {
+      content = await readFile(this.path);
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+        throw new StreetExtractError(this.path, ['the file is missing']);
+      }
+      throw error;
+    }
+    return `file ${createHash('sha256').update(content).digest('hex')}`;
   }
 
   async streetsOf(): Promise<StreetExtract> {

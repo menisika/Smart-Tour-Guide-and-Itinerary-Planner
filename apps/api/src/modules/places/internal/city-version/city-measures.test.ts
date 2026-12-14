@@ -218,6 +218,7 @@ function realFormatNetworks(files: ObjectStore): CityNetworkBuilder {
   };
 
   return {
+    inputKeyOf: (request) => Promise.resolve(`network ${request.places.length}`),
     async buildNetwork(request) {
       if (request.travelMode !== 'foot') {
         return { outcome: 'mode-not-built', travelMode: request.travelMode };

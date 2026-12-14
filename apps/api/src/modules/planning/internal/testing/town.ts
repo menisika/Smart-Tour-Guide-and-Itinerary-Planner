@@ -251,7 +251,11 @@ export function onTheStreet(meters: number): { latitude: number; longitude: numb
  */
 export class PlacesDouble implements PlacesApi {
   published: PublishedCity | null;
+  /** Versions published before, still kept, by identifier. */
+  readonly earlier = new Map<string, PublishedCity>();
   cityReads = 0;
+  /** How often a version was asked for by its identifier. */
+  versionReads = 0;
   /** Runs when the published version is asked for by its identifier alone. */
   onVersionAsked: (() => void) | null = null;
 
@@ -277,6 +281,28 @@ export class PlacesDouble implements PlacesApi {
     const published = this.published;
     return Promise.resolve(
       published?.manifest.cityId === cityId && travelMode === 'foot' ? published : null,
+    );
+  }
+
+  /** Publishes another version, keeping the one in force among the earlier ones. */
+  publish(next: PublishedCity): void {
+    if (this.published !== null)
+      this.earlier.set(this.published.manifest.versionId, this.published);
+    this.published = next;
+  }
+
+  cityVersion(
+    cityId: string,
+    versionId: string,
+    travelMode: string,
+  ): Promise<PublishedCity | null> {
+    this.versionReads += 1;
+    const found =
+      this.published?.manifest.versionId === versionId
+        ? this.published
+        : this.earlier.get(versionId);
+    return Promise.resolve(
+      found?.manifest.cityId === cityId && travelMode === 'foot' ? found : null,
     );
   }
 }

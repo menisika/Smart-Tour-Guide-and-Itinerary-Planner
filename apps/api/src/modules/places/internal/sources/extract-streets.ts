@@ -34,6 +34,14 @@ export class ExtractStreets implements StreetExtractSource {
     private readonly database: () => Promise<ExtractDatabaseSettings>,
   ) {}
 
+  async identityOf(city: City): Promise<string> {
+    const extract = (await this.snapshots.cityInputs(city.cityId)).find(
+      (input) => input.role === EXTRACT_ROLE,
+    );
+    if (extract === undefined) return this.fallback.identityOf(city);
+    return `extract ${extract.snapshot.snapshotId} ${extract.snapshot.kept?.sha256 ?? ''}`;
+  }
+
   async streetsOf(city: City): Promise<StreetExtract> {
     const extract = (await this.snapshots.cityInputs(city.cityId)).find(
       (input) => input.role === EXTRACT_ROLE,

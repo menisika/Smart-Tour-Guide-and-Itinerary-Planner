@@ -4,7 +4,12 @@ import { ROLES_API, type RolesApi } from '../modules/identity/index.ts';
 import {
   CITY_BUILD_API,
   CITY_FROM_EXTRACT,
+  CITY_REFRESH_API,
   type CityBuildApi,
+  type CityRefreshApi,
+  type CityVersionReferrers,
+  FRESHNESS_CHECKS_API,
+  type FreshnessChecksApi,
   type CityFromExtractApi,
   cityMeasureLines,
   KEY_PLACES_API,
@@ -20,6 +25,7 @@ import {
 import {
   ROUTE_PLACE_REFERENCES,
   ROUTE_RUNS_API,
+  ROUTE_VERSION_REFERENCES,
   type RouteRunsApi,
 } from '../modules/planning/index.ts';
 import { APP_CONFIG, type AppConfig } from '../platform/config/app-config.ts';
@@ -29,8 +35,10 @@ import type { BatchJob } from './batch-job.ts';
 import { createCityBuildJob } from './city-build.job.ts';
 import { createCityFromExtractJob } from './city-from-extract.job.ts';
 import { createCityMeasureJob } from './city-measure.job.ts';
+import { createCityRefreshJob } from './city-refresh.job.ts';
 import { environmentReportJob } from './environment-report.job.ts';
 import { createFixedCityJob } from './fixed-city.job.ts';
+import { createFreshnessCheckJob } from './freshness-check.job.ts';
 import { createGrantRolesJob } from './grant-roles.job.ts';
 import { createPlacesGatherJob } from './places-gather.job.ts';
 import { createRouteBenchJob } from './route-bench.job.ts';
@@ -46,13 +54,17 @@ const gatheringOf = (app: INestApplicationContext): PlacesGatheringApi =>
 const referrersOf = (app: INestApplicationContext): PlaceReferrers =>
   app.get<PlaceReferrers>(ROUTE_PLACE_REFERENCES, { strict: false });
 
+/** What refers to a version of a city from outside the places module: the Routes people keep. */
+const versionReferrersOf = (app: INestApplicationContext): CityVersionReferrers =>
+  app.get<CityVersionReferrers>(ROUTE_VERSION_REFERENCES, { strict: false });
+
 /**
  * Every batch job the image can run. A new job is added to this list.
  *
- * The jobs the decision records name that do not exist yet: the Freshness
- * Checks (ADR-0031); the export and aggregation of product events
- * (ADR-0021); the backup (ADR-0010).
- * The hourly trigger of ADR-0024 decides which of them is due and starts it.
+ * The jobs the decision records name that do not exist yet: the export and
+ * aggregation of product events (ADR-0021); the backup (ADR-0010). The
+ * hourly tick of ADR-0024 decides which job is due and launches it through
+ * the `JobLauncher` port: the Freshness Checks and the daily refresh today.
  */
 export const batchJobs: readonly BatchJob[] = [
   environmentReportJob,
@@ -94,6 +106,14 @@ export const batchJobs: readonly BatchJob[] = [
     },
     gathererOf: gatheringOf,
     referrersOf,
+  }),
+  createFreshnessCheckJob({
+    runnerOf: (app) => app.get<FreshnessChecksApi>(FRESHNESS_CHECKS_API, { strict: false }),
+    referrersOf,
+  }),
+  createCityRefreshJob({
+    refreshOf: (app) => app.get<CityRefreshApi>(CITY_REFRESH_API, { strict: false }),
+    referrersOf: versionReferrersOf,
   }),
   createRouteRunJob(runsOf),
   createRouteBenchJob(runsOf),

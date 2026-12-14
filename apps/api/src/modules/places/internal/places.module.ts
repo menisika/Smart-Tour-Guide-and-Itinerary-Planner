@@ -16,10 +16,12 @@ import {
   cityVersionProviders,
 } from './city-version/city-version.providers.ts';
 import { curatorExports, curatorProviders } from './curator/curator.providers.ts';
+import { freshnessExports, freshnessProviders } from './freshness/freshness.providers.ts';
 import { gatheringExports, gatheringProviders } from './gathering/gathering.providers.ts';
 import { HoursService } from './hours/hours.service.ts';
 import { PlacesService } from './places.service.ts';
 import { popularityExports, popularityProviders } from './popularity/popularity.providers.ts';
+import { refreshExports, refreshProviders } from './refresh/refresh.providers.ts';
 import { SeedLoader } from './seed/seed-loader.ts';
 import {
   extractStreetsProvider,
@@ -69,7 +71,10 @@ export class StreetsSourceNotConfiguredError extends Error {
     extractStreetsProvider((config: AppConfig): StreetExtractSource => {
       const path = config.cityData.streetsSource;
       return path === null
-        ? { streetsOf: () => Promise.reject(new StreetsSourceNotConfiguredError()) }
+        ? {
+            streetsOf: () => Promise.reject(new StreetsSourceNotConfiguredError()),
+            identityOf: () => Promise.reject(new StreetsSourceNotConfiguredError()),
+          }
         : new StreetExtractFile(path);
     }),
     PedestrianNetworkBuilder,
@@ -89,6 +94,8 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...popularityProviders,
     ...gatheringProviders,
     ...curatorProviders,
+    ...freshnessProviders,
+    ...refreshProviders,
   ],
   exports: [
     PLACES_API,
@@ -100,6 +107,8 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...popularityExports,
     ...gatheringExports,
     ...curatorExports,
+    ...freshnessExports,
+    ...refreshExports,
   ],
 })
 export class PlacesModule {}

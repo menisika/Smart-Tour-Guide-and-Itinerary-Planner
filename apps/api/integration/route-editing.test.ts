@@ -32,6 +32,14 @@ import {
 } from '@promenade/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import {
+  CITY_REFRESH_API,
+  type CityRefreshApi,
+  type CityVersionReferrers,
+  PLACE_CHANGES_API,
+  type PlaceChangesApi,
+} from '../src/modules/places/index.ts';
+import { ROUTE_VERSION_REFERENCES } from '../src/modules/planning/index.ts';
 import { PlannerPool } from '../src/platform/planner-pool/index.ts';
 import { testConfig } from '../src/testing/start-api.ts';
 import {
@@ -972,3 +980,169 @@ function placeOffTheRoute(version: RouteVersion): string {
   if (place === undefined) throw new Error('The town has a Place off the Route.');
   return place.placeId;
 }
+
+// ── Routes of an earlier version of the city (S1.3-07) ─────────────────────
+
+describe('Routes saved and copied before a second version of the town is published (S1.3-07)', () => {
+  /** A Route, its copy, each once with and once without a Custom Place; the Place each has pinned. */
+  let routes: { readonly what: string; readonly person: Person; readonly version: RouteVersion }[];
+  let pinnedPlace: string;
+  let first: string;
+  let second: string;
+
+  beforeAll(async () => {
+    const owner = await device.signInAnonymously();
+    const phone = phoneOf(owner);
+    const { requestId } = await offered();
+    const saved = await save(phone, owner, requestId);
+    const firstStop = saved.route.stops.find((stop) => stop.type === 'place');
+    if (firstStop?.type !== 'place') throw new Error('The Route stops at a Place.');
+    pinnedPlace = firstStop.placeId;
+    const pin: LocalEdit = { op: 'pin', placeId: pinnedPlace };
+    const pinned = await onDevice(saved, pin, SAVED_AT + 1);
+    await edited(phone, pinned, pin);
+    const custom = await fromServer(
+      pinned,
+      {
+        op: 'custom',
+        name: 'A bench by the water',
+        locale: 'en',
+        point: pointOffTheRoute(pinned),
+        visitSeconds: 10 * 60,
+        atIndex: 1,
+      },
+      SAVED_AT + 2,
+    );
+    // The Route with a Custom Place is a Route of its own: saved again, then given one.
+    const other = await save(phone, owner, requestId);
+    const pinnedOther = await onDevice(other, pin, SAVED_AT + 3);
+    await edited(phone, pinnedOther, pin);
+    const customOther = await fromServer(
+      pinnedOther,
+      {
+        op: 'custom',
+        name: 'A bench by the water',
+        locale: 'en',
+        point: pointOffTheRoute(pinnedOther),
+        visitSeconds: 10 * 60,
+        atIndex: 1,
+      },
+      SAVED_AT + 4,
+    );
+    await edited(phone, customOther.version, customOther.entry);
+    // Its Custom Place pinned too: a rebuild keeps both, the one the town no longer holds and its own.
+    const customStop = customOther.version.route.stops[customAt(customOther.version)];
+    if (customStop?.type !== 'place') throw new Error('The Route stops at its Custom Place.');
+    const pinCustom: LocalEdit = { op: 'pin', placeId: customStop.placeId };
+    const withCustom = await onDevice(customOther.version, pinCustom, SAVED_AT + 5);
+    await edited(phone, withCustom, pinCustom);
+
+    const copier = await device.signInAnonymously();
+    const copyChannel = phoneOf(copier);
+    const plainCopy = await copyOf(copyChannel, copier, await pageOf(owner, pinned.routeId));
+    const customCopy = await copyOf(copyChannel, copier, await pageOf(owner, other.routeId));
+    expect(custom.version.versions.cityVersion.versionId).toBe(fixed.town.manifest.versionId);
+    routes = [
+      { what: 'a saved Route', person: owner, version: pinned },
+      { what: 'a saved Route with a Custom Place', person: owner, version: withCustom },
+      { what: 'a copy', person: copier, version: plainCopy },
+      { what: 'a copy with a Custom Place', person: copier, version: customCopy },
+    ];
+    for (const { version } of routes) {
+      expect(placeIdsOf(version)).toContain(pinnedPlace);
+    }
+
+    // A Curator closes the pinned Place for good, and the next daily refresh publishes the town again.
+    first = fixed.town.manifest.versionId;
+    await api.app
+      .get<PlaceChangesApi>(PLACE_CHANGES_API)
+      .recordCuratorEdit(pinnedPlace, 'status', 'permanently-closed', { curatorId: 'curator' });
+    const [report] = await api.app.get<CityRefreshApi>(CITY_REFRESH_API).refresh({
+      cityId: fixed.town.manifest.cityId,
+      now: new Date('2030-01-08T00:30:00Z'),
+      referrers: api.app.get<CityVersionReferrers>(ROUTE_VERSION_REFERENCES),
+    });
+    second = report?.versionId ?? '';
+    expect(report).toMatchObject({ outcome: 'published', removedVersions: [] });
+    expect(second).not.toBe(first);
+  }, 180_000);
+
+  it.each([0, 1, 2, 3])(
+    'edits each still on its own version: a Place from the map, a Custom Place (%i)',
+    async (index) => {
+      const route = routes[index];
+      if (route === undefined) throw new Error('Four Routes.');
+      const { version } = route;
+
+      const added = await askServer(version, {
+        op: 'add',
+        placeId: placeOffTheRoute(version),
+        atIndex: 1,
+      });
+      const custom = await askServer(version, {
+        op: 'custom',
+        name: 'Where we met',
+        locale: 'en',
+        point: pointOffTheRoute(version),
+        visitSeconds: 15 * 60,
+        atIndex: 1,
+      });
+
+      for (const answer of [added, custom]) {
+        expect(answer.outcome, route.what).toBe('edited');
+        if (answer.outcome !== 'edited') continue;
+        // Planned on the first version, edited there: the next version names it still.
+        expect(answer.edited.versions).toBeUndefined();
+        expect(answer.edited.travel.problem.versions.cityVersion.versionId).toBe(first);
+        expect(placeIdsOf({ ...version, route: answer.edited.route })).toContain(pinnedPlace);
+      }
+    },
+  );
+
+  it.each([0, 1, 2, 3])(
+    'rebuilds each onto the published version, naming the closed pinned stop as a violation and keeping it (%i)',
+    async (index) => {
+      const route = routes[index];
+      if (route === undefined) throw new Error('Four Routes.');
+
+      const rebuilt = await askServer(route.version, { op: 'rebuild' });
+
+      expect(rebuilt.outcome, route.what).toBe('edited');
+      if (rebuilt.outcome !== 'edited') return;
+      const { edited: answer } = rebuilt;
+      expect(answer.versions?.cityVersion.versionId).toBe(second);
+      expect(answer.travel.problem.versions.cityVersion.versionId).toBe(second);
+      const at = answer.route.stops.findIndex(
+        (stop) => stop.type === 'place' && stop.placeId === pinnedPlace,
+      );
+      expect(at, `${route.what} keeps the pinned stop`).toBeGreaterThanOrEqual(0);
+      expect(answer.violations).toContainEqual({
+        code: 'permanently-closed',
+        stopIndex: at,
+        candidateId: pinnedPlace,
+        seconds: null,
+        dealbreaker: null,
+      });
+      expect(answer.route.origin).toBe('edited');
+      if (index === 1 || index === 3) expect(customAt(answer)).toBeGreaterThanOrEqual(0);
+    },
+  );
+
+  it('keeps the rebuilt version on the published version, and its next edits are computed there', async () => {
+    const route = routes[0];
+    if (route === undefined) throw new Error('Four Routes.');
+    const phone = phoneOf(route.person);
+    const rebuilt = await fromServer(route.version, { op: 'rebuild' }, SAVED_AT + 10);
+    await edited(phone, rebuilt.version, rebuilt.entry);
+
+    const kept = await versionOf(route.person, rebuilt.version.routeId, rebuilt.version.versionId);
+    expect(kept.versions.cityVersion.versionId).toBe(second);
+    expect(kept.violations.map((violation) => violation.code)).toContain('permanently-closed');
+
+    const next = await askServer(kept, { op: 'add', placeId: placeOffTheRoute(kept), atIndex: 1 });
+    expect(next.outcome).toBe('edited');
+    if (next.outcome === 'edited') {
+      expect(next.edited.travel.problem.versions.cityVersion.versionId).toBe(second);
+    }
+  });
+});

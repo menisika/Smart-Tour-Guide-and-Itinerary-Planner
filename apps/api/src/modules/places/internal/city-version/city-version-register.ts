@@ -6,7 +6,12 @@ import {
   cityVersionManifestSchema,
 } from '@promenade/contracts';
 
+import { z } from 'zod';
+
 import { Database, sql, type Transaction } from '../../../../platform/database/index.ts';
+
+/** The keys of what the parts of a version were made from, by part. */
+const partKeysSchema = z.record(z.string(), z.string());
 
 /** The manifest names a city the base does not hold: a version is published for a city of the base. */
 export class VersionOfUnknownCityError extends Error {
@@ -51,6 +56,7 @@ export class CityVersionRegister {
   async publish(
     tx: Transaction,
     manifest: CityVersionManifest,
+    partKeys: Readonly<Record<string, string>> | null = null,
   ): Promise<'published' | 'already-published'> {
     const given = cityVersionManifestSchema.parse(manifest);
 
@@ -62,10 +68,17 @@ export class CityVersionRegister {
     `);
     if (known.rowCount === 0) throw new VersionOfUnknownCityError(given.cityId);
 
+    // A version is written once. What its parts were made from is kept beside
+    // it when it was not, and a version the retention removed and that is
+    // built again is kept again: its files were written again by its build.
     await tx.query(sql`
-      insert into places.city_version (city_id, version_id, manifest)
-      values (${given.cityId}, ${given.versionId}, ${JSON.stringify(given)}::jsonb)
-      on conflict (city_id, version_id) do nothing
+      insert into places.city_version as version (city_id, version_id, manifest, part_keys)
+      values (${given.cityId}, ${given.versionId}, ${JSON.stringify(given)}::jsonb,
+              ${partKeys === null ? null : JSON.stringify(partKeys)}::jsonb)
+      on conflict (city_id, version_id) do update
+         set part_keys = coalesce(version.part_keys, excluded.part_keys),
+             removed_at = null
+       where version.part_keys is null or version.removed_at is not null
     `);
 
     const moved = await tx.query(sql`
@@ -78,6 +91,31 @@ export class CityVersionRegister {
     `);
 
     return moved.rowCount === 0 ? 'already-published' : 'published';
+  }
+
+  /**
+   * The published version of the city with the keys of what its parts were
+   * made from, or `null` when it has none: what a build that follows it may
+   * reuse (S1.3-07).
+   */
+  async publishedVersion(cityId: string): Promise<{
+    readonly manifest: CityVersionManifest;
+    readonly partKeys: Readonly<Record<string, string>> | null;
+  } | null> {
+    const found = await this.database.query<{ manifest: unknown; part_keys: unknown }>(sql`
+      select version.manifest, version.part_keys
+        from places.published_city_version published
+        join places.city_version version
+          on version.city_id = published.city_id
+         and version.version_id = published.version_id
+       where published.city_id = ${cityId}
+    `);
+    const [row] = found.rows;
+    if (row === undefined) return null;
+    return {
+      manifest: cityVersionManifestSchema.parse(row.manifest),
+      partKeys: partKeysSchema.nullable().parse(row.part_keys),
+    };
   }
 
   /** The manifest of the published version of the city, or `null` when it has none. */
@@ -95,13 +133,17 @@ export class CityVersionRegister {
     return row === undefined ? null : cityVersionManifestSchema.parse(row.manifest);
   }
 
-  /** The manifest of one version of the city, published now or earlier; `null` when there is none. */
+  /**
+   * The manifest of one version of the city, published now or earlier;
+   * `null` when there is none, or when the retention of versions removed it.
+   */
   async manifestOfVersion(cityId: string, versionId: string): Promise<CityVersionManifest | null> {
     const found = await this.database.query<{ manifest: unknown }>(sql`
       select manifest
         from places.city_version
        where city_id = ${cityId}
          and version_id = ${versionId}
+         and removed_at is null
     `);
     const [row] = found.rows;
 

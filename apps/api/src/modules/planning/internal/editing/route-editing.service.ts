@@ -30,6 +30,7 @@ import {
 } from '@promenade/contracts';
 import { snapToNode, walkingLineOf } from '@promenade/geo';
 import { plannerConfigById } from '@promenade/planner/config';
+import { verifyRoute } from '@promenade/verifier';
 
 import { type Queryable, UnitOfWork } from '../../../../platform/database/index.ts';
 import { ApiError, type RequestCaller } from '../../../../platform/http/index.ts';
@@ -330,12 +331,22 @@ export class RouteEditingService {
    * The Route planned again with every pinned Place mandatory (`EDT-3`): a
    * fresh plan of the stored request for the option of the Route, with the
    * pins of the version — a pinned Custom Place stays a candidate of its own.
+   *
+   * A rebuild plans on the published version of the city, whichever version
+   * the Route was planned on, and moves the Route onto it (S1.3-07): what it
+   * plans with is what the city is now. A pinned Place the published version
+   * no longer holds — closed for good, hidden, merged or split — is not
+   * dropped: it stays a stop, a candidate of its own as the version of the
+   * Route had it, at the node of the published streets its point snaps to,
+   * and the Route names it as a violation (`EDT-1`), the stop of a Place
+   * closed for good.
    */
   private async rebuild(base: Base): Promise<Computed> {
     const ground = base.travel ?? (await this.fillGround(base));
     const stored = await this.requests.read(base.requestId);
     if (stored === null) throw invalid('The stored Route request of the version is not known.');
-    const city = await this.cityOf(base);
+    const city = await this.cities.published(base.request.cityId, base.request.travelMode);
+    if (city === null) throw invalid('The city of the Route has no published version.');
     const config = plannerConfigById(base.versions.plannerConfigId);
     if (config === undefined) throw invalid('The planner configuration of the version is gone.');
 
@@ -352,9 +363,13 @@ export class RouteEditingService {
         ? []
         : [{ candidate, node, pinned: true }];
     });
+    const withdrawn = this.withdrawnPins(city, base, ground);
     const request = {
       ...stored.request,
-      pinnedPlaceIds: pins.filter((placeId) => !isCustomPlace(placeId)),
+      pinnedPlaceIds: pins.filter(
+        (placeId) =>
+          !isCustomPlace(placeId) && !withdrawn.some((one) => one.candidate.placeId === placeId),
+      ),
       optionNumber: base.route.optionNumber,
     };
     const prepare = (ends: EndsReach): PreparedRequest =>
@@ -365,7 +380,7 @@ export class RouteEditingService {
         settings: stored.settings,
         config,
         ends,
-        customPlaces: keptCustomPlaces,
+        customPlaces: [...keptCustomPlaces, ...withdrawn],
       });
 
     const sparesPerStop = this.settings.sparesPerStop ?? 0;
@@ -393,29 +408,79 @@ export class RouteEditingService {
       throw new Error('The verifier refused a Route the planner rebuilt around the pins.');
     }
 
-    const { route } = answer;
-    const rebuilt = groundOfPrepared(prepared, route, checked.spares);
+    // A Place the published version no longer holds is a stop of a Place closed for good:
+    // the next edits are computed with it so, and the verifier names it.
+    const closedForGood = new Set(withdrawn.map((one) => one.candidate.placeId));
+    const rebuilt = groundOfPrepared(prepared, answer.route, checked.spares);
+    const rebuiltProblem: PlanningProblem = {
+      ...rebuilt.problem,
+      candidates: rebuilt.problem.candidates.map((candidate) =>
+        candidate.type === 'place' && closedForGood.has(candidate.placeId)
+          ? { ...candidate, status: 'permanently-closed' }
+          : candidate,
+      ),
+    };
+    const violations = closedForGood.size === 0 ? [] : verifyRoute(rebuiltProblem, answer.route);
+    const route: PlannedRoute =
+      violations.length === 0 ? answer.route : { ...answer.route, origin: 'edited' };
     const customPlaces = [...base.places, ...ground.spares].filter((place) =>
       isCustomPlace(place.placeId),
     );
-    const cityPlaceIds = rebuilt.problem.candidates.flatMap((candidate) => {
-      if (candidate.type === 'place') return [candidate.placeId];
+    const formerPlaces = [...base.places, ...ground.spares].filter((place) =>
+      closedForGood.has(place.placeId),
+    );
+    const cityPlaceIds = rebuiltProblem.candidates.flatMap((candidate) => {
+      if (candidate.type === 'place')
+        return closedForGood.has(candidate.placeId) ? [] : [candidate.placeId];
       const placeId = candidate.placeId ?? placeOfBreak(candidate.breakId);
       return placeId === null ? [] : [placeId];
     });
-    const known = [...routePlacesOf(city, cityPlaceIds), ...customPlaces];
-    const legLines = legLinesOf(prepared, route);
+    const known = [...routePlacesOf(city, cityPlaceIds), ...customPlaces, ...formerPlaces];
+    const legLines = legLinesOf(prepared, answer.route);
     return {
       outcome: 'edited',
-      edited: editedRouteOf({
-        route,
-        legLines: legLines ?? route.legs.map(() => null),
-        violations: [],
-        problem: rebuilt.problem,
-        known,
-        change: { change: 'rebuilt' },
-      }),
+      edited: {
+        ...editedRouteOf({
+          route,
+          legLines: legLines ?? route.legs.map(() => null),
+          violations,
+          problem: rebuiltProblem,
+          known,
+          change: { change: 'rebuilt' },
+        }),
+        // The Route is on the published version from now on: its next edits are computed there.
+        versions: rebuiltProblem.versions,
+      },
     };
+  }
+
+  /**
+   * The pinned Places of a version that the published version of the city no
+   * longer holds, each a candidate as the version of the Route had it, at
+   * the node of the published streets its point snaps to. One whose point is
+   * off the streets cannot be walked to, and is left out.
+   */
+  private withdrawnPins(
+    city: LoadedCity,
+    base: Base,
+    ground: RouteEditGround,
+  ): { candidate: PlaceCandidate; node: number; pinned: boolean }[] {
+    const { problem } = ground;
+    return problem.pinnedPlaceIds.flatMap((placeId) => {
+      if (isCustomPlace(placeId) || city.placeIndex.has(placeId)) return [];
+      const candidate = problem.candidates.find(
+        (item): item is PlaceCandidate => item.type === 'place' && item.placeId === placeId,
+      );
+      const place = [...base.places, ...ground.spares].find((one) => one.placeId === placeId);
+      if (candidate === undefined || place === undefined) return [];
+      const snapped = snapToNode(
+        city.graph,
+        city.nodes,
+        place.location,
+        this.settings.snapLimitMeters,
+      );
+      return snapped === null ? [] : [{ candidate, node: snapped.node, pinned: true }];
+    });
   }
 
   // ── What every edit is assembled from ─────────────────────────────────────
@@ -537,13 +602,17 @@ export class RouteEditingService {
 
   // ── The city and the ground of a version ──────────────────────────────────
 
-  /** The published version of the city, when it is the one the version was planned on. */
+  /**
+   * The version of the city the Route was planned on — the published one, or
+   * an earlier one that is kept because a saved Route, a copy or an edit
+   * refers to it (S1.3-07): so a Route saved or copied before a refresh stays
+   * editable, its ground and its nodes those of its own version.
+   */
   private async cityOf(base: Base): Promise<LoadedCity> {
-    const city = await this.cities.published(base.request.cityId, base.request.travelMode);
-    if (city?.manifest.versionId !== base.versions.cityVersion.versionId) {
-      throw invalid(
-        'The version of the city the Route was planned on is no longer the published one.',
-      );
+    const { cityId, versionId } = base.versions.cityVersion;
+    const city = await this.cities.version(cityId, versionId, base.request.travelMode);
+    if (city === null) {
+      throw invalid('The version of the city the Route was planned on is not kept any more.');
     }
     return city;
   }

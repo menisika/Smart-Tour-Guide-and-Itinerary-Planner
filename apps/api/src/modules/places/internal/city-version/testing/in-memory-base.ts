@@ -47,6 +47,10 @@ export interface InMemoryBase {
 export interface InMemoryRegister {
   /** Every version ever published, by city and identifier. */
   readonly versions: Map<string, CityVersionManifest>;
+  /** The keys of what the parts of each version were made from, by city and identifier. */
+  readonly partKeys: Map<string, Readonly<Record<string, string>>>;
+  /** Which version of each city is published, by city. */
+  readonly published: Map<string, string>;
 }
 
 /** Ten hours from ten in the morning, by a clock that is never changed. */
@@ -69,6 +73,7 @@ export function inMemoryBase(): InMemoryBase {
   const names = new Map<string, readonly LocalizedName[]>();
   const places = new Map<string, Place>();
   const versions = new Map<string, CityVersionManifest>();
+  const partKeys = new Map<string, Readonly<Record<string, string>>>();
   const published = new Map<string, string>();
   const log: string[] = [];
   // Nothing is sent through it: the doubles keep everything in memory.
@@ -186,9 +191,18 @@ export function inMemoryBase(): InMemoryBase {
 
     register: {
       versions,
-      publish: (_tx, manifest) => {
+      partKeys,
+      published,
+      publish: (_tx, manifest, keys) => {
         log.push(`publish ${manifest.cityId}`);
         versions.set(`${manifest.cityId} ${manifest.versionId}`, manifest);
+        if (
+          keys !== null &&
+          keys !== undefined &&
+          !partKeys.has(`${manifest.cityId} ${manifest.versionId}`)
+        ) {
+          partKeys.set(`${manifest.cityId} ${manifest.versionId}`, keys);
+        }
         if (published.get(manifest.cityId) === manifest.versionId) {
           return Promise.resolve('already-published');
         }
@@ -201,6 +215,18 @@ export function inMemoryBase(): InMemoryBase {
           versionId === undefined ? null : (versions.get(`${cityId} ${versionId}`) ?? null),
         );
       },
+      publishedVersion: (cityId) => {
+        const versionId = published.get(cityId);
+        const manifest =
+          versionId === undefined ? undefined : versions.get(`${cityId} ${versionId}`);
+        return Promise.resolve(
+          manifest === undefined
+            ? null
+            : { manifest, partKeys: partKeys.get(`${cityId} ${manifest.versionId}`) ?? null },
+        );
+      },
+      manifestOfVersion: (cityId, versionId) =>
+        Promise.resolve(versions.get(`${cityId} ${versionId}`) ?? null),
       knowsCity: (cityId) => Promise.resolve(cities.has(cityId)),
       listCities: () =>
         Promise.resolve(
