@@ -192,7 +192,7 @@ export const C = {
     verifiedLead: 'Досье проверено:',
 
     // The Dossier editor
-    keyPlace: 'Ключевое Место',
+    keyPlace: 'Ключевое место',
     /** @param {string} date */
     revisionOf: (date) => `собрано ${date}`,
     openSource: 'Открыть источник',
@@ -471,7 +471,7 @@ export const C = {
       unknown: 'Неизвестно',
     },
     accessRules: 'Правила доступа',
-    inherit: 'Вложенные Места наследуют правила Территории',
+    inherit: 'Вложенные места наследуют правила территории',
     openingHours: 'Часы работы',
     hoursNotSet: 'не заданы',
     hoursUnknown: 'Часы неизвестны',
@@ -486,7 +486,7 @@ export const C = {
     manualNote: 'По подсказке, не автоматически',
     entrances: 'Входы',
     addEntrance: 'Добавить вход',
-    nested: 'Вложенные Места',
+    nested: 'Вложенные места',
     /** @param {number} ha */
     territoryNote: (ha) => `Территория · ${String(ha).replace('.', ',')} га`,
     /** @param {string} code */
@@ -500,7 +500,7 @@ export const C = {
     toolBoundary: 'Править границу',
     toolEntrance: 'Поставить вход',
     toolRadius: 'Радиус срабатывания',
-    toolPlace: 'Вложенное Место',
+    toolPlace: 'Вложенное место',
     zoomIn: 'Крупнее',
     zoomOut: 'Мельче',
     /** @param {number} n */
@@ -508,13 +508,13 @@ export const C = {
     /** @param {number} n */
     legendEntrances: (n) => `${ru(n, 'Вход', 'Входы', 'Входы')} · ${n}`,
     /** @param {number} n */
-    legendNested: (n) => `Вложенные Места · ${n}`,
+    legendNested: (n) => `Вложенные места · ${n}`,
     /** @param {number} n */
     legendRadius: (n) => `Радиус срабатывания · ${n} м`,
-    mergeKicker: 'Объединение Мест',
+    mergeKicker: 'Объединение мест',
     merging: 'Объединение',
     possibleDuplicate: 'Возможный дубликат',
-    differentPlaces: 'Это разные Места',
+    differentPlaces: 'Это разные места',
     mergeInto: 'Объединить в одно',
     twoRecords: 'Две записи',
     twoRecordsNote: 'Одно название и одна запись Wikidata',
@@ -533,11 +533,11 @@ export const C = {
     whatMoves: 'Что перейдёт',
     routesAndVisits: 'Маршруты',
     oldIdentifier: 'Старый номер',
-    movesDossier: 'К объединённому Месту',
+    movesDossier: 'К объединённому месту',
     movesRoutes: 'Маршруты и посещения — туда же',
-    movesMarker: 'Остаётся указателем на новое Место',
+    movesMarker: 'Остаётся указателем на новое место',
     mergeUndo: 'Объединение можно вернуть разделением.',
-    mergeUndoRest: 'Оно записывается в историю Места.',
+    mergeUndoRest: 'Оно записывается в историю места.',
 
     // Proposed Changes
     changesNote:
@@ -917,9 +917,9 @@ export const C = {
     /** @param {string} n */
     bicyclePlaces: (n) => `мест: ${n}`,
     legendParking: 'Парковка: машина, велосипед',
-    nestedPlace: 'Вложенное Место',
+    nestedPlace: 'Вложенное место',
     /** @param {string} name */
-    inTerritory: (name) => `в Территории «${name}»`,
+    inTerritory: (name) => `в территории «${name}»`,
     latin: 'Латиницей',
     namesMarksNote: 'у каждого — откуда оно',
     asOnMap: 'Как на карте',
@@ -928,20 +928,20 @@ export const C = {
     /** @param {string} date @param {number} days */
     resolvedNote: (date, days) => `с ${date}, ${days} дней · как их увидит планировщик`,
     weekdays: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
-    inherited: 'Правила Территории',
-    inheritResult: 'Свои часы; Территория их не сужает',
-    savedAsRecord: 'Каждая правка — принятая запись в истории Места.',
+    inherited: 'Правила территории',
+    inheritResult: 'Свои часы; территория их не сужает',
+    savedAsRecord: 'Каждая правка — принятая запись в истории места.',
     /** @param {string} who */
     savedAsRecordRest: (who) => `Автор: ${who}.`,
-    splitKicker: 'Разделение Места',
+    splitKicker: 'Разделение места',
     splitting: 'Разделение',
     oneItemTwoObjects: 'Одна запись Wikidata, два объекта',
-    keepAsOne: 'Оставить одним Местом',
+    keepAsOne: 'Оставить одним местом',
     splitInTwo: 'Разделить на два',
-    keepsIdentifier: 'Сохраняет номер Места',
-    newPlace: 'Становится новым Местом',
-    twoPlaces: 'Два Места',
-    twoPlacesNote: 'Сейчас в базе это одно Место',
+    keepsIdentifier: 'Сохраняет номер места',
+    newPlace: 'Становится новым местом',
+    twoPlaces: 'Два места',
+    twoPlacesNote: 'Сейчас в базе это одно место',
     whatGoesWhere: 'Что кому достанется',
     oneDossier: 'досье одно',
     stayWithA: 'остаются у A',
@@ -949,7 +949,7 @@ export const C = {
     afterSplitA: 'Сохраняет номер, досье, маршруты и посещения',
     afterSplitB: 'Получает новый номер; досье нет, пока его не подготовят',
     afterSplitHistory: 'Запись о разделении — в истории обоих; вернуть можно объединением',
-    splitConfirm: 'Разделение меняет маршруты, которые идут через это Место.',
+    splitConfirm: 'Разделение меняет маршруты, которые идут через это место.',
     splitConfirmRest: 'Перед применением консоль спросит ещё раз.',
 
     // Proposed Changes

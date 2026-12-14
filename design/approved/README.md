@@ -1,6 +1,6 @@
 # Approved screens
 
-Exported on 2026-11-26 by `design/tools/export-approved.mjs`: 401 drawings of 77 screens, theme `light`, language `ru`, at one pixel to a point. They are the fixed reference that built screens are compared with; the screens themselves are in [`design/screens/`](../screens/README.md), and this folder is written again only when the owner approves a change.
+Exported on 2026-12-14 by `design/tools/export-approved.mjs`: 401 drawings of 77 screens, theme `light`, language `ru`, at one pixel to a point. They are the fixed reference that built screens are compared with; the screens themselves are in [`design/screens/`](../screens/README.md), and this folder is written again only when the owner approves a change.
 
 | Screen | State | System | File |
 | ------ | ----- | ------ | ---- |
