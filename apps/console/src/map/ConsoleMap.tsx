@@ -1,12 +1,19 @@
 import type { Boundary, GeoPoint } from '@promenade/contracts';
 
-import type { MapScene, MapTool } from './scene.ts';
+import type { MapScene, MapTip, MapTool } from './scene.ts';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { useTranslator } from '../i18n/InterfaceLanguage.tsx';
 import { IconButton } from '../ui/components/controls.tsx';
 
-export { type MapMark, type MapScene, type MapTool, POINT_TOOLS } from './scene.ts';
+export {
+  type MapDot,
+  type MapMark,
+  type MapScene,
+  type MapTip,
+  type MapTool,
+  POINT_TOOLS,
+} from './scene.ts';
 
 export interface ConsoleMapProps {
   /** What a screen reader calls the map. */
@@ -30,6 +37,11 @@ export interface ConsoleMapProps {
   readonly onChoose?: (id: string) => void;
   /** The map could not be drawn: no WebGL, no style. */
   readonly onFailed?: () => void;
+  /**
+   * What the keyboard is told when it reaches a dot — the name, and that
+   * Enter opens it —, and when none is near the middle of the map.
+   */
+  readonly sayDot?: (name: string | null) => string;
 }
 
 type Engine = typeof import('./engine.ts');
@@ -60,6 +72,8 @@ export function ConsoleMap(props: ConsoleMapProps) {
     latest.current = props;
   });
   const [drawn, setDrawn] = useState(false);
+  const [tip, setTip] = useState<MapTip | null>(null);
+  const [keyboard, setKeyboard] = useState(false);
 
   useEffect(() => {
     const element = container.current;
@@ -82,6 +96,9 @@ export function ConsoleMap(props: ConsoleMapProps) {
             drawn: () => {
               setDrawn(true);
             },
+            tip: (next) => {
+              setTip(next);
+            },
           },
         });
         if (stopped) {
@@ -99,6 +116,8 @@ export function ConsoleMap(props: ConsoleMapProps) {
       stopped = true;
       engine.current?.remove();
       engine.current = null;
+      // The name over a dot belongs to the map it was found on.
+      setTip(null);
     };
     // The map is made once per archive, language and theme; the scene and the tool follow below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -124,7 +143,19 @@ export function ConsoleMap(props: ConsoleMapProps) {
         aria-label={props.label}
         tabIndex={0}
         data-map-drawn={drawn ? 'true' : 'false'}
+        onFocus={(event) => {
+          setKeyboard(event.currentTarget.matches(':focus-visible'));
+        }}
+        onBlur={() => {
+          setKeyboard(false);
+        }}
       />
+      {tip === null ? null : <DotTip tip={tip} />}
+      {props.sayDot === undefined ? null : (
+        <p className="tt-sr" aria-live="polite">
+          {keyboard ? props.sayDot(tip?.by === 'keyboard' ? tip.name : null) : ''}
+        </p>
+      )}
       {/* The map's own controls (D-04): the keys of + and − do what the wheel and the keys of the region do. */}
       <span className="cs-map-group cs-map-zoom">
         <IconButton
@@ -143,5 +174,24 @@ export function ConsoleMap(props: ConsoleMapProps) {
         />
       </span>
     </>
+  );
+}
+
+/** Half the widest a name over a dot is drawn, so that it never leaves the map. */
+const TIP_HALF = 120;
+/** Under this distance from the top a name is drawn under its dot, not over it. */
+const TIP_ROOM = 44;
+
+/** The name of a dot over it, kept inside the map: under the dot near the top, pulled in near a side. */
+function DotTip({ tip }: { readonly tip: MapTip }) {
+  const left = Math.min(Math.max(tip.x, TIP_HALF), Math.max(TIP_HALF, tip.width - TIP_HALF));
+  return (
+    <p
+      className={`cs-map-tip${tip.y < TIP_ROOM ? ' is-under' : ''}`}
+      style={{ left, top: tip.y }}
+      aria-hidden="true"
+    >
+      {tip.name}
+    </p>
   );
 }

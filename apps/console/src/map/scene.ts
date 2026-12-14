@@ -25,6 +25,28 @@ export interface MapScene {
   readonly radiusMeters?: number | null;
   readonly parking?: readonly GeoPoint[];
   readonly marks?: readonly MapMark[];
-  /** Many Places as dots: the list on the map. */
-  readonly dots?: readonly { readonly id: string; readonly at: GeoPoint }[];
+  /** Many Places as dots: the list on the map, each with the name it shows on hover and on focus. */
+  readonly dots?: readonly MapDot[];
+}
+
+/** A Place as a dot of the map of a list. */
+export interface MapDot {
+  readonly id: string;
+  readonly at: GeoPoint;
+  readonly name: string;
+}
+
+/**
+ * The name of the dot the pointer is over, or the one nearest the middle of
+ * a map that has the focus of the keyboard: where it stands on the map, in
+ * pixels from its top left corner, and how big the map is.
+ */
+export interface MapTip {
+  readonly id: string;
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly by: 'pointer' | 'keyboard';
 }

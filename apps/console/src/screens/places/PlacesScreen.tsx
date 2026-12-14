@@ -17,15 +17,16 @@ import { useTranslator } from '../../i18n/InterfaceLanguage.tsx';
 import { ConsoleMap } from '../../map/ConsoleMap.tsx';
 import { addressOfPage, useRouting } from '../../routing/router.tsx';
 import { useSession } from '../../session/session.tsx';
-import { Button, Seg, Switch } from '../../ui/components/controls.tsx';
+import { Button, Input, Seg, Switch } from '../../ui/components/controls.tsx';
 import { Bars, Figures } from '../../ui/components/figures.tsx';
 import { Details } from '../../ui/components/forms.tsx';
-import { Band, Pane, Quiet, Split, State } from '../../ui/components/layout.tsx';
+import { Band, Block, Pane, Quiet, Split, State } from '../../ui/components/layout.tsx';
 import { MapPane } from '../../ui/components/map.tsx';
 import { KindTile, Tag } from '../../ui/components/marks.tsx';
-import { Notice } from '../../ui/components/records.tsx';
+import { List, ListItem, Notice } from '../../ui/components/records.tsx';
 import { PageHead } from '../../ui/components/shell.tsx';
 import { Filters, NameCell, Num, Skeleton, Table } from '../../ui/components/tables.tsx';
+import { hoursInWords } from './hours-words.ts';
 import { NeedsRole } from './NeedsRole.tsx';
 import { KEY_HOW_KEYS, kindName, kindSign, nameOf, STATUS_KEYS, STATUS_TONES } from './words.ts';
 
@@ -335,8 +336,19 @@ export function PlacesScreen({ roles }: { readonly roles: readonly InternalRole[
             frame={city.boundary.coordinates.flatMap((polygon) =>
               (polygon[0] ?? []).map(([longitude, latitude]) => ({ latitude, longitude })),
             )}
-            scene={{ dots: places.places.map((row) => ({ id: row.placeId, at: row.location })) }}
+            scene={{
+              dots: places.places.map((row) => ({
+                id: row.placeId,
+                at: row.location,
+                name: nameOf(row.names, locale),
+              })),
+            }}
             onChoose={open}
+            sayDot={(name) =>
+              name === null
+                ? t('console.places.map-focus-none')
+                : t('console.places.map-focus', { name })
+            }
           />
         </MapPane>
       ) : (
@@ -364,7 +376,9 @@ export function PlacesScreen({ roles }: { readonly roles: readonly InternalRole[
               </p>
             ) : null}
           </div>
-          {asked.show === 'key' ? <KeyPanel places={places} /> : null}
+          {asked.show === 'key' ? (
+            <KeyPanel places={places} cityId={cityId} areaName={areaName} onAdded={reload} />
+          ) : null}
         </Split>
       )}
     </>
@@ -392,15 +406,17 @@ function PlacesTable({
     <Table
       name={t('console.places.table')}
       tall
+      // Beside the panel of Key Places the list leaves out the area and the flag, as
+      // `console-places--keys` draws it, so that the names keep their room.
       columns={[
         { label: t('console.places.column.key'), width: '92px' },
         { label: t('console.places.column.place') },
-        { label: t('console.places.column.area'), width: '120px' },
-        { label: t('console.places.column.status'), width: '170px' },
-        { label: t('console.places.column.hours'), width: '160px' },
-        { label: t('console.places.column.nested'), width: '130px' },
-        { label: t('console.places.column.views'), end: true, width: '100px' },
-        { label: t('console.places.column.flag'), width: '190px' },
+        ...(keys ? [] : [{ label: t('console.places.column.area'), width: '120px' }]),
+        { label: t('console.places.column.status'), width: '160px' },
+        { label: t('console.places.column.hours'), width: '184px' },
+        { label: t('console.places.column.nested'), width: '120px' },
+        { label: t('console.places.column.views'), end: true, width: '92px' },
+        ...(keys ? [] : [{ label: t('console.places.column.flag'), width: '170px' }]),
       ]}
       rows={places.places.map((row) => {
         const name = nameOf(row.names, locale);
@@ -439,19 +455,17 @@ function PlacesTable({
                 onOpen(row.placeId);
               }}
             />,
-            row.areaId === null ? (
-              <Quiet key="area">{t('console.places.outside-areas')}</Quiet>
-            ) : (
-              (areaName.get(row.areaId) ?? '')
-            ),
+            ...(keys
+              ? []
+              : [
+                  row.areaId === null ? (
+                    <Quiet key="area">{t('console.places.outside-areas')}</Quiet>
+                  ) : (
+                    (areaName.get(row.areaId) ?? '')
+                  ),
+                ]),
             <Tag key="status" label={t(STATUS_KEYS[row.status])} is={STATUS_TONES[row.status]} />,
-            row.hours === null || row.hours.confidence === 'unknown' ? (
-              <Quiet key="hours">{t('console.places.hours-unknown')}</Quiet>
-            ) : (
-              <span key="hours" className="cs-cell-cut" title={row.hours.openingHours}>
-                {row.hours.openingHours}
-              </span>
-            ),
+            <HoursCell key="hours" hours={row.hours} />,
             row.isTerritory ? (
               `${String(row.nestedCount)} · ${t('console.places.entrances', { count: row.entranceCount })}`
             ) : (
@@ -462,11 +476,15 @@ function PlacesTable({
             ) : (
               <Num key="views" value={row.views.toLocaleString(locale)} />
             ),
-            row.flaggedNoEntrance ? (
-              <Tag key="flag" label={t('console.places.flag.no-entrance')} is="warn" />
-            ) : (
-              <Quiet key="flag">{t('console.places.none')}</Quiet>
-            ),
+            ...(keys
+              ? []
+              : [
+                  row.flaggedNoEntrance ? (
+                    <Tag key="flag" label={t('console.places.flag.no-entrance')} is="warn" />
+                  ) : (
+                    <Quiet key="flag">{t('console.places.none')}</Quiet>
+                  ),
+                ]),
           ],
         };
       })}
@@ -474,9 +492,53 @@ function PlacesTable({
   );
 }
 
-/** How the Key Places of the city got on the list, beside the list of them (`console-places--keys`). */
-function KeyPanel({ places }: { readonly places: ConsolePlaces }) {
-  const { t, locale } = useTranslator();
+/**
+ * The hours of a row in the reader's language, not in the syntax of the map:
+ * `пн–пт 10:00–21:00`. Hours written beyond what the list reads say so, with
+ * what the map writes on hover; the page of the Place shows them whole.
+ */
+function HoursCell({ hours }: { readonly hours: ConsolePlaceRow['hours'] }) {
+  const translator = useTranslator();
+  const { t } = translator;
+  if (hours === null || hours.confidence === 'unknown') {
+    return <Quiet>{t('console.places.hours-unknown')}</Quiet>;
+  }
+  const words = hoursInWords(translator, hours.openingHours);
+  return words === null ? (
+    <span className="cs-cell-lines" title={hours.openingHours}>
+      <Quiet>{t('console.places.hours-unreadable')}</Quiet>
+    </span>
+  ) : (
+    <span className="cs-cell-lines" title={words}>
+      {words}
+    </span>
+  );
+}
+
+/** How many Places the search of the panel of Key Places offers at once. */
+const FOUND = 6;
+
+/**
+ * How the Key Places of the city got on the list, beside the list of them
+ * (`console-places--keys`), and a search to add one to it: a Place found by a
+ * part of its name in any language, chosen, and added — the same Curator's
+ * change record, with its entry of the audit log, as the switch of a row and
+ * the Place's own page write.
+ */
+function KeyPanel({
+  places,
+  cityId,
+  areaName,
+  onAdded,
+}: {
+  readonly places: ConsolePlaces;
+  readonly cityId: string;
+  readonly areaName: ReadonlyMap<string, string>;
+  readonly onAdded: () => void;
+}) {
+  const translator = useTranslator();
+  const { t, locale } = translator;
+  const session = useSession();
   const { views, heritage, curator, removedByCurator } = places.keyPlaces;
   const total = Math.max(1, views + heritage + curator);
   const items = useMemo(
@@ -499,12 +561,82 @@ function KeyPanel({ places }: { readonly places: ConsolePlaces }) {
     ],
     [t, locale, views, heritage, curator, total],
   );
+
+  const [typed, setTyped] = useState('');
+  const [asked, setAsked] = useState('');
+  const [chosen, setChosen] = useState<ConsolePlaceRow | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [said, setSaid] = useState<{ readonly is: 'ok' | 'stop'; readonly text: string } | null>(
+    null,
+  );
+  // The search asks once the person stops typing, as the search of the list does.
+  useEffect(() => {
+    if (typed.trim() === asked) return;
+    const waiting = window.setTimeout(() => {
+      setAsked(typed.trim());
+      setChosen(null);
+    }, TYPING_MS);
+    return () => {
+      window.clearTimeout(waiting);
+    };
+  }, [typed, asked]);
+  const found = useLoaded<ConsolePlaces | null>(`key-search ${cityId} ${asked}`, (signal) =>
+    asked === ''
+      ? Promise.resolve(null)
+      : session.ask(
+          consolePlacesEndpoint,
+          { params: { cityId }, query: { q: asked, limit: FOUND } },
+          signal,
+        ),
+  );
+
+  const add = async (row: ConsolePlaceRow) => {
+    setAdding(true);
+    setSaid(null);
+    try {
+      await session.ask(consoleEditsEndpoint, {
+        params: { placeId: row.placeId },
+        body: { edits: [{ attribute: 'keyPlace', value: true }] },
+      });
+      setSaid({ is: 'ok', text: t('console.key.add.done', { name: nameOf(row.names, locale) }) });
+      setChosen(null);
+      setTyped('');
+      setAsked('');
+      onAdded();
+    } catch (error) {
+      setSaid({
+        is: 'stop',
+        text: failureText(
+          translator,
+          error instanceof ApiFailure ? error.code : 'server.unexpected',
+        ),
+      });
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const hits = found.loaded.kind === 'ready' ? (found.loaded.value?.places ?? []) : [];
   return (
     <Pane
       title={t('console.key.panel.title')}
       note={t('console.key.panel.note')}
       quiet
-      foot={<small>{t('console.key.panel.foot')}</small>}
+      foot={
+        <>
+          <p>{t('console.key.panel.foot')}</p>
+          <Button
+            label={t('console.key.add.action')}
+            kind="main"
+            icon="plus"
+            busy={adding}
+            disabled={chosen?.keyPlace !== null || adding}
+            onClick={() => {
+              if (chosen !== null) void add(chosen);
+            }}
+          />
+        </>
+      }
     >
       <Figures
         items={[
@@ -519,6 +651,55 @@ function KeyPanel({ places }: { readonly places: ConsolePlaces }) {
         ]}
       />
       <Notice lead={t('console.key.panel.notice-lead')} rest={t('console.key.panel.notice-rest')} />
+      <Block title={t('console.key.add.title')}>
+        <div className="cs-key-add">
+          <Input
+            name={t('console.key.add.search')}
+            hint={t('console.key.add.hint')}
+            icon="search"
+            type="search"
+            value={typed}
+            onChange={setTyped}
+            onEnter={() => {
+              setAsked(typed.trim());
+            }}
+          />
+          {said === null ? null : <Notice is={said.is} lead={said.text} />}
+          {asked === '' ? (
+            <Quiet>{t('console.key.add.prompt')}</Quiet>
+          ) : found.loaded.kind === 'loading' ? (
+            <div role="status" aria-label={t('console.key.add.loading')}>
+              <Skeleton rows={3} />
+            </div>
+          ) : found.loaded.kind === 'failed' ? (
+            <Notice is="stop" lead={failureText(translator, found.loaded.code)} />
+          ) : hits.length === 0 ? (
+            <Quiet>{t('console.key.add.none', { q: asked })}</Quiet>
+          ) : (
+            <List name={t('console.key.add.found')}>
+              {hits.map((row) => {
+                const kind = kindName(t, row.kindId);
+                const area = row.areaId === null ? null : areaName.get(row.areaId);
+                return (
+                  <ListItem
+                    key={row.placeId}
+                    lead={<KindTile kind={kindSign(row.kindId)} />}
+                    title={nameOf(row.names, locale)}
+                    note={area === undefined || area === null ? kind : `${kind} · ${area}`}
+                    chosen={chosen?.placeId === row.placeId}
+                    {...(row.keyPlace === null
+                      ? {}
+                      : { tags: <Tag label={t('console.key.add.on-list')} icon="check" /> })}
+                    onClick={() => {
+                      setChosen(row);
+                    }}
+                  />
+                );
+              })}
+            </List>
+          )}
+        </div>
+      </Block>
     </Pane>
   );
 }
