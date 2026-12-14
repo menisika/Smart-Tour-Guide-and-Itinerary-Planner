@@ -14247,6 +14247,53 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "photo": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "largeUrl": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "author": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "licence": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "licenceUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "sourcePage": {
+                                "type": "string",
+                                "format": "uri"
+                              }
+                            },
+                            "required": [
+                              "url",
+                              "largeUrl",
+                              "author",
+                              "licence",
+                              "licenceUrl",
+                              "sourcePage"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -14320,6 +14367,10 @@
                             ]
                           },
                           "sourcePage": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "largeUrl": {
                             "type": "string",
                             "format": "uri"
                           }
@@ -15543,6 +15594,53 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "photo": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "largeUrl": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "author": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "licence": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "licenceUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "sourcePage": {
+                                "type": "string",
+                                "format": "uri"
+                              }
+                            },
+                            "required": [
+                              "url",
+                              "largeUrl",
+                              "author",
+                              "licence",
+                              "licenceUrl",
+                              "sourcePage"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -16211,6 +16309,53 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "photo": {
+                                "type": "object",
+                                "properties": {
+                                  "url": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "largeUrl": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "author": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  },
+                                  "licence": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "licenceUrl": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "sourcePage": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  }
+                                },
+                                "required": [
+                                  "url",
+                                  "largeUrl",
+                                  "author",
+                                  "licence",
+                                  "licenceUrl",
+                                  "sourcePage"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -17998,6 +18143,53 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "photo": {
+                              "type": "object",
+                              "properties": {
+                                "url": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "largeUrl": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "author": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256
+                                },
+                                "licence": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 128
+                                },
+                                "licenceUrl": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "sourcePage": {
+                                  "type": "string",
+                                  "format": "uri"
+                                }
+                              },
+                              "required": [
+                                "url",
+                                "largeUrl",
+                                "author",
+                                "licence",
+                                "licenceUrl",
+                                "sourcePage"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -18666,6 +18858,53 @@
                                     ],
                                     "additionalProperties": false
                                   }
+                                },
+                                "photo": {
+                                  "type": "object",
+                                  "properties": {
+                                    "url": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    "largeUrl": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    "author": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 256
+                                    },
+                                    "licence": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 128
+                                    },
+                                    "licenceUrl": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "uri"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "sourcePage": {
+                                      "type": "string",
+                                      "format": "uri"
+                                    }
+                                  },
+                                  "required": [
+                                    "url",
+                                    "largeUrl",
+                                    "author",
+                                    "licence",
+                                    "licenceUrl",
+                                    "sourcePage"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -19495,6 +19734,53 @@
                                       ],
                                       "additionalProperties": false
                                     }
+                                  },
+                                  "photo": {
+                                    "type": "object",
+                                    "properties": {
+                                      "url": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "largeUrl": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "author": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 256
+                                      },
+                                      "licence": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                      },
+                                      "licenceUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "sourcePage": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      }
+                                    },
+                                    "required": [
+                                      "url",
+                                      "largeUrl",
+                                      "author",
+                                      "licence",
+                                      "licenceUrl",
+                                      "sourcePage"
+                                    ],
+                                    "additionalProperties": false
                                   }
                                 },
                                 "required": [
@@ -20163,6 +20449,53 @@
                                           ],
                                           "additionalProperties": false
                                         }
+                                      },
+                                      "photo": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "largeUrl": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          },
+                                          "author": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 256
+                                          },
+                                          "licence": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 128
+                                          },
+                                          "licenceUrl": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "uri"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "sourcePage": {
+                                            "type": "string",
+                                            "format": "uri"
+                                          }
+                                        },
+                                        "required": [
+                                          "url",
+                                          "largeUrl",
+                                          "author",
+                                          "licence",
+                                          "licenceUrl",
+                                          "sourcePage"
+                                        ],
+                                        "additionalProperties": false
                                       }
                                     },
                                     "required": [
@@ -22029,6 +22362,53 @@
                                                 ],
                                                 "additionalProperties": false
                                               }
+                                            },
+                                            "photo": {
+                                              "type": "object",
+                                              "properties": {
+                                                "url": {
+                                                  "type": "string",
+                                                  "format": "uri"
+                                                },
+                                                "largeUrl": {
+                                                  "type": "string",
+                                                  "format": "uri"
+                                                },
+                                                "author": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 256
+                                                },
+                                                "licence": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 128
+                                                },
+                                                "licenceUrl": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "format": "uri"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                },
+                                                "sourcePage": {
+                                                  "type": "string",
+                                                  "format": "uri"
+                                                }
+                                              },
+                                              "required": [
+                                                "url",
+                                                "largeUrl",
+                                                "author",
+                                                "licence",
+                                                "licenceUrl",
+                                                "sourcePage"
+                                              ],
+                                              "additionalProperties": false
                                             }
                                           },
                                           "required": [
@@ -22322,6 +22702,53 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "photo": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "largeUrl": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "author": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 256
+                              },
+                              "licence": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 128
+                              },
+                              "licenceUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "sourcePage": {
+                                "type": "string",
+                                "format": "uri"
+                              }
+                            },
+                            "required": [
+                              "url",
+                              "largeUrl",
+                              "author",
+                              "licence",
+                              "licenceUrl",
+                              "sourcePage"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -24280,6 +24707,53 @@
                                                               ],
                                                               "additionalProperties": false
                                                             }
+                                                          },
+                                                          "photo": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                              "url": {
+                                                                "type": "string",
+                                                                "format": "uri"
+                                                              },
+                                                              "largeUrl": {
+                                                                "type": "string",
+                                                                "format": "uri"
+                                                              },
+                                                              "author": {
+                                                                "type": "string",
+                                                                "minLength": 1,
+                                                                "maxLength": 256
+                                                              },
+                                                              "licence": {
+                                                                "type": "string",
+                                                                "minLength": 1,
+                                                                "maxLength": 128
+                                                              },
+                                                              "licenceUrl": {
+                                                                "anyOf": [
+                                                                  {
+                                                                    "type": "string",
+                                                                    "format": "uri"
+                                                                  },
+                                                                  {
+                                                                    "type": "null"
+                                                                  }
+                                                                ]
+                                                              },
+                                                              "sourcePage": {
+                                                                "type": "string",
+                                                                "format": "uri"
+                                                              }
+                                                            },
+                                                            "required": [
+                                                              "url",
+                                                              "largeUrl",
+                                                              "author",
+                                                              "licence",
+                                                              "licenceUrl",
+                                                              "sourcePage"
+                                                            ],
+                                                            "additionalProperties": false
                                                           }
                                                         },
                                                         "required": [
@@ -24573,6 +25047,53 @@
                                             ],
                                             "additionalProperties": false
                                           }
+                                        },
+                                        "photo": {
+                                          "type": "object",
+                                          "properties": {
+                                            "url": {
+                                              "type": "string",
+                                              "format": "uri"
+                                            },
+                                            "largeUrl": {
+                                              "type": "string",
+                                              "format": "uri"
+                                            },
+                                            "author": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 256
+                                            },
+                                            "licence": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 128
+                                            },
+                                            "licenceUrl": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "format": "uri"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "sourcePage": {
+                                              "type": "string",
+                                              "format": "uri"
+                                            }
+                                          },
+                                          "required": [
+                                            "url",
+                                            "largeUrl",
+                                            "author",
+                                            "licence",
+                                            "licenceUrl",
+                                            "sourcePage"
+                                          ],
+                                          "additionalProperties": false
                                         }
                                       },
                                       "required": [

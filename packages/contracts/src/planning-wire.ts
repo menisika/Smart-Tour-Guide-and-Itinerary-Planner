@@ -9,6 +9,7 @@
 import { z } from 'zod';
 
 import { localeCodeSchema } from './locale.ts';
+import { photoSchema } from './photos.ts';
 import { geoPointSchema, placeKindRoleSchema } from './places.ts';
 import { FIRST_OPTIONS, MAX_PARTY_MEMBERS } from './planning-rules.ts';
 import {
@@ -174,6 +175,12 @@ export const routePlaceSchema = z.strictObject({
   names: z
     .array(z.strictObject({ locale: localeCodeSchema, name: z.string().min(1).max(512) }))
     .min(1),
+  /**
+   * Its photograph with its provenance (`KNW-17`, `NFR-19`), as the base held
+   * it when the Route was offered or edited; absent for a Place with none,
+   * and from a Route kept before photographs were.
+   */
+  photo: photoSchema.optional(),
 });
 export type RoutePlace = z.infer<typeof routePlaceSchema>;
 

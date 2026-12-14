@@ -17,6 +17,7 @@ export * from './internal-roles.ts';
 export * from './journal-sender.ts';
 export * from './journal.ts';
 export * from './locale.ts';
+export * from './photos.ts';
 export * from './place-changes.ts';
 export * from './places.ts';
 export * from './planning-editing.ts';
