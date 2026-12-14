@@ -31,6 +31,28 @@ const api = (
 const auth = `http://127.0.0.1:${port('PROMENADE_FIREBASE_AUTH_PORT', 9099)}`;
 const storage = `http://127.0.0.1:${port('PROMENADE_OBJECT_STORAGE_PORT', 8333)}`;
 const mail = `http://127.0.0.1:${port('PROMENADE_MAIL_UI_PORT', 8025)}`;
+/** The credential of the local scheduler: the constant `compose.yaml` gives the API and the cron service. */
+const scheduler = {
+  'x-promenade-scheduler': process.env['SCHEDULER_SECRET'] ?? 'promenade-local-scheduler-secret',
+};
+
+/**
+ * Where a launch stands once it has ended, waiting for it at most two
+ * minutes: the API never waits for a job it launched, so the smoke test asks.
+ */
+async function endOf(/** @type {string} */ launchId) {
+  const deadline = Date.now() + 120_000;
+  for (;;) {
+    const response = await fetch(`${api}/api/scheduler/launches/${launchId}`, {
+      headers: scheduler,
+    });
+    const launch = await response.json();
+    expect(response.status === 200, `launch ${launchId}: status ${response.status}`);
+    if (['succeeded', 'failed', 'launch-failed'].includes(launch.state)) return launch;
+    expect(Date.now() < deadline, `launch ${launchId} is still ${launch.state} after two minutes`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
 
 /** @type {{ name: string, run: () => Promise<string> }[]} */
 const checks = [
@@ -272,6 +294,74 @@ const checks = [
         (/** @type {{ route: { stops: unknown[] } }} */ offered) => offered.route.stops.length,
       );
       return `${routes.length} options of ${stops.join(', ')} stops on version ${body.versions.cityVersion.versionId.slice(0, 12)}…, request ${body.requestId}`;
+    },
+  },
+  {
+    name: 'Scheduler: the worker and a job are launched through the API, and each ends with status 0',
+    async run() {
+      const ended = [];
+      for (const target of [
+        { kind: 'job', name: 'environment-report', args: [] },
+        { kind: 'worker' },
+      ]) {
+        const response = await fetch(`${api}/api/scheduler/launches`, {
+          method: 'POST',
+          headers: { ...scheduler, 'content-type': 'application/json' },
+          body: JSON.stringify({ target }),
+        });
+        const answer = await response.json();
+        expect(
+          response.status === 202,
+          `launch: status ${response.status}: ${JSON.stringify(answer)}`,
+        );
+        const launch = await endOf(answer.launchId);
+        expect(
+          launch.state === 'succeeded' && launch.exitCode === 0,
+          `${JSON.stringify(target)} ended ${launch.state}, status ${launch.exitCode}: ${launch.failure ?? ''}`,
+        );
+        ended.push(`${target.kind === 'worker' ? 'worker' : target.name} 0`);
+      }
+      const refused = await fetch(`${api}/api/scheduler/launches`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ target: { kind: 'worker' } }),
+      });
+      expect(refused.status === 403, `without the credential: status ${refused.status}`);
+      return `${ended.join(', ')}; refused without the credential`;
+    },
+  },
+  {
+    name: 'Scheduler: a tick fired by hand launches what is due once in its hour, and each job ends with status 0',
+    async run() {
+      const tick = async () => {
+        const response = await fetch(`${api}/api/scheduler/tick`, {
+          method: 'POST',
+          headers: scheduler,
+        });
+        const report = await response.json();
+        expect(
+          response.status === 200,
+          `tick: status ${response.status}: ${JSON.stringify(report)}`,
+        );
+        return report;
+      };
+      // The cron service may have ticked this hour already: then this tick does nothing, as the second must.
+      const first = await tick();
+      const second = await tick();
+      expect(second.outcome === 'already-ticked', `a second tick in the hour: ${second.outcome}`);
+      const launched = first.dispatched.filter(
+        (/** @type {{ outcome: string }} */ one) => one.outcome === 'launched',
+      );
+      for (const one of launched) {
+        const launch = await endOf(one.launchId);
+        expect(
+          launch.state === 'succeeded' && launch.exitCode === 0,
+          `${one.taskId} ended ${launch.state}, status ${launch.exitCode}`,
+        );
+      }
+      return first.outcome === 'ticked'
+        ? `hour ${first.hour}: ${first.dispatched.map((/** @type {{ taskId: string, outcome: string }} */ one) => `${one.taskId} ${one.outcome}`).join(', ') || 'nothing due'}; the second tick did nothing`
+        : `hour ${first.hour} had its tick already; this one and the next did nothing`;
     },
   },
   {
