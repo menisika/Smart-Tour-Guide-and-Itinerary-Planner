@@ -63,6 +63,14 @@ export {
   type SplitOutcome,
 } from './places.api.ts';
 export {
+  DEMO_AREAS_API,
+  PLACE_PHOTOS_API,
+  type DemoArea,
+  type DemoAreasApi,
+  type PhotoReadingReport,
+  type PlacePhotosApi,
+} from './places.api.ts';
+export {
   CITY_REFRESH_API,
   FRESHNESS_CHECKS_API,
   UnknownFreshnessCheckError,

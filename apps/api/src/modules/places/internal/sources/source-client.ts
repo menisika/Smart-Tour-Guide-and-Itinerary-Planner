@@ -111,7 +111,9 @@ export interface SourceClientSettings {
  *
  * - The interfaces of Wikimedia allow 200 requests a minute to a client that
  *   names itself as their policy asks: the connectors of Wikidata, of its
- *   heritage and languages, and of Wikivoyage ask at half that, as one group.
+ *   heritage and languages, and of Wikivoyage, and the reader of photographs
+ *   on Wikimedia Commons — its Action API and its thumbnails — ask at half
+ *   that, as one group.
  * - The query service of Wikidata allows about 4 queries a second and 240 a
  *   minute (v2), or 60 seconds of work a minute (v1); a query of a tile takes
  *   two to seven seconds (measured on 13 December 2026, `docs/development.md`),
@@ -124,6 +126,7 @@ export const STATED_SOURCE_LIMITS: Readonly<Record<string, SourceLimit>> = {
   'wikidata-heritage': { requestsPerMinute: 100, group: 'wikimedia' },
   'wikidata-languages': { requestsPerMinute: 100, group: 'wikimedia' },
   'wikivoyage-listings': { requestsPerMinute: 100, group: 'wikimedia' },
+  'wikimedia-commons': { requestsPerMinute: 100, group: 'wikimedia' },
   'wikidata-query': { requestsPerMinute: 30 },
 };
 

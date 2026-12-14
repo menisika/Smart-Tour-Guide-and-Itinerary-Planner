@@ -19,6 +19,7 @@ import { curatorExports, curatorProviders } from './curator/curator.providers.ts
 import { freshnessExports, freshnessProviders } from './freshness/freshness.providers.ts';
 import { gatheringExports, gatheringProviders } from './gathering/gathering.providers.ts';
 import { HoursService } from './hours/hours.service.ts';
+import { photosExports, photosProviders } from './photos/photos.providers.ts';
 import { PlacesService } from './places.service.ts';
 import { popularityExports, popularityProviders } from './popularity/popularity.providers.ts';
 import { refreshExports, refreshProviders } from './refresh/refresh.providers.ts';
@@ -45,9 +46,10 @@ export class StreetsSourceNotConfiguredError extends Error {
  * the three parts of the base behind `TERRITORIES_API`, `HOURS_API` and
  * `SEED_API`, the build of a city version behind `CITY_BUILD_API`, the city
  * made from its extract behind `CITY_FROM_EXTRACT`, its popularity behind
- * `POPULARITY_API`, and the Curator's work behind `CURATOR_API` and
- * `KEY_PLACES_API`; the classes and the tables of the base (`PlacesBase`)
- * stay inside.
+ * `POPULARITY_API`, the Curator's work behind `CURATOR_API` and
+ * `KEY_PLACES_API`, and the photographs of Places and the demo areas behind
+ * `PLACE_PHOTOS_API` and `DEMO_AREAS_API`; the classes and the tables of the
+ * base (`PlacesBase`) stay inside.
  *
  * The build reads two things the configuration names — the streets and the
  * source of the map. The API serves without either; a build without the one
@@ -96,6 +98,7 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...curatorProviders,
     ...freshnessProviders,
     ...refreshProviders,
+    ...photosProviders,
   ],
   exports: [
     PLACES_API,
@@ -109,6 +112,7 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...curatorExports,
     ...freshnessExports,
     ...refreshExports,
+    ...photosExports,
   ],
 })
 export class PlacesModule {}

@@ -27,7 +27,9 @@ import type {
   ConsolePlaces,
   ConsolePlacesQuery,
   CuratorEdit,
+  GeoPoint,
   HoursConfidence,
+  Photo,
   PlaceHistory,
   PlaceName,
   Price,
@@ -659,3 +661,77 @@ export interface CityRefreshApi {
   }): Promise<readonly CityRefreshReport[]>;
 }
 export const CITY_REFRESH_API = Symbol('CityRefreshApi');
+
+// ── Photographs and the demo area (S1.11-01) ─────────────────────────────────
+
+/** What one reading of photographs did (`PlacePhotosApi.readPhotos`). */
+export interface PhotoReadingReport {
+  readonly cityId: string;
+  /** The Wikidata items asked for that name no Place of the city. */
+  readonly unknownItems: readonly string[];
+  /** The Places read, with an item each, and of those the ones read before, left alone. */
+  readonly asked: number;
+  readonly alreadyRead: number;
+  readonly kept: number;
+  readonly noImage: number;
+  /** Files not kept because their licence does not allow reuse, by the licence stated. */
+  readonly refused: Readonly<Record<string, number>>;
+  readonly noAuthor: number;
+  /** Places not read in this run, with why; the next run reads them. */
+  readonly failed: readonly string[];
+  /** Why the run ended before its last Place — a Source that did not answer — or `null`. */
+  readonly stopped: string | null;
+  /** Requests sent, throttled and failed, by Source. */
+  readonly requests: Readonly<
+    Record<string, { readonly sent: number; readonly throttled: number; readonly failed: number }>
+  >;
+}
+
+/**
+ * The photographs of Places (`KNW-17`, `NFR-19`; ADR-0011, point 4): the file
+ * of Wikimedia Commons a Place's Wikidata item names as its image, kept at
+ * two widths in the public bucket with its author, licence and file page —
+ * only where the licence allows reuse.
+ */
+export interface PlacePhotosApi {
+  /** The photograph of each of these Places that has one, by its identifier. */
+  photosOf(placeIds: readonly string[]): Promise<ReadonlyMap<string, Photo>>;
+  /**
+   * Reads the photographs of the Places of a city that have a Wikidata item —
+   * those of `items` only, or every one — and keeps those whose licence
+   * allows reuse. A Place read before is not read again. `recordings` names
+   * the answers the doubles of the Sources serve, `null` for the Sources.
+   */
+  readPhotos(request: {
+    readonly cityId: string;
+    readonly items: readonly string[] | null;
+    readonly recordings: string | null;
+    readonly now: Date;
+  }): Promise<PhotoReadingReport>;
+}
+export const PLACE_PHOTOS_API = Symbol('PlacePhotosApi');
+
+/**
+ * A demo area (`apps/api/data/demo-areas/<name>.json`): a part of a city drawn
+ * as data, with the Key Places it shows, chosen by popularity, each named by
+ * its Wikidata item. What the show prepares (S1.11-01).
+ */
+export interface DemoArea {
+  readonly name: string;
+  readonly cityId: string;
+  /** Why it is drawn where it is. */
+  readonly about: string;
+  /** Its outline: one ring of longitude and latitude, closed. */
+  readonly outline: readonly (readonly [number, number])[];
+  readonly places: readonly {
+    readonly item: string;
+    readonly name: string;
+    readonly location: GeoPoint;
+  }[];
+}
+
+export interface DemoAreasApi {
+  /** The demo area of that name; it fails when there is none, or it is not drawn right. */
+  demoArea(name: string): Promise<DemoArea>;
+}
+export const DEMO_AREAS_API = Symbol('DemoAreasApi');
