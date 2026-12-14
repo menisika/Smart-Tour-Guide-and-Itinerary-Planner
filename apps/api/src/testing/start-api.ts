@@ -56,6 +56,13 @@ export const testConfig: AppConfig = {
     new URL('../../../../design/assets/fonts/unbounded', import.meta.url),
   ),
   scheduler: { secret: null },
+  notifications: {
+    smtpUrl: null,
+    from: 'Promenade <notifications@promenade.test>',
+    alertEmail: null,
+    language: 'ru',
+  },
+  websites: { recordings: null },
 };
 
 export interface FakePool {

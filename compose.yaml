@@ -72,7 +72,13 @@ x-app: &app
     # The service endpoints that the service pages read — the stored runs of
     # Route requests that /routes-check draws. In the local environment only.
     LOCAL_SERVICE_ENDPOINTS: 'true'
+    # The e-mail channel of notifications (ADR-0020, point 2): the mail
+    # catcher receives everything, and nothing leaves the machine. The alerts
+    # of the base — a run held for a Curator — go to the Administrators'
+    # address, on a domain reserved for tests (`.test`).
     SMTP_URL: smtp://mail:1025
+    NOTIFICATIONS_FROM: Promenade <notifications@promenade.test>
+    PROMENADE_ALERT_EMAIL: administrators@promenade.test
     # The credential of the scheduler that calls the hourly tick (ADR-0024,
     # rule 3; S1.3-07): the cron service below sends it. A local constant, as
     # the other keys of this file are.
