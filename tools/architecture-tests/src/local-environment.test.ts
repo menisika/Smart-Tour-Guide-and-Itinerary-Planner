@@ -24,7 +24,7 @@ function publishedPorts(compose: string): readonly string[] {
 const VARIABLE_PORT = /^127\.0\.0\.1:\$\{(PROMENADE_[A-Z_]+_PORT):-\d+\}:\d+$/;
 
 /**
- * The local environment can run beside another copy of itself — a critic's,
+ * The local environment can run beside another copy of itself — a worker's,
  * a test run's — only if each port it publishes can be moved
  * (`docs/development.md`, "The local environment").
  */
@@ -112,7 +112,7 @@ function composeServices(compose: string): readonly ComposeService[] {
 const PROJECT_IMAGE = /^\$\{COMPOSE_PROJECT_NAME\}-[a-z0-9]+(?:-[a-z0-9]+)*:local$/;
 
 /**
- * A second copy of the environment — a critic's, a worktree's, the journal
+ * A second copy of the environment — a worker's, a worktree's, the journal
  * suite's under another project — builds images too. Named alike, its build
  * would take the owner's tag, and the owner's next `up` without `--build`
  * would run it (`docs/development.md`, "The local environment").
