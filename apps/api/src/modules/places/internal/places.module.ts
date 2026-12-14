@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 
 import { APP_CONFIG, type AppConfig } from '../../../platform/config/app-config.ts';
 import { ObjectStoreModule } from '../../../ports/object-store/index.ts';
+import { WebPagesModule } from '../../../ports/web-pages/index.ts';
+import { WorkflowsModule } from '../../../platform/workflows/index.ts';
+import { NotificationsModule } from '../../notifications/index.ts';
 import { HOURS_API, PLACES_API, SEED_API, TERRITORIES_API } from '../places.api.ts';
 import { PlacesBase } from './base/places-base.ts';
 import { CITY_NETWORK_BUILDER } from './city-build/city-build.api.ts';
@@ -21,8 +24,11 @@ import { gatheringExports, gatheringProviders } from './gathering/gathering.prov
 import { HoursService } from './hours/hours.service.ts';
 import { PlacesService } from './places.service.ts';
 import { popularityExports, popularityProviders } from './popularity/popularity.providers.ts';
+import { queueExports, queueProviders } from './queue/queue.providers.ts';
 import { refreshExports, refreshProviders } from './refresh/refresh.providers.ts';
+import { websitesExports, websitesProviders } from './websites/websites.providers.ts';
 import { SeedLoader } from './seed/seed-loader.ts';
+import { sourcesTabExports, sourcesTabProviders } from './sources-tab/sources-tab.providers.ts';
 import {
   extractStreetsProvider,
   sourcesExports,
@@ -54,7 +60,10 @@ export class StreetsSourceNotConfiguredError extends Error {
  * it needs fails when it is asked for, and says which variable is missing.
  */
 @Module({
-  imports: [ObjectStoreModule],
+  // A run held for a Curator writes its alert to the notification outbox (ADR-0031, point 12).
+  // The website Freshness Check reads pages through its port, and runs as a
+  // durable workflow of the worker (S1.3-08).
+  imports: [ObjectStoreModule, NotificationsModule, WebPagesModule, WorkflowsModule],
   controllers: cityVersionControllers,
   providers: [
     PlacesBase,
@@ -95,7 +104,10 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...gatheringProviders,
     ...curatorProviders,
     ...freshnessProviders,
+    ...queueProviders,
     ...refreshProviders,
+    ...sourcesTabProviders,
+    ...websitesProviders,
   ],
   exports: [
     PLACES_API,
@@ -108,7 +120,10 @@ export class StreetsSourceNotConfiguredError extends Error {
     ...gatheringExports,
     ...curatorExports,
     ...freshnessExports,
+    ...queueExports,
     ...refreshExports,
+    ...sourcesTabExports,
+    ...websitesExports,
   ],
 })
 export class PlacesModule {}

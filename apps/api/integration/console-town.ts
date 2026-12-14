@@ -35,6 +35,7 @@ import { AuthenticationModule } from '../src/platform/auth/index.ts';
 import { APP_CONFIG } from '../src/platform/config/app-config.ts';
 import { UnitOfWork } from '../src/platform/database/index.ts';
 import { IDENTITY_PROVIDER } from '../src/ports/identity-provider/index.ts';
+import { JOB_EXECUTOR, type JobExecutor } from '../src/ports/job-launcher/index.ts';
 import {
   InMemoryIdentityProvider,
   type SignedIn,
@@ -89,7 +90,16 @@ export interface ConsoleTown {
 
 const CLIENT = { [CLIENT_VERSION_HEADER]: 'console/1.0.0' };
 
-export async function consoleTown(): Promise<ConsoleTown> {
+/**
+ * How the town's API is started: `executor` stands for the executor of the
+ * jobs the API launches — a recording one, so that a start by hand launches
+ * no process of the machine.
+ */
+export interface ConsoleTownOptions {
+  readonly executor?: JobExecutor;
+}
+
+export async function consoleTown(options: ConsoleTownOptions = {}): Promise<ConsoleTown> {
   const town = await townBase();
   const cityId = await town.loadFrame();
   await town.gather();
@@ -99,14 +109,17 @@ export async function consoleTown(): Promise<ConsoleTown> {
   await keyPlaces.seedKeyPlaces(cityId);
 
   const identities = new InMemoryIdentityProvider();
-  const moduleRef = await Test.createTestingModule({
+  const building = Test.createTestingModule({
     imports: [AppModule, AuthenticationModule],
   })
     .overrideProvider(APP_CONFIG)
     .useValue(town.config)
     .overrideProvider(IDENTITY_PROVIDER)
-    .useValue(identities)
-    .compile();
+    .useValue(identities);
+  if (options.executor !== undefined) {
+    building.overrideProvider(JOB_EXECUTOR).useValue(options.executor);
+  }
+  const moduleRef = await building.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   app.useLogger(false);
   configureApi(app, town.config);
