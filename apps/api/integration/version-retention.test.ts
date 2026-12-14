@@ -175,10 +175,13 @@ describe('the retention of the versions of a city', () => {
   it('removes a file only when no kept version lists it, and keeps the row of a version it removed', async () => {
     const [, , , , , offered, nothing, published] = [undefined, ...versions];
     const files = api.app.get<ObjectStore>(OBJECT_STORE);
+    // One query after another: the second connection is one client.
+    const keptManifests: unknown[] = [];
+    for (const one of [published, ...versions.slice(0, 4)]) {
+      keptManifests.push(await manifestOf(one ?? ''));
+    }
     const keptBlobs = new Set(
-      (await Promise.all([published, ...versions.slice(0, 4)].map((one) => manifestOf(one ?? ''))))
-        .flatMap(blobsOf)
-        .map((blob) => `${blob.bucket} ${blob.key}`),
+      keptManifests.flatMap(blobsOf).map((blob) => `${blob.bucket} ${blob.key}`),
     );
     for (const removed of [offered, nothing]) {
       const manifest = await manifestOf(removed ?? '');
