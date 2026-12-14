@@ -6,7 +6,17 @@ import { CityVersionBlobs } from './city-version-blobs.ts';
 import { CityVersionRegister } from './city-version-register.ts';
 
 /** What the reader asks of the register of versions. */
-export type PublishedRegister = Pick<CityVersionRegister, 'publishedManifest'>;
+export type PublishedRegister = Pick<
+  CityVersionRegister,
+  'publishedManifest' | 'manifestOfVersion'
+>;
+
+/**
+ * How many versions that are not the published one a process keeps read at
+ * once: those of the Routes saved before a refresh, edited now and then. A
+ * version let go is read again from the bucket when it is next asked for.
+ */
+export const EARLIER_VERSIONS_KEPT = 4;
 /** What the reader asks of the files of a version. */
 export type PublishedBlobs = Pick<CityVersionBlobs, 'read' | 'readPlaces'>;
 
@@ -41,10 +51,66 @@ export class PublishedCities {
     Held<Pick<PublishedCity, 'graph' | 'nodes' | 'matrix'>>
   >();
 
+  /** Earlier versions read, by `<Travel Mode> <city> <version>`, the one asked for last at the end. */
+  private readonly earlier = new Map<string, Promise<PublishedCity | null>>();
+
   constructor(
     @Inject(CityVersionRegister) private readonly register: PublishedRegister,
     @Inject(CityVersionBlobs) private readonly blobs: PublishedBlobs,
   ) {}
+
+  /**
+   * One version of the city, published now or earlier, with the network of
+   * the Travel Mode; `null` when there is no such version kept or it has no
+   * such network (S1.3-07). The published one is the published one's files;
+   * an earlier one is read once and kept, a few at most — the ones asked for
+   * last — since its files never change either.
+   */
+  async version(
+    cityId: string,
+    versionId: string,
+    travelMode: TravelMode,
+  ): Promise<PublishedCity | null> {
+    const published = await this.register.publishedManifest(cityId);
+    if (published?.versionId === versionId) return this.city(cityId, travelMode);
+
+    const key = `${travelMode} ${cityId} ${versionId}`;
+    const known = this.earlier.get(key);
+    if (known !== undefined) {
+      this.earlier.delete(key);
+      this.earlier.set(key, known);
+      return known;
+    }
+    const reading = this.readVersion(cityId, versionId, travelMode);
+    this.earlier.set(key, reading);
+    reading.catch(() => {
+      if (this.earlier.get(key) === reading) this.earlier.delete(key);
+    });
+    while (this.earlier.size > EARLIER_VERSIONS_KEPT) {
+      const [oldest] = this.earlier.keys();
+      if (oldest === undefined) break;
+      this.earlier.delete(oldest);
+    }
+    return reading;
+  }
+
+  private async readVersion(
+    cityId: string,
+    versionId: string,
+    travelMode: TravelMode,
+  ): Promise<PublishedCity | null> {
+    const manifest = await this.register.manifestOfVersion(cityId, versionId);
+    if (manifest === null) return null;
+    const network = manifest.networks.find((one) => one.travelMode === travelMode);
+    if (network === undefined) return null;
+    const [places, graph, nodes, matrix] = await Promise.all([
+      this.blobs.readPlaces(manifest.places),
+      this.blobs.read(network.graph),
+      this.blobs.read(network.nodes),
+      this.blobs.read(network.matrix),
+    ]);
+    return { manifest, places, graph, nodes, matrix };
+  }
 
   /** The manifest of the published version of the city, or `null` when it has none. */
   manifest(cityId: string): Promise<CityVersionManifest | null> {

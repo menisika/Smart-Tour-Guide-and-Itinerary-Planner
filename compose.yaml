@@ -7,6 +7,7 @@
 #   firebase-auth   Authentication emulator   stands in for Firebase Authentication (ADR-0019)
 #   object-storage  S3-compatible storage     stands in for Cloudflare R2 (ADR-0010)
 #   mail            mail catcher              stands in for the e-mail provider (ADR-0020)
+#   cron            the hourly call            stands in for Cloud Scheduler (ADR-0024, rule 3)
 #
 # Language models and speech have no container: adapters inside the application
 # replay recorded responses (ADR-0004, ADR-0014).
@@ -72,6 +73,10 @@ x-app: &app
     # Route requests that /routes-check draws. In the local environment only.
     LOCAL_SERVICE_ENDPOINTS: 'true'
     SMTP_URL: smtp://mail:1025
+    # The credential of the scheduler that calls the hourly tick (ADR-0024,
+    # rule 3; S1.3-07): the cron service below sends it. A local constant, as
+    # the other keys of this file are.
+    SCHEDULER_SECRET: promenade-local-scheduler-secret
 
 services:
   postgres:
@@ -193,6 +198,28 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+
+  # The scheduler (ADR-0024, rule 3; S1.3-07): one call of the API's tick an
+  # hour, as Cloud Scheduler will make it. The API decides what is due — the
+  # Freshness Checks, the daily refresh of the cities — and launches each as
+  # a job, a child process of its own container. It runs the application's
+  # image, so no image more is pulled; the script is mounted read-only.
+  # A tick by hand, from the machine:
+  #
+  #   SCHEDULER_SECRET=promenade-local-scheduler-secret pnpm tick
+  cron:
+    <<: *app
+    pull_policy: never
+    entrypoint: ['node', '/cron/hourly-tick.mjs']
+    command: []
+    environment:
+      PROMENADE_API: http://api:8080
+      SCHEDULER_SECRET: promenade-local-scheduler-secret
+    volumes:
+      - ./docker/cron/hourly-tick.mjs:/cron/hourly-tick.mjs:ro
+    depends_on:
+      api:
+        condition: service_healthy
 
   # The worker and the batch jobs are started on purpose and exit when done,
   # so `docker compose up` leaves them alone:

@@ -15,6 +15,8 @@ import { HealthModule } from './platform/health/health.module.ts';
 import { HttpBoundaryModule } from './platform/http/http.module.ts';
 import { PlannerPoolModule } from './platform/planner-pool/index.ts';
 import { RateLimitedRoutesModule, RateLimitsModule } from './platform/rate-limits/index.ts';
+import { SchedulerModule } from './platform/scheduler/index.ts';
+import { JobLauncherModule } from './ports/job-launcher/index.ts';
 import { ModelPortsModule } from './ports/model-ports.module.ts';
 import { ObjectStoreModule } from './ports/object-store/index.ts';
 
@@ -26,6 +28,10 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     DomainEventsModule,
     ModelPortsModule,
     ObjectStoreModule,
+    // The worker and the batch jobs are launched through the port; the hourly
+    // tick dispatches what the modules register with it (ADR-0024, rule 3).
+    JobLauncherModule,
+    SchedulerModule,
     // The guards of every route run in this order: the client's version, who
     // is asking, then the limits of requests, which key on the person.
     HttpBoundaryModule,

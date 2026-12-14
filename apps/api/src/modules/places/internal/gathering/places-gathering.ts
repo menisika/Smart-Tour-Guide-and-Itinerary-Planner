@@ -3,14 +3,23 @@ import type {
   AttributeValue,
   ChangeEvidence,
   ChangeOrigin,
+  GeoPoint,
   PlaceExperience,
   PlaceKind,
+  PlaceStatus,
 } from '@promenade/contracts';
+import { distanceMeters } from '@promenade/geo';
 
 import type { Transaction } from '../../../../platform/database/index.ts';
 import type { PlaceReferrers, TerritoriesApi } from '../../places.api.ts';
 import type { NewPlace, PlacesBase } from '../base/places-base.ts';
-import { type NameValue, type PlaceState, sameValue, stateOfPlace } from '../changes/attributes.ts';
+import {
+  type NameValue,
+  originKeyOf,
+  type PlaceState,
+  sameValue,
+  stateOfPlace,
+} from '../changes/attributes.ts';
 import {
   ChangeRecords,
   decideOffer,
@@ -33,17 +42,29 @@ import { accessRulesOf } from '../sources/extract-rules.ts';
 import { EXTRACT_ROLE } from '../sources/extract-streets.ts';
 import { MapConnector } from '../sources/map/map-connector.ts';
 import type { WikimediaClient } from '../popularity/connectors/wikimedia-client.ts';
+import type { SourceArea, SourceConnector } from '../sources/source-connector.ts';
 import type { SourceLedger, SourceRunLine } from '../sources/source-ledger.ts';
 import type { MapRecord, WikidataRecord } from '../sources/source-records.ts';
 import type { SourceRunOutcome, SourceRuns } from '../sources/source-runs.ts';
 import type { SourceSnapshots } from '../sources/source-snapshots.ts';
+import {
+  type StatusSignals,
+  statusOfGone,
+  statusOfWikidataClosure,
+} from '../status/status-signals.ts';
 import {
   type WikidataInterfaces,
   WikidataConnector,
 } from '../sources/wikidata/wikidata-connector.ts';
 import type { ReadGathering } from './gathering-files.ts';
 import { mapSays } from './map-attributes.ts';
-import type { FirstRecord, NewLink, SqlGatheringStore } from './sql-gathering-store.ts';
+import { defaultRoutingSettings, type RoutingSettings } from './routing-settings.ts';
+import type {
+  Disagreement,
+  FirstRecord,
+  NewLink,
+  SqlGatheringStore,
+} from './sql-gathering-store.ts';
 
 /** What a gathering did, for whoever started it to print. */
 export interface GatheringReport {
@@ -71,6 +92,24 @@ export interface GatheringReport {
   readonly changes: Readonly<Record<OfferOutcome, number>>;
   /** Places whose parent changed. */
   readonly parentsChanged: number;
+  /**
+   * Places whose records of the map are gone from the extract, while no
+   * object of the run matches them (ADR-0031, point 8): their status is
+   * offered as the table of signals says.
+   */
+  readonly gone: number;
+  /**
+   * Places whose record of the map moved beyond the set distance (ADR-0031,
+   * point 10): a new Place is made of the record, and the old one is offered
+   * closed. Its Dossier is the Curator's to re-link.
+   */
+  readonly moved: number;
+  /** Confirmations a new check date on the map wrote (ADR-0031, point 7). */
+  readonly confirmed: number;
+  /** Values two origins disagree on where no Curator looks, counted for the freshness of the area. */
+  readonly disagreements: number;
+  /** Which Sources were read in this run; the others' snapshots in force were used. */
+  readonly read: GatherRead;
   /** The extract the map was read from, which the streets of `streetsFor` are built from. */
   readonly extractSnapshotId: string | null;
   /** How many Places the base holds in the country's regions after the run, whether or not it applied anything. */
@@ -79,7 +118,7 @@ export interface GatheringReport {
 
 /** What the gathering asks of the rest of the module. */
 export interface GatheringParts {
-  readonly runs: Pick<SourceRuns, 'run'>;
+  readonly runs: Pick<SourceRuns, 'run' | 'inForce'>;
   readonly snapshots: Pick<SourceSnapshots, 'fetch' | 'localFile' | 'recordCityInput'>;
   readonly extractDatabase: () => Promise<ExtractDatabaseSettings>;
   readonly wikimedia: WikimediaClient;
@@ -91,12 +130,72 @@ export interface GatheringParts {
   readonly territories: Pick<TerritoriesApi, 'assignParents'>;
 }
 
+/**
+ * Which Sources a gathering reads: both, as the job `places-gather` does, or
+ * one of them — the Freshness Check of the map, the one of Wikidata — with
+ * the snapshot in force of the other (ADR-0031, point 15).
+ */
+export type GatherRead = 'all' | 'map' | 'wikidata';
+
+/** How a gathering runs. */
+export interface GatherOptions {
+  readonly read?: GatherRead;
+  /** The clock of the run: the days a record has been gone are counted by it. */
+  readonly now?: Date;
+  /** The table of signals and the statuses they propose (ADR-0031, point 8). */
+  readonly signals: StatusSignals;
+  readonly settings?: RoutingSettings;
+}
+
 /** A Place as the gathering reads it: its state, and what is known of where it is. */
 interface HeldPlace {
   readonly placeId: string;
   readonly state: PlaceState;
   readonly candidate: PlaceCandidate;
 }
+
+/** The point a state holds, or `null`. */
+function pointOf(state: PlaceState): GeoPoint | null {
+  const value = state['location'] as { latitude?: unknown; longitude?: unknown } | null | undefined;
+  return typeof value?.latitude === 'number' && typeof value.longitude === 'number'
+    ? { latitude: value.latitude, longitude: value.longitude }
+    : null;
+}
+
+/** The day of a date of Wikidata — `+1990-00-00T00:00:00Z` — as an instant; `null` when it cannot be read. */
+function dayOfWikidataTime(time: string): Date | null {
+  const found = /^([+-]\d{4,})-(\d{2})-(\d{2})T/.exec(time);
+  if (found === null) return null;
+  const year = Number(found[1]);
+  const month = Math.max(1, Number(found[2]));
+  const day = Math.max(1, Number(found[3]));
+  const instant = Date.UTC(year, month - 1, day);
+  return Number.isFinite(instant) ? new Date(instant) : null;
+}
+
+/** The closure an item states as of `now`: a day of closing still ahead says nothing yet. */
+function closureAsOf(closure: WikidataRecord['closure'], now: Date): WikidataRecord['closure'] {
+  const past = (times: readonly string[]) =>
+    times.filter((time) => {
+      const day = dayOfWikidataTime(time);
+      return day !== null && day.getTime() <= now.getTime();
+    });
+  return {
+    dissolved: past(closure.dissolved),
+    closed: past(closure.closed),
+    stateOfUse: closure.stateOfUse,
+  };
+}
+
+/**
+ * The tags of the map that say a person checked an object on the ground, and
+ * what such a check confirms: `check_date` all the map says of its status and
+ * its hours, `check_date:opening_hours` its hours (ADR-0031, point 7).
+ */
+const CHECK_DATE_TAGS: readonly (readonly [string, string | null])[] = [
+  ['check_date', null],
+  ['check_date:opening_hours', 'openingHours'],
+];
 
 const NO_CHANGES: Record<OfferOutcome, number> = {
   unchanged: 0,
@@ -141,8 +240,9 @@ function desiredState(
   names: ReadonlyMap<string, ChosenName>,
   kinds: ReadonlyMap<string, PlaceKind>,
   currency: string,
+  signals: StatusSignals,
 ): PlaceState | null {
-  const says = mapSays(record, kinds, currency);
+  const says = mapSays(record, kinds, currency, signals);
   if (says === null) return null;
   const state: Record<string, AttributeValue> = { ...says };
   for (const [locale, chosen] of names) state[`name:${locale}`] = { ...chosen.value };
@@ -158,9 +258,10 @@ function draftOf(
     readonly names: ReadonlyMap<string, ChosenName>;
     readonly regionId: string;
     readonly cityId: string | null;
+    readonly signals: StatusSignals;
   },
 ): NewPlace {
-  const says = mapSays(record, context.kinds, context.currency);
+  const says = mapSays(record, context.kinds, context.currency, context.signals);
   if (says === null) throw new Error(`The record ${record.recordId} makes no Place.`);
   const rules = accessRulesOf(record.tags, context.currency);
   return {
@@ -216,12 +317,45 @@ function draftOf(
  */
 export class PlacesGathering {
   private readonly logger = new Logger('places-gather');
+  /** The outcomes made of a snapshot in force rather than of a run of this gathering. */
+  private readonly wasInForce = new WeakSet<object>();
 
   constructor(private readonly parts: GatheringParts) {}
 
-  async gather(gathering: ReadGathering, referrers: PlaceReferrers): Promise<GatheringReport> {
+  /**
+   * The snapshot in force of a Source over the area, as a run that succeeded
+   * gives it, with nothing added, altered or removed; a run of the Source
+   * when it has none yet.
+   */
+  private async inForceOrRun<Record extends MapRecord | WikidataRecord>(
+    connector: SourceConnector<Record>,
+    area: SourceArea,
+  ): Promise<SourceRunOutcome<Record>> {
+    const held = await this.parts.runs.inForce<Record>(connector.sourceId, area.areaId);
+    if (held === null) return this.parts.runs.run(connector, area);
+    const outcome: SourceRunOutcome<Record> = {
+      state: 'succeeded',
+      line: held.line,
+      snapshot: held.snapshot,
+      records: held.records,
+      fullCopies: [],
+      changes: { added: [], altered: [], removed: [] },
+    };
+    this.wasInForce.add(outcome);
+    return outcome;
+  }
+
+  async gather(
+    gathering: ReadGathering,
+    referrers: PlaceReferrers,
+    options: GatherOptions,
+  ): Promise<GatheringReport> {
     const { file } = gathering;
     const { base, store } = this.parts;
+    const read = options.read ?? 'all';
+    const now = options.now ?? new Date();
+    const signals = options.signals;
+    const routing = options.settings ?? defaultRoutingSettings;
     await this.ensureRegions(gathering);
     const area = { areaId: file.regionId, boundary: file.boundary };
     const regionIds = file.regions.map((region) => region.regionId);
@@ -252,12 +386,21 @@ export class PlacesGathering {
       },
       this.parts.wikimedia,
     );
-    const mapRun: SourceRunOutcome<MapRecord> = await this.parts.runs.run(mapConnector, area);
-    const wikidataRun: SourceRunOutcome<WikidataRecord> = await this.parts.runs.run(
-      wikidataConnector,
-      area,
-    );
-    const lines = [mapRun.line, wikidataRun.line];
+    // A Source this run does not read is taken as its snapshot in force says;
+    // one that has none yet is read all the same.
+    const mapRun: SourceRunOutcome<MapRecord> =
+      read === 'wikidata'
+        ? await this.inForceOrRun(mapConnector, area)
+        : await this.parts.runs.run(mapConnector, area);
+    const wikidataRun: SourceRunOutcome<WikidataRecord> =
+      read === 'map'
+        ? await this.inForceOrRun(wikidataConnector, area)
+        : await this.parts.runs.run(wikidataConnector, area);
+    const readNow = new Set<string>([
+      ...(read === 'wikidata' && this.wasInForce.has(mapRun) ? [] : [mapRun.line.sourceId]),
+      ...(read === 'map' && this.wasInForce.has(wikidataRun) ? [] : [wikidataRun.line.sourceId]),
+    ]);
+    const lines = [mapRun.line, wikidataRun.line].filter((line) => readNow.has(line.sourceId));
     const empty = {
       regionId: file.regionId,
       lines,
@@ -269,6 +412,11 @@ export class PlacesGathering {
       doubtfulElsewhere: 0,
       changes: NO_CHANGES,
       parentsChanged: 0,
+      gone: 0,
+      moved: 0,
+      confirmed: 0,
+      disagreements: 0,
+      read,
     };
     if (mapRun.state === 'failed' || wikidataRun.state === 'failed') {
       const failures = [mapRun, wikidataRun].flatMap((run) =>
@@ -294,11 +442,12 @@ export class PlacesGathering {
     };
     // An object the map draws as planned is no Place yet, and is matched to none.
     const mapRecords = mapRun.records.filter(
-      (record) => mapSays(record, kinds, file.currency) !== null,
+      (record) => mapSays(record, kinds, file.currency, signals) !== null,
     );
     const mapSourceId = file.extract.sourceId;
     const wikidataSourceId = file.wikidata.sourceId;
 
+    let confirmations = 0;
     const report = await this.parts.unitOfWork.run(async (tx) => {
       const held = await this.heldPlaces(regionIds, tx);
       const kept = await store.links([mapSourceId, wikidataSourceId]);
@@ -315,6 +464,7 @@ export class PlacesGathering {
 
       // Names per Place: the names of every record linked to it, the plan's links included.
       const linkedTo = new Map<string, { map: MapRecord[]; items: WikidataRecord[] }>();
+      // (The records a Place holds may lose one that moved away from it, below.)
       const targetKey = (target: LinkTarget) =>
         'placeId' in target ? target.placeId : `new ${String(target.newPlace)}`;
       const recordsOf = (key: string) => {
@@ -347,6 +497,29 @@ export class PlacesGathering {
           if (record !== undefined) into.items.push(record);
         }
       }
+      // A record of the map that moved beyond the set distance from the point
+      // of its Place leaves it (ADR-0031, point 10): a new Place is made of it,
+      // after the new Places of the plan, and the old Place is offered closed.
+      // Only a Place drawn as a point moves; a Territory is redrawn, not moved.
+      const heldById = new Map(held.map((one) => [one.placeId, one]));
+      const moved: { readonly from: string; readonly record: MapRecord }[] = [];
+      for (const [placeId, records] of linkedTo) {
+        const one = heldById.get(placeId);
+        const at = one === undefined ? null : pointOf(one.state);
+        if (one === undefined || at === null || one.state['boundary'] !== null) continue;
+        // A Place the map draws twice moves only with all of it: one record far off is a repeat gone astray.
+        const [record] = records.map;
+        if (record === undefined || records.map.length !== 1 || record.boundary !== null) continue;
+        if (distanceMeters(at, record.location) <= routing.moveDistanceMeters) continue;
+        moved.push({ from: placeId, record });
+      }
+      moved.sort((a, b) => byText(a.record.recordId, b.record.recordId));
+      for (const [index, { from, record }] of moved.entries()) {
+        const left = recordsOf(from);
+        left.map = left.map.filter((one) => one.recordId !== record.recordId);
+        recordsOf(`new ${String(plan.newPlaces.length + index)}`).map.push(record);
+      }
+
       const namesOf = (key: string): ReadonlyMap<string, ChosenName> => {
         const records = linkedTo.get(key) ?? { map: [], items: [] };
         const given: SourceName[] = [
@@ -376,25 +549,27 @@ export class PlacesGathering {
         });
       };
 
-      // 1. New Places, each with its first record.
+      // 1. New Places, each with its first record: those of the plan, then those of a record that moved.
+      const making = [...plan.newPlaces, ...moved.map((one) => one.record)];
       const where = await store.whereEach(
-        plan.newPlaces.map((record) => record.location),
+        making.map((record) => record.location),
         regionIds,
         file.regionId,
       );
-      const drafts: NewPlace[] = plan.newPlaces.map((record, index) =>
+      const drafts: NewPlace[] = making.map((record, index) =>
         draftOf(record, {
           kinds,
           currency: file.currency,
           names: namesOf(`new ${String(index)}`),
           regionId: where[index]?.regionId ?? file.regionId,
           cityId: where[index]?.cityId ?? null,
+          signals,
         }),
       );
       const createdIds = await base.createPlaces(tx, drafts);
       await base.addEntrances(
         tx,
-        plan.newPlaces.flatMap((record, index) =>
+        making.flatMap((record, index) =>
           record.boundary === null
             ? []
             : record.entrances.map((location) => ({
@@ -410,7 +585,7 @@ export class PlacesGathering {
       const createdEntrances = await base.entrancesOfPlaces(createdIds, tx);
       const first: FirstRecord[] = createdPlaces.map((place) => {
         const index = createdIds.indexOf(place.placeId);
-        const record = plan.newPlaces[index];
+        const record = making[index];
         if (record === undefined) throw new Error(`No record made the Place ${place.placeId}.`);
         const state = stateOfPlace(
           place,
@@ -432,7 +607,6 @@ export class PlacesGathering {
         held.map((one) => one.placeId),
         tx,
       );
-      const heldById = new Map(held.map((one) => [one.placeId, one]));
       const adoptedIds = new Set<string>();
       for (const link of plan.links) {
         if (link.sourceId !== mapSourceId || !('placeId' in link.target)) continue;
@@ -443,7 +617,8 @@ export class PlacesGathering {
         const one = heldById.get(placeId);
         const primary = primaryOf(linkedTo.get(placeId)?.map ?? []);
         if (one === undefined || primary === undefined) continue;
-        const desired = desiredState(primary, namesOf(placeId), kinds, file.currency) ?? {};
+        const desired =
+          desiredState(primary, namesOf(placeId), kinds, file.currency, signals) ?? {};
         first.push({
           placeId,
           initial: one.state,
@@ -470,21 +645,31 @@ export class PlacesGathering {
         runId: link.sourceId === mapSourceId ? mapRun.line.runId : wikidataRun.line.runId,
       }));
       await store.writeLinks(tx, links);
+      for (const [index, { record }] of moved.entries()) {
+        await store.relink(tx, {
+          sourceId: mapSourceId,
+          recordId: record.recordId,
+          placeId: createdIds[plan.newPlaces.length + index] ?? '',
+          runId: mapRun.line.runId,
+        });
+      }
       await store.markSeen(
         tx,
         mapSourceId,
         mapRun.records.map((record) => record.recordId),
+        now,
       );
       await store.markSeen(
         tx,
         wikidataSourceId,
         wikidataRun.records.map((record) => record.recordId),
+        now,
       );
 
       // 3. Doubtful pairs: queued where a Curator looks.
       const doubtfulPlaces = plan.doubtful.map((pair) => idOf(pair.target));
       const opened = await store.openedAreas(
-        [...new Set([...doubtfulPlaces, ...held.map((one) => one.placeId)])],
+        [...new Set([...doubtfulPlaces, ...held.map((one) => one.placeId), ...createdIds])],
         tx,
       );
       const queued = await store.queue(
@@ -517,21 +702,98 @@ export class PlacesGathering {
       const followed = held.filter(
         (one) => !createdSet.has(one.placeId) && linkedTo.has(one.placeId),
       );
+
+      // A Place whose records of the map are all gone from this extract, and that
+      // no record of it matched again, is gone (ADR-0031, point 8): since the
+      // first run that missed one of them, as the links keep it.
+      const presentMap = new Set(mapRun.records.map((record) => record.recordId));
+      const mapLinksOf = new Map<string, { recordId: string; goneSince: Date | null }[]>();
+      for (const [key, link] of kept) {
+        if (!key.startsWith(`${mapSourceId} `)) continue;
+        const list = mapLinksOf.get(link.placeId) ?? [];
+        list.push({ recordId: key.slice(mapSourceId.length + 1), goneSince: link.goneSince });
+        mapLinksOf.set(link.placeId, list);
+      }
+      const relinkedTo = new Set(
+        plan.links.flatMap((link) =>
+          link.sourceId === mapSourceId && 'placeId' in link.target ? [link.target.placeId] : [],
+        ),
+      );
+      const movedAway = new Map(moved.map((one) => [one.from, one.record]));
+      const gone: { readonly one: HeldPlace; readonly recordId: string; readonly since: Date }[] =
+        [];
+      for (const one of held) {
+        if (createdSet.has(one.placeId) || relinkedTo.has(one.placeId)) continue;
+        if (movedAway.has(one.placeId)) continue;
+        const ofMap = mapLinksOf.get(one.placeId) ?? [];
+        if (ofMap.length === 0 || ofMap.some((link) => presentMap.has(link.recordId))) continue;
+        const since = ofMap.reduce((earliest, link) => {
+          const at = link.goneSince ?? now;
+          return at < earliest ? at : earliest;
+        }, now);
+        const [first] = [...ofMap].sort((a, b) => byText(a.recordId, b.recordId));
+        gone.push({ one, recordId: first?.recordId ?? '', since });
+      }
+
+      const touched = [
+        ...createdIds,
+        ...followed.map((one) => one.placeId),
+        ...gone.map(({ one }) => one.placeId),
+        ...movedAway.keys(),
+      ];
       const protectedPlaces = new Set([
-        ...(await store.decidedByCurator(
-          followed.map((one) => one.placeId),
-          tx,
-        )),
-        ...(await referrers.referredPlaces(followed.map((one) => one.placeId))),
+        ...(await store.decidedByCurator(touched, tx)),
+        ...(await referrers.referredPlaces(touched)),
       ]);
+      const placeOf = (placeId: string): OfferPlace => ({
+        protected: protectedPlaces.has(placeId),
+        openedArea: opened.has(placeId),
+      });
       const records = new ChangeRecords(new SqlChangeStore(tx, base));
+      const disagreed: Disagreement[] = [];
+      const settled: Pick<Disagreement, 'placeId' | 'attribute' | 'originKey'>[] = [];
+      const counted = (
+        placeId: string,
+        attribute: string,
+        origin: ChangeOrigin,
+        value: AttributeValue,
+        outcome: OfferOutcome,
+        runId: string | null,
+      ): void => {
+        changes[outcome] += 1;
+        const key = { placeId, attribute, originKey: originKeyOf(origin) };
+        // Silence is no disagreement: a Source that says nothing of an attribute keeps it as it is.
+        if (outcome === 'kept' && value !== null) disagreed.push({ ...key, offered: value, runId });
+        else if (outcome !== 'unchanged') settled.push(key);
+      };
+
+      // What Wikidata says of the closing of the items linked to a Place, when Wikidata was read.
+      const offerClosures = async (
+        placeId: string,
+        held: AttributeValue | undefined,
+        items: readonly WikidataRecord[],
+      ): Promise<void> => {
+        if (!readNow.has(wikidataSourceId)) return;
+        for (const item of items) {
+          const status = statusOfWikidataClosure(signals, closureAsOf(item.closure, now));
+          if (status === null || status === held) continue;
+          const origin: ChangeOrigin = { kind: 'source', sourceId: wikidataSourceId };
+          const outcome = await records.offer(
+            placeId,
+            'status',
+            status,
+            origin,
+            sourceEvidence(item, wikidataRun.snapshot.snapshotId),
+            { place: placeOf(placeId), runId: wikidataRun.line.runId },
+          );
+          counted(placeId, 'status', origin, status, outcome, wikidataRun.line.runId);
+        }
+      };
+
       for (const one of followed) {
         const primary = primaryOf(linkedTo.get(one.placeId)?.map ?? []);
         const names = namesOf(one.placeId);
-        const place: OfferPlace = {
-          protected: protectedPlaces.has(one.placeId),
-          openedArea: opened.has(one.placeId),
-        };
+        const place = placeOf(one.placeId);
         const desired: PlaceState =
           primary === undefined
             ? Object.fromEntries(
@@ -540,7 +802,7 @@ export class PlacesGathering {
                   { ...chosen.value },
                 ]),
               )
-            : (desiredState(primary, names, kinds, file.currency) ?? {});
+            : (desiredState(primary, names, kinds, file.currency, signals) ?? {});
         for (const attribute of Object.keys(desired).sort()) {
           const value = desired[attribute] ?? null;
           if (sameValue(value, one.state[attribute])) continue;
@@ -570,9 +832,83 @@ export class PlacesGathering {
               return decideOffer(situation, at);
             },
           });
-          changes[outcome] += 1;
+          counted(one.placeId, attribute, origin, value, outcome, runId);
+        }
+
+        // A new check date on the map confirms what the map says of the Place, where that is
+        // what the Place holds (ADR-0031, point 7). Read only when the map was read.
+        if (primary !== undefined && readNow.has(mapSourceId)) {
+          const before = (one.state['tags'] ?? {}) as Readonly<Record<string, string>>;
+          for (const [tag, attribute] of CHECK_DATE_TAGS) {
+            const checked = primary.tags[tag];
+            if (checked === undefined || checked === before[tag]) continue;
+            for (const confirmed of attribute === null ? ['status', 'openingHours'] : [attribute]) {
+              // What the map does not say — no hours — is nothing a person confirmed.
+              const value = desired[confirmed];
+              if (value === undefined || value === null) continue;
+              const record = await records.confirm(
+                one.placeId,
+                confirmed,
+                value,
+                { kind: 'source', sourceId: mapSourceId },
+                sourceEvidence(primary, mapRun.snapshot.snapshotId),
+                mapRun.line.runId,
+              );
+              if (record !== null) confirmations += 1;
+            }
+          }
+        }
+
+        await offerClosures(
+          one.placeId,
+          one.state['status'],
+          linkedTo.get(one.placeId)?.items ?? [],
+        );
+      }
+      // A Place made in this run is told what Wikidata says of its closing as well, so that the
+      // next run, with nothing new, changes nothing.
+      for (const [index, placeId] of createdIds.entries()) {
+        const status = createdPlaces.find((place) => place.placeId === placeId)?.status ?? null;
+        await offerClosures(placeId, status, linkedTo.get(`new ${String(index)}`)?.items ?? []);
+      }
+
+      // The status of a Place gone from the extract, as the table of signals says.
+      const offerStatus = async (
+        placeId: string,
+        status: PlaceStatus,
+        evidence: ChangeEvidence,
+      ): Promise<void> => {
+        const origin: ChangeOrigin = { kind: 'source', sourceId: mapSourceId };
+        const outcome = await records.offer(placeId, 'status', status, origin, evidence, {
+          place: placeOf(placeId),
+          runId: mapRun.line.runId,
+        });
+        counted(placeId, 'status', origin, status, outcome, mapRun.line.runId);
+      };
+      const absenceOf = (recordId: string): ChangeEvidence => ({
+        kind: 'source',
+        recordId,
+        snapshotId: mapRun.snapshot.snapshotId,
+        revision: null,
+        upstreamDate: mapRun.snapshot.upstreamDate,
+        retrievedOn: now.toISOString().slice(0, 10),
+      });
+      if (readNow.has(mapSourceId)) {
+        for (const { one, recordId, since } of gone) {
+          // A Place closed for good stays so: an absence says nothing more of it.
+          if (one.state['status'] === 'permanently-closed') continue;
+          await offerStatus(one.placeId, statusOfGone(signals, since, now), absenceOf(recordId));
         }
       }
+      // The Place a record moved away from is closed for good; its Dossier is the Curator's to re-link.
+      for (const [placeId, record] of movedAway) {
+        await offerStatus(
+          placeId,
+          'permanently-closed',
+          sourceEvidence(record, mapRun.snapshot.snapshotId),
+        );
+      }
+      await store.recordDisagreements(tx, disagreed, settled, now);
 
       // 5. Every Place in the city it lies in — a city loaded after its Places takes them in —,
       // and the tree of every city of the country, each change of parent a record.
@@ -593,6 +929,9 @@ export class PlacesGathering {
         doubtfulElsewhere,
         changes,
         parentsChanged,
+        gone: gone.length,
+        moved: moved.length,
+        disagreements: disagreed.length,
         counts: plan.counts,
       };
     });
@@ -601,6 +940,8 @@ export class PlacesGathering {
       [mapSourceId, mapRun.line],
       [wikidataSourceId, wikidataRun.line],
     ] as const) {
+      // A line of a snapshot in force had its matching written by the run that made it.
+      if (!readNow.has(sourceId)) continue;
       const counts = report.counts.get(sourceId);
       if (counts !== undefined) await this.parts.ledger.recordMatching(line.runId, counts);
     }
@@ -619,6 +960,8 @@ export class PlacesGathering {
       applied: true,
       failures: [],
       ...rest,
+      confirmed: confirmations,
+      read,
       extractSnapshotId: extract?.snapshotId ?? null,
       placesHeld: await this.placesHeld(regionIds),
     };

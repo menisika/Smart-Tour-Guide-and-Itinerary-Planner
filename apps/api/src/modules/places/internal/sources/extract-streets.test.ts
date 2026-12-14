@@ -59,6 +59,7 @@ async function networkFrom(streets: StreetExtractSource): Promise<Uint8Array[]> 
 /** A source that fails the test when it is asked. */
 const unused: StreetExtractSource = {
   streetsOf: () => Promise.reject(new Error('The fallback was asked.')),
+  identityOf: () => Promise.reject(new Error('The fallback was asked.')),
 };
 
 describe('the streets of a city read from its extract', () => {

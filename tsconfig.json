@@ -8,6 +8,7 @@
   },
   "include": [
     "vitest.config.ts",
+    "vitest.temporary-folder.ts",
     "apps/api/vitest.config.ts",
     "apps/api/vitest.integration.config.ts",
     "apps/mobile/vitest.config.mts",

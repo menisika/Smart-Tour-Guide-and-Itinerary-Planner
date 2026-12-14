@@ -40,6 +40,7 @@ const city: City = {
 
 /** One street of a thousandth of a degree — 111.195 m — from west to east. */
 const oneStreet: StreetExtractSource = {
+  identityOf: () => Promise.resolve('one street'),
   streetsOf: (asked) =>
     Promise.resolve(
       asked.cityId === city.cityId

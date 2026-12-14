@@ -49,6 +49,7 @@ import {
   ObjectStoreModule,
 } from '../src/ports/object-store/index.ts';
 import { testConfig } from '../src/testing/start-api.ts';
+import { duckdbExtensionDir } from './test-caches.ts';
 import { createScratchDatabase, type ScratchDatabase } from './scratch-database.ts';
 
 /**
@@ -125,7 +126,7 @@ export async function townBase(): Promise<TownBase> {
       mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
       mapTool: toolIsThere ? tool : null,
       sourceCacheDir: join(tmpdir(), 'promenade-sources-test'),
-      duckdbExtensionDir: join(tmpdir(), 'promenade-sources-test', 'duckdb-extensions'),
+      duckdbExtensionDir,
       sourcesUserAgent: 'Promenade/0.0 (test)',
     },
   };
@@ -202,6 +203,108 @@ export async function hoursByLocalName(
   );
 }
 
+/** An item of Wikidata near the town, as a test adds it to the answers of the query service and of `wbgetentities`. */
+export interface WikidataItem {
+  readonly id: string;
+  readonly revision: number;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly labels: Readonly<Record<string, string>>;
+  readonly classes: readonly string[];
+  /** The day it was dissolved or demolished (`P576`), as Wikidata writes a time. */
+  readonly dissolved?: string;
+}
+
+async function addItems(dir: string, items: readonly WikidataItem[]): Promise<void> {
+  const query = JSON.parse(await readFile(join(dir, 'query.json'), 'utf8')) as {
+    results: { bindings: unknown[] };
+  };
+  const entities = JSON.parse(await readFile(join(dir, 'entities.json'), 'utf8')) as {
+    entities: Record<string, unknown>;
+  };
+  const decimal = 'http://www.w3.org/2001/XMLSchema#decimal';
+  const item = (property: string, id: string) => ({
+    mainsnak: {
+      snaktype: 'value',
+      property,
+      datavalue: { value: { 'entity-type': 'item', id }, type: 'wikibase-entityid' },
+    },
+    type: 'statement',
+    rank: 'normal',
+  });
+  for (const one of items) {
+    query.results.bindings.push({
+      item: { type: 'uri', value: `http://www.wikidata.org/entity/${one.id}` },
+      lat: { datatype: decimal, type: 'literal', value: String(one.latitude) },
+      lon: { datatype: decimal, type: 'literal', value: String(one.longitude) },
+      rev: {
+        datatype: 'http://www.w3.org/2001/XMLSchema#int',
+        type: 'literal',
+        value: String(one.revision),
+      },
+    });
+    entities.entities[one.id] = {
+      type: 'item',
+      id: one.id,
+      lastrevid: one.revision,
+      labels: Object.fromEntries(
+        Object.entries(one.labels).map(([language, value]) => [language, { language, value }]),
+      ),
+      claims: {
+        P625: [
+          {
+            mainsnak: {
+              snaktype: 'value',
+              property: 'P625',
+              datavalue: {
+                value: {
+                  latitude: one.latitude,
+                  longitude: one.longitude,
+                  altitude: null,
+                  precision: 0.0001,
+                  globe: 'http://www.wikidata.org/entity/Q2',
+                },
+                type: 'globecoordinate',
+              },
+            },
+            type: 'statement',
+            rank: 'normal',
+          },
+        ],
+        P31: one.classes.map((id) => item('P31', id)),
+        ...(one.dissolved === undefined
+          ? {}
+          : {
+              P576: [
+                {
+                  mainsnak: {
+                    snaktype: 'value',
+                    property: 'P576',
+                    datavalue: {
+                      value: {
+                        time: one.dissolved,
+                        timezone: 0,
+                        before: 0,
+                        after: 0,
+                        precision: 11,
+                        calendarmodel: 'http://www.wikidata.org/entity/Q1985727',
+                      },
+                      type: 'time',
+                    },
+                  },
+                  type: 'statement',
+                  rank: 'normal',
+                },
+              ],
+            }),
+      },
+      sitelinks: {},
+    };
+  }
+  await writeFile(join(dir, 'query.json'), JSON.stringify(query));
+  await writeFile(join(dir, 'entities.json'), JSON.stringify(entities));
+}
+
 /**
  * The town's Sources as a later extract gives them: its elements changed,
  * served at the address of an extract of another day, with its Wikidata —
@@ -213,6 +316,8 @@ export async function townVariant(options: {
   readonly wikidata?: 'answers' | 'fails';
   /** Leave the extract out of the answers, so that the double of the map answers nothing. */
   readonly mapFails?: boolean;
+  /** Items Wikidata gives besides the town's own, each with what it says of its closing. */
+  readonly items?: readonly WikidataItem[];
 }): Promise<{ readonly gatheringFile: string; readonly recordings: string }> {
   const dir = await mkdtemp(join(tmpdir(), 'promenade-town-variant-'));
   const gathering = JSON.parse(await readFile(townGatheringFile, 'utf8')) as {
@@ -231,6 +336,9 @@ export async function townVariant(options: {
   await mkdir(join(dir, 'wikidata'));
   for (const file of ['query.json', 'entities.json']) {
     await copyFile(join(townSourcesDir, 'wikidata', file), join(dir, 'wikidata', file));
+  }
+  if (options.items !== undefined && options.items.length > 0) {
+    await addItems(join(dir, 'wikidata'), options.items);
   }
   const town = JSON.parse(await readFile(townRecordings, 'utf8')) as {
     answers: { endpoint?: string }[];

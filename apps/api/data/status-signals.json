@@ -1,0 +1,28 @@
+{
+  "about": "The table of signals and the statuses they propose (ADR-0031, point 8; S1.3-07), kept as data: the starting values of the decision record. A lifecycle prefix of the map — the kind of an object written only under it — and opening hours that say `closed` or `off`; a record of the map that is gone from the extract while no object of the same run matches the Place, which is closed for a time and closed for good once it has been gone for `afterDays`; and what Wikidata says of an item: the day it was dissolved or demolished (P576), the day it was officially closed (P3999) and its state of use (P5817), by the item of the state. `not-yet` is an object that is no Place yet: a plan, a proposal. Which status a proposal becomes, and who decides it, is the routing table of point 11. Read by src/modules/places/internal/status/status-signals.ts.",
+  "map": {
+    "lifecycle": {
+      "abandoned": "permanently-closed",
+      "closed": "temporarily-closed",
+      "construction": "temporarily-closed",
+      "demolished": "permanently-closed",
+      "destroyed": "permanently-closed",
+      "disused": "temporarily-closed",
+      "planned": "not-yet",
+      "proposed": "not-yet",
+      "razed": "permanently-closed",
+      "removed": "permanently-closed",
+      "ruins": "open",
+      "was": "permanently-closed"
+    },
+    "hoursClosed": "temporarily-closed",
+    "gone": { "status": "temporarily-closed", "afterDays": 30, "then": "permanently-closed" }
+  },
+  "wikidata": {
+    "dissolved": "permanently-closed",
+    "closed": "permanently-closed",
+    "stateOfUse": {
+      "Q104664889": "permanently-closed"
+    }
+  }
+}

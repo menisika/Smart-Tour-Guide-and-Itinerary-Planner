@@ -54,6 +54,7 @@ import {
 } from '../src/ports/object-store/index.ts';
 import { testConfig } from '../src/testing/start-api.ts';
 import { emulatorHost, PROJECT_ID } from './identity-emulator.ts';
+import { duckdbExtensionDir } from './test-caches.ts';
 import { createScratchDatabase, type ScratchDatabase } from './scratch-database.ts';
 
 /**
@@ -147,7 +148,7 @@ export async function publishFixedTown(): Promise<FixedTown> {
       mapSource: join(fixtures, 'map-archives/small-fixed-city.pmtiles'),
       mapTool: toolIsThere ? tool : null,
       sourceCacheDir: join(tmpdir(), 'promenade-sources-test'),
-      duckdbExtensionDir: join(tmpdir(), 'promenade-sources-test', 'duckdb-extensions'),
+      duckdbExtensionDir,
       sourcesUserAgent: 'Promenade/0.0 (test)',
     },
   };

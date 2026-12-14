@@ -1,0 +1,41 @@
+{
+  "about": "The change records the map Freshness Check writes when it reads town-changes.json over the fixed town gathered with its Curator's decisions (S1.3-07), by the seed key of their Place, in the order of the keys and then of the attributes; and what the routing table of ADR-0031, point 11 makes of each. The café lies in the gardens, where no Curator looks: what the map that set its hours says now is applied, marked as not reviewed. The well and the tea room lie in the old town, opened to a Curator, and a Curator decided something of each: their closing is proposed to the Curator, never applied. The gone well is closed for a time, and for good once it has been gone thirty days (apps/api/data/status-signals.json).",
+  "records": [
+    {
+      "place": "old-well",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "park-cafe",
+      "subject": "attribute",
+      "attribute": "openingHours",
+      "to": {
+        "openingHours": "Mo-Fr 08:00-20:00; Sa-Su 10:00-18:00",
+        "hoursConfidence": "known"
+      },
+      "state": "applied"
+    },
+    {
+      "place": "park-cafe",
+      "subject": "attribute",
+      "attribute": "tags",
+      "state": "applied"
+    },
+    {
+      "place": "tea-room",
+      "subject": "closed",
+      "attribute": "status",
+      "to": "temporarily-closed",
+      "state": "proposed"
+    },
+    {
+      "place": "tea-room",
+      "subject": "attribute",
+      "attribute": "tags",
+      "state": "applied"
+    }
+  ]
+}

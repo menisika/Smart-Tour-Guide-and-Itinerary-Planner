@@ -12,7 +12,8 @@ import { PublishedCities } from './city-version/published-cities.ts';
 @Injectable()
 export class PlacesService implements PlacesApi {
   constructor(
-    @Inject(PublishedCities) private readonly published: Pick<PublishedCities, 'manifest' | 'city'>,
+    @Inject(PublishedCities)
+    private readonly published: Pick<PublishedCities, 'manifest' | 'city' | 'version'>,
   ) {}
 
   async publishedCityVersion(cityId: string): Promise<CityVersionRef | null> {
@@ -23,6 +24,14 @@ export class PlacesService implements PlacesApi {
 
   publishedCity(cityId: string, travelMode: TravelMode): Promise<PublishedCity | null> {
     return this.published.city(cityId, travelMode);
+  }
+
+  cityVersion(
+    cityId: string,
+    versionId: string,
+    travelMode: TravelMode,
+  ): Promise<PublishedCity | null> {
+    return this.published.version(cityId, versionId, travelMode);
   }
 
   async cityTimeZone(cityId: string): Promise<string | null> {

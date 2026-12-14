@@ -39,6 +39,14 @@ export const ROUTE_PAGES_API = Symbol('RoutePagesApi');
  */
 export const ROUTE_PLACE_REFERENCES = Symbol('RoutePlaceReferences');
 
+/**
+ * Which versions of a city a saved Route version, a copy, an edit kept for a
+ * device or the stored request of a Route Page refers to (S1.3-07): what the
+ * retention of versions keeps. It answers as `CityVersionReferrers` of the
+ * places module asks.
+ */
+export const ROUTE_VERSION_REFERENCES = Symbol('RouteVersionReferences');
+
 /** A Route as it was offered and stored. */
 export interface StoredOfferedRoute {
   readonly optionNumber: number;

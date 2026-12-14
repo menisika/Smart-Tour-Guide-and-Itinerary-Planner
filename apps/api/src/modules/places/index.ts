@@ -63,6 +63,17 @@ export {
   type SplitOutcome,
 } from './places.api.ts';
 export {
+  CITY_REFRESH_API,
+  FRESHNESS_CHECKS_API,
+  UnknownFreshnessCheckError,
+  type CityRefreshApi,
+  type CityRefreshReport,
+  type CityVersionReferrers,
+  type FreshnessCheck,
+  type FreshnessChecksApi,
+  type FreshnessRunReport,
+} from './places.api.ts';
+export {
   HOURS_API,
   PLACE_CHANGES_API,
   SEED_API,

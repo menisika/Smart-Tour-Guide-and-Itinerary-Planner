@@ -4,6 +4,7 @@ export {
   PLANNING_API,
   ROUTE_PAGES_API,
   ROUTE_PLACE_REFERENCES,
+  ROUTE_VERSION_REFERENCES,
   type PlanningApi,
   type StoredOfferedRoute,
   type StoredRouteRequest,

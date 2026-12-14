@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { type RouteVersion, type SharedRoute, sharedRouteOf } from '@promenade/contracts';
@@ -332,6 +334,21 @@ describe('the PNG', () => {
       expect(pixel(mark.x - 20, mark.y)).toBeGreaterThan(700);
       expect(pixel(mark.x + 20, mark.y)).toBeGreaterThan(700);
     }
+  });
+
+  it('removes the folder of its decompressed fonts when it is let go, and makes it again when asked', async () => {
+    if (picked === undefined) throw new Error('No sample.');
+    const images = new RoutePreviewImages(FONT_DIR);
+    const folder = dirname((await images.loadFonts())[0] ?? '');
+    expect(existsSync(folder)).toBe(true);
+
+    images.dispose();
+    expect(existsSync(folder)).toBe(false);
+
+    expect((await images.png(shared(picked))).byteLength).toBeGreaterThan(0);
+    const again = dirname((await images.loadFonts())[0] ?? '');
+    images.dispose();
+    expect(existsSync(again)).toBe(false);
   });
 
   it('refuses a folder without WOFF2 fonts, and tries again at the next picture', async () => {

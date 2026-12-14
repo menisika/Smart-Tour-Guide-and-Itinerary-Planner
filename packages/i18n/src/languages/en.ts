@@ -1254,6 +1254,8 @@ const messages = {
     'These places cannot be merged: they are one, or one of them was merged already.',
   'error.console.split-refused':
     'These records cannot be split off: the place keeps at least one of its own.',
+  'error.scheduler.launch-unknown': 'No job was launched under this identifier.',
+  'error.scheduler.job-unknown': 'This job is not one that can be launched from here.',
 } as const satisfies Readonly<Record<`${MessageArea}.${string}`, string>>;
 
 export type MessageKey = keyof typeof messages;

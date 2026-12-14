@@ -8,8 +8,19 @@ import {
   endpointAccesses,
   endpoints,
   errorEnvelopeSchema,
+  SCHEDULER_HEADER,
 } from '@promenade/contracts';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { z } from 'zod';
 
 import { FaultyIdentityProvider } from '../../ports/identity-provider/testing/faulty-identity-provider.ts';
@@ -449,6 +460,64 @@ describe('an internal endpoint', () => {
         expect(line).not.toContain(secret);
       }
     }
+  });
+});
+
+describe('an endpoint of the scheduler', () => {
+  const SECRET = 'a-secret-of-the-local-scheduler';
+  let baseUrl: string;
+  let warned: MockInstance<Logger['warn']>;
+
+  beforeAll(async () => {
+    warned = vi.spyOn(Logger.prototype, 'warn');
+    baseUrl = await start({ config: { scheduler: { secret: SECRET } } });
+  });
+
+  beforeEach(() => {
+    warned.mockClear();
+  });
+
+  afterAll(() => {
+    warned.mockRestore();
+  });
+
+  it.each(withAccess('scheduler'))(
+    '$method $path refuses a request without the credential, with a wrong one, and a person with every role',
+    async (endpoint) => {
+      for (const headers of [
+        CURRENT,
+        { ...CURRENT, [SCHEDULER_HEADER]: 'a-guess-of-the-local-scheduler' },
+        { ...CURRENT, [SCHEDULER_HEADER]: `${SECRET}-and-more` },
+        bearer(curator.token),
+      ]) {
+        expect(await errorOf(await call(baseUrl, endpoint, headers))).toEqual(REFUSED);
+      }
+      expect(handled).toBe(0);
+      const lines = warned.mock.calls.map((arguments_) => String(arguments_[0]));
+      expect(
+        lines.filter((line) => line.startsWith(`Refused ${endpoint.operationId} (`)),
+      ).toHaveLength(4);
+      for (const line of lines) expect(line).not.toContain(SECRET);
+    },
+  );
+
+  it.each(withAccess('scheduler'))(
+    '$method $path lets the credential through: not refused for who is asking',
+    async (endpoint) => {
+      const response = await call(baseUrl, endpoint, { [SCHEDULER_HEADER]: SECRET });
+
+      expect([401, 403]).not.toContain(response.status);
+    },
+  );
+
+  it('refuses everyone when no secret is configured', async () => {
+    const closed = await start();
+    const [endpoint] = withAccess('scheduler');
+    if (endpoint === undefined) throw new Error('No endpoint of the scheduler.');
+
+    expect(await errorOf(await call(closed, endpoint, { [SCHEDULER_HEADER]: SECRET }))).toEqual(
+      REFUSED,
+    );
   });
 });
 

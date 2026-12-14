@@ -87,7 +87,7 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>9 of 13 done"]:::progress
+    S1_3["<b>S1.3</b> · The base of Places<br/>10 of 13 done"]:::progress
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>9 of 14 done"]:::progress
     S1_8["<b>S1.8</b> · Accounts<br/>3 of 4 done"]:::progress
     S1_10["<b>S1.10</b> · A Party agrees on a Route<br/>4 of 6 done"]:::progress
@@ -126,7 +126,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 73 todo · 1 in progress · 0 blocked · 41 done · 32 dropped.
+147 steps in 19 increments: 72 todo · 1 in progress · 0 blocked · 42 done · 32 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -177,7 +177,7 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-04 | The base gathered and matched through change records | build | **done** | S1.3-03, S1.1-01, S1.1-02, S1.1-06 |
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | **done** | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
-| S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | todo | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
+| S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | **done** | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
 | S1.3-08 | The Curator's queues | build | todo | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
 | S1.3-09 | City versions from the base, refreshed daily | build | **dropped** | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
 | S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-07, S1.2-05 |
@@ -2671,7 +2671,7 @@ flowchart LR
   S1_3_04["<b>S1.3-04</b><br/>The base gathered and matched through change records"]:::done
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::done
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
-  S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::todo
+  S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::done
   S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::todo
   S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::outside
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
@@ -2777,7 +2777,7 @@ Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still 
 - [x] Assemble a test Outing from a parameterised test area: a handful of synthetic Places with synthetic Narrations and a Route through them. No city is named in code. The synthetic Narrations are 16-bit WAV files generated on the phone, beeps that count the Place and then a tune; real Narrations in AAC come later.
 - [x] Wire fixes → triggers → automatic playback, with the map showing position and stops.
 - [x] Add a timing screen that runs the planner on a fixture problem of 150 candidates and shows the time. The fixture's writer and its file test live in `tools/engine-parity`, the package with Node types.
-- [x] Write a log on the device of fix gaps, trigger events, automatic starts, audio session errors, every change of audio focus — lowered, paused, resumed, taken by another application — and battery level, which the owner can export by hand. The log stays on the device unless exported. Whether the device check also plays a Story against another map application's spoken directions (SC-10) is the owner's open proposal; the log records audio focus either way, so neither answer needs a new build.
+- [x] Write a log on the device of fix gaps, trigger events, automatic starts, audio session errors, every change of audio focus — lowered, paused, resumed, taken by another application — and battery level, which the owner can export by hand. The log stays on the device unless exported. Whether the device check also plays a Story against another map application's spoken directions (SC-10) was decided on 14 December 2026: yes, in the protocol of S1.3-11; the log records audio focus, so it needs no new build.
 - [x] Make the check build for Android the artifact of the pipeline's development build (`.github/workflows/android-dev-build.yml`, an improvement of S1.0-09), not a cold local build: the S1.2 gate measured one at 24 min 41 s, built with JDK 21 where the guide asks for 17. Check that the workflow runs on the step's pull request, whose new native modules change `apps/mobile/package.json` and `app.json`, and add to its trigger any path of the native configuration it misses. The check build carries its JavaScript bundle and runs it in production mode — today's `assembleDebug` with the development client loads its code from a development server on the desk, which a walk of an hour does not have, and times the planner in development mode, which says nothing of `NFR-4` — so the pipeline also keeps a variant built that way (for example the release variant signed with the debug key), and the iPhone's build on the Mac is made in the same mode. The pipeline generates the native project once and builds both variants in it: a second `expo prebuild` recreates `android` and deleted the first package on the runner.
 - [x] Write a one-page check sheet in the PR with the criteria of the device check (S1.3-11) — the conditions of ADR-0005 point 6 that S1 keeps, and whether MapLibre Native reads the PMTiles archive from the public bucket by range requests — and where each is read in the log.
 
@@ -2878,7 +2878,7 @@ Nothing of it exists yet: `packages/triggers` says that T6, T8 and T9 are still 
 **Tasks**
 
 - [ ] Write the protocol of the walk in `docs/checks/S1.3-11-device-check.md`: the conditions of ADR-0005, point 6 — except "the map renders from a local file with no network", which waits for S4 (S4.1-01) — and whether MapLibre Native reads the PMTiles archive from the public bucket by range requests (ADR-0008, "Not verified"); what to note for each, and how to hand over the log of the check build.
-- [ ] If the owner has accepted the open proposal of scenario SC-10 (Proposals for the owner), add it to the protocol: a Story of Promenade playing while another map application speaks its directions — which of the two is lowered, and whether either stops — read from the entries of audio focus in the log of S1.3-10.
+- [ ] Add scenario SC-10 to the protocol (decided on 14 December 2026): a Story of Promenade playing while another map application speaks its directions — which of the two is lowered, and whether either stops — read from the entries of audio focus in the log of S1.3-10.
 - [ ] Have the map condition checked before the walk, at home: the check build reads the PMTiles archive from the object store of the local environment over the local network, on each phone. The walk itself needs no map, and the cloud bucket does not exist yet.
 - [ ] After the walks, read both logs and fill in the result for each condition on each phone, with the evidence.
 - [ ] State the verdict. If lock-screen controls forced exclusive audio, write the proposed change to the rule of specification §4.7 for the owner.
@@ -3097,7 +3097,7 @@ The city version already reads the base: it leaves out hidden, permanently close
 - **Requirements:** `ACC-7`, `ACC-8`, `ACC-9`, `NFR-31`, `CUR-5`, `CUR-9`, `CUR-12`, `PLC-1`, `PLC-2`, `PLC-6`, `PLC-9`, `PLC-11`, `PLC-12`
 - **Decisions:** ADR-0019 (points 3, 6, 7), ADR-0007 (point 5), ADR-0028 (point 7), ADR-0030 (points 2, 3, 4, 17, 20), ADR-0031 (points 2, 4, 5, 10, 21, 22), ADR-0029 (point 8), ADR-0010 (point 1), ADR-0008 (point 2), ADR-0025
 - **Review:** covered by the next review (2 of 5) — #76
-- **Asked:** how a Curator signs in before S1.8-01 (the increment critic's question): the owner chose Google through Firebase Authentication, the screen showing only the methods that exist until S1.8-01 adds the e-mail code; which library draws boundaries, Entrances and parking points on the console's map: the owner chose `terra-draw` with its MapLibre adapter (MIT, in MapLibre's own examples; a multipolygon is kept as several polygons and joined on save) — both 13 December 2026
+- **Asked:** how a Curator signs in before S1.8-01 (the increment critic's question): the owner chose Google through Firebase Authentication, the screen showing only the methods that exist until S1.8-01 adds the e-mail code; which library draws boundaries, Entrances and parking points on the console's map: the owner chose `terra-draw` with its MapLibre adapter (MIT, in MapLibre's own examples; a multipolygon is kept as several polygons and joined on save) — both 13 December 2026; after the build the owner accepted all six proposals of the step (14 December 2026): Russian nested quotes, the name of a Place on the dots of the map, adding a Key Place by search, the hours of the list in the reader's language and lower-case terms in D-04 became tasks of S1.3-08, and Google's own mark on the sign-in button a task of S1.8-01; the console offers no Apple sign-in, and "Give the edit back" stays as it is
 - **Was:** `S1-ACC-03`, `S1-CUR-01`, `S1-CUR-02`, `S1-CUR-03`, `S1-PLC-09`, `S1-PLC-17` (part)
 
 **Outcome.** A Curator signs in to the console, finds a Place in the list of Places or on the map, sees where each of its attributes came from and its history with undo, edits every attribute, merges, splits and hides Places and selects Venues, and keeps the city's list of Key Places; every console endpoint requires its internal role, refuses and logs anyone else, and writes an append-only audit entry in the same transaction as its change.
@@ -3227,20 +3227,20 @@ The console is a placeholder today (`apps/console/src/App.tsx`). Boundaries, Ent
 
 ### S1.3-07 · The base re-read on the hour, and a change reaching Routes within a day
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04
 - **Requirements:** `NFR-33`, `NFR-34`, `NFR-11`, `NFR-21`, `PLC-7`, `PLC-8`, `PLC-13`, `EDT-1`, `EDT-5`, `CAT-1`
 - **Decisions:** ADR-0003 (points 2, 3), ADR-0024 (rules 1–3), ADR-0031 (points 7–11, 15, 16), ADR-0030 (points 2, 8), ADR-0011 (point 6), ADR-0029 (points 2, 4, 7), ADR-0010 (points 4, 5), ADR-0006 (point 12), ADR-0009 (point 9), ADR-0027 (points 5, 6, 11)
-- **Review:** —
-- **Asked:** —
+- **Review:** no review — the owner's rule of 14 December 2026 — #78
+- **Asked:** nothing needed asking: ADR-0031 holds the starting values of the signal-to-status table (point 8, the closure properties of Wikidata included) and the routing table of what is applied without a person (point 11); how the pin of the map source moves when the map changes stays the owner's open proposal of S1.1-06, which this step does not need
 - **Was:** `F-05`, `F-10` (part), `S1-OPS-01`, `S1-PLC-08`, `S1-PLC-10`, `S1-PLC-15` (part), `S1-PLC-16`
 
 **Outcome.** The API starts a batch job or the worker through one port and never waits for it, and one hourly tick dispatches whatever is due; the map, Wikidata and the Sources of popularity are re-read by Freshness Checks whose findings become change records or confirmations, by the table of signals and the rules of what is applied without a person; once a day each city's horizon is refreshed and a new version published only when something the planner reads has changed, reusing the map, the graph and the matrix it did not change; and a Route saved or copied on an earlier version stays editable.
 
 It is two halves that touch different files, if the session wants two workers: the platform and the places module (the launcher, the tick, the Freshness Checks, the status rules, the refresh and its reuse of blobs), and the planning module (Routes of an earlier version, and what refers to a version).
 
-**Contract first.** The session commits the `JobLauncher` port's interface in `apps/api/src/ports/job-launcher/` (start `worker` or `job <name>` with a small argument set and an idempotency key); the registry interface through which a module registers a task with its interval or a table of rows; the migrations of the tick's row keyed by the hour and of the table of Freshness Checks; and, in `places/index.ts`, loading a city version by its identifier — not only the published one — and the question of what refers to a version, which the planning module answers.
+**Contract first.** The step's first commits hold the `JobLauncher` port's interface in `apps/api/src/ports/job-launcher/` (start `worker` or `job <name>` with a small argument set and an idempotency key); the registry interface through which a module registers a task with its interval or a table of rows; the migrations of the tick's row keyed by the hour and of the table of Freshness Checks; and, in `places/index.ts`, loading a city version by its identifier — not only the published one — and the question of what refers to a version, which the planning module answers.
 
 **Done when**
 
@@ -3259,16 +3259,16 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Define the `JobLauncher` port: start `worker` or `job <name>` with a small argument set; idempotent per key, so that two starts within a short window launch one execution.
-- [ ] Write the local adapter, which starts the same image's entry point in the compose environment (through the container engine or as a child process of the API container — chosen at implementation, documented in `docs/development.md`).
-- [ ] Add a fault-injecting double (fails, times out) and a test that a failed launch is recorded and retried by the next tick rather than lost.
-- [ ] Register the existing `environment-report` job and the worker with the launcher, and add a smoke step that launches each through the API in the compose environment and checks its exit status.
-- [ ] Add the internal endpoint for the tick, accepting a shared local secret in compose; S2.0-11 replaces the secret with the scheduler's identity token.
-- [ ] Write the dispatcher registry: a module registers a task with its interval (hourly, daily, weekly, monthly) or as a table of rows with next-run times; the tick runs due in-request tasks and launches due jobs through the port.
-- [ ] Make the tick idempotent per hour (a row keyed by the hour), so that a repeated or late call does nothing twice and a missed hour is caught up once.
-- [ ] Add a cron container to `compose.yaml` that calls the endpoint hourly, and a command to fire one tick by hand for tests.
-- [ ] Add a test that the tick on an idle system issues only the queries needed to find due work, and an architecture test that no module starts a timer or interval in the API process.
-- [ ] Add the check that every port in `apps/api/src/ports/` has a registered fault double, failing when a port without one is added (moved from S1.3-02). The object store's and the identity provider's doubles exist, the launcher's is above, the Notifier's comes with S1.3-08, and those of the model and speech ports with S1.4-02 and S1.5-01.
+- [x] Define the `JobLauncher` port: start `worker` or `job <name>` with a small argument set; idempotent per key, so that two starts within a short window launch one execution. The launcher is idempotent above a raw `JobExecutor` of each environment, its launches kept in `platform.job_launch`, because the cloud's job API takes no idempotency key.
+- [x] Write the local adapter, which starts the same image's entry point in the compose environment (through the container engine or as a child process of the API container — chosen at implementation, documented in `docs/development.md`) — a child process of the API container, detached: the Docker socket is never mounted into a container, which would hand the API every project of the machine's Docker.
+- [x] Add a fault-injecting double (fails, times out) and a test that a failed launch is recorded and retried by the next tick rather than lost.
+- [x] Register the existing `environment-report` job and the worker with the launcher, and add a smoke step that launches each through the API in the compose environment and checks its exit status.
+- [x] Add the internal endpoint for the tick, accepting a shared local secret in compose; S2.0-11 replaces the secret with the scheduler's identity token. It is `POST /api/scheduler/tick`, beside endpoints that launch a job and read a launch's state: the API never waits for a job, so the job records its own end, and the smoke test reads it.
+- [x] Write the dispatcher registry: a module registers a task with its interval (hourly, daily, weekly, monthly) or as a table of rows with next-run times; the tick runs due in-request tasks and launches due jobs through the port.
+- [x] Make the tick idempotent per hour (a row keyed by the hour), so that a repeated or late call does nothing twice and a missed hour is caught up once.
+- [x] Add a cron container to `compose.yaml` that calls the endpoint hourly, and a command to fire one tick by hand for tests — the application's image running a mounted script (`docker/cron/hourly-tick.mjs`), no new image, and `pnpm tick`.
+- [x] Add a test that the tick on an idle system issues only the queries needed to find due work, and an architecture test that no module starts a timer or interval in the API process.
+- [x] Add the check that every port in `apps/api/src/ports/` has a registered fault double, failing when a port without one is added (moved from S1.3-02). The object store's and the identity provider's doubles exist, the launcher's is above, the Notifier's comes with S1.3-08, and those of the model and speech ports with S1.4-02 and S1.5-01.
 
 **Lane done when**
 
@@ -3285,15 +3285,15 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add the Freshness Check table: what, how often, last run, next run, on or off. Seed it with the map weekly, Wikidata weekly and the Sources of popularity monthly; the heritage bank's quarterly row comes with its connector (S1.4-02), and the website's with its check (S1.3-08).
-- [ ] Register with the hourly tick: start as a job whatever is due, and let a Curator start a check by hand through `places/index.ts` (the console's switch is S1.3-08's).
-- [ ] Compare the new map extract with the previous snapshot by the content of the attributes kept, not by version. A missed run loses nothing.
-- [ ] Re-read the last revision of every linked Wikidata item and its closure properties.
-- [ ] Write confirmations only when evidence was read. A Place found unchanged writes nothing, and the ledger line says what was read.
-- [ ] Keep the signal-to-status table as data, with the starting values of ADR-0031 point 8. This includes "gone from the extract": temporarily closed, then permanently closed after 30 days still absent.
-- [ ] Implement the routing table of ADR-0031 point 11, with its distances and limits as settings. It covers Correction, protected Place, Place in an opened area or elsewhere, disagreeing origins, website evidence, plain fill-ins and generated names; Corrections reach it through the intake of S2.0-14.
-- [ ] Count origins that disagree in areas no Curator looks at, for the freshness of the area that S1.4-09 shows.
-- [ ] Treat a move beyond the set distance as the old Place closed and a new one created. Leave re-linking the Dossier to the Curator.
+- [x] Add the Freshness Check table: what, how often, last run, next run, on or off. Seed it with the map weekly, Wikidata weekly and the Sources of popularity monthly; the heritage bank's quarterly row comes with its connector (S1.4-02), and the website's with its check (S1.3-08).
+- [x] Register with the hourly tick: start as a job whatever is due, and let a Curator start a check by hand through `places/index.ts` (the console's switch is S1.3-08's).
+- [x] Compare the new map extract with the previous snapshot by the content of the attributes kept, not by version. A missed run loses nothing.
+- [x] Re-read the last revision of every linked Wikidata item and its closure properties (P576, P3999, P5817). The rule runs in `places-gather` and `fixed-city` too, so the fixed town's well, demolished in 1990 by its fixture, is proposed to a Curator to close.
+- [x] Write confirmations only when evidence was read. A Place found unchanged writes nothing, and the ledger line says what was read.
+- [x] Keep the signal-to-status table as data, with the starting values of ADR-0031 point 8. This includes "gone from the extract": temporarily closed, then permanently closed after 30 days still absent.
+- [x] Implement the routing table of ADR-0031 point 11, with its distances and limits as settings. It covers Correction, protected Place, Place in an opened area or elsewhere, disagreeing origins, website evidence, plain fill-ins and generated names; Corrections reach it through the intake of S2.0-14.
+- [x] Count origins that disagree in areas no Curator looks at, for the freshness of the area that S1.4-09 shows.
+- [x] Treat a move beyond the set distance as the old Place closed and a new one created. Leave re-linking the Dossier to the Curator.
 
 **Lane done when**
 
@@ -3309,12 +3309,12 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Register the daily refresh with the tick.
-- [ ] Compare the would-be version with the current one and publish only on a difference in intervals, status or another planner-read attribute (ADR-0029, point 7; ADR-0031, point 9).
-- [ ] Say what "intervals changed" means when the two-week horizon rolls each day (ADR-0029, points 2 and 7): a day of the new horizon is compared with what the version in force answers for that day — its intervals inside its horizon, and beyond it the weekly pattern under the city's calendar, as a request beyond the horizon is answered today. So a base in which nothing changed publishes nothing on a day when only the horizon moved, and a public holiday or a dated rule entering the horizon publishes. Write the rule in the module's documentation.
-- [ ] Reuse the map, the graph and the matrix of the version a refresh follows when their inputs are unchanged — the same snapshot of the map Source, the same positions of Places, the same settings — instead of cutting the map again from its recorded source, as every build does today (`city-version/city-build.ts`, `city-build/map/city-map-cutter.ts`). The first city's map source is a pinned daily build kept about a week, so a refresh that cut it again would fail a week later. How the pin moves when the map itself changes stays the owner's open proposal (of S1.1-06).
-- [ ] Let planning load the version a saved Route was planned on, not only the published one — through a port of the places module that loads a given version, cached by version — so that a Route saved or copied before a refresh stays editable. Today `cityOf` in `planning/internal/editing/route-editing.service.ts` refuses every server edit of a Route whose version is no longer the published one. An edit that moves a Route onto the published version, such as a rebuild, names a stop whose Place is no longer in it — hidden, permanently closed, merged or split — as a violation of the Route (`EDT-1`), and does not drop it.
-- [ ] Keep earlier versions readable, and apply a retention rule to versions nothing refers to. A version is referred to while any of these names it: a saved Route version, a copy, a `planning.route_edit` row, the stored request of a Route Page (the gate of S1.2). The published version is always kept, and a blob is removed only when no kept version lists it.
+- [x] Register the daily refresh with the tick.
+- [x] Compare the would-be version with the current one and publish only on a difference in intervals, status or another planner-read attribute (ADR-0029, point 7; ADR-0031, point 9).
+- [x] Say what "intervals changed" means when the two-week horizon rolls each day (ADR-0029, points 2 and 7): a day of the new horizon is compared with what the version in force answers for that day — its intervals inside its horizon, and beyond it the weekly pattern under the city's calendar, as a request beyond the horizon is answered today. So a base in which nothing changed publishes nothing on a day when only the horizon moved, and a public holiday or a dated rule entering the horizon publishes. Write the rule in the module's documentation.
+- [x] Reuse the map, the graph and the matrix of the version a refresh follows when their inputs are unchanged — the same snapshot of the map Source, the same positions of Places, the same settings — instead of cutting the map again from its recorded source, as every build does today (`city-version/city-build.ts`, `city-build/map/city-map-cutter.ts`). The first city's map source is a pinned daily build kept about a week, so a refresh that cut it again would fail a week later. How the pin moves when the map itself changes stays the owner's open proposal (of S1.1-06).
+- [x] Let planning load the version a saved Route was planned on, not only the published one — through a port of the places module that loads a given version, cached by version — so that a Route saved or copied before a refresh stays editable. Today `cityOf` in `planning/internal/editing/route-editing.service.ts` refuses every server edit of a Route whose version is no longer the published one. An edit that moves a Route onto the published version, such as a rebuild, names a stop whose Place is no longer in it — hidden, permanently closed, merged or split — as a violation of the Route (`EDT-1`), and does not drop it — with the existing code `permanently-closed`, which the planner suites and the verifier already know.
+- [x] Keep earlier versions readable, and apply a retention rule to versions nothing refers to. A version is referred to while any of these names it: a saved Route version, a copy, a `planning.route_edit` row, the stored request of a Route Page (the gate of S1.2). The published version is always kept, and a blob is removed only when no kept version lists it.
 
 **Lane done when**
 
@@ -3477,6 +3477,25 @@ It is two halves that touch different files, if the session wants two workers: t
 
 - An integration test switches a Freshness Check, starts it by hand, decides a doubtful match and confirms a Place from the in-person list through the console API.
 
+#### console · What the owner decided after S1.3-05
+
+- **Owns:** `apps/console/src/**`, `packages/i18n/**`, `design/approved/D-04/**`
+- **Was:** —
+
+**Goal.** The console of S1.3-05 as the owner accepted its proposals on 14 December 2026.
+
+**Tasks**
+
+- [ ] Nest quotes in Russian texts as «Пекарня „Корица“» instead of «Пекарня «Корица»», in `packages/i18n` for every surface.
+- [ ] Show the name of a Place when its dot on the console's map of Places is hovered or focused.
+- [ ] Let a Curator add a Key Place by searching for it from the panel of Key Places, not only from the Place's own page.
+- [ ] Show the hours in the console's list of Places in the reader's language, not in the syntax of OpenStreetMap.
+- [ ] Write the glossary terms of `console-place` (D-04) in lower case in running text, as ui-rules 7.2 does, and export its pictures again.
+
+**Lane done when**
+
+- The browser tests of the console show each of the five in both languages.
+
 ### S1.3-09 · City versions from the base, refreshed daily
 
 - **Status:** dropped
@@ -3535,6 +3554,7 @@ It is two halves that touch different files, if the session wants two workers: t
 - [ ] Run `places-gather` for the country and `city-build` for the first city in the local environment.
 - [ ] Measure the database size, the run's compute time and the size of the city version, and record them beside the estimates of ADR-0030 and ADR-0010.
 - [ ] Run the two yardsticks of S1.2-05 again on the published version and record the difference from the run on the seeded city.
+- [ ] Let the map Freshness Check reach the newest extract of the country. It reads the dated extract the gathering file pins (S1.3-07), so a weekly check reads the same file until the file is edited; an optional block in the gathering file with the current extract and its checksum would do it. How the pin moves is the owner's open proposal of S1.1-06: bring it with a recommendation before this task.
 - [ ] Switch on the Freshness Checks and confirm the first dispatch by the tick.
 
 **Owner only.** Open the first city's area to a Curator.
@@ -4571,6 +4591,7 @@ By the owner's decision of 13 December 2026 this step holds what were three: reg
 - [ ] Handle "credential already in use": the person is signed in to the existing account and the merge of this step (below) is offered; nothing is merged without the answer.
 - [ ] Handle registration started offline: the action waits in the device's queue and completes when the network returns.
 - [ ] End-to-end test on the emulator: a Guest saves Routes and a Profile, links Google, and the identifier, Routes and Profile are unchanged.
+- [ ] Draw the Google button with Google's own "G" mark as Google's brand rules give it, in the app, on the web and in the console (the owner's decision of 14 December 2026). The console offers no Apple sign-in.
 
 **Lane done when**
 
@@ -8670,6 +8691,10 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.3-05 | A page address with broken escapes opens "not found" instead of failing                                                                                                                                                                                                                                                                                                                           | #76          |
 | S1.3-05 | The list of Places has a map view beside the list                                                                                                                                                                                                                                                                                                                                                 | #76          |
 | S1.3-05 | The console lays itself out below 1024 px, so that text at 200 % fits                                                                                                                                                                                                                                                                                                                             | #76          |
+| S1.3-07 | Every test run keeps its temporary files in a folder of its own, removed at its end — child processes and browsers included — and the loader of the preview fonts removes its folder: the developer's temporary folder is memory                                                                                                                                                                  | #78          |
+| S1.3-07 | The DuckDB extension of the integration tests is kept in DuckDB's home folder instead of being downloaded on every run                                                                                                                                                                                                                                                                            | #78          |
+| S1.3-07 | Every city build, not only the daily refresh, reuses the map, the graph and the matrix when nothing they depend on changed                                                                                                                                                                                                                                                                        | #78          |
+| S1.3-07 | Snapshot retention ignores the versions already removed                                                                                                                                                                                                                                                                                                                                           | #78          |
 
 ## Proposals for the owner
 
@@ -8691,7 +8716,6 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.1-09                                 | The pictures of the set-up as assets of their own, and the one the approved drawing of `interests` shows                                                                                                                                                                                                                                         | The set-up reads the photographs of the specimens, and one differs from the drawing                                                                                                                                                                                                                                                                                                    |
 | S1.1-09                                 | `fast-check` as a development dependency of the application                                                                                                                                                                                                                                                                                      | Two lanes wrote a seeded generator of their own in its place                                                                                                                                                                                                                                                                                                                           |
 | S1.1-09                                 | A favicon for the web                                                                                                                                                                                                                                                                                                                            | The browser's request for one is the only 404 of a page                                                                                                                                                                                                                                                                                                                                |
-| S1.3-11; the increment critic of S1.3   | Add to the device check: a Story of Promenade playing while another map application speaks its directions (scenario SC-10) — which of the two is lowered, and whether either stops. Recommended by the session on 13 December 2026: yes, in the protocol of `S1.3-11`                                                                            | Handing directions to another application makes two voices in one pocket; ADR-0005 point 6 checks other audio only as music. The log of `S1.3-10` records every change of audio focus, so either answer needs no new build; it is best answered before the owner's walks                                                                                                               |
 | the critic of the change of 30 November | Split the steps whose lanes share a session but not an outcome: `S2.0-16`, `S2.0-17`, `S1.9-02`                                                                                                                                                                                                                                                  | Each is several independent lanes under one pull request. They were kept together because lanes that do not touch are exactly what agents build side by side; a session that finds one too large for a pull request splits it                                                                                                                                                          |
 | the critic of the change of 30 November | Gather the base of Places with the map Source and matching only before the cloud, and move Freshness Checks, the website check, Proposed Changes and the outbox after Knowledge                                                                                                                                                                  | It would bring Routes chosen by interest forward by about ten steps. It was not done: ADR-0031 makes a base that is kept current part of what a city is published from                                                                                                                                                                                                                 |
 | S1.2-06                                 | Write the numbers the check finds — how many stops one link of each map application holds — into ADR-0032, in place of its "Not verified" lines                                                                                                                                                                                                  | A decision record changes only at the owner's word                                                                                                                                                                                                                                                                                                                                     |
@@ -8775,12 +8799,8 @@ Ideas that came up while working and that are not the business of the step in ha
 | S1.3-04                                 | When one Source fails, match the other against the failed Source's snapshot in force instead of holding the whole gathering                                                                                                                                                                                                                      | Today a failing Source changes nothing in the base, as `NFR-11` asks, but a Source that keeps failing also stops the updates of the other                                                                                                                                                                                                                                              |
 | S1.3-04                                 | Fill `lastCheckedOn` of a city version from the confirmation records (`PLC-1`, `RTE-12`)                                                                                                                                                                                                                                                         | The version's check date does not yet come from what was confirmed                                                                                                                                                                                                                                                                                                                     |
 | S1.3-04                                 | A GIN index on the Places of `planning.route_version` once saved Routes grow                                                                                                                                                                                                                                                                     | The question "does a kept Route refer to this Place" scans the versions                                                                                                                                                                                                                                                                                                                |
-| S1.3-05                                 | Put Google's own "G" mark on the console's sign-in button; no Apple sign-in in the console                                                                                                                                                                                                                                                       | The approved drawing shows a plain button, and the mark is Google's asset under its brand rules (free); Apple sign-in on the web needs a paid Apple developer account, and a few Curators all have Google. Recommended: the mark when S1.8-01 rebuilds sign-in, no Apple                                                                                                               |
-| S1.3-05                                 | Russian nested quotes as «Пекарня „Корица“» instead of «Пекарня «Корица»»                                                                                                                                                                                                                                                                        | The Russian norm nests „…“ inside «…»; a name in quotes within a quoted text reads as two closings today. Recommended: yes, in `packages/i18n` for every surface                                                                                                                                                                                                                       |
-| S1.3-05                                 | A tooltip with the Place's name on the dots of the map of Places in the console                                                                                                                                                                                                                                                                  | Today a dot says nothing until it is clicked; with thousands of Places a Curator scans the map. Recommended: yes                                                                                                                                                                                                                                                                       |
-| S1.3-05                                 | "Add to the list" by search from the panel of Key Places                                                                                                                                                                                                                                                                                         | Today a Curator adds a Key Place from the Place's own page only. Recommended: yes, when S1.3-08 builds the queues                                                                                                                                                                                                                                                                      |
-| S1.3-05                                 | Write the terms of D-04 in lower case ("ключевое место", "вложенные места")                                                                                                                                                                                                                                                                      | The drawing capitalises them, while ui-rules 7.2 writes glossary terms in lower case in running text; the console follows the rules. Recommended: correct the drawing                                                                                                                                                                                                                  |
-| S1.3-05                                 | Decide whether the history offers "Give the edit back" on an undo that was applied                                                                                                                                                                                                                                                               | The API allows undoing an undo, and the console offers it; a Curator may read it as a second undo. Recommended: keep it, the label says what it does                                                                                                                                                                                                                                   |
+| S1.3-07                                 | A violation code of its own for a stop whose Place is no longer in the city's data                                                                                                                                                                                                                                                               | A rebuild names such a stop `permanently-closed`, which reads wrong for a Place hidden, merged or split. Recommended: yes, with the next step that touches the violations of a Route                                                                                                                                                                                                   |
+| S1.3-07                                 | A grace period of a day in retention for versions named only by recently offered Routes                                                                                                                                                                                                                                                          | A device that saves an offered Route offline just after a refresh could not edit it on the server once the version it was planned on is removed. Recommended: yes                                                                                                                                                                                                                      |
 
 ## Plan change log
 

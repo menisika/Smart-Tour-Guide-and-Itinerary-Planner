@@ -65,6 +65,13 @@ interface Held {
 }
 
 /**
+ * How many versions that are not published a process keeps loaded at once:
+ * those of the Routes saved or copied before a refresh, edited now and then
+ * (S1.3-07). One let go is loaded again when it is next asked for.
+ */
+export const EARLIER_VERSIONS_LOADED = 4;
+
+/**
  * The published version of each city, loaded when first needed and kept in
  * memory by city and version (ADR-0009, point 4).
  *
@@ -77,6 +84,8 @@ interface Held {
 @Injectable()
 export class LoadedCities {
   private readonly held = new Map<string, Held>();
+  /** Versions that are not the published one, by `<Travel Mode> <city> <version>`, the last asked for last. */
+  private readonly earlier = new Map<string, LoadedCity>();
 
   constructor(@Inject(PLACES_API) private readonly places: PlacesApi) {}
 
@@ -103,6 +112,40 @@ export class LoadedCities {
     return city;
   }
 
+  /**
+   * One version of the city, published now or earlier, for the Travel Mode
+   * (S1.3-07): what a Route saved or copied before a refresh is edited on.
+   * `null` when the places module keeps no such version, or it has no
+   * network for that mode. The published one is the one {@link published}
+   * holds; an earlier one is loaded once and kept, a few at most.
+   */
+  async version(
+    cityId: string,
+    versionId: string,
+    travelMode: TravelMode,
+  ): Promise<LoadedCity | null> {
+    const published = await this.published(cityId, travelMode);
+    if (published?.manifest.versionId === versionId) return published;
+
+    const key = `${travelMode} ${cityId} ${versionId}`;
+    const known = this.earlier.get(key);
+    if (known !== undefined) {
+      this.earlier.delete(key);
+      this.earlier.set(key, known);
+      return known;
+    }
+    const read = await this.places.cityVersion(cityId, versionId, travelMode);
+    if (read === null) return null;
+    const city = this.earlier.get(key) ?? loadCity(read, travelMode);
+    this.earlier.set(key, city);
+    while (this.earlier.size > EARLIER_VERSIONS_LOADED) {
+      const [oldest] = this.earlier.keys();
+      if (oldest === undefined) break;
+      this.earlier.delete(oldest);
+    }
+    return city;
+  }
+
   /** The identifier of the version of the city that is published now, or `null`. */
   async publishedVersionId(cityId: string): Promise<string | null> {
     return (await this.places.publishedCityVersion(cityId))?.versionId ?? null;
@@ -110,6 +153,9 @@ export class LoadedCities {
 
   /** Which versions are held, as `<Travel Mode> <city> <version>`: for tests and for whoever reports. */
   heldVersions(): readonly string[] {
-    return [...this.held].map(([key, { versionId }]) => `${key} ${versionId}`);
+    return [
+      ...[...this.held].map(([key, { versionId }]) => `${key} ${versionId}`),
+      ...this.earlier.keys(),
+    ];
   }
 }

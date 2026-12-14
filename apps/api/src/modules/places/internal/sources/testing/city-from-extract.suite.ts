@@ -93,7 +93,10 @@ export function describeCityFromExtract(context: () => CityFromExtractContext): 
       const popularity = new FixedPopularity();
       const streets = new ExtractStreets(
         snapshots,
-        { streetsOf: () => Promise.reject(new Error('The city records no extract.')) },
+        {
+          streetsOf: () => Promise.reject(new Error('The city records no extract.')),
+          identityOf: () => Promise.reject(new Error('The city records no extract.')),
+        },
         () => Promise.resolve(settings),
       );
       const build = new CityBuild(

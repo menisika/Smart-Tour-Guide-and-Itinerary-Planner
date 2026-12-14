@@ -34,7 +34,7 @@
 // town (`scripts/fixed-town.mjs`). Nothing here names a city or a Place: the
 // Place walked is the one the list shows first.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -93,7 +93,7 @@ async function serveConsole() {
   });
   const origin = server.resolvedUrls?.local[0]?.replace(/\/+$/, '');
   expect(origin !== undefined, 'The console was not served.');
-  return { server, origin: /** @type {string} */ (origin) };
+  return { server, origin: /** @type {string} */ (origin), outDir };
 }
 
 /** @param {import('playwright').Page} page @param {string} name */
@@ -150,7 +150,7 @@ async function look(page, name) {
 const mapDrawn = (page) =>
   page.waitForSelector('.cs-map-live[data-map-drawn="true"]', { timeout: STEP_MS });
 
-const { server, origin } = await serveConsole();
+const { server, origin, outDir } = await serveConsole();
 const browser = await chromium.launch({
   channel: process.env['CHROME_CHANNEL'] ?? 'chrome',
   headless: true,
@@ -347,4 +347,6 @@ try {
   await new Promise((resolve) => {
     server.httpServer.close(resolve);
   });
+  // The build of the console the walk served, in the temporary files: nothing is left behind.
+  rmSync(outDir, { recursive: true, force: true });
 }

@@ -174,8 +174,9 @@ export type RouteVersion = z.infer<typeof routeVersionSchema>;
 /**
  * The version an edit makes of `parent` (`EDT-8`; ADR-0017, point 4): the
  * Route as the edit leaves it, with the request, the stored request and the
- * data versions of its parent. The device that made the edit and the server
- * that replays it make it alike.
+ * data versions of its parent — or, for an edit that moved the Route onto
+ * another version of the city, a rebuild, those it was computed with. The
+ * device that made the edit and the server that replays it make it alike.
  */
 export function editedVersionOf(
   parent: RouteVersion,
@@ -189,7 +190,8 @@ export function editedVersionOf(
     createdAt: made.createdAt,
     requestId: parent.requestId,
     request: parent.request,
-    versions: parent.versions,
+    // A rebuild moves the Route onto the version of the city it was planned on (S1.3-07).
+    versions: edited.versions ?? parent.versions,
     checkedAt: made.checkedAt ?? parent.checkedAt,
     route: edited.route,
     legLines: [...edited.legLines],

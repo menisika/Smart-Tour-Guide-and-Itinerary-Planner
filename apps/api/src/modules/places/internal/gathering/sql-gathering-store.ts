@@ -13,6 +13,17 @@ import type { LinkedBy, PairEvidence } from '../matching/matcher.ts';
 export interface KeptLink {
   readonly placeId: string;
   readonly linkedBy: LinkedBy | 'adopted' | 'curator';
+  /** Since when the runs of its Source no longer give the record; `null` while they do. */
+  readonly goneSince: Date | null;
+}
+
+/** Two origins that disagree on an attribute where no Curator looks (ADR-0031, point 11). */
+export interface Disagreement {
+  readonly placeId: string;
+  readonly attribute: string;
+  readonly originKey: string;
+  readonly offered: unknown;
+  readonly runId: string | null;
 }
 
 /** A link to write. */
@@ -75,15 +86,16 @@ export class SqlGatheringStore {
       record_id: string;
       place_id: string;
       linked_by: KeptLink['linkedBy'];
+      gone_since: Date | null;
     }>(sql`
-      select source_id, record_id, place_id::text as place_id, linked_by
+      select source_id, record_id, place_id::text as place_id, linked_by, gone_since
         from places.source_link
        where source_id = any(${[...sourceIds]}::text[])
     `);
     return new Map(
       found.rows.map((row) => [
         `${row.source_id} ${row.record_id}`,
-        { placeId: row.place_id, linkedBy: row.linked_by },
+        { placeId: row.place_id, linkedBy: row.linked_by, goneSince: row.gone_since },
       ]),
     );
   }
@@ -260,10 +272,16 @@ export class SqlGatheringStore {
 
   /**
    * Marks the linked records of a Source its run no longer gave as gone since
-   * now, and those it gives again as back. A run that gives what the last one
-   * gave writes nothing.
+   * `now` — the clock of the run, which the status rules count the days of
+   * an absence by — and those it gives again as back. A run that gives what
+   * the last one gave writes nothing.
    */
-  async markSeen(tx: Transaction, sourceId: string, recordIds: readonly string[]): Promise<void> {
+  async markSeen(
+    tx: Transaction,
+    sourceId: string,
+    recordIds: readonly string[],
+    now: Date,
+  ): Promise<void> {
     await tx.query(sql`
       update places.source_link link
          set gone_since = null
@@ -273,11 +291,104 @@ export class SqlGatheringStore {
     `);
     await tx.query(sql`
       update places.source_link link
-         set gone_since = now()
+         set gone_since = ${now}
        where link.source_id = ${sourceId}
          and link.gone_since is null
          and not (link.record_id = any(${[...recordIds]}::text[]))
     `);
+  }
+
+  /**
+   * Links a record to another Place: the Place made of a record that moved
+   * beyond the set distance (ADR-0031, point 10), which leaves the old Place
+   * behind to be closed.
+   */
+  async relink(
+    tx: Transaction,
+    link: {
+      readonly sourceId: string;
+      readonly recordId: string;
+      readonly placeId: string;
+      readonly runId: string;
+    },
+  ): Promise<void> {
+    await tx.query(sql`
+      update places.source_link
+         set place_id = ${link.placeId}::bigint, linked_by = 'created', score = null,
+             run_id = ${link.runId}::bigint, linked_at = now(), gone_since = null
+       where source_id = ${link.sourceId} and record_id = ${link.recordId}
+    `);
+  }
+
+  /**
+   * Counts what two origins disagree on where no Curator looks, and lets go
+   * of a disagreement that is over: `kept` are the disagreements of this run,
+   * `settled` the Place, attribute and origin of every other value it offered.
+   */
+  async recordDisagreements(
+    tx: Transaction,
+    kept: readonly Disagreement[],
+    settled: readonly Pick<Disagreement, 'placeId' | 'attribute' | 'originKey'>[],
+    now: Date,
+  ): Promise<void> {
+    if (settled.length > 0) {
+      await tx.query(sql`
+        delete from places.disagreement held
+         using jsonb_to_recordset(${JSON.stringify(
+           settled.map((one) => ({
+             place_id: one.placeId,
+             attribute: one.attribute,
+             origin_key: one.originKey,
+           })),
+         )}::jsonb) as given(place_id bigint, attribute text, origin_key text)
+         where held.place_id = given.place_id
+           and held.attribute = given.attribute
+           and held.origin_key = given.origin_key
+      `);
+    }
+    if (kept.length === 0) return;
+    await tx.query(sql`
+      insert into places.disagreement
+        (place_id, attribute, origin_key, offered, first_seen_at, last_seen_at, run_id)
+      select given.place_id, given.attribute, given.origin_key, given.offered, ${now}, ${now},
+             given.run_id
+        from jsonb_to_recordset(${JSON.stringify(
+          kept.map((one) => ({
+            place_id: one.placeId,
+            attribute: one.attribute,
+            origin_key: one.originKey,
+            offered: one.offered,
+            run_id: one.runId,
+          })),
+        )}::jsonb) as given(place_id bigint, attribute text, origin_key text, offered jsonb,
+                            run_id bigint)
+      on conflict (place_id, attribute, origin_key) do update
+        set offered = excluded.offered, last_seen_at = excluded.last_seen_at,
+            run_id = excluded.run_id
+    `);
+  }
+
+  /** The disagreements counted, of these Places or of all, in the order of Place and attribute. */
+  async disagreements(placeIds?: readonly string[]): Promise<readonly Disagreement[]> {
+    const found = await this.database.query<{
+      place_id: string;
+      attribute: string;
+      origin_key: string;
+      offered: unknown;
+      run_id: string | null;
+    }>(sql`
+      select place_id::text as place_id, attribute, origin_key, offered, run_id::text as run_id
+        from places.disagreement
+       where ${placeIds === undefined}::boolean or place_id = any(${[...(placeIds ?? [])]}::bigint[])
+       order by place_id, attribute, origin_key
+    `);
+    return found.rows.map((row) => ({
+      placeId: row.place_id,
+      attribute: row.attribute,
+      originKey: row.origin_key,
+      offered: row.offered,
+      runId: row.run_id,
+    }));
   }
 
   /** Queues doubtful pairs; a pair queued or decided before is left as it is. */

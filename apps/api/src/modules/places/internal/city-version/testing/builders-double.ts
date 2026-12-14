@@ -6,7 +6,7 @@ import type {
   CityNetworkBuilder,
   CityNetworkRequest,
 } from '../../city-build/city-build.api.ts';
-import { canonicalJsonBytes } from '../canonical-json.ts';
+import { canonicalJsonBytes, sha256Hex } from '../canonical-json.ts';
 
 /**
  * Doubles of the two parts the build of a city version calls — the network of
@@ -48,6 +48,25 @@ export function networkBuilderDouble(
     requests: [],
     streets: 'the streets as they were first drawn',
     unreachablePlaceIds: [],
+
+    inputKeyOf(request) {
+      return Promise.resolve(
+        sha256Hex(
+          canonicalJsonBytes({
+            streets: double.streets,
+            cityId: request.city.cityId,
+            marginMeters: request.city.graphMarginMeters,
+            travelMode: request.travelMode,
+            places: request.places.map(({ placeId, location }) => [
+              placeId,
+              location.latitude,
+              location.longitude,
+            ]),
+            cutOffSeconds: request.cutOffSeconds,
+          }),
+        ),
+      );
+    },
 
     async buildNetwork(request) {
       double.requests.push(request);
@@ -123,6 +142,17 @@ export function mapCutterDouble(files: ObjectStore): MapCutterDouble {
     cut: [],
     sources: [],
     source: 'the map as it was first drawn',
+
+    inputKeyOf(city, source) {
+      return sha256Hex(
+        canonicalJsonBytes({
+          source: source ?? double.source,
+          cityId: city.cityId,
+          marginMeters: city.graphMarginMeters,
+          boundary: city.boundary,
+        }),
+      );
+    },
 
     async cutMap(city, source) {
       double.cut.push(city.cityId);

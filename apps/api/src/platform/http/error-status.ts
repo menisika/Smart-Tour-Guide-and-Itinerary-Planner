@@ -70,4 +70,9 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'console.undo-refused': 409,
   'console.merge-refused': 409,
   'console.split-refused': 409,
+
+  // The scheduler (`packages/contracts/src/scheduler.ts`).
+  'scheduler.launch-unknown': 404,
+  // Only the worker and the jobs registered for launching are started over the API.
+  'scheduler.job-unknown': 422,
 };

@@ -123,7 +123,10 @@ describe('the map Source of the fixed town, from its double', () => {
     const fromSnapshot = await networkFrom(
       new ExtractStreets(
         snapshots,
-        { streetsOf: () => Promise.reject(new Error('The streets file was read.')) },
+        {
+          streetsOf: () => Promise.reject(new Error('The streets file was read.')),
+          identityOf: () => Promise.reject(new Error('The streets file was read.')),
+        },
         () => Promise.resolve(settings),
       ),
     );

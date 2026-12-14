@@ -235,7 +235,11 @@ export function changeOfEdit(edit: LocalEdit): RouteChange {
  *   it straight (ADR-0009, point 5);
  * - `violations` is what the verifier found, each with its size (`EDT-1`);
  * - `places` and `breaks` are those of the stops, and `travel` what the next
- *   edit is computed with, its spare Places included.
+ *   edit is computed with, its spare Places included;
+ * - `versions` is what an edit that moved the Route onto another version of
+ *   the city was computed with — a rebuild plans on the published version
+ *   (S1.3-07) — and is left out by every edit that stays on the version of
+ *   its parent.
  */
 export const routeEditedSchema = z
   .strictObject({
@@ -246,6 +250,7 @@ export const routeEditedSchema = z
     breaks: z.array(z.strictObject({ breakId: identifierSchema, placeId: identifierSchema })),
     travel: routeEditGroundSchema,
     change: routeChangeSchema,
+    versions: planningVersionsSchema.optional(),
   })
   .refine((edited) => edited.legLines.length === edited.route.legs.length, {
     path: ['legLines'],

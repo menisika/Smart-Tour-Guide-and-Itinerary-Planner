@@ -9,6 +9,8 @@ import type {
   CityNetworkRequest,
 } from '../city-build.api.ts';
 import { writeNodeCoordinates } from '@promenade/geo';
+
+import { canonicalJson, sha256Hex } from '../../city-version/canonical-json.ts';
 import {
   buildPedestrianNetwork,
   DEFAULT_PEDESTRIAN_NETWORK_SETTINGS,
@@ -55,6 +57,29 @@ export class PedestrianNetworkBuilder implements CityNetworkBuilder {
     @Optional() @Inject(PEDESTRIAN_NETWORK_SETTINGS) settings?: PedestrianNetworkSettings,
   ) {
     this.settings = settings ?? DEFAULT_PEDESTRIAN_NETWORK_SETTINGS;
+  }
+
+  async inputKeyOf(request: CityNetworkRequest): Promise<string> {
+    return sha256Hex(
+      new TextEncoder().encode(
+        canonicalJson({
+          network: 'pedestrian',
+          format: 1,
+          cityId: request.city.cityId,
+          boundary: JSON.parse(JSON.stringify(request.city.boundary)) as never,
+          marginMeters: request.city.graphMarginMeters,
+          travelMode: request.travelMode,
+          streets: await this.streets.identityOf(request.city),
+          places: request.places.map(({ placeId, location }) => [
+            placeId,
+            location.latitude,
+            location.longitude,
+          ]),
+          cutOffSeconds: request.cutOffSeconds,
+          settings: JSON.parse(JSON.stringify(this.settings)) as never,
+        }),
+      ),
+    );
   }
 
   async buildNetwork(

@@ -72,7 +72,10 @@ async function buildTown(
   const files = new InMemoryObjectStore();
   const builder = new PedestrianNetworkBuilder(
     files,
-    { streetsOf: () => Promise.resolve(options.streets ?? drawn) },
+    {
+      streetsOf: () => Promise.resolve(options.streets ?? drawn),
+      identityOf: () => Promise.resolve('the streets drawn by hand'),
+    },
     options.settings,
   );
   const built = await builder.buildNetwork({
@@ -444,6 +447,7 @@ describe('the network of the fixed town, read by the planner', () => {
     const files = new InMemoryObjectStore();
     const builder = new PedestrianNetworkBuilder(files, {
       streetsOf: () => Promise.resolve(drawn),
+      identityOf: () => Promise.resolve('the streets drawn by hand'),
     });
 
     expect(

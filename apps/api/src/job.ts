@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 
 import { batchJobs } from './jobs/registry.ts';
+import { asLaunched } from './platform/scheduler/index.ts';
 import { WorkerModule } from './worker.module.ts';
 
 export class UnknownJobError extends Error {
@@ -13,7 +14,11 @@ export class UnknownJobError extends Error {
   }
 }
 
-/** Runs one batch job to its end and returns (ADR-0003, point 3). */
+/**
+ * Runs one batch job to its end and returns (ADR-0003, point 3). Launched by
+ * the API, it records its start and its end with its exit status under its
+ * launch (`asLaunched`).
+ */
 export async function runJob(
   name: string | undefined,
   args: readonly string[] = [],
@@ -23,7 +28,7 @@ export async function runJob(
 
   const app = await NestFactory.createApplicationContext(WorkerModule);
   try {
-    await job.run(app, args);
+    await asLaunched(app, () => job.run(app, args));
   } finally {
     await app.close();
   }

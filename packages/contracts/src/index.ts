@@ -26,5 +26,6 @@ export * from './planning.ts';
 export * from './route-pages.ts';
 export * from './route-runs.ts';
 export * from './saved-routes.ts';
+export * from './scheduler.ts';
 export * from './themes.ts';
 export * from './travel-transfer.ts';

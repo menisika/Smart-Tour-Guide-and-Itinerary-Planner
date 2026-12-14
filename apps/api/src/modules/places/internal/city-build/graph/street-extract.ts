@@ -41,6 +41,12 @@ export interface StreetExtractSource {
    * the build. The order of what it holds does not matter.
    */
   streetsOf(city: City): Promise<StreetExtract>;
+  /**
+   * What the streets of the city are read from, as text that changes whenever
+   * they may: the snapshot of the extract the city records, or the hash of a
+   * file's content (S1.3-07). The key of a network names it.
+   */
+  identityOf(city: City): Promise<string>;
 }
 export const STREET_EXTRACT_SOURCE = Symbol('StreetExtractSource');
 
