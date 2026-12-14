@@ -12,6 +12,7 @@ import {
 } from '../gathering/places-gathering.service.ts';
 import { POPULARITY_API, type PopularityApi } from '../popularity/popularity.api.ts';
 import { readSeed } from '../seed/seed-files.ts';
+import { WEBSITE_CHECK_START, type WebsiteCheckStart } from '../websites/websites.providers.ts';
 import { FreshnessCheckStore } from './freshness-check-store.ts';
 import {
   type CheckedCountry,
@@ -96,6 +97,7 @@ export const freshnessProviders: Provider[] = [
       APP_CONFIG,
       CityVersionRegister,
       { token: JOB_LAUNCHER, optional: true },
+      { token: WEBSITE_CHECK_START, optional: true },
     ],
     useFactory: (
       store: FreshnessCheckStore,
@@ -105,6 +107,7 @@ export const freshnessProviders: Provider[] = [
       config: AppConfig,
       register: CityVersionRegister,
       launcher: JobLauncher | undefined,
+      website: WebsiteCheckStart | undefined,
     ) =>
       new FreshnessChecks({
         store,
@@ -123,6 +126,7 @@ export const freshnessProviders: Provider[] = [
           return city === undefined ? null : { cityId: city.cityId, seedDir };
         },
         launcher: launcher ?? null,
+        website: website ?? null,
       }),
   },
   PlacesScheduling,

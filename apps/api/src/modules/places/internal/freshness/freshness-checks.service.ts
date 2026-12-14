@@ -16,7 +16,7 @@ import type { FreshnessCheckStore } from './freshness-check-store.ts';
 export const FRESHNESS_CHECK_JOB = 'freshness-check';
 
 /** The checks of the table and what each reads (ADR-0031, point 15). */
-export const FRESHNESS_CHECKS = ['map', 'wikidata', 'popularity'] as const;
+export const FRESHNESS_CHECKS = ['map', 'wikidata', 'popularity', 'website'] as const;
 export type FreshnessCheckId = (typeof FRESHNESS_CHECKS)[number];
 
 function isCheck(checkId: string): checkId is FreshnessCheckId {
@@ -50,6 +50,17 @@ export interface FreshnessChecksParts {
   } | null>;
   /** The launcher of the jobs; `null` in a process that launches none. */
   readonly launcher: JobLauncher | null;
+  /**
+   * Starts a run of the website check (S1.3-08): its durable workflow
+   * enqueued under the run's key, and the worker started; `null` in a
+   * process that starts no workflow.
+   */
+  readonly website: {
+    start(
+      runKey: string,
+      now: Date,
+    ): Promise<{ readonly workflowId: string; readonly launch: JobLaunch }>;
+  } | null;
 }
 
 function gatheringLine(country: string, report: GatheringReport): string {
@@ -100,7 +111,9 @@ export class FreshnessChecks implements FreshnessChecksApi {
       report =
         checkId === 'popularity'
           ? await this.popularity(now)
-          : await this.sources(checkId, referrers, now);
+          : checkId === 'website'
+            ? await this.website(now)
+            : await this.sources(checkId, referrers, now);
     } catch (error) {
       const failure = error instanceof Error ? error.message : String(error);
       await this.parts.store.ran(checkId, { state: 'failed', failure }, now);
@@ -118,6 +131,14 @@ export class FreshnessChecks implements FreshnessChecksApi {
 
   async startByHand(checkId: string, now: Date): Promise<JobLaunch> {
     if (!isCheck(checkId)) throw new UnknownFreshnessCheckError(checkId);
+    if (checkId === 'website') {
+      // The API enqueues the check's workflow and starts the worker itself (ADR-0012, point 3).
+      if (this.parts.website === null) {
+        throw new Error('This process starts no workflow: the check is started through the API.');
+      }
+      const minute = now.toISOString().slice(0, 16);
+      return (await this.parts.website.start(`by-hand@${minute}`, now)).launch;
+    }
     if (this.parts.launcher === null) {
       throw new Error('This process launches no job: a check is started by hand through the API.');
     }
@@ -156,6 +177,28 @@ export class FreshnessChecks implements FreshnessChecksApi {
       }
     }
     return { checkId, outcome: failures.length === 0 ? 'succeeded' : 'failed', lines, failures };
+  }
+
+  /**
+   * The website check (ADR-0031, points 17 and 18): a durable workflow, run
+   * by the worker this starts, once an hour at most from the tick.
+   */
+  private async website(now: Date): Promise<FreshnessRunReport> {
+    if (this.parts.website === null) {
+      throw new Error(
+        'This process starts no workflow: the website check runs from the API or its job.',
+      );
+    }
+    const hour = now.toISOString().slice(0, 13);
+    const started = await this.parts.website.start(`tick@${hour}`, now);
+    return {
+      checkId: 'website',
+      outcome: 'succeeded',
+      lines: [
+        `the websites are read by the workflow ${started.workflowId}; the worker was ${started.launch.launched ? 'launched' : 'launched already'} (${started.launch.launchId})`,
+      ],
+      failures: [],
+    };
   }
 
   private async popularity(now: Date): Promise<FreshnessRunReport> {

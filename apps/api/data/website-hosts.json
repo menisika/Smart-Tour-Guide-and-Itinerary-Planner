@@ -1,0 +1,62 @@
+{
+  "about": "Hosts whose pages are not a Place's own website (ADR-0031, point 17): a social network, a map, a listing or booking service, a messenger, a page builder's shared domain. The website Freshness Check reads none of them: a Place whose website address is on one of these hosts — or under one, as a subdomain — has no website of its own and is kept current from the list of Places to check in person. An address several Places share (a chain, a directory) is left out by the check itself, not by this list. Hosts are written without `www.`.",
+  "notOwn": {
+    "social": [
+      "facebook.com",
+      "fb.com",
+      "instagram.com",
+      "vk.com",
+      "vk.ru",
+      "ok.ru",
+      "twitter.com",
+      "x.com",
+      "tiktok.com",
+      "youtube.com",
+      "youtu.be",
+      "linkedin.com",
+      "pinterest.com",
+      "threads.net"
+    ],
+    "messengers": [
+      "t.me",
+      "telegram.me",
+      "wa.me",
+      "viber.com",
+      "linktr.ee",
+      "taplink.cc",
+      "taplink.ws"
+    ],
+    "maps": [
+      "google.com",
+      "goo.gl",
+      "maps.app.goo.gl",
+      "yandex.by",
+      "yandex.ru",
+      "yandex.com",
+      "2gis.by",
+      "2gis.ru",
+      "openstreetmap.org",
+      "osm.org",
+      "maps.apple.com",
+      "wikimapia.org"
+    ],
+    "listings": [
+      "tripadvisor.com",
+      "tripadvisor.ru",
+      "foursquare.com",
+      "booking.com",
+      "airbnb.com",
+      "ostrovok.ru",
+      "relax.by",
+      "restoclub.ru",
+      "restorating.ru",
+      "afisha.ru",
+      "yell.ru",
+      "zoon.ru",
+      "flamp.ru",
+      "kudago.com",
+      "wikipedia.org",
+      "wikidata.org"
+    ]
+  }
+}

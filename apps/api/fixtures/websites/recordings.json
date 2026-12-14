@@ -1,0 +1,114 @@
+{
+  "about": "Pages of the websites of the fixed town's Places as they were recorded for the website Freshness Check (S1.3-08; ADR-0031, point 17), replayed by `RecordedTransport` of `src/ports/web-pages` so that no request leaves the machine. The websites are invented, on the reserved domain `example.test`; every page carries a private sentinel — a name, a telephone number and an address of a person, in its footer — that no stored record may hold. Each case of the check is here: schema.org markup in JSON-LD (`korica`, equal to the base; `u-mosta`, other hours) and in microdata (`museum`); hours in text only, in Russian (`samovar`), `be` (`vezha`) and English (`hotel`); a robots file that refuses every client (`most`) and one that refuses this client a folder (`garden`); a server that refuses (`fontan`, 403); a host whose name does not resolve (`zarya-kino`) and a page that is gone (`kolodets`, 404, for no answer is recorded); a page about something else (`bani`); a server error (`broken`) and a request that never answers (`slow`). The variant of the town's extract in `integration/website-check.test.ts` writes these addresses on its Places.",
+  "answers": [
+    {
+      "address": "https://korica.example.test/robots.txt",
+      "status": 200,
+      "contentType": "text/plain",
+      "file": "pages/robots-open.txt"
+    },
+    {
+      "address": "https://korica.example.test/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "file": "pages/korica.html"
+    },
+    {
+      "address": "https://u-mosta.example.test/robots.txt",
+      "status": 200,
+      "contentType": "text/plain",
+      "file": "pages/robots-open.txt"
+    },
+    {
+      "address": "http://u-mosta.example.test/",
+      "status": 301,
+      "location": "https://u-mosta.example.test/"
+    },
+    {
+      "address": "https://u-mosta.example.test/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "file": "pages/u-mosta.html"
+    },
+    {
+      "address": "https://samovar.example.test/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "file": "pages/samovar.html"
+    },
+    {
+      "address": "https://hotel.example.test/robots.txt",
+      "status": 200,
+      "contentType": "text/plain",
+      "file": "pages/robots-open.txt"
+    },
+    {
+      "address": "https://hotel.example.test/en/",
+      "status": 200,
+      "contentType": "text/html",
+      "file": "pages/hotel.html"
+    },
+    {
+      "address": "https://vezha.example.test/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "file": "pages/vezha.html"
+    },
+    {
+      "address": "https://museum.example.test/robots.txt",
+      "status": 200,
+      "contentType": "text/plain",
+      "file": "pages/robots-only-promenade.txt"
+    },
+    {
+      "address": "https://museum.example.test/history",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "file": "pages/museum.html"
+    },
+    {
+      "address": "https://garden.example.test/robots.txt",
+      "status": 200,
+      "contentType": "text/plain",
+      "file": "pages/robots-only-promenade.txt"
+    },
+    {
+      "address": "https://garden.example.test/private/hours",
+      "status": 200,
+      "contentType": "text/html",
+      "file": "pages/museum.html"
+    },
+    {
+      "address": "https://most.example.test/robots.txt",
+      "status": 200,
+      "contentType": "text/plain",
+      "file": "pages/robots-closed.txt"
+    },
+    {
+      "address": "https://most.example.test/",
+      "status": 200,
+      "contentType": "text/html",
+      "file": "pages/samovar.html"
+    },
+    {
+      "address": "https://fontan.example.test/",
+      "status": 403,
+      "contentType": "text/html",
+      "file": "pages/fontan.html"
+    },
+    { "host": "zarya-kino.example.test", "noSuchHost": true },
+    {
+      "address": "https://bani.example.test/",
+      "status": 200,
+      "contentType": "text/html; charset=utf-8",
+      "file": "pages/bani.html"
+    },
+    {
+      "address": "https://broken.example.test/",
+      "status": 503,
+      "contentType": "text/html",
+      "file": "pages/broken.html"
+    },
+    { "address": "https://slow.example.test/", "timeout": true }
+  ]
+}

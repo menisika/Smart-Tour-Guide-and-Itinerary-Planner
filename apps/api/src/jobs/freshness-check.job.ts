@@ -8,7 +8,7 @@ export interface FreshnessCheckRunner {
   run(checkId: string, referrers: PlaceReferrers, now: Date): Promise<FreshnessRunReport>;
 }
 
-const USAGE = 'Usage: job freshness-check <map | wikidata | popularity>';
+const USAGE = 'Usage: job freshness-check <map | wikidata | popularity | website>';
 
 /**
  * `job freshness-check <check>` (S1.3-07; ADR-0031, point 15): runs one
@@ -26,7 +26,7 @@ export function createFreshnessCheckJob(parts: {
   return {
     name: 'freshness-check',
     description:
-      'run one Freshness Check — the map, Wikidata or the Sources of popularity — and write what it finds as change records',
+      'run one Freshness Check — the map, Wikidata, the Sources of popularity, or the websites of the Places, whose durable workflow it enqueues for the worker — and write what it finds as change records',
     async run(app, args) {
       const [checkId] = args;
       if (checkId === undefined || args.length !== 1) throw new Error(USAGE);

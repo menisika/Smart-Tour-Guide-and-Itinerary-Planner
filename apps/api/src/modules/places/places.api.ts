@@ -20,16 +20,27 @@ import type {
   ChangeRecord,
   CityVersionManifest,
   CityVersionPlace,
+  ConsoleChange,
+  ConsoleChanges,
+  ConsoleChangesQuery,
+  ConsoleCheckRuns,
   ConsoleErrorCode,
+  ConsoleFreshnessCheck,
+  ConsoleFreshnessChecks,
+  ConsoleHeldRun,
   ConsoleHistory,
   ConsoleHours,
   ConsolePlace,
   ConsolePlaces,
   ConsolePlacesQuery,
+  ConsoleSources,
+  ConsoleWebsites,
   CuratorEdit,
+  HeldRun,
   HoursConfidence,
   PlaceHistory,
   PlaceName,
+  PlaceRef,
   Price,
   ProposedChange,
   SourceRecordRef,
@@ -552,7 +563,7 @@ export interface PlacesApi {
  * the job `freshness-check <check>` when it is due.
  */
 export interface FreshnessCheck {
-  /** What is checked: `map`, `wikidata`, `popularity`. */
+  /** What is checked: `map`, `wikidata`, `popularity`, `website`. */
   readonly checkId: string;
   readonly everyDays: number;
   readonly enabled: boolean;
@@ -604,7 +615,9 @@ export const FRESHNESS_CHECKS_API = Symbol('FreshnessChecksApi');
 /** A check that is not one of the table. */
 export class UnknownFreshnessCheckError extends Error {
   constructor(readonly checkId: string) {
-    super(`No Freshness Check "${checkId}": the table holds map, wikidata and popularity.`);
+    super(
+      `No Freshness Check "${checkId}": the table holds map, wikidata, popularity and website.`,
+    );
     this.name = 'UnknownFreshnessCheckError';
   }
 }
@@ -659,3 +672,161 @@ export interface CityRefreshApi {
   }): Promise<readonly CityRefreshReport[]>;
 }
 export const CITY_REFRESH_API = Symbol('CityRefreshApi');
+
+// ── The Sources tab of the console (S1.3-08) ─────────────────────────────────
+
+/** A change of a Freshness Check by a Curator, as it was and as it is. */
+export interface CheckChanged {
+  readonly before: ConsoleFreshnessCheck;
+  readonly after: ConsoleFreshnessCheck;
+}
+
+/**
+ * What the Sources tab of the console reads and does (ADR-0030, points 7, 10,
+ * 11, 15; ADR-0031, points 15 and 21): each Source the base reads, from the
+ * ledger of its runs, with the Places counted by country, region and city
+ * and the doubtful matches of the city; the table of Freshness Checks with
+ * what each found and its runs. What a Curator changes is written in the
+ * caller's unit of work, where the console writes its entry of the audit
+ * log; a refusal is a {@link CuratorRefusalError}.
+ */
+export interface SourcesApi {
+  /** The Sources of a city, its coverage and its open doubtful pairs; `null` for a city the base does not hold. */
+  sources(cityId: string): Promise<ConsoleSources | null>;
+  /**
+   * A Curator decides a doubtful pair: `same` links the record to the Place
+   * (ADR-0030, point 7); `different` is remembered, and the pair is never
+   * queued or matched again. `false` when the pair is not open.
+   */
+  decideDoubtful(
+    tx: Transaction,
+    pair: { readonly sourceId: string; readonly recordId: string; readonly placeId: string },
+    decision: 'same' | 'different',
+    curator: CuratorRef,
+  ): Promise<boolean>;
+  /** The table of Freshness Checks, each with what it found in the last thirty days. */
+  freshnessChecks(now: Date): Promise<ConsoleFreshnessChecks>;
+  /** The runs of a check, newest first; `null` for a check the table does not hold. */
+  checkRuns(checkId: string): Promise<ConsoleCheckRuns | null>;
+  /**
+   * Switches a check on or off, or changes how often it runs; `null` for a
+   * check the table does not hold.
+   */
+  changeCheck(
+    tx: Transaction,
+    checkId: string,
+    change: { readonly enabled?: boolean; readonly everyDays?: number },
+    now: Date,
+  ): Promise<CheckChanged | null>;
+}
+export const SOURCES_API = Symbol('SourcesApi');
+
+// ── The website Freshness Check and the Places to check in person (S1.3-08) ─
+
+/**
+ * What the website Freshness Check found and the list of Places to check in
+ * person (ADR-0031, points 17 and 19), as the console's Sources tab reads and
+ * answers them. Every write is change records in the caller's unit of work —
+ * the console writes its entry of the audit log in the same one — and
+ * refuses with a {@link CuratorRefusalError}.
+ */
+export interface WebsitesApi {
+  /**
+   * The fragments of the websites of a city's areas opened to a Curator,
+   * beside the hours of the base; the shares of how the last readings went;
+   * and the Places to check in person, in their order. `null` for a city the
+   * base does not hold.
+   */
+  websites(cityId: string): Promise<ConsoleWebsites | null>;
+  /**
+   * The hours a fragment shows, entered by the Curator: an accepted change of
+   * `openingHours` with the fragment as its evidence. Refused when the
+   * reading is not open, or the hours cannot be read.
+   */
+  enterHours(
+    tx: Transaction,
+    readingId: string,
+    openingHours: string,
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /** The fragment is dismissed: nothing of the Place changes. */
+  dismissReading(tx: Transaction, readingId: string, curator: CuratorRef): Promise<void>;
+  /**
+   * The Place is confirmed as it stands, checked in person: a confirmation
+   * of its status, and of its hours when it states them. It goes to the end
+   * of the list.
+   */
+  confirmPlace(
+    tx: Transaction,
+    placeId: string,
+    curator: CuratorRef,
+  ): Promise<{ readonly place: PlaceRef; readonly records: readonly ChangeRecord[] }>;
+}
+export const WEBSITES_API = Symbol('WebsitesApi');
+
+// ── The queue of Proposed Changes and the held runs (S1.3-08) ────────────────
+
+/** The job that applies a held run a Curator released: `job held-run-release <held run>`. */
+export const HELD_RUN_RELEASE_JOB = 'held-run-release';
+
+/**
+ * The queue of Proposed Changes and the runs held for a Curator (`PLC-13`,
+ * `CUR-12`; ADR-0031, points 12 and 13): what the console's page of changes
+ * reads and answers. Each answer is change records in the caller's unit of
+ * work — the console writes its entry of the audit log in the same one —
+ * and refuses with a {@link CuratorRefusalError}.
+ */
+export interface ChangeQueueApi {
+  /**
+   * The open Proposed Changes of a city grouped by run and sort, a Place's
+   * together, ordered by Key Place, popularity and age; the held runs; what
+   * was applied without a person in the last thirty days. `null` for a city
+   * the base does not hold.
+   */
+  changes(
+    cityId: string,
+    query: ConsoleChangesQuery,
+    referrers: PlaceReferrers,
+    now: Date,
+  ): Promise<ConsoleChanges | null>;
+  /** One change record with its evidence, the other origins beside it, and whether it can be undone. */
+  change(recordId: string, referrers: PlaceReferrers): Promise<ConsoleChange | null>;
+  /** A held run with the runs of its Sources before it; `null` when there is none. */
+  heldRun(heldRunId: string): Promise<ConsoleHeldRun | null>;
+  accept(tx: Transaction, recordId: string, curator: CuratorRef): Promise<readonly ChangeRecord[]>;
+  reject(tx: Transaction, recordId: string, curator: CuratorRef): Promise<readonly ChangeRecord[]>;
+  /** Accepts a Proposed Change with the Curator's value: the hours, a name, the status, the kind. */
+  editAndAccept(
+    tx: Transaction,
+    recordId: string,
+    value: AttributeValue,
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /** Accepts at once open Proposed Changes of one low-risk group, all or none. */
+  acceptGroup(
+    tx: Transaction,
+    groupId: string,
+    recordIds: readonly string[],
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /**
+   * Releases a held run — only the last held over its country —: it stands
+   * `releasing` until its job, {@link launchRelease}, applies it.
+   */
+  releaseHeldRun(
+    tx: Transaction,
+    heldRunId: string,
+    curator: CuratorRef,
+    now: Date,
+  ): Promise<HeldRun>;
+  /** Launches the job that applies a released run; two launches within a minute are one. */
+  launchRelease(heldRunId: string, now: Date): Promise<JobLaunch>;
+  /** Discards a held run: nothing of it is applied. */
+  discardHeldRun(
+    tx: Transaction,
+    heldRunId: string,
+    curator: CuratorRef,
+    now: Date,
+  ): Promise<HeldRun>;
+}
+export const CHANGE_QUEUE_API = Symbol('ChangeQueueApi');
