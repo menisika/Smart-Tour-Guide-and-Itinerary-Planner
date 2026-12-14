@@ -8,6 +8,7 @@ import { routeEditErrorCodes } from './planning-editing.ts';
 import { routePageErrorCodes } from './route-pages.ts';
 import { routeRunErrorCodes } from './route-runs.ts';
 import { savedRouteErrorCodes } from './saved-routes.ts';
+import { schedulerErrorCodes } from './scheduler.ts';
 
 /**
  * The one envelope every error answer of the API uses (ADR-0025, point 5).
@@ -94,6 +95,7 @@ export const errorCodes = [
   ...routePageErrorCodes,
   ...journalErrorCodes,
   ...consoleErrorCodes,
+  ...schedulerErrorCodes,
 ] as const;
 
 export const errorCodeSchema = z.enum(errorCodes);

@@ -45,6 +45,13 @@ import {
 } from './route-pages.ts';
 import { routeRunListSchema, routeRunSchema } from './route-runs.ts';
 import {
+  jobLaunchAnswerSchema,
+  jobLaunchRequestSchema,
+  jobLaunchSchema,
+  launchIdParamsSchema,
+  tickReportSchema,
+} from './scheduler.ts';
+import {
   routeActionAnswerSchema,
   routeEntrySchema,
   routeIdSchema,
@@ -83,12 +90,17 @@ type NamedValues = z.ZodObject;
  *   names in `roles` (`ACC-7…9`); anything else is refused with
  *   `access.refused` and logged. Who holds which role is read from the
  *   database on every request, never from the token (ADR-0019, point 6).
+ * - `scheduler` — the platform's one scheduler job and whoever operates the
+ *   environment (ADR-0024, rule 3): the request carries the scheduler's
+ *   credential in the header `SCHEDULER_HEADER` of `scheduler.ts` — locally a
+ *   secret shared with the cron container, in the cloud the scheduler's
+ *   identity token (S2.0-11). Anything else is refused with `access.refused`.
  *
  * The token travels in the header {@link AUTHORIZATION_HEADER} as
  * `Bearer <token>`. A token that is sent is verified whatever the endpoint:
  * a forged or expired one is refused on a public endpoint too.
  */
-export const endpointAccesses = ['public', 'person', 'internal'] as const;
+export const endpointAccesses = ['public', 'person', 'internal', 'scheduler'] as const;
 export type EndpointAccess = (typeof endpointAccesses)[number];
 
 /** The header a request carries its token in: `Bearer <Firebase ID token>`. */
@@ -612,6 +624,44 @@ export const consoleMoveEndpoint = defineEndpoint({
   roles: ['curator'],
 });
 
+export const hourlyTickEndpoint = defineEndpoint({
+  operationId: 'hourlyTick',
+  method: 'POST',
+  path: '/api/scheduler/tick',
+  summary:
+    'The tick of the hour (ADR-0024, rule 3): runs what is due in the request and launches the jobs that are due, once per hour however often it is called.',
+  response: tickReportSchema,
+  clientVersion: 'exempt',
+  access: 'scheduler',
+});
+
+export const jobLaunchEndpoint = defineEndpoint({
+  operationId: 'launchJob',
+  method: 'POST',
+  path: '/api/scheduler/launches',
+  summary:
+    'Launches the worker or a batch job registered for launching, through the JobLauncher port, and does not wait for it.',
+  body: jobLaunchRequestSchema,
+  response: jobLaunchAnswerSchema,
+  status: 202,
+  errors: ['scheduler.job-unknown'],
+  clientVersion: 'exempt',
+  access: 'scheduler',
+});
+
+export const jobLaunchStateEndpoint = defineEndpoint({
+  operationId: 'jobLaunch',
+  method: 'GET',
+  path: '/api/scheduler/launches/:launchId',
+  summary:
+    'Where a launch stands: requested, started, ended with its exit status, or failed to launch.',
+  params: launchIdParamsSchema,
+  response: jobLaunchSchema,
+  errors: ['scheduler.launch-unknown'],
+  clientVersion: 'exempt',
+  access: 'scheduler',
+});
+
 /** Every endpoint of the API. A test of the API checks that each route is bound to one of these. */
 export const endpoints: readonly Endpoint[] = [
   healthEndpoint,
@@ -640,4 +690,7 @@ export const endpoints: readonly Endpoint[] = [
   consoleMergeEndpoint,
   consoleSplitEndpoint,
   consoleMoveEndpoint,
+  hourlyTickEndpoint,
+  jobLaunchEndpoint,
+  jobLaunchStateEndpoint,
 ];

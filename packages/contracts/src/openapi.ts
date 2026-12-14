@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CLIENT_VERSION_HEADER, clientKinds } from './client-version.ts';
 import { AUTHORIZATION_SCHEME, type Endpoint, type EndpointAccess } from './endpoints.ts';
 import { errorCodes, errorEnvelopeSchema } from './errors.ts';
+import { SCHEDULER_HEADER } from './scheduler.ts';
 
 /**
  * Builds the OpenAPI 3.1 description of the API from the endpoints of
@@ -51,18 +52,21 @@ function parameters(endpoint: Endpoint): Json[] {
 }
 
 const TOKEN = 'firebaseToken';
+const SCHEDULER = 'schedulerCredential';
 
-/** A token is optional on a public endpoint and required on every other. */
+/** A token is optional on a public endpoint and required on a person's or an internal one. */
 const security: Readonly<Record<EndpointAccess, Json>> = {
   public: [{}, { [TOKEN]: [] }],
   person: [{ [TOKEN]: [] }],
   internal: [{ [TOKEN]: [] }],
+  scheduler: [{ [SCHEDULER]: [] }],
 };
 
 const accessNote: Readonly<Record<EndpointAccess, string>> = {
   public: 'Needs no token.',
   person: 'Needs the token of a person, Guest or User.',
   internal: 'Needs the token of a person with an internal role.',
+  scheduler: 'Needs the credential of the scheduler.',
 };
 
 function operation(endpoint: Endpoint): Json {
@@ -129,6 +133,13 @@ export function buildOpenApiDocument(endpoints: readonly Endpoint[]): Json {
           scheme: AUTHORIZATION_SCHEME.toLowerCase(),
           description:
             'An ID token of Firebase Authentication, of an anonymous user (a Guest) or a registered one. A token that is sent is verified on every endpoint.',
+        },
+        [SCHEDULER]: {
+          type: 'apiKey',
+          in: 'header',
+          name: SCHEDULER_HEADER,
+          description:
+            'The credential of the scheduler that calls the hourly tick: a secret shared with the cron container in the local environment.',
         },
       },
     },
