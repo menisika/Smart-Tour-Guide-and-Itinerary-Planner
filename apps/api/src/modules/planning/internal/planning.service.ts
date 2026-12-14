@@ -16,6 +16,7 @@ import {
   COSTLY_REQUESTS,
   type CostlyRequests,
 } from '../../../platform/rate-limits/costly-requests.ts';
+import { PLACE_PHOTOS_API, type PlacePhotosApi } from '../../places/index.ts';
 import type { PlanningApi, StoredRouteRequest } from '../planning.api.ts';
 import { LoadedCities } from './loaded-cities.ts';
 import {
@@ -25,6 +26,7 @@ import {
   placesOfAnswer,
   planRequest,
 } from './offer-routes.ts';
+import { answerPhotographed, photographedAll, photosOf, sparePlaceIds } from './photographed.ts';
 import {
   PLANNING_CLOCK,
   PLANNING_SETTINGS,
@@ -64,6 +66,7 @@ export class PlanningService implements PlanningApi {
     @Inject(COSTLY_REQUESTS) private readonly costly: CostlyRequests,
     @Inject(PLANNING_SETTINGS) private readonly settings: PlanningSettings,
     @Inject(PLANNING_CLOCK) private readonly clock: PlanningClock,
+    @Inject(PLACE_PHOTOS_API) private readonly photos: Pick<PlacePhotosApi, 'photosOf'>,
   ) {}
 
   /**
@@ -95,8 +98,14 @@ export class PlanningService implements PlanningApi {
     const requestId = randomUUID();
     const startAt = request.when.kind === 'now' ? this.clock() : request.when.startAt;
     const { prepared, planned, checkedAt, timings } = await this.planOnPublished(request, startAt);
-    const { answer } = planned;
     const { versions } = prepared.problem;
+    // Every Place the answer names, and every spare one, with its photograph (S1.11-01).
+    const named = placesOfAnswer(prepared, planned.answer);
+    const photos = await photosOf(this.photos, [
+      ...named.map((place) => place.placeId),
+      ...sparePlaceIds(planned.answer),
+    ]);
+    const answer = answerPhotographed(planned.answer, photos);
 
     if (planned.rejected.length > 0) {
       // An incident: the planner returned a Route that may not be shown. Codes only.
@@ -129,7 +138,7 @@ export class PlanningService implements PlanningApi {
                 route: offered.route,
                 legLines: offered.legLines,
                 checkedAt,
-                places: placesOfAnswer(prepared, alone),
+                places: photographedAll(placesOfAnswer(prepared, alone), photos),
                 breaks: breaksOfAnswer(alone),
                 travel: offered.travel ?? null,
               };
@@ -148,7 +157,7 @@ export class PlanningService implements PlanningApi {
       startAt,
       checkedAt,
       answer,
-      places: placesOfAnswer(prepared, answer),
+      places: photographedAll(named, photos),
       breaks: breaksOfAnswer(answer),
     };
   }

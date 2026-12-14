@@ -43,8 +43,10 @@ import {
   COSTLY_REQUESTS,
   type CostlyRequests,
 } from '../../../../platform/rate-limits/costly-requests.ts';
+import { PLACE_PHOTOS_API, type PlacePhotosApi } from '../../../places/index.ts';
 import { type LoadedCity, LoadedCities } from '../loaded-cities.ts';
 import { legLinesOf } from '../offer-routes.ts';
+import { editedPhotographed, photosOf, placeIdsOfEdited } from '../photographed.ts';
 import { PLANNING_SETTINGS, type PlanningSettings } from '../planning.settings.ts';
 import {
   type EndsReach,
@@ -137,6 +139,7 @@ export class RouteEditingService {
     private readonly unitOfWork: UnitOfWork,
     @Inject(COSTLY_REQUESTS) private readonly costly: CostlyRequests,
     @Inject(PLANNING_SETTINGS) private readonly settings: PlanningSettings,
+    @Inject(PLACE_PHOTOS_API) private readonly photos: Pick<PlacePhotosApi, 'photosOf'>,
   ) {}
 
   /**
@@ -214,7 +217,15 @@ export class RouteEditingService {
 
   // ── Computing an edit ─────────────────────────────────────────────────────
 
+  /** An edit computed, its Places and spare Places with their photographs (S1.11-01). */
   private async compute(base: Base, edit: RouteEdit): Promise<Computed> {
+    const computed = await this.computeOn(base, edit);
+    if (computed.outcome !== 'edited') return computed;
+    const photos = await photosOf(this.photos, placeIdsOfEdited(computed.edited));
+    return { ...computed, edited: editedPhotographed(computed.edited, photos) };
+  }
+
+  private async computeOn(base: Base, edit: RouteEdit): Promise<Computed> {
     switch (edit.op) {
       case 'remove':
       case 'move':
