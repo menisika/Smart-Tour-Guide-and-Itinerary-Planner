@@ -240,13 +240,19 @@ export interface TreeRow {
   readonly name: string;
   readonly note?: string;
   readonly tags?: ReactNode;
+  /** What opening it does. */
+  readonly onOpen?: () => void;
 }
 
 const TreeLine = ({ row }: { readonly row: TreeRow }) => (
   <>
     {row.lead}
     <span className="cs-tree-words">
-      <LinkButton label={row.name} {...(row.note === undefined ? {} : { note: row.note })} />
+      <LinkButton
+        label={row.name}
+        {...(row.note === undefined ? {} : { note: row.note })}
+        {...(row.onOpen === undefined ? {} : { onClick: row.onOpen })}
+      />
     </span>
     {row.tags}
   </>
@@ -265,8 +271,8 @@ export function Tree({
       <li>
         <TreeLine row={root} />
         <ul>
-          {items.map((item) => (
-            <li key={item.name}>
+          {items.map((item, i) => (
+            <li key={`${item.name} ${String(i)}`}>
               <TreeLine row={item} />
             </li>
           ))}

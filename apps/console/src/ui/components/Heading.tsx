@@ -13,11 +13,18 @@ export const below = (level: HeadingLevel): HeadingLevel =>
 export function Heading({
   level,
   className,
+  id,
   children,
 }: {
   readonly level: HeadingLevel;
   readonly className?: string;
+  /** For what names itself by the heading: a dialog, a region. */
+  readonly id?: string;
   readonly children: ReactNode;
 }) {
-  return createElement(`h${String(level)}`, className === undefined ? {} : { className }, children);
+  return createElement(
+    `h${String(level)}`,
+    { ...(className === undefined ? {} : { className }), ...(id === undefined ? {} : { id }) },
+    children,
+  );
 }

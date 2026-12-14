@@ -14,16 +14,25 @@ export function Filters({
   chips = [],
   selects = [],
   summary,
+  tools,
 }: {
   readonly name: string;
-  readonly search?: { readonly name: string; readonly hint: string; readonly value?: string };
+  readonly search?: {
+    readonly name: string;
+    readonly hint: string;
+    readonly value?: string;
+    readonly onChange?: (value: string) => void;
+  };
   readonly chips?: readonly {
     readonly label: string;
     readonly on: boolean;
     readonly count?: number | string;
+    readonly onToggle?: (on: boolean) => void;
   }[];
   readonly selects?: readonly SelectProps[];
   readonly summary?: string;
+  /** What stands after the summary: how the list is shown. */
+  readonly tools?: ReactNode;
 }) {
   return (
     <div className="cs-filters" role="group" aria-label={name}>
@@ -34,6 +43,7 @@ export function Filters({
           icon="search"
           type="search"
           {...(search.value === undefined ? {} : { value: search.value })}
+          {...(search.onChange === undefined ? {} : { onChange: search.onChange })}
         />
       )}
       {chips.map((chip) => (
@@ -42,7 +52,12 @@ export function Filters({
       {selects.map((select) => (
         <Select key={select.name} {...select} />
       ))}
-      {summary === undefined ? null : <p className="cs-filters-sum">{summary}</p>}
+      {summary === undefined ? null : (
+        <p className="cs-filters-sum" aria-live="polite">
+          {summary}
+        </p>
+      )}
+      {tools}
     </div>
   );
 }
@@ -58,9 +73,13 @@ export interface TableColumn {
   readonly width?: string;
   /** What a screen reader says for a head that shows nothing. */
   readonly say?: string;
+  /** Sorts by the column: its head is then a control. */
+  readonly onSort?: () => void;
 }
 
 export interface TableRow {
+  /** What tells the row from the others while the list changes; its place in the list without it. */
+  readonly key?: string;
   /** The first cell names the row. */
   readonly cells: readonly ReactNode[];
   readonly is?: 'chosen' | 'off' | 'warn' | 'stop';
@@ -113,7 +132,7 @@ export function Table({
                   column.label
                 )
               ) : (
-                <button type="button" className="cs-sort">
+                <button type="button" className="cs-sort" onClick={column.onSort}>
                   <span>{column.label}</span>
                   <Icon name={SORT_SIGN[column.sort]} size="small" />
                 </button>
@@ -125,7 +144,7 @@ export function Table({
       <tbody>
         {rows.map((row, r) => (
           <tr
-            key={r}
+            key={row.key ?? r}
             className={row.is === undefined ? undefined : `is-${row.is}`}
             aria-selected={row.is === 'chosen' ? true : undefined}
           >
@@ -167,18 +186,25 @@ export function NameCell({
   name,
   note,
   go = true,
+  onOpen,
 }: {
   readonly lead?: ReactNode;
   readonly name: string;
   readonly note?: string;
   /** Whether the name opens what it names. */
   readonly go?: boolean;
+  /** What opening it does. */
+  readonly onOpen?: () => void;
 }) {
   return (
     <span className="cs-name">
       {lead}
       {go ? (
-        <LinkButton label={name} {...(note === undefined ? {} : { note })} />
+        <LinkButton
+          label={name}
+          {...(note === undefined ? {} : { note })}
+          {...(onOpen === undefined ? {} : { onClick: onOpen })}
+        />
       ) : (
         <span className="cs-name-words">
           <span>{name}</span>
