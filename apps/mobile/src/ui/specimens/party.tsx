@@ -210,7 +210,7 @@ export const partySpecimens: readonly Specimen[] = [
           line={first === undefined ? '' : first.why[lang]}
           times={`${route.start} — ${route.finish}`}
           facts={`${places(route.stopCount, lang)} · ${format.distance(route.walkingMetres, lang)}`}
-          photos={PHOTOS}
+          places={PHOTOS.map((photo) => ({ photo, kind: 'museum' }))}
           tags={[
             { member: t.organizer, got: t.themes[0] },
             { member: t.participant, got: t.themes[2] },

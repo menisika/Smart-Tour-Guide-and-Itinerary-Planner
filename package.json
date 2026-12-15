@@ -42,7 +42,8 @@
     "design:build": "node design/tools/build-system.mjs",
     "prepare": "husky",
     "test:e2e:web": "node apps/mobile/src/routes/request/e2e/request-to-options.mjs",
-    "test:e2e:console": "node --conditions=@promenade/source apps/console/e2e/curator-walk.mjs"
+    "test:e2e:console": "node --conditions=@promenade/source apps/console/e2e/curator-walk.mjs",
+    "test:e2e:party": "node --conditions=@promenade/source apps/mobile/src/party/e2e/party-walk.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
