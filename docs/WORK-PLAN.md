@@ -3633,15 +3633,15 @@ By the owner's decision of 14 December 2026 (evening) this step brings forward, 
 **Part 2 · Photographs.**
 
 - [x] For each Place of the demo area with a Wikidata image (P18), read its file from Wikimedia Commons through the Commons API — a thumbnail, its author and its licence — and keep it in the object store; a file without a licence that allows reuse is not kept.
-- [ ] Show the photograph on Route stops, on the Route Page and on the Place screen, with author and licence one tap away; a stop with a photograph is never an empty square, and a stop without one shows the sign of its kind.
+- [x] Show the photograph on Route stops, on the Route Page and on the Place screen, with author and licence one tap away; a stop with a photograph is never an empty square, and a stop without one shows the sign of its kind.
 
 **Part 3 · Place and Story.**
 
-- [ ] An OpenAI-compatible language-model adapter behind the model port of ADR-0004, chosen by configuration together with its model; Groq and a model strong in Russian are the configuration of the show, and the choice and its reason are recorded. The replay adapter stays the default of tests.
-- [ ] A Dossier of facts per Place of the demo area, from the Wikipedia extracts in Russian and English and the Wikidata claims of the Place, each fact with its source, revision or retrieval date and licence (`KNW-4`, `KNW-5`).
-- [ ] A Story per Place in Russian and English, written by the model from the Dossier alone: every factual sentence cites the identifiers of its facts, and a sentence without a citation, or citing a fact not in the Dossier, is rejected; too little left and the Story is withheld (`KNW-6`, `KNW-8`). The entailment check of ADR-0013 stays in `S1.4-03`.
-- [ ] The Place and Story screens in the app and on the web, as the approved `place`, `story`, `sentence` and `web-story` draw them: the photographs, the Story's text, the source of each sentence one tap away, the author and licence of each photo, and the note that the Story was written automatically and is not verified (`KNW-15`, `KNW-16`, `KNW-17`).
-- [ ] With no model key configured, the Place screen shows the facts and the photographs only, and says nothing is missing.
+- [x] An OpenAI-compatible language-model adapter behind the model port of ADR-0004, chosen by configuration together with its model; Groq and a model strong in Russian are the configuration of the show, and the choice and its reason are recorded. The replay adapter stays the default of tests.
+- [x] A Dossier of facts per Place of the demo area, from the Wikipedia extracts in Russian and English and the Wikidata claims of the Place, each fact with its source, revision or retrieval date and licence (`KNW-4`, `KNW-5`).
+- [x] A Story per Place in Russian and English, written by the model from the Dossier alone: every factual sentence cites the identifiers of its facts, and a sentence without a citation, or citing a fact not in the Dossier, is rejected; too little left and the Story is withheld (`KNW-6`, `KNW-8`). The entailment check of ADR-0013 stays in `S1.4-03`.
+- [x] The Place and Story screens in the app and on the web, as the approved `place`, `story`, `sentence` and `web-story` draw them: the photographs, the Story's text, the source of each sentence one tap away, the author and licence of each photo, and the note that the Story was written automatically and is not verified (`KNW-15`, `KNW-16`, `KNW-17`).
+- [x] With no model key configured, the Place screen shows the facts and the photographs only, and says nothing is missing.
 
 **Part 4 · Voice.**
 
