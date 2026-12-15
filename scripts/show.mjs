@@ -60,6 +60,22 @@ function area() {
   );
 }
 
+/**
+ * The key of the model host, read from `apps/api/.env` — the one variable,
+ * never printed — and handed to Compose in its environment, so that the
+ * show's containers call a real model (`docker/show/compose.show.yaml`).
+ * Without it the show runs with no model: facts and photographs only.
+ */
+function modelKey() {
+  if (process.env.GROQ_API_KEY !== undefined) return process.env.GROQ_API_KEY;
+  try {
+    const text = readFileSync(join(ROOT, 'apps', 'api', '.env'), 'utf8');
+    return /^GROQ_API_KEY=(.*)$/m.exec(text)?.[1]?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
 /** `docker compose` for the show's project, with its file and its ports. */
 function compose(/** @type {readonly string[]} */ args, options = {}) {
   const all = [
@@ -77,7 +93,12 @@ function compose(/** @type {readonly string[]} */ args, options = {}) {
   console.log(
     `\n$ docker ${all.map((one) => (one.includes(ROOT) ? relative(ROOT, one) : one)).join(' ')}`,
   );
-  const run = spawnSync('docker', all, { cwd: ROOT, stdio: 'inherit', ...options });
+  const run = spawnSync('docker', all, {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, GROQ_API_KEY: modelKey() },
+    ...options,
+  });
   if (run.status !== 0) {
     console.error(`\nThe command above ended with status ${String(run.status)}.`);
     process.exit(run.status ?? 1);

@@ -9,6 +9,13 @@
 #   nothing read"), and the monthly check of popularity composes the real city
 #   from its own Sources. The country is gathered in S1.3-12.
 #
+# - The language model is a real one, on a free tier (ADR-0004, points 2, 13
+#   and 14, as amended on 15 December 2026): the OpenAI-compatible adapter on
+#   Groq, a model for each task. Its key is read from `apps/api/.env` by
+#   `scripts/show.mjs` and handed to Compose in its environment, never
+#   written here; with no key the Dossiers keep the facts of the claims and
+#   no Story is written.
+#
 # Everything else is `compose.yaml` as it is: the same image, the same local
 # stand-ins, the same local constants.
 
@@ -17,6 +24,15 @@ x-show-environment: &show-environment
   FIXED_CITY_GATHERING: !reset null
   FIXED_CITY_SOURCES: !reset null
   FIXED_CITY_DECISIONS: !reset null
+  LANGUAGE_MODEL_ADAPTER: openai-compatible
+  LANGUAGE_MODEL_BASE_URL: https://api.groq.com/openai/v1
+  LANGUAGE_MODEL_KEY_VARIABLE: GROQ_API_KEY
+  # Splitting an article into facts is a literal task, on the smaller model;
+  # writing a Story is on the larger one. Each has its own daily tokens.
+  LANGUAGE_MODEL_TASKS: >-
+    {"fact-extraction": {"model": "openai/gpt-oss-20b", "reasoningEffort": "low"},
+    "story-writing": {"model": "openai/gpt-oss-120b", "reasoningEffort": "low"}}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
 
 services:
   api:
