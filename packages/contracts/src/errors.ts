@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { placesErrorCodes } from './city-version.ts';
 import { consoleErrorCodes } from './console.ts';
 import { journalErrorCodes } from './journal.ts';
+import { knowledgeErrorCodes } from './knowledge.ts';
+import { partyErrorCodes } from './party.ts';
 import { planningErrorCodes } from './planning.ts';
 import { routeEditErrorCodes } from './planning-editing.ts';
 import { routePageErrorCodes } from './route-pages.ts';
@@ -93,6 +95,8 @@ export const errorCodes = [
   ...savedRouteErrorCodes,
   ...routeEditErrorCodes,
   ...routePageErrorCodes,
+  ...partyErrorCodes,
+  ...knowledgeErrorCodes,
   ...journalErrorCodes,
   ...consoleErrorCodes,
   ...schedulerErrorCodes,

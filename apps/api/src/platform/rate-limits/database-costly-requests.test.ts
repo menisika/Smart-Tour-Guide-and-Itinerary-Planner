@@ -17,6 +17,7 @@ const config = {
   rateLimits: {
     cheap: { maxRequests: 100, windowSeconds: 60 },
     routeRequest: { maxRequests: 5, windowSeconds: 3600 },
+    invitationAnswer: { maxRequests: 5, windowSeconds: 3600 },
   },
 };
 

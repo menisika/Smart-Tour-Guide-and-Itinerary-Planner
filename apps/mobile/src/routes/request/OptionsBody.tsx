@@ -8,6 +8,7 @@ import { Action } from '../../ui/controls/Action';
 import type { IconName } from '../../ui/icons.generated';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { Figures } from '../../ui/route/Figures';
+import { creditsOnce, PhotoCredits } from '../../ui/route/PhotoCredits';
 import { Variant, Variants } from '../../ui/route/Variants';
 import { Verdict } from '../../ui/sheets/Verdict';
 import { Banner } from '../../ui/states/Banner';
@@ -22,6 +23,7 @@ import { relaxedDuration } from './request-form';
 import { QuietAction } from './QuietAction';
 import { ReadingScroll } from './ReadingScroll';
 import { durationText, spareSeconds, timeSpanText, walkText } from './say';
+import { creditsOfStops, photoOfStop } from './stop-photos';
 import { Timeline } from './Timeline';
 
 /**
@@ -118,7 +120,13 @@ export function OptionsList({
                 distance: walkText(translator, option),
               })}
               reserve={reserveText(t, option, budgetSeconds)}
-              places={option.stops.map((stop) => ({ kind: kindOf(stop) }))}
+              places={option.stops.map((stop) => {
+                const photo = photoOfStop(stop);
+                return {
+                  kind: kindOf(stop),
+                  photo: photo === undefined ? undefined : { uri: photo.url },
+                };
+              })}
               chosen={option.optionNumber === chosen}
               onPress={() => {
                 onChoose(option.optionNumber);
@@ -126,6 +134,10 @@ export function OptionsList({
             />
           ))}
         </Variants>
+        <PhotoCredits
+          label={t('routes.photos.credits')}
+          credits={creditsOnce(options.flatMap((option) => creditsOfStops(option.stops)))}
+        />
         {more.kind === 'none' ? (
           <Txt type="caption" tone="ink2" role="status">
             {t('planning.no-further-option')}

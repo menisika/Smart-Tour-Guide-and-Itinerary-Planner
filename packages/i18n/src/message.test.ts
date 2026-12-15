@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatMessage, shapeOf } from './message.ts';
+import { formatMessage, nestQuotes, shapeOf } from './message.ts';
 import type { PluralRules } from './plural.ts';
 
 const oneAndOther: PluralRules = { one: 'i = 1 and v = 0' };
@@ -74,6 +74,38 @@ describe('formatMessage', () => {
     ['a form that is not closed', '{count, plural, one {# step} other {# steps}'],
   ])('refuses %s', (_what, text) => {
     expect(() => formatMessage(text, {}, {})).toThrow(/cannot be read/);
+  });
+});
+
+describe('nestQuotes', () => {
+  it('gives a quotation inside a Russian one the inner marks', () => {
+    expect(
+      formatMessage('К месту «{name}» не пройти пешком', { name: 'Пекарня «Корица»' }, {}),
+    ).toBe('К месту «Пекарня „Корица“» не пройти пешком');
+  });
+
+  it('gives a quotation inside an English one the inner marks', () => {
+    expect(formatMessage('option “{character}”', { character: 'the “Old” one' }, {})).toBe(
+      'option “the ‘Old’ one”',
+    );
+  });
+
+  it('leaves a quotation that stands alone, and one beside another, as it is', () => {
+    expect(nestQuotes('Пекарня «Корица»')).toBe('Пекарня «Корица»');
+    expect(nestQuotes('«Беседка» и «Корица»')).toBe('«Беседка» и «Корица»');
+    expect(nestQuotes('“like”, then “not interested”')).toBe('“like”, then “not interested”');
+  });
+
+  it('keeps inner marks written already, and a quotation of the other language', () => {
+    expect(nestQuotes('«Пекарня „Корица“»')).toBe('«Пекарня „Корица“»');
+    expect(nestQuotes('“Кафе «Беседка»”')).toBe('“Кафе «Беседка»”');
+    expect(nestQuotes('«the “Old” bridge»')).toBe('«the “Old” bridge»');
+  });
+
+  it('leaves an apostrophe and a mark with nothing to close alone', () => {
+    expect(nestQuotes('don’t steer round “Joe’s”')).toBe('don’t steer round “Joe’s”');
+    expect(nestQuotes('Кафе «Беседка')).toBe('Кафе «Беседка');
+    expect(nestQuotes('a » b')).toBe('a » b');
   });
 });
 

@@ -11,11 +11,13 @@ import { Stepper } from '../../ui/controls/Stepper';
 import { SheetHead } from '../../ui/layout/SheetHead';
 import { PlaceRow } from '../../ui/lists/PlaceRow';
 import { SettingList } from '../../ui/lists/Settings';
+import { PhotoCredits } from '../../ui/route/PhotoCredits';
 import { kindIcon } from '../../ui/route/Thumb';
 import { Banner } from '../../ui/states/Banner';
 import { useTheme } from '../../ui/theme/theme';
 import { nameOf, type ShownOption } from '../request/offered';
 import { distanceText, durationText } from '../request/say';
+import { creditsOfStops, photoOfStop, type StopPhoto } from '../request/stop-photos';
 import { type FoundPlace, pinnedOf } from './shown-version';
 import { FitVerdict, Violations } from './VersionBody';
 
@@ -143,6 +145,7 @@ export function EditList({
                     : `${time} · ${visit}`
                 }
                 kind={stop.type === 'break' ? 'cup' : (stop.place?.kindId ?? 'building')}
+                {...photoProp(photoOfStop(stop))}
                 pinned={isPinned}
                 moveUp={t('routes.edit.moveUp')}
                 moveDown={t('routes.edit.moveDown')}
@@ -170,9 +173,15 @@ export function EditList({
             );
           })}
         </View>
+        <PhotoCredits label={t('routes.photos.credits')} credits={creditsOfStops(shown.stops)} />
       </Scroll>
     </>
   );
+}
+
+/** The photograph a row of a stop shows, where its Place has one. */
+function photoProp(photo: StopPhoto | undefined): { readonly photo?: { readonly uri: string } } {
+  return photo === undefined ? {} : { photo: { uri: photo.url } };
 }
 
 /** What a tap on the map found, for the sheet of a Place from the map. */

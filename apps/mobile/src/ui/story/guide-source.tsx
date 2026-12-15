@@ -15,10 +15,13 @@ const QUOTE_RULE = 3;
  */
 export function Source({
   quote,
+  lang,
   rows,
   actions,
 }: {
   readonly quote: string;
+  /** The language of the sentence, where it is not the interface's. */
+  readonly lang?: string;
   /** What the sentence comes from, a term and its value to a row. */
   readonly rows: readonly { readonly term: string; readonly value: string }[];
   readonly actions?: ReactNode;
@@ -39,12 +42,15 @@ export function Source({
             backgroundColor: theme.color.accent,
           }}
         />
-        <Txt type="guideBody">{quote}</Txt>
+        <Txt type="guideBody" {...(lang === undefined ? {} : { lang })}>
+          {quote}
+        </Txt>
       </View>
       <View role="list" style={{ marginTop: space[16] }}>
-        {rows.map((row) => (
+        {rows.map((row, index) => (
           <View
-            key={row.term}
+            // A sentence may rest on several sources: their rows repeat the same terms.
+            key={`${String(index)}|${row.term}`}
             role="listitem"
             style={{
               flexDirection: 'row',

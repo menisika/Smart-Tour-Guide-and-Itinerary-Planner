@@ -40,7 +40,7 @@ The whole procedure, with the brief for the agent, is the skill [`run-step`](../
 2. `S1.8-01`, `S1.10-01`, `S1.10-04`;
 3. `S1.5-01`, `S1.5-05`, `S1.6-02`, `S1.6-04`, `S1.9-01`, `S1.9-02` and the gate `S1.9-99`.
 
-`S1.3-07` is carried to `main` on its own, before the first. When a step of a batch turns `blocked`, the batch goes on with the steps that do not wait for it and is merged when they are closed; the blocked step, and those that wait for it, go into a later batch.
+`S1.3-07` is carried to `main` on its own, before the first. `S1.11-01`, the show, is carried to `main` on its own too, before the first batch; the first batch's `S1.3-08` may join it when it is ready in time (the owner's decision of 14 December 2026, evening). When a step of a batch turns `blocked`, the batch goes on with the steps that do not wait for it and is merged when they are closed; the blocked step, and those that wait for it, go into a later batch.
 
 **"Owner only"** marks what a session cannot do: anything on a real phone or in the street, accounts and keys, spending, and the owner's own listening, reading or labelling where it would add to the session's. The session prepares it, writes it into the step, and moves on: an "Owner only" line never blocks a step, a gate or an increment (the owner's rule of 14 December 2026). The owner's list is [below](#what-only-the-owner-can-do).
 
@@ -87,7 +87,8 @@ flowchart LR
     S1_0["<b>S1.0</b> · What was built before the plan changed shape<br/>11 of 11 done"]:::done
     S1_1["<b>S1.1</b> · A walk on the map, in the fixed town<br/>14 of 14 done"]:::done
     S1_2["<b>S1.2</b> · Keep, change and hand over a Route<br/>7 of 8 done"]:::progress
-    S1_3["<b>S1.3</b> · The base of Places<br/>10 of 13 done"]:::progress
+    S1_3["<b>S1.3</b> · The base of Places<br/>11 of 13 done"]:::progress
+    S1_11["<b>S1.11</b> · The show<br/>0 of 1 done"]:::progress
     S1_4["<b>S1.4</b> · Knowledge: what the guide knows<br/>9 of 14 done"]:::progress
     S1_8["<b>S1.8</b> · Accounts<br/>3 of 4 done"]:::progress
     S1_10["<b>S1.10</b> · A Party agrees on a Route<br/>4 of 6 done"]:::progress
@@ -126,7 +127,7 @@ Generated from the steps; change a status in its step, never here.
 
 <!-- generated:board -->
 <!-- prettier-ignore-start -->
-147 steps in 19 increments: 72 todo · 1 in progress · 0 blocked · 42 done · 32 dropped.
+148 steps in 20 increments: 71 todo · 2 in progress · 0 blocked · 43 done · 32 dropped.
 
 | Step | Title | Kind | Status | Depends on |
 |---|---|---|---|---|
@@ -178,10 +179,11 @@ Generated from the steps; change a status in its step, never here.
 | S1.3-05 | The console: a Curator signs in, finds, traces and edits Places | build | **done** | S1.3-04, S1.1-07, S1.0-03, S1.0-07, S0.1-99 |
 | S1.3-06 | The outbox, status rules and the queue of Proposed Changes | build | **dropped** | S1.3-04, S1.3-02, S1.3-01, S1.1-07, S1.0-04, S0.1-99, S1.0-07 |
 | S1.3-07 | The base re-read on the hour, and a change reaching Routes within a day | build | **done** | S1.3-04, S1.3-03, S1.2-02, S1.2-07, S1.0-04 |
-| S1.3-08 | The Curator's queues | build | todo | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
+| S1.3-08 | The Curator's queues | build | **done** | S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99 |
 | S1.3-09 | City versions from the base, refreshed daily | build | **dropped** | S1.3-07, S1.3-05, S1.3-04, S1.3-03, S1.3-01, S1.1-06 |
 | S1.3-12 | The country gathered, the first city published — in the local environment | build | todo | S1.3-08, S1.3-07, S1.2-05 |
 | S1.3-99 | Gate: closing S1.3 | gate | **dropped** | S1.3-03, S1.3-04, S1.3-05, S1.3-07, S1.3-08, S1.3-10, S1.3-12 |
+| S1.11-01 | The show: what a person sees, end to end | build | **in progress** | S1.3-07, S1.3-10, S1.2-04, S1.2-07, S1.1-09 |
 | S1.4-01 | Models, sources of facts, and photographs | build | todo | S1.3-12, S1.3-03, S1.3-05, S1.3-07, S1.3-08, S1.2-02, S1.2-04, S1.1-09, S1.0-06 |
 | S1.4-02 | Model adapters, sources of facts and photos | build | **dropped** | S1.4-01 |
 | S1.4-03 | From a Place to a checked Story | build | todo | S1.4-01, S1.3-04, S1.3-05, S1.3-07, S0.1-99, S1.0-07 |
@@ -2672,7 +2674,7 @@ flowchart LR
   S1_3_05["<b>S1.3-05</b><br/>The console: a Curator signs in, finds, traces and edits Places"]:::done
   S1_3_06["<b>S1.3-06</b><br/>The outbox, status rules and the queue of Proposed Changes"]:::outside
   S1_3_07["<b>S1.3-07</b><br/>The base re-read on the hour, and a change reaching Routes within a day"]:::done
-  S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::todo
+  S1_3_08["<b>S1.3-08</b><br/>The Curator's queues"]:::done
   S1_3_09["<b>S1.3-09</b><br/>City versions from the base, refreshed daily"]:::outside
   S1_3_12["<b>S1.3-12</b><br/>The country gathered, the first city published — in the local environment"]:::todo
   S1_3_99{{"<b>S1.3-99</b><br/>Gate: closing S1.3"}}:::outside
@@ -3322,13 +3324,11 @@ It is two halves that touch different files, if the session wants two workers: t
 
 ### S1.3-08 · The Curator's queues
 
-- **Status:** todo
+- **Status:** done
 - **Kind:** build
 - **Depends on:** S1.3-07, S1.3-05, S1.0-04, S1.0-07, S0.1-99
 - **Requirements:** `PLC-7`, `PLC-13`, `CUR-12`, `NTF-1`, `NFR-6`, `NFR-11`, `NFR-12`, `NFR-17`, `NFR-23`, `KNW-2`, `KNW-3`
 - **Decisions:** ADR-0020 (points 1, 2, 4, 5), ADR-0012 (points 1–4, 7, 8), ADR-0024 (rules 1–3), ADR-0003 (point 2), ADR-0031 (points 3, 12, 13, 15, 17, 18, 19, 21), ADR-0030 (points 7, 10, 11, 15), ADR-0027 (points 6, 7, 11)
-- **Review:** —
-- **Asked:** —
 - **Was:** `S1-FBK-01` (part), `S1-CUR-04`, `S1-KNW-01`, `S1-PLC-11`, `S1-CUR-05`, `S1-PLC-17` (part)
 
 **Outcome.** What the base cannot decide reaches a Curator: a run that would change too much is held and its alert reaches the mail catcher through the notification outbox; in the console the Curator answers Proposed Changes and held runs, decides doubtful matches, switches and starts Freshness Checks, reads what the website Freshness Check found and confirms Places from the list of those to check in person; and the worker drains durable workflows — the website Freshness Check the first of them — and exits.
@@ -3354,12 +3354,12 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Create the `notifications` module and schema: outbox (kind, recipient, payload by schema, due time, attempts, delivered time).
-- [ ] Define notification kinds and payload schemas in `contracts`; payloads carry what happened and where to look, never a position or free text from another person.
-- [ ] Define the `Notifier` port with the e-mail channel — SMTP to the mail catcher locally; a provider adapter switched on by configuration — and its fault double, which the check of doubles of S1.3-07 then finds.
-- [ ] Deliver after commit inside the request; register an outbox task with the hourly tick (S1.3-07) that delivers what failed and what is due.
-- [ ] Send the alert of a held run to an address set in configuration: `identity.person` holds no e-mail address before S1.8-01.
-- [ ] Tests: a rolled-back change sends nothing; a failing channel leaves the entry for the next tick, which delivers it once; a due entry is not sent before its time.
+- [x] Create the `notifications` module and schema: outbox (kind, recipient, payload by schema, due time, attempts, delivered time).
+- [x] Define notification kinds and payload schemas in `contracts`; payloads carry what happened and where to look, never a position or free text from another person.
+- [x] Define the `Notifier` port with the e-mail channel — SMTP to the mail catcher locally; a provider adapter switched on by configuration — and its fault double, which the check of doubles of S1.3-07 then finds.
+- [x] Deliver after commit inside the request; register an outbox task with the hourly tick (S1.3-07) that delivers what failed and what is due.
+- [x] Send the alert of a held run to an address set in configuration: `identity.person` holds no e-mail address before S1.8-01.
+- [x] Tests: a rolled-back change sends nothing; a failing channel leaves the entry for the next tick, which delivers it once; a due entry is not sent before its time.
 
 **Lane done when**
 
@@ -3374,8 +3374,8 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Hold a run that would close more than the set number of Places, or change more than the set share of an area: apply nothing from it, keep its changes held, and write the alert's intent to the outbox in the same transaction.
-- [ ] Expose through `places/index.ts` the Proposed Changes grouped by Place and by run and ordered by Key Place, popularity and age, with accept, reject, edit-and-accept, batch-accept of a group of one low-risk sort, and release or discard of a held run; each is a Curator action with its audit entry.
+- [x] Hold a run that would close more than the set number of Places, or change more than the set share of an area: apply nothing from it, keep it held — its tally and the snapshots it read, which a release gathers again with its limits lifted —, and write the alert's intent to the outbox in the same transaction.
+- [x] Expose through `places/index.ts` the Proposed Changes grouped by Place and by run and ordered by Key Place, popularity and age, with accept, reject, edit-and-accept, batch-accept of a group of one low-risk sort, and release or discard of a held run; each is a Curator action with its audit entry.
 
 **Lane done when**
 
@@ -3390,9 +3390,9 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add the queue view with grouping, ordering and filters (area, origin, kind).
-- [ ] Show evidence beside the current value, with origins that disagree side by side.
-- [ ] Add accept, reject, edit-and-accept, batch-accept of a low-risk group, and release or discard of a held run.
+- [x] Add the queue view with grouping, ordering and filters (area, origin, kind).
+- [x] Show evidence beside the current value, with origins that disagree side by side.
+- [x] Add accept, reject, edit-and-accept, batch-accept of a low-risk group, and release or discard of a held run.
 
 **Lane done when**
 
@@ -3407,12 +3407,12 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add the DBOS TypeScript library pinned to a version, with its tables owned by the worker's module and migrated by the library.
-- [ ] Replace the placeholder in `worker.ts`: launch, drain the queues, shut down, exit. Use the direct connection.
-- [ ] Add an enqueue-and-start call for modules. It enqueues with a given workflow identifier and starts the worker through the job launcher.
-- [ ] Write a test workflow with five steps, each writing content-hashed output, and a harness that kills the worker process at each step and restarts it.
-- [ ] Add a harness that starts the same workflow ten times concurrently.
-- [ ] Assert that an idle worker process makes no database query after it has exited, and that the API holds no queue connection.
+- [x] Add the DBOS TypeScript library pinned to a version, with its tables owned by the worker's module and migrated by the library.
+- [x] Replace the placeholder in `worker.ts`: launch, drain the queues, shut down, exit. Use the direct connection.
+- [x] Add an enqueue-and-start call for modules. It enqueues with a given workflow identifier and starts the worker through the job launcher.
+- [x] Write a test workflow with five steps, each writing content-hashed output, and a harness that kills the worker process at each step and restarts it.
+- [x] Add a harness that starts the same workflow ten times concurrently.
+- [x] Assert that an idle worker process makes no database query after it has exited, and that the API holds no queue connection.
 
 **Lane done when**
 
@@ -3427,14 +3427,14 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add its quarterly row to the table of Freshness Checks (S1.3-07); it runs only in areas opened to a Curator.
-- [ ] Select eligible Places: an address that belongs to that Place alone, not a social network, map, listing service, chain or directory.
-- [ ] Fetch with one request that obeys the robots file and identifies the client, and accept a refusal. Keep the address, time, hash and fragment, never the page.
-- [ ] Treat a page that names neither the Place nor its street as no evidence, and propose removing the address.
-- [ ] Read schema.org opening hours with a program. Otherwise find a time range beside a word about working time in Russian, Belarusian and English, and take the fragment around it.
-- [ ] Confirm hours equal to the base, propose different hours from markup, and attach a fragment as evidence beside the current value.
-- [ ] Mark the step between "find the fragment" and "propose" as the place for a later model step, with no model called.
-- [ ] Add recorded pages as fixtures, covering markup, text only, a refusal, a vanished host and a page about something else.
+- [x] Add its quarterly row to the table of Freshness Checks (S1.3-07); it runs only in areas opened to a Curator.
+- [x] Select eligible Places: an address that belongs to that Place alone, not a social network, map, listing service, chain or directory.
+- [x] Fetch with one request that obeys the robots file and identifies the client, and accept a refusal. Keep the address, time, hash and fragment, never the page.
+- [x] Treat a page that names neither the Place nor its street as no evidence, and propose removing the address.
+- [x] Read schema.org opening hours with a program. Otherwise find a time range beside a word about working time in Russian, Belarusian and English, and take the fragment around it.
+- [x] Confirm hours equal to the base, propose different hours from markup, and attach a fragment as evidence beside the current value.
+- [x] Mark the step between "find the fragment" and "propose" as the place for a later model step, with no model called.
+- [x] Add recorded pages as fixtures, covering markup, text only, a refusal, a vanished host and a page about something else.
 
 **Lane done when**
 
@@ -3451,8 +3451,8 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Build the list of Places to check in person, ordered by how long ago each was confirmed and how much it matters (Key Place, popularity); a Place whose website vanished joins it (moved from S1.3-09).
-- [ ] Let a Curator confirm a Place from it, as a confirmation, or correct it, as a change record.
+- [x] Build the list of Places to check in person, ordered by how long ago each was confirmed and how much it matters (Key Place, popularity); a Place whose website vanished joins it (moved from S1.3-09).
+- [x] Let a Curator confirm a Place from it, as a confirmation, or correct it, as a change record.
 
 **Lane done when**
 
@@ -3467,11 +3467,11 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Add the Sources view from the ledger of runs, with counts by country, region and city. Names of regions per language are the owner's open proposal (of S1.1-01); ask before the step if it is still open.
-- [ ] Add the doubtful-match queue: two records on a map, with match or keep-apart.
-- [ ] Add the Freshness Check table: switch on or off, change interval, start now, and see the runs.
-- [ ] Add the fragments from websites beside current hours, with "enter hours" and "dismiss".
-- [ ] Add the list of Places to check in person, with confirm or correct.
+- [x] Add the Sources view from the ledger of runs, with counts by country, region and city. Names of regions per language are kept as those of cities and areas, closing the open proposal of S1.1-01.
+- [x] Add the doubtful-match queue: two records on a map, with match or keep-apart.
+- [x] Add the Freshness Check table: switch on or off, change interval, start now, and see the runs.
+- [x] Add the fragments from websites beside current hours, with "enter hours" and "dismiss".
+- [x] Add the list of Places to check in person, with confirm or correct.
 
 **Lane done when**
 
@@ -3486,11 +3486,11 @@ It is two halves that touch different files, if the session wants two workers: t
 
 **Tasks**
 
-- [ ] Nest quotes in Russian texts as «Пекарня „Корица“» instead of «Пекарня «Корица»», in `packages/i18n` for every surface.
-- [ ] Show the name of a Place when its dot on the console's map of Places is hovered or focused.
-- [ ] Let a Curator add a Key Place by searching for it from the panel of Key Places, not only from the Place's own page.
-- [ ] Show the hours in the console's list of Places in the reader's language, not in the syntax of OpenStreetMap.
-- [ ] Write the glossary terms of `console-place` (D-04) in lower case in running text, as ui-rules 7.2 does, and export its pictures again.
+- [x] Nest quotes in Russian texts as «Пекарня „Корица“» instead of «Пекарня «Корица»», in `packages/i18n` for every surface.
+- [x] Show the name of a Place when its dot on the console's map of Places is hovered or focused.
+- [x] Let a Curator add a Key Place by searching for it from the panel of Key Places, not only from the Place's own page.
+- [x] Show the hours in the console's list of Places in the reader's language, not in the syntax of OpenStreetMap.
+- [x] Write the glossary terms of `console-place` (D-04) in lower case in running text, as ui-rules 7.2 does, and export its pictures again.
 
 **Lane done when**
 
@@ -3576,6 +3576,121 @@ It is two halves that touch different files, if the session wants two workers: t
 **Tasks**
 
 - [ ] Nothing to do: see `S1.9-99`.
+
+## S1.11 — The show
+
+By the owner's decision of 14 December 2026 (evening), before a show to investors, everything a person sees end to end is built in one step and carried to `main` in one pull request: the real Minsk in one command, photographs, the Place and its Story with a source for every sentence, the voice, the guided Outing, the Party, the Wish and the welcome. What nobody sees — gathering the country, the Curator's queues, budgets, the statement check of ADR-0013 — comes after the show, in the steps of S1.3 to S1.10 that hold it, which stay `todo` and build on what this step leaves. Nothing is dropped and nothing is a mockup: every part runs on real data through the real ports (ADR-0004, ADR-0014), so the work stays after the show.
+
+The parts are built in the order below, each complete and green before the next; where the night ends, the parts not reached stay in the steps that already hold them. The increment has no gate of its own: its screens get one front review inside the step (part 8), and the gate that closes the stage, `S1.9-99`, still reviews them with the rest of S1.
+
+**Outcome.** One command brings up a local environment with the real Minsk published and its central area prepared; a person plans a walk with a Wish, sees Routes whose stops carry photographs, opens a Place with its photos, its Story in Russian or English with a source for every sentence and a voice whose text follows the audio, starts a guided Outing from a saved Route and hears each Story start on arrival; and an Organizer invites friends who answer in a browser without an account, vote on options planned for the whole Party, and turn the chosen one into the Outing.
+
+<!-- generated:increment S1.11 -->
+<!-- prettier-ignore-start -->
+```mermaid
+flowchart LR
+  classDef done fill:#d3f9d8,stroke:#2b8a3e,color:#000
+  classDef progress fill:#fff3bf,stroke:#e67700,color:#000
+  classDef blocked fill:#ffe3e3,stroke:#c92a2a,color:#000
+  classDef todo fill:#f1f3f5,stroke:#868e96,color:#000
+  classDef outside fill:#ffffff,stroke:#868e96,stroke-dasharray:4 3,color:#000
+  S1_11_01["<b>S1.11-01</b><br/>The show: what a person sees, end to end"]:::progress
+  S1_1_09(["S1.1-09"]):::outside
+  S1_2_04(["S1.2-04"]):::outside
+  S1_2_07(["S1.2-07"]):::outside
+  S1_3_07(["S1.3-07"]):::outside
+  S1_3_10(["S1.3-10"]):::outside
+  S1_3_07 --> S1_11_01
+  S1_3_10 --> S1_11_01
+  S1_2_04 --> S1_11_01
+  S1_2_07 --> S1_11_01
+  S1_1_09 --> S1_11_01
+```
+<!-- prettier-ignore-end -->
+<!-- /generated -->
+
+### S1.11-01 · The show: what a person sees, end to end
+
+- **Status:** in progress
+- **Kind:** build
+- **Depends on:** S1.3-07, S1.3-10, S1.2-04, S1.2-07, S1.1-09
+- **Needs:** The free tier of an OpenAI-compatible model provider (Groq), its key in `apps/api/.env` and never committed; a free local speech synthesiser behind the speech port; the approved drawings `welcome`, `place`, `story`, `sentence`, `web-story`, `walk`, `quiet`, `are-you-at`, `finish`, `party-create`, `web-invitation`, `preview-invitation`, `party-answer`, `party-options`, `party-vote`, `party-outing` and `understood`.
+- **Requirements:** `KNW-4`, `KNW-5`, `KNW-6`, `KNW-8`, `KNW-11`, `KNW-15`, `KNW-16`, `KNW-17`, `KNW-20`, `OUT-1`, `OUT-2`, `OUT-3`, `OUT-4`, `OUT-5`, `OUT-6`, `OUT-7`, `OUT-8`, `OUT-13`, `OUT-18`, `OUT-20`, `PTY-1`, `PTY-2`, `PTY-3`, `PTY-4`, `PTY-5`, `PTY-6`, `PTY-7`, `PTY-8`, `PTY-9`, `PTY-10`, `RTE-1`, `RTE-2`, `RTE-16`
+- **Decisions:** ADR-0004 (the model port, its adapters chosen by configuration), ADR-0011 (Wikidata, Wikipedia and Commons as Sources), ADR-0014 (the speech port, the voice chosen by configuration), ADR-0032 (handing a Route to other map applications, kept on every new screen of a Route)
+- **Was:** —
+
+**Outcome.** In a compose project of its own, `promenade-show`, one documented command brings up the real Minsk published from its extract, with a demo area of central Minsk whose fifty or so Key Places, chosen by popularity, each have photographs from Wikimedia Commons with their author and licence, a Dossier of sourced facts, a Story in Russian and in English whose every factual sentence cites its facts, and a Narration of each Story in both languages. A person sees the photographs on Route stops, on the Route Page and on the Place screen; reads and hears a Story with its source one tap away from each sentence; walks a saved Route in Guided or Quiet Mode with the Story starting on arrival or by hand; writes a Wish that is understood and can be corrected; and, as an Organizer, invites a Party whose members answer in a browser without an account, vote on options that respect every Dealbreaker, and turn the chosen one into the Outing.
+
+By the owner's decision of 14 December 2026 (evening) this step brings forward, for a show to investors, the parts of `S1.3-12`, `S1.4-01`, `S1.4-03`, `S1.4-09`, `S1.5-01`, `S1.6-02`, `S1.6-04`, `S1.10-01` and `S1.10-04` that a person sees. Those steps stay `todo` and keep everything this step does not build — the country gathered, budgets and the cost ledger, the entailment check of ADR-0013, back-transcription, the Route Pack and the Outing without a network — and each builds on what this step leaves rather than doing it again.
+
+**Tasks**
+
+**Part 1 · Minsk in one command.**
+
+- [x] A documented command brings up `promenade-show` — its own compose project, ports and volumes, never the owner's `promenade` — and publishes the real Minsk with the existing `city-from-extract minsk` and base jobs; no country-wide gathering.
+- [x] Choose, as data, a demo area of central Minsk with about fifty Key Places, taken by popularity, and record why it was drawn where it is.
+
+**Part 2 · Photographs.**
+
+- [x] For each Place of the demo area with a Wikidata image (P18), read its file from Wikimedia Commons through the Commons API — a thumbnail, its author and its licence — and keep it in the object store; a file without a licence that allows reuse is not kept.
+- [x] Show the photograph on Route stops, on the Route Page and on the Place screen, with author and licence one tap away; a stop with a photograph is never an empty square, and a stop without one shows the sign of its kind.
+
+**Part 3 · Place and Story.**
+
+- [x] An OpenAI-compatible language-model adapter behind the model port of ADR-0004, chosen by configuration together with its model; Groq and a model strong in Russian are the configuration of the show, and the choice and its reason are recorded. The replay adapter stays the default of tests.
+- [x] A Dossier of facts per Place of the demo area, from the Wikipedia extracts in Russian and English and the Wikidata claims of the Place, each fact with its source, revision or retrieval date and licence (`KNW-4`, `KNW-5`).
+- [x] A Story per Place in Russian and English, written by the model from the Dossier alone: every factual sentence cites the identifiers of its facts, and a sentence without a citation, or citing a fact not in the Dossier, is rejected; too little left and the Story is withheld (`KNW-6`, `KNW-8`). The entailment check of ADR-0013 stays in `S1.4-03`.
+- [x] The Place and Story screens in the app and on the web, as the approved `place`, `story`, `sentence` and `web-story` draw them: the photographs, the Story's text, the source of each sentence one tap away, the author and licence of each photo, and the note that the Story was written automatically and is not verified (`KNW-15`, `KNW-16`, `KNW-17`).
+- [x] With no model key configured, the Place screen shows the facts and the photographs only, and says nothing is missing.
+
+**Part 4 · Voice.**
+
+- [x] A free local synthesiser behind the speech port of ADR-0014 — Piper for its licence —, its voices chosen by configuration per language; the cloud voice stays a configuration choice.
+- [x] Narrations of the Stories of the demo area in Russian and English, kept in the object store, each with the timing of its sentences.
+- [x] A player whose text follows the audio, on the Place and Story screens and on the Route Page: play, pause, rewind, speed (`OUT-7`, `OUT-20`).
+
+**Part 5 · The guided Outing.**
+
+- [ ] Start an Outing from a saved Route by an explicit tap: the `walk` screen with the map, the position, the next stop, and the distance and time left (`OUT-1`, `OUT-2`, `OUT-18`).
+- [ ] The arrival triggers of the engine of `S1.3-10` start the Story by themselves in Guided Mode and offer it in Quiet Mode (`quiet`); the mode switches at any moment (`OUT-3`, `OUT-6`).
+- [ ] The `are-you-at` prompt, by which a stop is confirmed by hand, also indoors; a Visit is recorded without coordinates (`OUT-4`, `OUT-8`).
+- [ ] Pause, resume and finish, with the `finish` summary (`OUT-13`). Narrations stream from the server; the offline Route Pack stays in `S1.6-02`.
+
+**Part 6 · The Party.**
+
+- [x] The server's Outings module as `S1.10-01` describes it; a Guest Organizer creates a Party Outing (`party-create`) and gets an Invitation link (`web-invitation`, `preview-invitation`) (`PTY-1`, `PTY-2`, `PTY-6`).
+- [x] A Participant answers in a browser without an account (`party-answer`): at most five questions, pre-filled from a Profile, in their own language, with an optional Wish; a Guest's answers are deleted with the Outing (`PTY-3`, `PTY-4`, `PTY-5`).
+- [x] Planning for the whole Party: every Dealbreaker is a hard constraint, the least satisfied member is maximised and then the total, each option says what is in it for whom (`party-options`), and when nothing fits the blocking Dealbreaker is named without naming whose (`RTE-16`, `PTY-7`, `PTY-8`, `PTY-9`).
+- [x] Votes for and against (`party-vote`); the Organizer chooses, and the chosen Route becomes the Outing (`party-outing`) (`PTY-10`).
+- [ ] It works over the local network with `compose.lan.yaml`.
+
+**Part 7 · The Wish.**
+
+- [ ] A free-text Wish in the request; the model interprets it into the closed set of constraints and weights, shown in `understood`, where the person corrects it before the Route is calculated; with no model it falls back to the Profile and says so (`RTE-1`, `RTE-2`).
+
+**Part 8 · Polish.**
+
+- [ ] The `welcome` screens with photographs of Minsk from the demo area.
+- [ ] One front review by the `ui-review` skill, one pass per surface — the app, the web, the console —, and the confirmed findings corrected.
+- [ ] `docs/demo.md`: the investor script step by step, with the addresses of `promenade-show` and how a phone joins it.
+- [ ] Leave `promenade-show` running with everything prepared.
+
+**Stretch, only once every part above is done.**
+
+- [ ] The Catalog of ready walks (`catalog`, `catalog-route`) with five to eight themed Curator Routes of Minsk, the recap after a walk (`recap`), and Google sign-in through the Firebase emulator — or, for each not reached, a line saying which later step holds it.
+
+**Done when**
+
+- From an empty machine state, the documented command brings up `promenade-show` and its API answers `publishedCityVersion` for Minsk; the demo area holds about fifty Key Places (test of the area's data; the command's run recorded in the pull request).
+- Every Key Place of the demo area with a Wikidata image has its photograph in the object store with author and licence, and the Route options, the Route Page and the Place screen show it (browser tests; the web walk's pictures).
+- Each Place of the demo area has a Dossier whose every fact names its source, and Stories in Russian and English whose every factual sentence cites facts of that Dossier; a Story sentence without a citation is rejected (unit tests; the adapter proven on recordings, the Stories of the show made by a real run of the free tier).
+- Each demo Story has a Narration in both languages in the object store, and the player's text follows the audio (tests).
+- From a saved Route a person starts the Outing; a simulated arrival starts the Story in Guided Mode and offers it in Quiet Mode; "Are you at …?" confirms a stop by hand; pause and finish lead to the summary (tests; the web walk's pictures).
+- On the web build against the compose environment, an Organizer creates a Party, three Participants answer without an account, the options respect every Dealbreaker and say what is in each for whom, the members vote, and the Organizer's choice becomes the Outing (end-to-end test).
+- A Wish is understood into constraints the person can correct, and with no model the request falls back to the Profile (tests).
+- `pnpm lint`, `pnpm test`, `pnpm test:integration` and the smoke test pass, and the four checks of the pull request are green.
+
+**Owner only.** Walk a demo Route with a phone on the local network; listen to the voices in both languages; read a handful of Stories against their sources.
 
 ## S1.4 — Knowledge: what the guide knows
 
@@ -8436,6 +8551,7 @@ Collected from the steps; each line is an "Owner only" of its step or of one of 
 - **S1.3-04** — Confirm the labels of the doubtful pairs in the labelled set of match decisions. (data · Matching and the gathering job)
 - **S1.3-05** — Running the job that grants the first Administrator and Curator roles, locally, and in the cloud once it exists. (api · Internal roles, the console's guard and the audit log)
 - **S1.3-12** — Open the first city's area to a Curator. (data · Belarus gathered and the first city published)
+- **S1.11-01** — Walk a demo Route with a phone on the local network; listen to the voices in both languages; read a handful of Stories against their sources.
 - **S1.4-01** — Create the Groq account, enable Vertex AI, and store the keys in `apps/api/.env`. It blocks nothing: the adapters are built and tested on recordings, and a real recording run uses whatever free-tier key is present there. (api · Language-model cloud adapters and recordings)
 - **S1.4-01** — Accept that the heritage bank is read while its terms are unknown; this is already recorded as a limitation in ADR-0011 and needs no new decision unless the owner wants to revisit it. (api · Sources of facts, then photos)
 - **S1.4-09** — Reading the labelled set and the result of the scoring run, if the owner wishes; it blocks nothing. (api · Wish interpretation through the language-model port)
@@ -8695,6 +8811,12 @@ What was made better than a step asked for. One line each; the pull request hold
 | S1.3-07 | The DuckDB extension of the integration tests is kept in DuckDB's home folder instead of being downloaded on every run                                                                                                                                                                                                                                                                            | #78          |
 | S1.3-07 | Every city build, not only the daily refresh, reuses the map, the graph and the matrix when nothing they depend on changed                                                                                                                                                                                                                                                                        | #78          |
 | S1.3-07 | Snapshot retention ignores the versions already removed                                                                                                                                                                                                                                                                                                                                           | #78          |
+| S1.3-08 | Region names romanise a missing language by the country's own scheme                                                                                                                                                                                                                                                                                                                              | #80          |
+| S1.3-08 | A doubtful pair keeps the record's location, so both points are drawn on the map                                                                                                                                                                                                                                                                                                                  | #80          |
+| S1.3-08 | Hours that say "closed" or "off" are never low-risk, and a data file that lists a never-low-risk sort is refused on load                                                                                                                                                                                                                                                                          | #80          |
+| S1.3-08 | Two overlapping workers are serialised by an advisory lock                                                                                                                                                                                                                                                                                                                                        | #80          |
+| S1.3-08 | The console map of S1.3-05: the focus ring no longer hides under the canvas, and the map keeps its height below 1,024 px                                                                                                                                                                                                                                                                          | #80          |
+| S1.3-08 | The area share of a held run counts only from 10 changed Places of the area, so one café's new hours never hold a small area                                                                                                                                                                                                                                                                      | #80          |
 
 ## Proposals for the owner
 
@@ -8724,7 +8846,6 @@ Ideas that came up while working and that are not the business of the step in ha
 | the critic of S1.0                      | Say in the "update required" notice of the web what to do when reloading does not help                                                                                                                                                                                                                                                           | The page is served by the same server that refuses its version, so after a wrong minimum version "reload" loops. It is a misconfiguration and cannot happen before the cloud; the notice gets its designed screen with `S1.1-09`                                                                                                                                                       |
 | S1.1-03                                 | Two more codes in the closed list of violations: a warning on a stop that the Place does not call for, and a Route whose option number is not the problem's                                                                                                                                                                                      | The verifier cannot report either today: there is no code for them, and the list is part of the contract every client reads                                                                                                                                                                                                                                                            |
 | S1.1-03                                 | Look at the ceiling per kind (50) on the real Routes; consider a ceiling per kind as city data, and a second pass that refills the list when only the ceiling kept it short                                                                                                                                                                      | They are starting values chosen by the session, and the step leaves them to the owner (ADR-0006, "Not verified")                                                                                                                                                                                                                                                                       |
-| S1.1-01                                 | Names of regions per language, as those of cities and areas are kept since S1.1-10                                                                                                                                                                                                                                                               | The console's counts by country, region and city (ADR-0030, point 11) and the request screen will show them, and `contracts` has none; needed by the console of `S1.3-05` and `S1.3-08` at the latest                                                                                                                                                                                  |
 | S1.1-01                                 | Run a corpus of generated graphs through both engines in `tools/engine-parity`, beside the planning corpus                                                                                                                                                                                                                                       | A one-off run by the lane gave the same bytes on Node.js and on Hermes for 200 generated towns; nothing checks it on every change, and the device computes with `routing` from S1.6                                                                                                                                                                                                    |
 | S1.1-01                                 | A lint rule that refuses the names of the loaded cities and countries anywhere in the repository, fed by `apps/api/fixtures/names-kept-out-of-code.json`                                                                                                                                                                                         | Today the test covers the places module and the migrations only (the lane's "Room to improve")                                                                                                                                                                                                                                                                                         |
 | S1.1-08                                 | Say whether the web needs a notice for the cookie that keeps the choice of language                                                                                                                                                                                                                                                              | It is a first-party preference cookie holding a language code for a year; the server cannot render the page in the person's language without it. Whether a notice is wanted is the owner's call (specification §9.3 defers the legal side to a launch)                                                                                                                                 |
@@ -8838,6 +8959,7 @@ Steps added, split, reordered or dropped, and why.
 | Stage S1 reshaped, nothing dropped and nothing made a mockup: steps moved whole, with their requirements, tasks and "Done when", and kept their numbers where the rules allow (the stage of a step is read from its number). `S1.7` moved whole to the start of `S2.0`: `S1.7-01` … `S1.7-05` became `S2.0-08` … `S2.0-12`, and the walk of its gate `S1.7-99` joined `S2.0-99`. The accounts of `S1.8` became one step, `S1.8-01` "Registration and sign-in, and a person's data on every device", which took the whole of `S1.8-07` and `S1.8-02` (both `dropped`). `S1.8-03`, `S1.8-04`, `S1.8-05`, `S1.8-06`, `S1.9-01` and `S1.9-03` moved whole and in their order to `S2.0`, after the imitation of the cloud and before the cloud itself, as `S2.0-13` … `S2.0-18`; `S2.0` is now "Feedback and operations, on this machine and then in the cloud". The whole of `S2.1` moved into S1 as the new increment `S1.10`, after the accounts and before `S1.9`: `S2.1-01` … `S2.1-05` and `S2.1-99` became `S1.10-01` … `S1.10-05` and `S1.10-99`; until the cloud an Invitation opens over the local network that `compose.lan.yaml` opens, and the tally is read when the page is opened. `S1.9-02` lost SC-6, whose console test went with the Corrections to `S2.0-14`; `S1.9-04` and `S1.9-99` hold what stays in S1, and `S2.3-99` closes S2 with SC-6. Dependencies were repointed: `S1.8-01` waits for `S1.6-99`, `S1.10-02` for the account of `S1.8-01`, `S1.9-02` for `S1.10-99`, `S2.0-08` for `S1.9-99`, `S2.2-01` for `S2.0-99`. The specification's stage boundaries changed with it (§1.5, §4, §7.1, §7.3, §7.4): S1 gains the Party's agreement on a Route (`PTY-2…12`, `RTE-16`, `I18N-4` for the answers) and loses the imitation of the cloud, ratings, Corrections, the notifications of `NTF-1`, the measures, backups, administration and account deletion (`ACC-6`, `FBK-1…3`, `FBK-5`, `FBK-6`, `CUR-7`, `CUR-9`, `ANL-1`, `ANL-2`, `ANL-4`); SC-6 is a scenario of S2                                                                                                | The owner's decision of 13 December 2026: S1 is prepared to be shown to investors without mockups and without less care for the architecture, the code and the foundations, so that nothing is rewritten later — "we move, we do not delete". `S2.0-07` needs `S2.0-18`, which needs the imitation, the operations view, events and deletion: all six steps belong in `S2.0`, before the cloud by local first. Every requirement kept its step                                                            | —             |
 | The way of working and the rest of S1, by the owner's decision of 14 December 2026. The increment critic, the gate's critic with its report, and the review after every fifth step are gone: a step is built right the first time and checked by its worker; a gate holds one front review of the screens its increment built, by `ui-review`, whose outcome its "Review" field holds; "Review" and "Asked" are no longer fields of a step. The session asks nothing and takes the best option, amending the specification, a decision record or the glossary in the step's pull request when needed; "Owner only" blocks nothing; a gate that closes a stage waits for its build steps only, and an open check goes into the stage's known limitations. Every open gate became "Gate: closing …" with what its front review looks at. The rest of S1 runs S1.3 → S1.4 → S1.8 → S1.10 → S1.5 → S1.6 → S1.9, merged by outcome with what a person sees first: `S1.4-01` took `S1.4-02`; `S1.4-03` took `S1.4-04` and `S1.4-05`, and `S1.4-11` stays apart for size; `S1.4-09` took `S1.4-10` and gained the screens of a Place and of a Story; `S1.4-06` took `S1.4-12`, `S1.4-13` and the checks `S1.4-07` and `S1.4-08`, now made by the session; `S1.10-01` took `S1.10-02`, `S1.10-03` and the base of the Outings module from `S1.6-03`; `S1.10-04` took `S1.10-05`; `S1.5-01` took `S1.5-02`, `S1.5-04` and the check `S1.5-03`, the voice chosen by back-transcription; `S1.5-05` took `S1.5-06` and, for size, their two console parts; `S1.6-02` took `S1.6-03` and the past Outings of `S1.8-01`; `S1.6-04` took `S1.6-05`, `S1.6-06` and the entitlement snapshot of `S1.6-02`; `S1.6-01` became `S1.9-01`; `S1.9-02` took `S1.9-04`. Nineteen steps are `dropped`, none losing a requirement, and every dependency on them was repointed                                                                                                                                                                                                                                              | The owner's decision of 14 December 2026, in translation: "Time is short; the product must look as ready as possible. Remove the critic entirely, and the review after every fifth step. Ask me no more questions: pick the best option — the one that improves the project or makes it more interesting or faster — and build it. Build the front by best practice; review it once per increment, at its gate, for AI slop and poor UI. Fewer steps, tasks merged; what a person sees first."            | —             |
 | One gate per stage, and steps carried to `main` in batches, by the owner's second decision of 14 December 2026. An increment no longer needs a gate of its own: only the last increment of a stage ends with one, "Closing stage Sx", which holds the front review of every screen the stage built. The gates `S1.3-99`, `S1.4-99`, `S1.8-99`, `S1.10-99`, `S1.5-99` and `S1.6-99` are `dropped`, and what their front reviews were to look at is listed in `S1.9-99`, the one gate of S1 after `S1.2-99`. Every dependency on them was repointed to the last build steps of the increment the gate closed: `S1.4-01` to `S1.3-12` (it already waited for `S1.3-08`; `S1.3-10`, the other last build step of S1.3, is done), `S1.8-01` to `S1.4-06`, `S1.10-01` to `S1.8-01`, which it already named, `S1.5-01` to `S1.10-04`, `S1.6-02` to `S1.5-05`, which it already named, and `S1.9-01` and `S1.9-02` to `S1.6-04`; the order of the chain is unchanged. A pull request may hold several steps in their order — a batch — each still claimed, built by one `step-worker`, checked, committed with its own `Refs:` and closed in the plan on its own; the rest of S1 is three batches, named in "How to work a step", and "How an increment is closed" became "How a stage is closed". The front review of a stage is sent to one reviewer per surface — the app, the web, the console — as one pass, since a stage's screens are more than one reviewer looks at with care. `pnpm lint` now accepts an increment without a gate and a dropped gate inside a stage, and refuses a stage whose last increment has no gate, a dropped gate of a stage and a dependency on a dropped gate. The gates of S2–S5 stay as they are                                                                                                                                                                                                                                                                                                                                                                  | The owner's decision of 14 December 2026, in translation: "Not 7 gates but 1 at the end. Open PRs for several stages at once, so that everything up to the end of S1 is 2–3 big PRs. This is done because the deadlines are really tight."                                                                                                                                                                                                                                                                | —             |
+| The increment `S1.11` — The show was added after `S1.3`, with one build step `S1.11-01` "The show: what a person sees, end to end" and no gate. It brings forward, for a show to investors, the parts of `S1.3-12`, `S1.4-01`, `S1.4-03`, `S1.4-09`, `S1.5-01`, `S1.6-02`, `S1.6-04`, `S1.10-01` and `S1.10-04` that a person sees — Minsk in one command, photographs, the Place and its Story, the voice, the guided Outing, the Party, the Wish and the welcome —, in one pull request. Those steps stay `todo` with everything this step does not build, and build on what it leaves; nothing is dropped and nothing is a mockup.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | The owner's decision of 14 December 2026 (evening): "I have very little time left; the main thing is to do as much as possible. Everything in one PR, keep only the tasks that will matter to investors; I have a show soon. Make a new plan that brings together only what is needed to finish the development stage with all the core functionality. You may take something from other stages. Gathering data is not really relevant now." (translated)                                                 | —             |
 
 ## Where the work packages of the first plan went
 

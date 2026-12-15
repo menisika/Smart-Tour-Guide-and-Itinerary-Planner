@@ -1099,6 +1099,17 @@
   display: flex;
 }
 
+/* The search of the panel of Key Places: a field, what it found, and what it says. */
+.cs-key-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.cs-key-add > .cs-input {
+  display: flex;
+}
+
 /* A state that takes the place of content stands in the middle of its pane. */
 .cs-empty {
   display: grid;
@@ -2979,8 +2990,17 @@ a.cs-btn {
 }
 
 .cs-map-live:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -3px;
+  outline: none;
+}
+
+/* The ring of the map's focus is drawn over the map, whose canvas would cover an outline. */
+.cs-map:has(> .cs-map-live:focus-visible)::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 2px solid var(--focus);
+  pointer-events: none;
 }
 
 .cs-map .maplibregl-ctrl-attrib {
@@ -3078,6 +3098,15 @@ a.cs-btn {
   white-space: nowrap;
 }
 
+/* A cell whose words take two lines before they are cut: the hours of a row, in words. */
+.cs-cell-lines {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
 .cs-gate-wait {
   display: flex;
   justify-content: center;
@@ -3172,6 +3201,338 @@ a.cs-btn {
   bottom: var(--space-40);
 }
 
+/* The name of a dot of the map of Places, over the dot the pointer is on or the keyboard
+   reached: a label with its halo of the page's ground, never in the way of the pointer. */
+.cs .cs-map-tip {
+  position: absolute;
+  z-index: 2;
+  max-width: 240px;
+  overflow: hidden;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    var(--lift-md-2);
+  font: var(--type-caption);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - var(--space-12)));
+}
+
+.cs .cs-map-tip.is-under {
+  transform: translate(-50%, var(--space-12));
+}
+
+/* ── The queues of the Curator (S1.3-08) ───────────────────────────────────
+   The queue of Proposed Changes and the page of Sources: a list, what is
+   chosen in it, and what stands beside it, each column scrolling in its own
+   right while the head of the page, its figures and its filters stay. */
+.cs-queue {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.cs-queue > .cs-split {
+  flex: 1;
+}
+
+.cs-queue-list,
+.cs-queue .cs-pane-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cs-queue .cs-pane-body > * + * {
+  margin-top: var(--space-12);
+}
+
+.cs-queue .cs-pane-body > :first-child {
+  margin-top: var(--space-4);
+}
+
+/* What stands where the chosen thing will be, and a state that takes two columns. */
+.cs-queue-wait {
+  padding: var(--space-8) 0;
+}
+
+.cs-queue-wide {
+  grid-column: 2 / -1;
+  min-height: 0;
+  padding: var(--space-16);
+}
+
+.cs-queue-said {
+  flex: none;
+  padding: 0 var(--space-24) var(--space-12);
+}
+
+.cs-queue-group + .cs-queue-group {
+  margin-top: var(--space-4);
+}
+
+/* The run a group came from, under its heading. */
+.cs-queue-run {
+  padding: 0 var(--space-16) var(--space-6);
+  font: var(--type-caption);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.cs-queue-group > .cs-list-head {
+  align-items: center;
+}
+
+.cs-queue-group > .cs-list-head > .cs-btn {
+  margin-top: var(--space-8);
+}
+
+.cs-queue-none {
+  padding: var(--space-8) var(--space-16) var(--space-12);
+}
+
+/* The foot of a pane keeps its main action at the right, the others at the left. */
+.cs-foot-gap {
+  flex: 1;
+}
+
+.cs-queue-edit > .cs-input,
+.cs-queue-edit > .cs-select {
+  display: flex;
+  width: 100%;
+}
+
+/* Other origins that propose something else, side by side with the one chosen. */
+.cs-queue-others {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.cs-queue-others > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-10);
+  border-radius: var(--radius-xs);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.cs-queue-others > li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-queue-others small {
+  display: block;
+  font: var(--type-caption);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.cs-queue-others b {
+  overflow-wrap: anywhere;
+}
+
+/* The words a page showed, as the guide quotes a source: only they are kept, never the page. */
+.cs-queue-fragment {
+  margin: var(--space-4) 0 var(--space-8);
+  padding-left: var(--space-12);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font: var(--type-guide-body);
+  letter-spacing: var(--type-guide-body-tracking);
+  overflow-wrap: anywhere;
+}
+
+/* A value of the base as it is written, to be read against the fragment. */
+.cs-queue-value {
+  margin-bottom: var(--space-8);
+  font: var(--type-label-strong);
+  overflow-wrap: anywhere;
+}
+
+/* The page of Sources: its tabs under its head, a part that scrolls. */
+.cs-sources-tabs {
+  flex: none;
+}
+
+.cs-sources-part {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cs-sources-usual,
+.cs-sources-checks {
+  padding-bottom: var(--space-24);
+}
+
+.cs-sources-sites {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cs-sources-sites > .cs-band {
+  padding-top: var(--space-12);
+}
+
+.cs-sources-usual > .cs-block {
+  padding: var(--space-16) var(--space-24) 0;
+}
+
+.cs-sources-none {
+  padding: var(--space-12) var(--space-16);
+}
+
+.cs-sources-doubtful {
+  margin-top: var(--space-16);
+  box-shadow: inset 0 1px 0 var(--rule);
+}
+
+.cs-sources-doubtful-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16) var(--space-8);
+}
+
+.cs-sources-doubtful-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-sources-doubtful-head h2 {
+  font: var(--type-label-strong);
+}
+
+.cs-sources-doubtful-head p {
+  font: var(--type-caption);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+/* The doubtful pairs beside the map of the chosen one. */
+.cs-sources-pairs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 296px);
+  align-items: start;
+}
+
+.cs-sources-map {
+  position: sticky;
+  top: 0;
+  height: 380px;
+  box-shadow: inset 1px 0 0 var(--rule);
+}
+
+.cs-sources-map > .cs-map {
+  height: 100%;
+}
+
+.cs-sources-checks > .cs-pane {
+  margin-top: var(--space-16);
+  box-shadow: inset 0 1px 0 var(--rule);
+}
+
+/* The area a held run would have changed, under its figures. */
+.cs-queue .cs-queue-area {
+  padding: var(--space-6) 0 0;
+}
+
+/* A foot of three answers in a narrow column takes two lines rather than cut its main action;
+   its actions stand at the right, as they do on one line. */
+.cs-queue .cs-pane-foot {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* In the narrow column of a history, the value before stands over the value after. */
+.cs-queue .cs-timeline .cs-diff {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cs-queue .cs-timeline .cs-diff > .icon-s {
+  justify-self: start;
+  margin-left: var(--space-10);
+  transform: rotate(90deg);
+}
+
+@media (max-width: 1023px) {
+  /* The figures of a page and its note take as many lines as they need: nothing is cut. */
+  .cs-band,
+  .cs-band > .cs-figures {
+    flex-wrap: wrap;
+    row-gap: var(--space-12);
+  }
+
+  .cs-band > .cs-figures {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  /* The tabs of a page take two lines rather than hide one. */
+  .cs-sources-tabs > .cs-tabs {
+    flex-wrap: wrap;
+  }
+
+  /* A table in a column of the queues scrolls across in its own box, as the list of Places does. */
+  .cs-queue .cs-pane.is-flush > .cs-pane-body {
+    overflow-x: auto;
+  }
+
+  .cs-queue .cs-pane.is-flush .cs-table {
+    min-width: 520px;
+  }
+
+  .cs-head-note {
+    white-space: normal;
+  }
+
+  .cs-queue,
+  .cs-sources-sites,
+  .cs-sources-part {
+    display: block;
+    overflow: visible;
+  }
+
+  .cs-queue-list,
+  .cs-queue .cs-pane-body {
+    overflow: visible;
+  }
+
+  .cs-queue-wide {
+    grid-column: auto;
+  }
+
+  .cs-sources-usual,
+  .cs-sources-checks,
+  .cs-sources-pairs {
+    overflow-x: auto;
+  }
+
+  .cs-sources-pairs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-sources-pairs > .cs-table,
+  .cs-sources-usual > .cs-table,
+  .cs-sources-checks .cs-table {
+    min-width: 960px;
+  }
+
+  .cs-sources-map {
+    position: static;
+    box-shadow: inset 0 1px 0 var(--rule);
+  }
+}
+
 /* ── A narrow window, or large text (S1.3-05) ──────────────────────────────
    The console is drawn for a desk (D-04, D-05). Below a desk's width — a
    narrow window, or the text set to 200 % — nothing may be cut or out of
@@ -3236,8 +3597,10 @@ a.cs-btn {
     grid-template-rows: auto !important;
   }
 
-  /* High enough for the column of tools and the legend under it. */
-  .cs-split > .cs-map {
+  /* High enough for the column of tools and the legend under it: the map of a Place beside its
+     pane, and the map of the list of Places, which the page holds on its own. */
+  .cs-split > .cs-map,
+  .cs-main > .cs-map {
     height: 60vh;
     min-height: 440px;
   }

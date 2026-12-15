@@ -34,6 +34,7 @@ import { MemorySavedRoutes } from '../testing/saved-routes.ts';
 import { PlacesDouble, TOWN_ID, TUESDAY_MORNING } from '../testing/town.ts';
 import type { OfferedOption } from './route-versions.ts';
 import { type SavedRouteEntry, SavedRoutesService } from './saved-routes.service.ts';
+import { photosDouble } from '../testing/photos.ts';
 
 /**
  * Saved Routes over memory (`EDT-6`, `EDT-8`, `EDT-7`, `CAT-1`; ADR-0017,
@@ -121,12 +122,20 @@ interface Stage {
 /** The clock of the city of every sampled version, as the places module would name it. */
 const CITY_CLOCK = 'Etc/GMT-3';
 
-function stage(options_: { readonly places?: PlacesDouble } = {}): Stage {
+function stage(
+  options_: {
+    readonly places?: PlacesDouble;
+    readonly photos?: ReturnType<typeof photosDouble>;
+  } = {},
+): Stage {
   const memory = new MemorySavedRoutes();
   for (const option of options) memory.offer(option, defaultPlanningSettings);
-  const pages = new RoutePagesService(memory.store, memory.database as unknown as Database, {
-    cityTimeZone: () => Promise.resolve(CITY_CLOCK),
-  });
+  const pages = new RoutePagesService(
+    memory.store,
+    memory.database as unknown as Database,
+    { cityTimeZone: () => Promise.resolve(CITY_CLOCK) },
+    options_.photos ?? photosDouble(),
+  );
 
   const handlers = new Map<JournalEntryType, JournalEntryHandler<JournalEntryType>>();
   const journal: JournalApi = {
@@ -585,6 +594,34 @@ describe('the Route Page of a saved Route', () => {
     expect(shown.versionId).toBe(LATER);
     expect(Object.keys(shown)).not.toContain('request');
     expect(Object.keys(shown)).not.toContain('requestId');
+  });
+
+  it('shows each Place with the photograph the base holds for it when the page is read, and lists them (S1.11-01)', async () => {
+    const first = stage();
+    await first.send(USER, created(FIRST, null, SAVED_AT, 0));
+    const saved = await first.service.version(USER, ROUTE, FIRST);
+    const [photographedPlace] = saved.places;
+    if (photographedPlace === undefined) throw new Error('The sample names Places.');
+    const photo = {
+      url: 'https://photos.promenade.test/a-330.jpg',
+      largeUrl: 'https://photos.promenade.test/a-1280.jpg',
+      author: 'A. Photographer',
+      licence: 'CC0',
+      licenceUrl: null,
+      sourcePage: 'https://photos.promenade.test/File:A.jpg',
+    };
+    const { pages, send } = stage({
+      photos: photosDouble(new Map([[photographedPlace.placeId, photo]])),
+    });
+    await send(USER, created(FIRST, null, SAVED_AT, 0));
+    const { pageId } = await pages.address(USER, ROUTE);
+
+    const shown = sharedRouteSchema.parse(await pages.shared(pageId));
+
+    expect(shown.photos).toEqual([{ placeId: photographedPlace.placeId, ...photo }]);
+    for (const place of shown.places) {
+      expect(place.photo).toEqual(place.placeId === photographedPlace.placeId ? photo : undefined);
+    }
   });
 
   it('says a page is unknown, or that its Route was deleted, by their codes', async () => {

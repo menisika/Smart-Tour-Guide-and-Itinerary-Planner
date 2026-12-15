@@ -1,4 +1,5 @@
 import type {
+  ChangeRecord,
   ChangeRef,
   CityListing,
   ConsoleHistory,
@@ -77,6 +78,12 @@ export const city: CityListing = {
   ],
 };
 
+/**
+ * The Place near the first: a name with quotes of its own, in both
+ * languages, so that a text that puts it in quotes nests them.
+ */
+export const NEAR_NAMES = { ru: 'Pekarnya «Koritsa»', en: 'The “Cinnamon” bakery' } as const;
+
 const names = (ru: string, en: string) => [
   { locale: 'ru', name: ru, origin: 'source' as const, local: true },
   { locale: 'en', name: en, origin: 'transliterated' as const, local: false },
@@ -119,13 +126,17 @@ export const rows: readonly ConsolePlaceRow[] = [
     keyPlace: { how: 'heritage' },
     views: 21_000,
   }),
-  row(NEAR_ID, 'Pekarnya u bashni', 'Bakery by the Tower', {
+  row(NEAR_ID, NEAR_NAMES.ru, NEAR_NAMES.en, {
     kindId: 'venue',
     curatorSelected: true,
     status: 'temporarily-closed',
     hours: null,
     views: null,
     areaId: null,
+  }),
+  row('44', 'Solnechnye chasy', 'Sundial', {
+    hours: { openingHours: 'Apr-Oct Mo-Su sunrise-sunset', confidence: 'known' },
+    views: 300,
   }),
 ];
 
@@ -213,7 +224,7 @@ export const place: ConsolePlace = {
       place: {
         placeId: NEAR_ID,
         kindId: 'venue',
-        names: names('Pekarnya u bashni', 'Bakery by the Tower'),
+        names: names(NEAR_NAMES.ru, NEAR_NAMES.en),
         location: { latitude: 1.0055, longitude: 2.0052 },
       },
       links: [{ sourceId: 'map', recordId: 'node/1002' }],
@@ -228,7 +239,7 @@ export const history: ConsoleHistory = {
     {
       record: {
         recordId: '903',
-        placeId: PLACE_ID,
+        placeId: NEAR_ID,
         subject: {
           kind: 'merged',
           into: PLACE_ID,
@@ -295,7 +306,7 @@ export const history: ConsoleHistory = {
     {
       placeId: NEAR_ID,
       kindId: 'venue',
-      names: names('Pekarnya u bashni', 'Bakery by the Tower'),
+      names: names(NEAR_NAMES.ru, NEAR_NAMES.en),
       location: { latitude: 1.0055, longitude: 2.0052 },
     },
   ],
@@ -343,6 +354,51 @@ export function identityWith(person: SignedInPerson | null): () => Promise<Ident
   return () => Promise.resolve(client);
 }
 
+/** The Place near the first, as its page shows it. */
+export const nearPlace: ConsolePlace = {
+  ...place,
+  placeId: NEAR_ID,
+  attributes: {
+    ...place.attributes,
+    'name:ru': {
+      value: { name: NEAR_NAMES.ru, origin: 'source', local: true },
+      setBy: source('2'),
+      confirmedBy: null,
+    },
+    'name:en': {
+      value: { name: NEAR_NAMES.en, origin: 'transliterated', local: false },
+      setBy: source('2'),
+      confirmedBy: null,
+    },
+    kindId: { value: 'venue', setBy: source('2'), confirmedBy: null },
+    location: {
+      value: { latitude: 1.0055, longitude: 2.0052 },
+      setBy: source('2'),
+      confirmedBy: null,
+    },
+    keyPlace: { value: null, setBy: null, confirmedBy: null },
+  },
+  links: [{ sourceId: 'map', recordId: 'node/2001', linkedBy: 'source' }],
+  mergedFrom: [],
+  protection: { curatorDecided: false, referred: false },
+};
+
+/** The record a Curator's addition of the Place near to the Key Places writes. */
+export const keyAdded: ChangeRecord = {
+  recordId: '910',
+  placeId: NEAR_ID,
+  subject: { kind: 'attribute', attribute: 'keyPlace', from: null, to: { how: 'curator' } },
+  origin: { kind: 'curator', curatorId: 'person-1' },
+  evidence: { kind: 'curator', note: null },
+  state: 'accepted',
+  createdAt: '2026-12-04T10:00:00.000Z',
+  decidedAt: '2026-12-04T10:00:00.000Z',
+  decidedBy: 'person-1',
+  undoes: null,
+  supersededBy: null,
+  runId: null,
+};
+
 /** The answers of an API that knows the town, the person's roles and the Places above. */
 export function answersFor(
   roles: readonly string[],
@@ -359,31 +415,21 @@ export function answersFor(
     [`/api/console/places/${PLACE_ID}`]: ok(place),
     [`/api/console/places/${PLACE_ID}/history`]: ok(history),
     [`/api/console/places/${PLACE_ID}/hours`]: ok(hours),
-    [`/api/console/places/${NEAR_ID}`]: ok({
-      ...place,
-      placeId: NEAR_ID,
-      attributes: {
-        ...place.attributes,
-        'name:ru': {
-          value: { name: 'Pekarnya u bashni', origin: 'source', local: true },
-          setBy: source('2'),
-          confirmedBy: null,
-        },
-        'name:en': {
-          value: { name: 'Bakery by the Tower', origin: 'transliterated', local: false },
-          setBy: source('2'),
-          confirmedBy: null,
-        },
-        kindId: { value: 'venue', setBy: source('2'), confirmedBy: null },
-        location: {
-          value: { latitude: 1.0055, longitude: 2.0052 },
-          setBy: source('2'),
-          confirmedBy: null,
+    [`/api/console/places/${NEAR_ID}`]: ok(nearPlace),
+    // The Curator's addition of the Place near to the list of Key Places.
+    [`/api/console/places/${NEAR_ID}/edits`]: ok({
+      records: [keyAdded],
+      place: {
+        ...nearPlace,
+        attributes: {
+          ...nearPlace.attributes,
+          keyPlace: {
+            value: { how: 'curator' },
+            setBy: { ...curator, recordId: keyAdded.recordId },
+            confirmedBy: null,
+          },
         },
       },
-      links: [{ sourceId: 'map', recordId: 'node/2001', linkedBy: 'source' }],
-      mergedFrom: [],
-      protection: { curatorDecided: false, referred: false },
     }),
   } satisfies Record<string, { status: number; body: unknown }>;
 }

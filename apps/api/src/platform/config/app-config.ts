@@ -2,16 +2,61 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { defaultLocale, supportedLocales } from '@promenade/i18n';
 import { z } from 'zod';
 
 /**
- * Adapters that exist for the model and speech ports. Only `replay` exists so
- * far; the cloud adapters of ADR-0004 and ADR-0014 are added to this list when
- * they are written.
+ * Adapters that exist for the speech ports. Only `replay` exists so far; the
+ * adapters of ADR-0014 are added to this list when they are written.
  */
 const adapterSchema = z.enum(['replay']);
 
 export type AdapterName = z.infer<typeof adapterSchema>;
+
+/**
+ * Adapters of the language-model port (ADR-0004, point 2): `replay` answers
+ * from recordings and calls nothing; `openai-compatible` calls any host of
+ * the OpenAI protocol — Groq, OpenRouter — at the address configuration
+ * names, with the key of the variable it names.
+ */
+const languageModelAdapterSchema = z.enum(['replay', 'openai-compatible']);
+
+/**
+ * Adapters of the speech-synthesis port (ADR-0014, point 1): `replay` answers
+ * from recordings; `piper` asks the free local synthesiser of `docker/piper`
+ * at the address configuration names (S1.11-01).
+ */
+const speechSynthesisAdapterSchema = z.enum(['replay', 'piper']);
+
+export type SpeechSynthesisAdapterName = z.infer<typeof speechSynthesisAdapterSchema>;
+
+export type LanguageModelAdapterName = z.infer<typeof languageModelAdapterSchema>;
+
+/**
+ * The model of one task (ADR-0004, point 13): its name at the host, and its
+ * parameters. A task the table does not name takes the row `*`.
+ */
+const taskModelSchema = z.strictObject({
+  model: z.string().min(1).max(128),
+  temperature: z.number().min(0).max(2).optional(),
+  /** How long a reasoning model thinks before it answers, where the host takes it. */
+  reasoningEffort: z.enum(['low', 'medium', 'high']).optional(),
+});
+
+export type TaskModel = z.infer<typeof taskModelSchema>;
+
+const taskModelsSchema = z
+  .string()
+  .min(2)
+  .transform((text, context) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      context.addIssue({ code: 'custom', message: 'the models of the tasks are a JSON object' });
+      return z.NEVER;
+    }
+  })
+  .pipe(z.record(z.string().min(1).max(64), taskModelSchema));
 
 /**
  * The adapter settings have no default on purpose: a deployment that forgot to
@@ -27,8 +72,21 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   DATABASE_URL: z.string().min(1),
   DATABASE_URL_DIRECT: z.string().min(1).optional(),
-  LANGUAGE_MODEL_ADAPTER: adapterSchema,
-  SPEECH_SYNTHESIS_ADAPTER: adapterSchema,
+  LANGUAGE_MODEL_ADAPTER: languageModelAdapterSchema,
+  LANGUAGE_MODEL_BASE_URL: z.url().optional(),
+  /** The name of the variable that holds the key: a key is never configuration itself. */
+  LANGUAGE_MODEL_KEY_VARIABLE: z
+    .string()
+    .regex(/^[A-Z][A-Z0-9_]*$/, 'the name of an environment variable')
+    .optional(),
+  LANGUAGE_MODEL_TASKS: taskModelsSchema.optional(),
+  SPEECH_SYNTHESIS_ADAPTER: speechSynthesisAdapterSchema,
+  SPEECH_SYNTHESIS_URL: z.url().optional(),
+  /** The voice of each language, `ru=ru_RU-dmitri-medium,en=en_GB-alba-medium` (ADR-0014, point 3). */
+  SPEECH_VOICES: z
+    .string()
+    .regex(/^[a-z]{2}=[\w.-]+(,[a-z]{2}=[\w.-]+)*$/)
+    .optional(),
   SPEECH_RECOGNITION_ADAPTER: adapterSchema,
   OBJECT_STORE_ENDPOINT: z.url(),
   OBJECT_STORE_LINK_ENDPOINT: z.url().optional(),
@@ -67,10 +125,27 @@ const environmentSchema = z.object({
   RATE_LIMIT_CHEAP_WINDOW_SECONDS: z.coerce.number().int().min(1).default(60),
   RATE_LIMIT_ROUTE_REQUESTS_MAX: z.coerce.number().int().min(1).default(60),
   RATE_LIMIT_ROUTE_REQUESTS_WINDOW_SECONDS: z.coerce.number().int().min(1).default(3600),
+  RATE_LIMIT_INVITATION_ANSWERS_MAX: z.coerce.number().int().min(1).default(30),
+  RATE_LIMIT_INVITATION_ANSWERS_WINDOW_SECONDS: z.coerce.number().int().min(1).default(3600),
   RECORDINGS_DIR: z.string().min(1).optional(),
   PUBLIC_WEB_DIR: z.string().min(1).optional(),
   PREVIEW_FONT_DIR: z.string().min(1).optional(),
   SCHEDULER_SECRET: z.string().min(16).max(256).optional(),
+  SMTP_URL: z
+    .string()
+    .regex(
+      /^smtps?:\/\/[^\s]+$/,
+      'an SMTP server is smtp://host:port or smtps://user:key@host:port',
+    )
+    .optional(),
+  NOTIFICATIONS_FROM: z
+    .string()
+    .min(3)
+    .max(256)
+    .default('Promenade <notifications@promenade.test>'),
+  NOTIFICATIONS_LANGUAGE: z.enum(supportedLocales).default(defaultLocale),
+  PROMENADE_ALERT_EMAIL: z.email().max(254).optional(),
+  WEBSITE_RECORDINGS: z.string().min(1).optional(),
 });
 
 /** At most `maxRequests` in every `windowSeconds`. */
@@ -86,9 +161,28 @@ export interface AppConfig {
   /** Direct connection, for migrations, the worker and batch jobs. */
   readonly databaseUrlDirect: string;
   readonly adapters: {
-    readonly languageModel: AdapterName;
-    readonly speechSynthesis: AdapterName;
+    readonly languageModel: LanguageModelAdapterName;
+    readonly speechSynthesis: SpeechSynthesisAdapterName;
     readonly speechRecognition: AdapterName;
+  };
+  /**
+   * The host of the `openai-compatible` adapter (ADR-0004, points 2 and 13):
+   * its address, the key read from the variable configuration names — `null`
+   * when that variable is empty, and then the port answers that no model is
+   * reachable —, and the model of each task. `null` for the `replay` adapter.
+   */
+  readonly languageModelHost: {
+    readonly baseUrl: string;
+    readonly apiKey: string | null;
+    readonly tasks: Readonly<Record<string, TaskModel>>;
+  } | null;
+  /**
+   * The free local synthesiser of the `piper` adapter — its address — and the
+   * voice of each language, whichever adapter speaks (ADR-0014, point 3).
+   */
+  readonly speech: {
+    readonly synthesiserUrl: string | null;
+    readonly voices: Readonly<Record<string, string>>;
   };
   /** The S3-compatible store behind the `ObjectStore` port (ADR-0010, point 3). */
   readonly objectStore: {
@@ -154,6 +248,12 @@ export interface AppConfig {
     readonly cheap: RequestLimit;
     /** Route requests, counted in the database, per caller. */
     readonly routeRequest: RequestLimit;
+    /**
+     * Answers to an Invitation, counted in the database, per caller: no
+     * account stands behind them, so the coarse network address of a
+     * browser is what is counted (ADR-0028, points 3 and 5; S1.11-01).
+     */
+    readonly invitationAnswer: RequestLimit;
   };
   /**
    * What the build of a city version reads (S1.1-06). The API serves without
@@ -230,6 +330,39 @@ export interface AppConfig {
    * identity token of the cloud's scheduler.
    */
   readonly scheduler: { readonly secret: string | null };
+  /**
+   * Notifications (ADR-0020): the e-mail channel of the `Notifier` port and
+   * who the alerts of the base go to.
+   */
+  readonly notifications: {
+    /**
+     * The SMTP server of the e-mail channel: the mail catcher locally, a
+     * provider's relay with its credentials in the cloud. `null` — nothing is
+     * sent, and every outbox entry waits until one is named.
+     */
+    readonly smtpUrl: string | null;
+    /** The sender, `Name <address>`. */
+    readonly from: string;
+    /**
+     * The address of the Administrators, whom the alerts of the base go to
+     * (ADR-0031, point 12): `identity.person` holds no address of a person
+     * before S1.8-01. `null` — an alert waits in the outbox until one is named.
+     */
+    readonly alertEmail: string | null;
+    /**
+     * The language a notification is written in. Its readers are the
+     * Administrators of one deployment, whose language no record holds yet;
+     * a person's own language comes with their address and preferences (S1.8-01, `NTF-5`).
+     */
+    readonly language: (typeof supportedLocales)[number];
+  };
+  /**
+   * The website Freshness Check (ADR-0031, point 17): where its client reads
+   * the Places' own websites. `null` — the websites themselves, one request
+   * each under `SOURCES_USER_AGENT`; a file — the pages recorded in it,
+   * replayed with no request leaving the machine (`WEBSITE_RECORDINGS`).
+   */
+  readonly websites: { readonly recordings: string | null };
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -256,6 +389,26 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
   }
 
   const values = parsed.data;
+  const keyOf = (name: string | undefined): string | null => {
+    const key = name === undefined ? undefined : environment[name]?.trim();
+    return key === undefined || key === '' ? null : key;
+  };
+  if (values.SPEECH_SYNTHESIS_ADAPTER === 'piper' && values.SPEECH_SYNTHESIS_URL === undefined) {
+    throw new InvalidConfigurationError([
+      'SPEECH_SYNTHESIS_URL: required by SPEECH_SYNTHESIS_ADAPTER=piper',
+    ]);
+  }
+  if (values.LANGUAGE_MODEL_ADAPTER === 'openai-compatible') {
+    const missing = [
+      ...(values.LANGUAGE_MODEL_BASE_URL === undefined ? ['LANGUAGE_MODEL_BASE_URL'] : []),
+      ...(values.LANGUAGE_MODEL_TASKS === undefined ? ['LANGUAGE_MODEL_TASKS'] : []),
+    ];
+    if (missing.length > 0) {
+      throw new InvalidConfigurationError(
+        missing.map((name) => `${name}: required by LANGUAGE_MODEL_ADAPTER=openai-compatible`),
+      );
+    }
+  }
   return {
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,
@@ -264,6 +417,23 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       languageModel: values.LANGUAGE_MODEL_ADAPTER,
       speechSynthesis: values.SPEECH_SYNTHESIS_ADAPTER,
       speechRecognition: values.SPEECH_RECOGNITION_ADAPTER,
+    },
+    languageModelHost:
+      values.LANGUAGE_MODEL_ADAPTER === 'openai-compatible'
+        ? {
+            baseUrl: (values.LANGUAGE_MODEL_BASE_URL ?? '').replace(/\/+$/, ''),
+            apiKey: keyOf(values.LANGUAGE_MODEL_KEY_VARIABLE),
+            tasks: values.LANGUAGE_MODEL_TASKS ?? {},
+          }
+        : null,
+    speech: {
+      synthesiserUrl: values.SPEECH_SYNTHESIS_URL?.replace(/\/+$/, '') ?? null,
+      voices: Object.fromEntries(
+        (values.SPEECH_VOICES ?? '')
+          .split(',')
+          .filter((pair) => pair !== '')
+          .map((pair) => pair.split('=') as [string, string]),
+      ),
     },
     objectStore: {
       endpoint: values.OBJECT_STORE_ENDPOINT,
@@ -299,6 +469,10 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
         maxRequests: values.RATE_LIMIT_ROUTE_REQUESTS_MAX,
         windowSeconds: values.RATE_LIMIT_ROUTE_REQUESTS_WINDOW_SECONDS,
       },
+      invitationAnswer: {
+        maxRequests: values.RATE_LIMIT_INVITATION_ANSWERS_MAX,
+        windowSeconds: values.RATE_LIMIT_INVITATION_ANSWERS_WINDOW_SECONDS,
+      },
     },
     cityData: {
       mapSource: values.CITY_MAP_SOURCE ?? null,
@@ -321,5 +495,12 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
     publicWebDir: values.PUBLIC_WEB_DIR ?? null,
     previewFontDir: values.PREVIEW_FONT_DIR ?? defaultPreviewFontDir,
     scheduler: { secret: values.SCHEDULER_SECRET ?? null },
+    notifications: {
+      smtpUrl: values.SMTP_URL ?? null,
+      from: values.NOTIFICATIONS_FROM,
+      alertEmail: values.PROMENADE_ALERT_EMAIL ?? null,
+      language: values.NOTIFICATIONS_LANGUAGE,
+    },
+    websites: { recordings: values.WEBSITE_RECORDINGS ?? null },
   };
 }

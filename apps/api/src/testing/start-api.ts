@@ -16,6 +16,8 @@ export const testConfig: AppConfig = {
   databaseUrl: 'postgres://unused',
   databaseUrlDirect: 'postgres://unused',
   adapters: { languageModel: 'replay', speechSynthesis: 'replay', speechRecognition: 'replay' },
+  languageModelHost: null,
+  speech: { synthesiserUrl: null, voices: { ru: 'ru_RU-dmitri-medium', en: 'en_GB-alba-medium' } },
   objectStore: {
     endpoint: 'http://unused.test',
     linkEndpoint: 'http://unused.test',
@@ -34,6 +36,7 @@ export const testConfig: AppConfig = {
   rateLimits: {
     cheap: { maxRequests: 1000, windowSeconds: 60 },
     routeRequest: { maxRequests: 1000, windowSeconds: 3600 },
+    invitationAnswer: { maxRequests: 1000, windowSeconds: 3600 },
   },
   cityData: {
     mapSource: null,
@@ -56,6 +59,13 @@ export const testConfig: AppConfig = {
     new URL('../../../../design/assets/fonts/unbounded', import.meta.url),
   ),
   scheduler: { secret: null },
+  notifications: {
+    smtpUrl: null,
+    from: 'Promenade <notifications@promenade.test>',
+    alertEmail: null,
+    language: 'ru',
+  },
+  websites: { recordings: null },
 };
 
 export interface FakePool {

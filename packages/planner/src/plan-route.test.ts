@@ -420,7 +420,8 @@ describe('every Route the planner builds', () => {
       }),
       { numRuns: 100 },
     );
-  }, 60_000);
+    // A Party of several members is planned in rounds (`planner-3`), each a search of its own.
+  }, 180_000);
 
   it('is the same on a problem of the measured size, however its candidates are listed', () => {
     const problem = largeProblem(5, 709);

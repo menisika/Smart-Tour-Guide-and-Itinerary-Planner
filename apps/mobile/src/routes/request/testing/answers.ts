@@ -94,6 +94,16 @@ export const townMap: CityMapAddress = {
 export const inTown: readonly [number, number] = [2.006, 1.005];
 export const outOfTown: readonly [number, number] = [40, 40];
 
+/** The photograph of the garden, with its provenance (`KNW-17`, `NFR-19`). */
+export const GARDEN_PHOTO = {
+  url: 'https://photos.promenade.test/garden-330.jpg',
+  largeUrl: 'https://photos.promenade.test/garden-1280.jpg',
+  author: 'A. Photographer',
+  licence: 'CC0',
+  licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  sourcePage: 'https://photos.promenade.test/File:Garden.jpg',
+} as const;
+
 export const places: readonly RoutePlace[] = [
   {
     placeId: 'place-1',
@@ -106,6 +116,8 @@ export const places: readonly RoutePlace[] = [
       { locale: 'ru', name: 'Botanichesky sad' },
       { locale: 'en', name: 'Botanical Garden' },
     ],
+    // Its photograph, as the server names it with the Place (S1.11-01); the other Places have none.
+    photo: GARDEN_PHOTO,
   },
   {
     placeId: 'place-2',

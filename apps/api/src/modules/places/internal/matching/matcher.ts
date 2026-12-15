@@ -64,6 +64,11 @@ export interface PairEvidence {
   readonly nameScore: number;
   readonly kindId: string;
   readonly classes: readonly string[];
+  /**
+   * Where the record stands, so that the console draws the two on a map
+   * (S1.3-08); absent from a pair queued before it was kept.
+   */
+  readonly recordLocation?: { readonly latitude: number; readonly longitude: number };
 }
 
 export interface DoubtfulPair {
@@ -313,6 +318,10 @@ export function matchRecords(input: MatchInput): MatchPlan {
           nameScore: pair.nameScore,
           kindId: place.kindId,
           classes: [],
+          recordLocation: {
+            latitude: record.location.latitude,
+            longitude: record.location.longitude,
+          },
         },
       });
     }
@@ -453,6 +462,7 @@ export function matchRecords(input: MatchInput): MatchPlan {
           nameScore: pair.nameScore,
           kindId: targetKind(target) ?? candidate.kindId,
           classes: item.classes,
+          recordLocation: { latitude: item.location.latitude, longitude: item.location.longitude },
         },
       });
     }

@@ -48,6 +48,21 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'planning.route-page-unknown': 404,
   'planning.route-page-deleted': 410,
 
+  // The Party (`packages/contracts/src/party.ts`): a link replaced is gone for
+  // good, as a deleted Route Page is; a full Party and options planned again
+  // conflict with what is asked.
+  'knowledge.place-unknown': 404,
+  'party.invitation-unknown': 404,
+  'party.invitation-replaced': 410,
+  'party.outing-unknown': 404,
+  'party.not-organizer': 403,
+  'party.full': 409,
+  'party.member-unknown': 404,
+  'party.options-changed': 409,
+  'party.option-unknown': 404,
+  'party.not-deciding': 409,
+  'party.agreed': 409,
+
   // Editing a saved Route (`packages/contracts/src/planning-editing.ts`).
   'planning.route-edit-invalid': 422,
   'planning.route-edit-unknown': 422,
@@ -70,6 +85,14 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   'console.undo-refused': 409,
   'console.merge-refused': 409,
   'console.split-refused': 409,
+  'console.change-decided': 409,
+  'console.group-refused': 409,
+  'console.held-run-unknown': 404,
+  'console.held-run-decided': 409,
+  'console.check-unknown': 404,
+  'console.reading-unknown': 404,
+  'console.reading-decided': 409,
+  'console.hours-unreadable': 422,
 
   // The scheduler (`packages/contracts/src/scheduler.ts`).
   'scheduler.launch-unknown': 404,

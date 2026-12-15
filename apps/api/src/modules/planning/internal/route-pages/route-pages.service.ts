@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   currentRouteVersion,
+  placePhotoOf,
   type RoutePageAddress,
   type RoutePageErrorCode,
   type RoutePageRead,
@@ -12,7 +13,13 @@ import {
 
 import { Database, type Queryable } from '../../../../platform/database/index.ts';
 import { ApiError } from '../../../../platform/http/index.ts';
-import { PLACES_API, type PlacesApi } from '../../../places/index.ts';
+import {
+  PLACE_PHOTOS_API,
+  PLACES_API,
+  type PlacePhotosApi,
+  type PlacesApi,
+} from '../../../places/index.ts';
+import { photographedAll, photosOf } from '../photographed.ts';
 import { SavedRouteStore } from '../saved-routes/saved-route.store.ts';
 
 /** What a developer reads with each code; a person sees a text the client chooses by code. */
@@ -44,16 +51,31 @@ export class RoutePagesService implements RoutePageReader {
     private readonly store: SavedRouteStore,
     private readonly database: Database,
     @Inject(PLACES_API) private readonly places: Pick<PlacesApi, 'cityTimeZone'>,
+    @Inject(PLACE_PHOTOS_API) private readonly photos: Pick<PlacePhotosApi, 'photosOf'>,
   ) {}
 
-  /** What the page of `pageId` shows of `version`. */
+  /**
+   * What the page of `pageId` shows of `version`: its Places with the
+   * photographs the base holds for them now, whenever the Route was saved,
+   * and the list of those photographs (S1.11-01).
+   */
   private async sharedOf(
     version: RouteVersion,
     pageId: string,
     name: string | null,
   ): Promise<SharedRoute> {
     const timeZone = (await this.places.cityTimeZone(version.request.cityId)) ?? NO_CITY_CLOCK;
-    return sharedRouteOf(version, { pageId, name, timeZone });
+    const photos = await photosOf(
+      this.photos,
+      version.places.map((place) => place.placeId),
+    );
+    return sharedRouteOf(
+      { ...version, places: photographedAll(version.places, photos) },
+      { pageId, name, timeZone },
+      [...photos]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([placeId, photo]) => placePhotoOf(placeId, photo)),
+    );
   }
 
   /** The Route Page of a Route of the person's collection; `planning.route-unknown` without one. */

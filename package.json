@@ -12,7 +12,7 @@
     "build": "tsc -b tsconfig.build.json",
     "clean": "tsc -b tsconfig.build.json --clean",
     "lint": "pnpm lint:eslint && pnpm lint:styles && pnpm lint:boundaries && pnpm lint:types && pnpm lint:plan && pnpm lint:design && pnpm lint:openapi && pnpm lint:format",
-    "lint:eslint": "eslint .",
+    "lint:eslint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js .",
     "lint:styles": "stylelint \"apps/console/src/**/*.css\"",
     "lint:boundaries": "depcruise apps packages tools --config .dependency-cruiser.cjs",
     "lint:types": "tsc --noEmit -p tsconfig.json && pnpm -r --no-bail=false run typecheck",
@@ -38,11 +38,16 @@
     "down": "docker compose down",
     "smoke": "node scripts/smoke.mjs",
     "tick": "node docker/cron/hourly-tick.mjs --once",
+    "show:up": "node scripts/show.mjs up",
+    "show:prepare": "node scripts/show.mjs prepare",
+    "show:backup": "node scripts/show.mjs backup",
+    "show:candidates": "node scripts/show.mjs candidates",
     "design": "node design/serve.mjs",
     "design:build": "node design/tools/build-system.mjs",
     "prepare": "husky",
     "test:e2e:web": "node apps/mobile/src/routes/request/e2e/request-to-options.mjs",
-    "test:e2e:console": "node --conditions=@promenade/source apps/console/e2e/curator-walk.mjs"
+    "test:e2e:console": "node --conditions=@promenade/source apps/console/e2e/curator-walk.mjs",
+    "test:e2e:party": "node --conditions=@promenade/source apps/mobile/src/party/e2e/party-walk.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",

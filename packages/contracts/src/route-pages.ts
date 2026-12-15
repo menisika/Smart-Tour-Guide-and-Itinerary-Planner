@@ -12,6 +12,7 @@
  */
 import { z } from 'zod';
 
+import type { Photo } from './photos.ts';
 import { geoPointSchema, type GeoPoint } from './places.ts';
 import {
   MAX_OUTING_SECONDS,
@@ -54,9 +55,9 @@ export function routePreviewPath(pageId: string): string {
 
 /**
  * A photograph of a Place with its provenance (`NFR-19`): who made it, under
- * which licence, and the page it was taken from. The sources of photos come
- * with S1.4-02; until then a Route Page shows whatever photos the read
- * returns.
+ * which licence, and the page it was taken from (`photoSchema` of
+ * `photos.ts`). A Route Page reads the photographs of its Places as they are
+ * when it is read.
  */
 export const placePhotoSchema = z.strictObject({
   placeId: identifierSchema,
@@ -67,8 +68,23 @@ export const placePhotoSchema = z.strictObject({
   licenceUrl: z.url().nullable(),
   /** The page the photograph was taken from. */
   sourcePage: z.url(),
+  /** The same photograph, wide enough for the head of a page (`photoSchema`). */
+  largeUrl: z.url().optional(),
 });
 export type PlacePhoto = z.infer<typeof placePhotoSchema>;
+
+/** The photograph of a Place as a Route Page lists it. */
+export function placePhotoOf(placeId: string, photo: Photo): PlacePhoto {
+  return {
+    placeId,
+    url: photo.url,
+    author: photo.author,
+    licence: photo.licence,
+    licenceUrl: photo.licenceUrl,
+    sourcePage: photo.sourcePage,
+    largeUrl: photo.largeUrl,
+  };
+}
 
 /**
  * A Route as its Route Page shows it, read by anyone with the link.
@@ -112,7 +128,7 @@ export const sharedRouteSchema = z
     legLines: z.array(walkingLineSchema.nullable()).min(1),
     places: z.array(routePlaceSchema),
     breaks: z.array(z.strictObject({ breakId: identifierSchema, placeId: identifierSchema })),
-    /** Photographs of its Places, with their provenance; empty until the base has them (S1.4-02). */
+    /** The photographs of its Places as they are when the page is read, with their provenance. */
     photos: z.array(placePhotoSchema),
   })
   .refine((shared) => shared.legs.length === shared.stops.length + 1, {

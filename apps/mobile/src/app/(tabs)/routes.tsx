@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
+import { PartyShelf } from '../../party/PartyShelf';
 import { CollectionScreen } from '../../routes/saved/CollectionScreen';
 import { shellPageMetadata } from '../../web/page-metadata';
 import { PageTitle } from '../../web/PageTitle';
@@ -30,6 +31,17 @@ export default function CollectionRoute() {
         onPlan={() => {
           router.navigate('/');
         }}
+        party={
+          <PartyShelf
+            seen={seen}
+            onNew={() => {
+              router.push('/party/new');
+            }}
+            onOpen={(token) => {
+              router.push(`/i/${token}`);
+            }}
+          />
+        }
       />
     </>
   );

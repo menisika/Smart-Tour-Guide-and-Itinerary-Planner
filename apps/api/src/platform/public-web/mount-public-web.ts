@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
+  INVITATION_READER_KEY,
+  type InvitationReader,
   ROUTE_PAGE_READER_KEY,
   type RoutePageReader,
   routePageIdSchema,
@@ -62,6 +64,8 @@ export interface PublicWebParts {
   readonly publicWebDir: string | null;
   /** What a Route Page shows (`ROUTE_PAGES_API` of the planning module). */
   readonly routePages: RoutePageReader;
+  /** What an Invitation page shows (`INVITATIONS_API` of the party module; S1.11-01). */
+  readonly invitations: InvitationReader;
   /** The fonts of the link preview's picture: `AppConfig.previewFontDir`. */
   readonly previewFontDir: string;
 }
@@ -73,7 +77,8 @@ export interface PublicWebParts {
  * as static files. A page opened from a messenger pays for one cold start.
  *
  * A page reads a Route Page through the reader put at
- * `ROUTE_PAGE_READER_KEY` of `globalThis` — the same process, so no request
+ * `ROUTE_PAGE_READER_KEY` of `globalThis`, and an Invitation through the one
+ * at `INVITATION_READER_KEY` — the same process, so no request
  * goes over the network and none is counted against the limits of the
  * address of the server itself. The picture of a Route Page's link preview,
  * `/r/<page>/preview.png`, is drawn here, beside the pages and outside the
@@ -88,6 +93,8 @@ export function mountPublicWeb(app: NestExpressApplication, parts: PublicWebPart
   const { publicWebDir, routePages } = parts;
 
   (globalThis as { [ROUTE_PAGE_READER_KEY]?: RoutePageReader })[ROUTE_PAGE_READER_KEY] = routePages;
+  (globalThis as { [INVITATION_READER_KEY]?: InvitationReader })[INVITATION_READER_KEY] =
+    parts.invitations;
   const images = new RoutePreviewImages(parts.previewFontDir);
   // Its decompressed fonts go when the server goes: an API that is closed leaves no file behind.
   app.getHttpServer().once('close', () => {

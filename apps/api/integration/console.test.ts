@@ -30,7 +30,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { Place } from '../src/modules/places/index.ts';
 import { townSeedDir } from '../src/modules/places/internal/gathering/testing/town-sources.ts';
+import { RecordingJobExecutor } from '../src/ports/job-launcher/testing/recording-job-executor.ts';
 import { type ConsoleTown, consoleTown } from './console-town.ts';
+import { type ConsoleSources, consoleSourcesEndpoint } from '@promenade/contracts';
 
 /**
  * The console's endpoints over the fixed town, against the Postgres and the
@@ -44,7 +46,8 @@ import { type ConsoleTown, consoleTown } from './console-town.ts';
 let at: ConsoleTown;
 
 beforeAll(async () => {
-  at = await consoleTown();
+  // A start by hand launches nothing on the machine: the launcher's executor only records it.
+  at = await consoleTown({ executor: new RecordingJobExecutor() });
 }, 240_000);
 
 afterAll(async () => {
@@ -52,6 +55,83 @@ afterAll(async () => {
 });
 
 const errorOf = (body: unknown) => errorEnvelopeSchema.parse(body).error.code;
+
+/**
+ * An open Proposed Change of new hours for a Place, as a run of the map with
+ * no line writes one — written straight into the table, for the walk of the
+ * routes: the queue's own tests make them through the gathering
+ * (`proposed-changes.test.ts`).
+ */
+async function proposeHours(key: string, openingHours: string): Promise<string> {
+  const place = await at.place(key);
+  const from =
+    place.accessRules?.openingHours == null
+      ? null
+      : {
+          openingHours: place.accessRules.openingHours,
+          hoursConfidence: place.accessRules.hoursConfidence,
+        };
+  const subject = {
+    kind: 'attribute',
+    attribute: 'openingHours',
+    from,
+    to: { openingHours, hoursConfidence: 'known' },
+  };
+  const evidence = {
+    kind: 'source',
+    recordId: 'node/1',
+    snapshotId: null,
+    revision: null,
+    upstreamDate: null,
+    retrievedOn: '2026-12-14',
+  };
+  const written = await at.observer.query<{ change_record_id: string }>(
+    `insert into places.change_record
+       (place_id, subject_kind, attribute, subject, origin, origin_key, evidence, state)
+     values ($1::bigint, 'attribute', 'openingHours', $2::jsonb, $3::jsonb,
+             'source:invented-extracts', $4::jsonb, 'proposed')
+     returning change_record_id::text as change_record_id`,
+    [
+      place.placeId,
+      JSON.stringify(subject),
+      JSON.stringify({ kind: 'source', sourceId: 'invented-extracts' }),
+      JSON.stringify(evidence),
+    ],
+  );
+  return written.rows[0]?.change_record_id ?? '';
+}
+
+/** A run held over the town's country, as a run of the map that would close too much leaves it (`held-runs.test.ts`). */
+async function holdRun(): Promise<string> {
+  const written = await at.observer.query<{ held_run_id: string }>(
+    `insert into places.held_run
+       (region_id, check_id, read, held_at, closures, closure_limit, share_limit_per_mille,
+        share_minimum_places, over_closures, over_share, would)
+     select region_id, 'map', 'map', now(), 25, 20, 50, 10, true, false,
+            '{"closures":25,"kinds":0,"moves":0,"hours":0,"names":0,"other":0,"created":0}'::jsonb
+       from places.region where parent_region_id is null
+     returning held_run_id::text as held_run_id`,
+  );
+  return written.rows[0]?.held_run_id ?? '';
+}
+
+/**
+ * An open reading of a Place's website with a fragment for the Curator, as
+ * the website Freshness Check writes one — written straight into the table,
+ * for the walk of the routes: the check's own test reads recorded pages
+ * (`website-check.test.ts`).
+ */
+async function openReading(key: string): Promise<string> {
+  const written = await at.observer.query<{ reading_id: string }>(
+    `insert into places.website_reading
+       (run_key, place_id, address, checked_at, outcome, sha256, fragment, names_place, state)
+     values ($1, $2::bigint, 'https://site.example.test/', now(), 'read', $3,
+             'Часы работы: ежедневно 10:00–18:00', true, 'open')
+     returning reading_id::text as reading_id`,
+    [`walk-${key}`, (await at.place(key)).placeId, 'a'.repeat(64)],
+  );
+  return written.rows[0]?.reading_id ?? '';
+}
 
 async function placeOf(placeId: string) {
   const answer = await at.ask(consolePlaceEndpoint, { params: { placeId } });
@@ -695,6 +775,26 @@ describe('the audit log', () => {
       'place.split',
       'place.move',
       'place.undo',
+      // The queue of Proposed Changes and the held runs: `proposed-changes.test.ts` and
+      // `held-runs.test.ts` perform each and read it back.
+      'change.accept',
+      'change.reject',
+      'change.edit-accept',
+      'change.accept-group',
+      'run.release',
+      'run.discard',
+      // The Sources tab: `sources-tab.test.ts` performs each and reads it back.
+      'match.same',
+      'match.different',
+      'check.switch-on',
+      'check.switch-off',
+      'check.interval',
+      'check.start',
+      // What the website check found, and the list to check in person:
+      // `website-check.test.ts` performs each and reads it back.
+      'website.enter-hours',
+      'website.dismiss',
+      'place.confirm',
     ]);
     expect([...performed].sort()).toEqual([...auditActions].sort());
   });
@@ -758,6 +858,57 @@ describe('the walk of every console route', () => {
       params: { placeId: (await at.place('cinema')).placeId },
       body: { toPlaceId: (await at.place('planetarium')).placeId },
     }),
+    consoleAcceptChange: async () => ({
+      params: { recordId: await proposeHours('old-well', 'Mo-Su 09:00-18:00') },
+      body: {},
+    }),
+    consoleRejectChange: async () => ({
+      params: { recordId: await proposeHours('sundial', 'Mo-Su 09:00-18:00') },
+      body: {},
+    }),
+    consoleEditAcceptChange: async () => ({
+      params: { recordId: await proposeHours('arcade-mosaic', 'Mo-Su 09:00-18:00') },
+      body: { value: { openingHours: 'Mo-Su 10:00-18:00', hoursConfidence: 'known' } },
+    }),
+    consoleAcceptChangeGroup: async () => ({
+      body: {
+        groupId: 'source:invented-extracts:hours',
+        recordIds: [
+          await proposeHours('rose-garden', 'Mo-Su 08:00-20:00'),
+          await proposeHours('viewpoint', 'Mo-Su 08:00-20:00'),
+        ],
+      },
+    }),
+    consoleReleaseHeldRun: async () => ({ params: { heldRunId: await holdRun() }, body: {} }),
+    consoleDiscardHeldRun: async () => ({ params: { heldRunId: await holdRun() }, body: {} }),
+    consoleDecideDoubtfulMatch: async () => {
+      const tab = (await at.ask(consoleSourcesEndpoint, { params: { cityId: at.cityId } }))
+        .body as ConsoleSources;
+      const [pair] = tab.doubtful.pairs;
+      return {
+        body: {
+          sourceId: pair?.sourceId ?? '',
+          recordId: pair?.recordId ?? '',
+          placeId: pair?.place.placeId ?? '',
+          decision: 'different',
+        },
+      };
+    },
+    consoleChangeFreshnessCheck: () =>
+      Promise.resolve({ params: { checkId: 'map' }, body: { everyDays: 14 } }),
+    consoleStartFreshnessCheck: () => Promise.resolve({ params: { checkId: 'map' }, body: {} }),
+    consoleEnterWebsiteHours: async () => ({
+      params: { readingId: await openReading('clock-tower') },
+      body: { openingHours: 'Mo-Su 10:00-18:00' },
+    }),
+    consoleDismissWebsiteReading: async () => ({
+      params: { readingId: await openReading('old-bridge') },
+      body: {},
+    }),
+    consoleConfirmPlace: async () => ({
+      params: { placeId: (await at.place('town-hall')).placeId },
+      body: {},
+    }),
   };
   const readSamples: Record<string, () => Promise<Parameters<ConsoleTown['ask']>[1]>> = {
     consoleMe: () => Promise.resolve({}),
@@ -765,6 +916,21 @@ describe('the walk of every console route', () => {
     consolePlace: async () => ({ params: { placeId: (await at.place('hotel')).placeId } }),
     consolePlaceHistory: async () => ({ params: { placeId: (await at.place('hotel')).placeId } }),
     consolePlaceHours: async () => ({ params: { placeId: (await at.place('hotel')).placeId } }),
+    consoleChanges: () => Promise.resolve({ params: { cityId: at.cityId } }),
+    consoleChange: async () => {
+      const history = await historyOf((await at.place('old-well')).placeId);
+      return { params: { recordId: history.entries.at(-1)?.record.recordId ?? '' } };
+    },
+    consoleHeldRun: async () => {
+      const held = await at.observer.query<{ held_run_id: string }>(
+        'select max(held_run_id)::text as held_run_id from places.held_run',
+      );
+      return { params: { heldRunId: held.rows[0]?.held_run_id ?? '' } };
+    },
+    consoleSources: () => Promise.resolve({ params: { cityId: at.cityId } }),
+    consoleFreshnessChecks: () => Promise.resolve({}),
+    consoleFreshnessCheckRuns: () => Promise.resolve({ params: { checkId: 'map' } }),
+    consoleWebsites: () => Promise.resolve({ params: { cityId: at.cityId } }),
   };
   const internal = endpoints.filter((endpoint) => endpoint.access === 'internal');
   const changing = internal.filter((endpoint) => endpoint.method !== 'GET');

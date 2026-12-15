@@ -599,6 +599,57 @@ export class ChangeRecords {
     if (holding === null) throw new ChangedPlaceNotFoundError(placeId);
     return holding;
   }
+
+  /**
+   * A value a Curator enters from what a Freshness Check read (ADR-0031,
+   * point 17): the hours a fragment of a website shows. The record keeps the
+   * check's origin and evidence — the fragment is what it rests on — and is
+   * accepted by the Curator as it is written, so that no Source changes the
+   * value afterwards without a Curator. The value the Place holds already is
+   * a confirmation. An open Proposed Change of the check for the attribute is
+   * superseded by it, and those that asked for the same value are fulfilled.
+   */
+  async acceptRead(
+    placeId: string,
+    attribute: string,
+    value: AttributeValue,
+    origin: ChangeOrigin,
+    evidence: ChangeEvidence,
+    curator: CuratorAct,
+  ): Promise<ChangeRecord> {
+    const holding = await this.holdingOf(placeId, attribute);
+    const originKey = originKeyOf(origin);
+    const records = await this.store.records(placeId);
+    if (sameValue(holding.value, value)) {
+      const confirmation = await this.store.add({
+        placeId,
+        subject: { kind: 'confirmed', attribute, value },
+        origin,
+        evidence,
+        state: 'accepted',
+        decidedBy: curator.curatorId,
+        undoes: null,
+        runId: null,
+      });
+      await this.store.confirm(placeId, attribute, confirmation.recordId);
+      await this.supersedeOpen(records, attribute, originKey, confirmation.recordId);
+      return confirmation;
+    }
+    const record = await this.store.add({
+      placeId,
+      subject: attributeSubject(attribute, holding.value, value),
+      origin,
+      evidence,
+      state: 'accepted',
+      decidedBy: curator.curatorId,
+      undoes: null,
+      runId: null,
+    });
+    await this.supersedeOpen(records, attribute, originKey, record.recordId);
+    await this.store.write(placeId, attribute, value, record.recordId);
+    await this.fulfil(placeId, attribute, value, record.recordId, curator.curatorId);
+    return record;
+  }
 }
 
 /**

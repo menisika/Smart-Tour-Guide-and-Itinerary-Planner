@@ -34,6 +34,8 @@ export interface SpeechSynthesisResult {
   readonly audio: Uint8Array;
   readonly mediaType: 'audio/mp4';
   readonly voice: string;
+  /** How long the audio plays, when the engine says (amended for S1.11-01). */
+  readonly durationMs?: number;
   /** Characters the provider counts, markup included, for the cost ledger. */
   readonly billedCharacters: number;
 }

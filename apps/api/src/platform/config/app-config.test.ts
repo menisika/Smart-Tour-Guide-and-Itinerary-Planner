@@ -62,6 +62,7 @@ describe('loadAppConfig', () => {
     ).toEqual({
       cheap: { maxRequests: 300, windowSeconds: 60 },
       routeRequest: { maxRequests: 5, windowSeconds: 600 },
+      invitationAnswer: { maxRequests: 30, windowSeconds: 3600 },
     });
   });
 
@@ -82,6 +83,47 @@ describe('loadAppConfig', () => {
       loadAppConfig({ ...complete, OBJECT_STORE_LINK_ENDPOINT: 'http://localhost:8333' })
         .objectStore.linkEndpoint,
     ).toBe('http://localhost:8333');
+  });
+
+  it('reads the e-mail channel and the address of the alerts, and starts without them', () => {
+    expect(loadAppConfig(complete).notifications).toEqual({
+      smtpUrl: null,
+      from: 'Promenade <notifications@promenade.test>',
+      alertEmail: null,
+      language: 'ru',
+    });
+    expect(
+      loadAppConfig({
+        ...complete,
+        SMTP_URL: 'smtps://resend:re_key@smtp.resend.com:465',
+        NOTIFICATIONS_FROM: 'Promenade <alerts@example.org>',
+        PROMENADE_ALERT_EMAIL: 'administrators@promenade.test',
+        NOTIFICATIONS_LANGUAGE: 'en',
+      }).notifications,
+    ).toEqual({
+      smtpUrl: 'smtps://resend:re_key@smtp.resend.com:465',
+      from: 'Promenade <alerts@example.org>',
+      alertEmail: 'administrators@promenade.test',
+      language: 'en',
+    });
+  });
+
+  it('refuses a server that is not SMTP, an address that is no address and a language it has no texts in', () => {
+    expect(() => loadAppConfig({ ...complete, SMTP_URL: 'http://mail:1025' })).toThrow(/SMTP_URL/);
+    expect(() => loadAppConfig({ ...complete, PROMENADE_ALERT_EMAIL: 'administrators' })).toThrow(
+      /PROMENADE_ALERT_EMAIL/,
+    );
+    expect(() => loadAppConfig({ ...complete, NOTIFICATIONS_LANGUAGE: 'xx' })).toThrow(
+      /NOTIFICATIONS_LANGUAGE/,
+    );
+  });
+
+  it('reads the websites themselves unless a file of recorded pages is named', () => {
+    expect(loadAppConfig(complete).websites).toEqual({ recordings: null });
+    expect(
+      loadAppConfig({ ...complete, WEBSITE_RECORDINGS: 'fixtures/websites/recordings.json' })
+        .websites,
+    ).toEqual({ recordings: 'fixtures/websites/recordings.json' });
   });
 
   it('refuses to start without the credentials of the object store', () => {

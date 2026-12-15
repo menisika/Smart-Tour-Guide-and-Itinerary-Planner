@@ -2,19 +2,31 @@ import type { INestApplicationContext } from '@nestjs/common';
 
 import { ROLES_API, type RolesApi } from '../modules/identity/index.ts';
 import {
+  KNOWLEDGE_NARRATION_API,
+  KNOWLEDGE_PREPARATION_API,
+  type KnowledgeNarrationApi,
+  type KnowledgePreparationApi,
+} from '../modules/knowledge/index.ts';
+import {
   CITY_BUILD_API,
   CITY_FROM_EXTRACT,
   CITY_REFRESH_API,
+  DEMO_AREAS_API,
+  type DemoAreasApi,
   type CityBuildApi,
   type CityRefreshApi,
   type CityVersionReferrers,
   FRESHNESS_CHECKS_API,
   type FreshnessChecksApi,
+  HELD_RUN_RELEASER,
+  type HeldRunReleaser,
   type CityFromExtractApi,
   cityMeasureLines,
   KEY_PLACES_API,
   type KeyPlacesApi,
   type PlaceReferrers,
+  PLACE_PHOTOS_API,
+  type PlacePhotosApi,
   PLACES_GATHERING_API,
   type PlacesGatheringApi,
   POPULARITY_API,
@@ -36,16 +48,20 @@ import { createCityBuildJob } from './city-build.job.ts';
 import { createCityFromExtractJob } from './city-from-extract.job.ts';
 import { createCityMeasureJob } from './city-measure.job.ts';
 import { createCityRefreshJob } from './city-refresh.job.ts';
+import { createDemoAreaJob } from './demo-area.job.ts';
 import { environmentReportJob } from './environment-report.job.ts';
 import { createFixedCityJob } from './fixed-city.job.ts';
 import { createFreshnessCheckJob } from './freshness-check.job.ts';
 import { createGrantRolesJob } from './grant-roles.job.ts';
+import { createHeldRunReleaseJob } from './held-run-release.job.ts';
 import { createPlacesGatherJob } from './places-gather.job.ts';
 import { createRouteBenchJob } from './route-bench.job.ts';
 import { createRouteRunJob } from './route-run.job.ts';
 
 const cityBuildOf = (app: INestApplicationContext): CityBuildApi =>
   app.get<CityBuildApi>(CITY_BUILD_API, { strict: false });
+const photosOf = (app: INestApplicationContext): PlacePhotosApi =>
+  app.get<PlacePhotosApi>(PLACE_PHOTOS_API, { strict: false });
 const runsOf = (app: INestApplicationContext): RouteRunsApi =>
   app.get<RouteRunsApi>(ROUTE_RUNS_API, { strict: false });
 const gatheringOf = (app: INestApplicationContext): PlacesGatheringApi =>
@@ -98,6 +114,7 @@ export const batchJobs: readonly BatchJob[] = [
     popularityOf: (app) => app.get<PopularityApi>(POPULARITY_API, { strict: false }),
     keyPlacesOf: (app) => app.get<KeyPlacesApi>(KEY_PLACES_API, { strict: false }),
     builderOf: cityBuildOf,
+    photosOf,
   }),
   createPlacesGatherJob({
     fixedTownOf: (app) => {
@@ -111,9 +128,31 @@ export const batchJobs: readonly BatchJob[] = [
     runnerOf: (app) => app.get<FreshnessChecksApi>(FRESHNESS_CHECKS_API, { strict: false }),
     referrersOf,
   }),
+  createHeldRunReleaseJob({
+    releaserOf: (app) => app.get<HeldRunReleaser>(HELD_RUN_RELEASER, { strict: false }),
+    referrersOf,
+  }),
   createCityRefreshJob({
     refreshOf: (app) => app.get<CityRefreshApi>(CITY_REFRESH_API, { strict: false }),
     referrersOf: versionReferrersOf,
+  }),
+  createDemoAreaJob({
+    partsOf: (app) => {
+      const areas = app.get<DemoAreasApi>(DEMO_AREAS_API, { strict: false });
+      const photos = photosOf(app);
+      const knowledge = app.get<KnowledgePreparationApi>(KNOWLEDGE_PREPARATION_API, {
+        strict: false,
+      });
+      const narration = app.get<KnowledgeNarrationApi>(KNOWLEDGE_NARRATION_API, {
+        strict: false,
+      });
+      return {
+        demoArea: (name) => areas.demoArea(name),
+        readPhotos: (request) => photos.readPhotos({ ...request, recordings: null }),
+        prepareKnowledge: (request) => knowledge.prepare({ ...request, recordings: null }),
+        narrate: (request) => narration.narrate(request),
+      };
+    },
   }),
   createRouteRunJob(runsOf),
   createRouteBenchJob(runsOf),

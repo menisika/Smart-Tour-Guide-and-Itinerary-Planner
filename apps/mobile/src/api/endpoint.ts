@@ -28,6 +28,8 @@ export interface EndpointInput<E extends Endpoint> {
   readonly params?: ParamsOf<E>;
   /** The body; left out for an endpoint that takes none. */
   readonly body?: BodyOf<E>;
+  /** The parameters of the query; a value left `undefined` is not sent. */
+  readonly query?: Readonly<Record<string, string | undefined>>;
   readonly signal?: AbortSignal;
 }
 
@@ -36,6 +38,14 @@ export function pathOf(endpoint: Endpoint, params: Readonly<Record<string, unkno
   return endpoint.path.replace(/:([A-Za-z]\w*)/g, (_whole, name: string) =>
     encodeURIComponent(String(params[name])),
   );
+}
+
+/** The query of a request, with its question mark; nothing when it has no value. */
+export function queryOf(query: Readonly<Record<string, string | undefined>> = {}): string {
+  const pairs = Object.entries(query).flatMap(([name, value]) =>
+    value === undefined ? [] : [`${encodeURIComponent(name)}=${encodeURIComponent(value)}`],
+  );
+  return pairs.length === 0 ? '' : `?${pairs.join('&')}`;
 }
 
 /**
@@ -57,13 +67,17 @@ export async function askEndpoint<E extends Endpoint>(
   let response: Response;
   let answer: unknown;
   try {
-    response = await call(origin, pathOf(endpoint, input.params ?? {}), {
-      method: endpoint.method,
-      ...(input.signal === undefined ? {} : { signal: input.signal }),
-      ...(input.body === undefined
-        ? {}
-        : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(input.body) }),
-    });
+    response = await call(
+      origin,
+      `${pathOf(endpoint, input.params ?? {})}${queryOf(input.query)}`,
+      {
+        method: endpoint.method,
+        ...(input.signal === undefined ? {} : { signal: input.signal }),
+        ...(input.body === undefined
+          ? {}
+          : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(input.body) }),
+      },
+    );
     answer = await response.json();
   } catch {
     return { kind: 'unreachable' };

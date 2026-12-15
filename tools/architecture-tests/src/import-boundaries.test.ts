@@ -305,6 +305,59 @@ describe('import boundaries fail on a deliberate violation', () => {
     });
   });
 
+  describe('durable workflows reach their library through platform/workflows only (ADR-0012)', () => {
+    const knowledge = 'apps/api/src/modules/knowledge/internal';
+
+    it('catches a module that talks to the library of workflows itself', () => {
+      expect(reportedFrom(`${knowledge}/runs-workflows-itself.ts`)).toContain(
+        'api-workflow-library-only-in-platform-workflows',
+      );
+    });
+
+    it('accepts the library inside platform/workflows', () => {
+      expect(reportedFrom('apps/api/src/platform/workflows/drain.ts')).not.toContain(
+        'api-workflow-library-only-in-platform-workflows',
+      );
+    });
+  });
+
+  describe('a module notifies through the outbox, never through a channel (ADR-0020)', () => {
+    const knowledge = 'apps/api/src/modules/knowledge/internal';
+    const notifications = 'apps/api/src/modules/notifications/internal';
+    const adapter = 'apps/api/src/ports/notifier/smtp-notifier.adapter.ts';
+
+    it('catches a module that reaches the Notifier port instead of the outbox', () => {
+      expect(
+        reported(
+          'api-notifier-only-in-notifications',
+          `${knowledge}/sends-an-email-itself.ts`,
+          'apps/api/src/ports/notifier/index.ts',
+        ),
+      ).toBe(true);
+    });
+
+    it('catches a module that talks to the SMTP library itself', () => {
+      expect(reportedFrom(`${knowledge}/talks-smtp-itself.ts`)).toContain(
+        'api-smtp-only-in-notifier',
+      );
+    });
+
+    it('catches the notifications module taking the adapter instead of the port', () => {
+      expect(
+        reported(
+          'api-notifier-through-index',
+          `${notifications}/takes-the-smtp-adapter.ts`,
+          adapter,
+        ),
+      ).toBe(true);
+    });
+
+    it('accepts the notifications module on the port, and the SMTP library inside the adapter', () => {
+      expect(reportedFrom(`${notifications}/uses-the-notifier-port.ts`)).toEqual([]);
+      expect(reportedFrom(adapter)).not.toContain('api-smtp-only-in-notifier');
+    });
+  });
+
   it('catches a coordinate on its way into the integer-only packages (ADR-0006, point 2)', () => {
     expect(
       reported(

@@ -30,7 +30,18 @@ export const portFaultDoubles: Readonly<Record<string, PortFaultDouble>> = {
     double: 'job-launcher/testing/faulty-job-executor.ts',
     exported: 'FaultyJobExecutor',
   },
-  'language-model': { pending: 'S1.4-02' },
+  notifier: {
+    double: 'notifier/testing/faulty-notifier.ts',
+    exported: 'FaultyNotifier',
+  },
+  'web-pages': {
+    double: 'web-pages/testing/faulty-web-pages.ts',
+    exported: 'FaultyWebPages',
+  },
+  'language-model': {
+    double: 'language-model/testing/faulty-language-model.ts',
+    exported: 'FaultyLanguageModel',
+  },
   'speech-recognition': { pending: 'S1.5-01' },
   'speech-synthesis': { pending: 'S1.5-01' },
   replay: { notAPort: 'the recordings the replay adapters of the model and speech ports read' },

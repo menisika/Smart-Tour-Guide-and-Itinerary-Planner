@@ -1,0 +1,102 @@
+{
+  "about": "A real exchange with Groq, recorded on 15 December 2026 for the tests of the adapter: the request body as sent (its key is in a header, not kept) and the answer.",
+  "request": {
+    "url": "https://api.groq.com/openai/v1/chat/completions",
+    "body": {
+      "model": "openai/gpt-oss-120b",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a warm, precise city guide. Write a short spoken story about a place in English, for a person standing in front of it. Use only the facts given; never add a date, a name, a number or an event they do not state, and never guess. Begin with the most surprising fact as a hook. Write 7 to 11 sentences, 130 to 200 words in all, in plain spoken language. Return the story as sentences. A sentence that states anything about the place, its history or its people is factual: set \"factual\" to true and list in \"facts\" the labels (F1, F2, …) of every fact it rests on. A sentence that only connects, addresses the listener or points (\"Look up at the tower\") is not factual: set \"factual\" to false and leave \"facts\" empty. Facts may be in another language; tell them in the language of the story, keeping names as that language writes them."
+        },
+        {
+          "role": "user",
+          "content": "Place: Костёл Святого Симеона и Святой Елены (Минск)\n\nFacts:\nF1: Костёл Святого Симеона и Святой Елены называется Красным костёлом и является наиболее известным католическим храмом Минска.\nF2: Костёл относится административно к юго-восточному деканату Минско-Могилёвской архиепархии.\nF3: Костёл включён в Государственный список историко-культурных ценностей Республики Беларусь, код 713Г000229.\nF4: Стиль храма в разных источниках описывается как неороманский, а в некоторых как неоготика с чертами модерна.\nF5: Костёл расположен на площади Независимости, рядом с Домом Правительства."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "story-writing",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "sentences": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "factual": {
+                      "type": "boolean"
+                    },
+                    "facts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": ["text", "factual", "facts"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["sentences"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "max_completion_tokens": 8000,
+      "reasoning_effort": "low"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-ratelimit-remaining-tokens": "6991",
+      "x-ratelimit-reset-tokens": "7.567s"
+    },
+    "body": {
+      "id": "chatcmpl-9fa38458-2302-424c-a1ee-a21394d1d7f4",
+      "object": "chat.completion",
+      "created": 1797315507,
+      "model": "openai/gpt-oss-120b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\n  \"sentences\": [\n    {\n      \"text\": \"Did you know that this church is nicknamed the Red Church and is the most famous Catholic temple in Minsk?\",\n      \"factual\": true,\n      \"facts\": [\"F1\"]\n    },\n    {\n      \"text\": \"Look up at the tall spires and the striking red brick that gives the building its name.\",\n      \"factual\": false,\n      \"facts\": []\n    },\n    {\n      \"text\": \"The church belongs administratively to the south‑east deanery of the Minsk‑Mogilev archdiocese.\",\n      \"factual\": true,\n      \"facts\": [\"F2\"]\n    },\n    {\n      \"text\": \"It also appears on the State list of historic‑cultural values of the Republic of Belarus, under code 713Г000229.\",\n      \"factual\": true,\n      \"facts\": [\"F3\"]\n    },\n    {\n      \"text\": \"Architecturally, you’ll hear some call it neo‑Romanesque, while others describe it as neo‑Gothic with Art Nouveau touches.\",\n      \"factual\": true,\n      \"facts\": [\"F4\"]\n    },\n    {\n      \"text\": \"Feel the rhythm of the city as you stand on Independence Square, where the church proudly sits.\",\n      \"factual\": false,\n      \"facts\": []\n    },\n    {\n      \"text\": \"Just a short walk away is the Government House, making this spot a vibrant blend of spiritual and civic life.\",\n      \"factual\": true,\n      \"facts\": [\"F5\"]\n    },\n    {\n      \"text\": \"Take a moment to breathe in the quiet inside, where the light filters through stained‑glass windows that echo the building’s rich history.\",\n      \"factual\": false,\n      \"facts\": []\n    },\n    {\n      \"text\": \"When you leave, you’ll carry the image of the Red Church’s red walls and soaring towers as a lasting memory of Minsk’s heritage.\",\n      \"factual\": false,\n      \"facts\": []\n    }\n  ]\n}",
+            "reasoning": "We need to produce story sentences with factual flags. 7-11 sentences, 130-200 words. Use facts given. Start with most surprising fact as hook. Most surprising: called Красным костёлом and is most known Catholic church in Minsk. So sentence 1 includes that, factual true, facts [F1]. Then continue. Ensure word count. Let's craft ~150 words. Count roughly 9 sentences. Mark factual accordingly.\n\n"
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.020820491,
+        "prompt_tokens": 543,
+        "prompt_time": 0.023187081,
+        "completion_tokens": 537,
+        "completion_time": 1.122524567,
+        "total_tokens": 1080,
+        "total_time": 1.145711648,
+        "completion_tokens_details": {
+          "reasoning_tokens": 91
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_96d96a151c",
+      "x_groq": {
+        "id": "req_01m9w5mbt9ehbvmswpwcgwp6vp",
+        "seed": 93169572
+      },
+      "service_tier": "on_demand"
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "about": "A real exchange with Groq, recorded on 15 December 2026 for the tests of the adapter: the request body as sent (its key is in a header, not kept) and the answer.",
+  "request": {
+    "url": "https://api.groq.com/openai/v1/chat/completions",
+    "body": {
+      "model": "openai/gpt-oss-20b",
+      "messages": [
+        {
+          "role": "system",
+          "content": "You split the lead of an encyclopedia article about a place into atomic facts for a city guide. An atomic fact states one thing: a date, a person, a name, an event, a feature of the place. Take only what the text states; add nothing, infer nothing, keep numbers and names exact. For each fact, copy into \"sentence\" the one sentence of the text it comes from, character for character. Leave out pronunciation, coordinates and statements about other places. Give at most 24 facts, the most interesting to a visitor first. Пиши каждое утверждение по-русски."
+        },
+        {
+          "role": "user",
+          "content": "Article: Костёл Святого Симеона и Святой Елены (Минск)\n\nКостёл Святого Симеона и Святой Елены (бел. Касцёл святога Сымона і святой Алены, пол. Kościół św. Szymona i Heleny), часто называемый также Красным костёлом — наиболее известный католический храм Минска.\nАдминистративно относится к юго-восточному деканату Минско-Могилёвской архиепархии. Памятник архитектуры, включён в Государственный список историко-культурных ценностей Республики Беларусь (код 713Г000229). В ряде источников, включая воспоминания самого фундатора храма Эдварда Войниловича, стиль храма характеризуется как неороманский, в ряде других — как неоготика с чертами модерна.\nКостёл находится на площади Независимости в непосредственной близости от Дома Правительства."
+        }
+      ],
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "fact-extraction",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "facts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "statement": {
+                      "type": "string"
+                    },
+                    "sentence": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["statement", "sentence"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["facts"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "max_completion_tokens": 6000,
+      "reasoning_effort": "low"
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-ratelimit-remaining-tokens": "7310",
+      "x-ratelimit-reset-tokens": "5.175s"
+    },
+    "body": {
+      "id": "chatcmpl-99355855-7e50-46e5-a452-e908684cf187",
+      "object": "chat.completion",
+      "created": 1797315505,
+      "model": "openai/gpt-oss-20b",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"facts\":[{\"sentence\":\"Костёл Святого Симеона и Святой Елены (бел. Касцёл святога Сымона і святой Алены, пол. Kościół św. Szymona i Heleny), часто называемый также Красным костёлом — наиболее известный католический храм Минска.\",\"statement\":\"Костёл Святого Симеона и Святой Елены называется Красным костёлом и является наиболее известным католическим храмом Минска.\"},{\"sentence\":\"Административно относится к юго-восточному деканату Минско-Могилёвской архиепархии.\",\"statement\":\"Костёл относится административно к юго-восточному деканату Минско-Могилёвской архиепархии.\"},{\"sentence\":\"Памятник архитектуры, включён в Государственный список историко-культурных ценностей Республики Беларусь (код 713Г000229).\",\"statement\":\"Костёл включён в Государственный список историко-культурных ценностей Республики Беларусь, код 713Г000229.\"},{\"sentence\":\"В ряде источниках, включая воспоминания самого фундатора храма Эдварда Войниловича, стиль храма характеризуется как неороманский, в ряде других — как неоготика с чертами модерна.\",\"statement\":\"Стиль храма в разных источниках описывается как неороманский, а в некоторых как неоготика с чертами модерна.\"},{\"sentence\":\"Костёл находится на площади Независимости в непосредственной близости от Дома Правительства.\",\"statement\":\"Костёл расположен на площади Независимости, рядом с Домом Правительства.\"}]}",
+            "reasoning": "Need up to 24 facts. Provide JSON array of facts with sentence and statement. Use Russian sentences as given. Extract facts: name, location, nickname, administrative relation, inclusion in list, code, style, sources, architect etc. Use provided sentences. Let's craft."
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "queue_time": 0.227085765,
+        "prompt_tokens": 493,
+        "prompt_time": 0.129764211,
+        "completion_tokens": 440,
+        "completion_time": 0.462052079,
+        "total_tokens": 933,
+        "total_time": 0.59181629,
+        "completion_tokens_details": {
+          "reasoning_tokens": 56
+        }
+      },
+      "usage_breakdown": null,
+      "system_fingerprint": "fp_bb6a356524",
+      "x_groq": {
+        "id": "req_01m9w5may6e97rmsqrpz7bn1h4",
+        "seed": 1893660040
+      },
+      "service_tier": "on_demand"
+    }
+  }
+}

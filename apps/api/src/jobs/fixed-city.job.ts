@@ -3,12 +3,14 @@ import { type INestApplicationContext, Logger } from '@nestjs/common';
 import type {
   CuratorDecisionsReport,
   KeyPlacesApi,
+  PlacePhotosApi,
   PlaceReferrers,
   PopularityApi,
 } from '../modules/places/index.ts';
 import type { BatchJob } from './batch-job.ts';
 import { keyPlacesLine } from './city-from-extract.job.ts';
 import { cityBuildLines, type CityBuilder } from './city-build.job.ts';
+import { photoReadingLines } from './demo-area.job.ts';
 import { gatheringLines, type PlacesGatherer } from './places-gather.job.ts';
 
 /** What the job needs of the places module: the frame of the town, loaded once, in a unit of work of its own. */
@@ -60,9 +62,11 @@ function required(value: string | null, variable: string): string {
  * Places from the doubles of its Sources (the map and Wikidata, recorded
  * beside it), writes its Curator's decisions through the Curator's path,
  * composes the popularity its Sources of popularity are recorded to say,
- * seeds its list of Key Places from that, and builds and publishes its
+ * seeds its list of Key Places from that, builds and publishes its
  * version, whose streets are those of the extract
- * the map Source keeps. It reaches no network.
+ * the map Source keeps, and reads the photographs of its Places from the
+ * answers recorded for Wikidata and Wikimedia Commons (S1.11-01). It reaches
+ * no network.
  *
  * Over a base that holds the town loaded from its seed before, the gathering
  * adopts the Places there: every identifier stays.
@@ -81,6 +85,7 @@ export function createFixedCityJob(parts: {
   readonly popularityOf: (app: INestApplicationContext) => Pick<PopularityApi, 'replayCity'>;
   readonly keyPlacesOf: (app: INestApplicationContext) => Pick<KeyPlacesApi, 'seedKeyPlaces'>;
   readonly builderOf: (app: INestApplicationContext) => CityBuilder;
+  readonly photosOf: (app: INestApplicationContext) => Pick<PlacePhotosApi, 'readPhotos'>;
   /** The clock, so that a test can fix the day the horizon starts on. */
   readonly now?: () => Date;
 }): BatchJob {
@@ -132,12 +137,17 @@ export function createFixedCityJob(parts: {
       );
       logger.log(`${keyPlacesLine(await parts.keyPlacesOf(app).seedKeyPlaces(cityId))}.`);
 
-      const summary = await parts
-        .builderOf(app)
-        .buildCity({ cityId, now: (parts.now ?? (() => new Date()))() });
+      const now = (parts.now ?? (() => new Date()))();
+      const summary = await parts.builderOf(app).buildCity({ cityId, now });
       const { lines, warnings } = cityBuildLines(summary);
       for (const line of lines) logger.log(line);
       for (const warning of warnings) logger.warn(warning);
+
+      const photos = photoReadingLines(
+        await parts.photosOf(app).readPhotos({ cityId, items: null, recordings, now }),
+      );
+      for (const line of photos.lines) logger.log(line);
+      for (const warning of photos.warnings) logger.warn(warning);
     },
   };
 }

@@ -1,0 +1,20 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 800011,
+        "ns": 0,
+        "title": "Town Hall (Talverin)",
+        "extract": "The Town Hall is the seat of the town council on the Market Square of Talverin. It was built in 1734 to a design by the architect Matej Grosz. A clock tower 32 metres high was added in 1886.",
+        "revisions": [
+          {
+            "revid": 5200011,
+            "parentid": 5200010,
+            "timestamp": "2026-11-05T12:00:00Z"
+          }
+        ]
+      }
+    ]
+  }
+}

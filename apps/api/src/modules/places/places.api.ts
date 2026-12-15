@@ -14,22 +14,37 @@
  * (ADR-0010, point 4). The parts of the base stand behind interfaces of their
  * own, below.
  */
+import type { z } from 'zod';
+
 import type {
   AccessRules,
   AttributeValue,
   ChangeRecord,
   CityVersionManifest,
   CityVersionPlace,
+  ConsoleChange,
+  ConsoleChanges,
+  ConsoleChangesQuery,
+  ConsoleCheckRuns,
   ConsoleErrorCode,
+  ConsoleFreshnessCheck,
+  ConsoleFreshnessChecks,
+  ConsoleHeldRun,
   ConsoleHistory,
   ConsoleHours,
   ConsolePlace,
   ConsolePlaces,
   ConsolePlacesQuery,
+  ConsoleSources,
+  ConsoleWebsites,
   CuratorEdit,
+  GeoPoint,
+  HeldRun,
   HoursConfidence,
+  Photo,
   PlaceHistory,
   PlaceName,
+  PlaceRef,
   Price,
   ProposedChange,
   SourceRecordRef,
@@ -552,7 +567,7 @@ export interface PlacesApi {
  * the job `freshness-check <check>` when it is due.
  */
 export interface FreshnessCheck {
-  /** What is checked: `map`, `wikidata`, `popularity`. */
+  /** What is checked: `map`, `wikidata`, `popularity`, `website`. */
   readonly checkId: string;
   readonly everyDays: number;
   readonly enabled: boolean;
@@ -604,7 +619,9 @@ export const FRESHNESS_CHECKS_API = Symbol('FreshnessChecksApi');
 /** A check that is not one of the table. */
 export class UnknownFreshnessCheckError extends Error {
   constructor(readonly checkId: string) {
-    super(`No Freshness Check "${checkId}": the table holds map, wikidata and popularity.`);
+    super(
+      `No Freshness Check "${checkId}": the table holds map, wikidata, popularity and website.`,
+    );
     this.name = 'UnknownFreshnessCheckError';
   }
 }
@@ -659,3 +676,288 @@ export interface CityRefreshApi {
   }): Promise<readonly CityRefreshReport[]>;
 }
 export const CITY_REFRESH_API = Symbol('CityRefreshApi');
+
+// ── Photographs and the demo area (S1.11-01) ─────────────────────────────────
+
+/** What one reading of photographs did (`PlacePhotosApi.readPhotos`). */
+export interface PhotoReadingReport {
+  readonly cityId: string;
+  /** The Wikidata items asked for that name no Place of the city. */
+  readonly unknownItems: readonly string[];
+  /** The Places read, with an item each, and of those the ones read before, left alone. */
+  readonly asked: number;
+  readonly alreadyRead: number;
+  readonly kept: number;
+  readonly noImage: number;
+  /** Files not kept because their licence does not allow reuse, by the licence stated. */
+  readonly refused: Readonly<Record<string, number>>;
+  readonly noAuthor: number;
+  /** Places not read in this run, with why; the next run reads them. */
+  readonly failed: readonly string[];
+  /** Why the run ended before its last Place — a Source that did not answer — or `null`. */
+  readonly stopped: string | null;
+  /** Requests sent, throttled and failed, by Source. */
+  readonly requests: Readonly<
+    Record<string, { readonly sent: number; readonly throttled: number; readonly failed: number }>
+  >;
+}
+
+/**
+ * The photographs of Places (`KNW-17`, `NFR-19`; ADR-0011, point 4): the file
+ * of Wikimedia Commons a Place's Wikidata item names as its image, kept at
+ * two widths in the public bucket with its author, licence and file page —
+ * only where the licence allows reuse.
+ */
+export interface PlacePhotosApi {
+  /** The photograph of each of these Places that has one, by its identifier. */
+  photosOf(placeIds: readonly string[]): Promise<ReadonlyMap<string, Photo>>;
+  /**
+   * Reads the photographs of the Places of a city that have a Wikidata item —
+   * those of `items` only, or every one — and keeps those whose licence
+   * allows reuse. A Place read before is not read again. `recordings` names
+   * the answers the doubles of the Sources serve, `null` for the Sources.
+   */
+  readPhotos(request: {
+    readonly cityId: string;
+    readonly items: readonly string[] | null;
+    readonly recordings: string | null;
+    readonly now: Date;
+  }): Promise<PhotoReadingReport>;
+}
+export const PLACE_PHOTOS_API = Symbol('PlacePhotosApi');
+
+/** What a screen shows of a Place besides what the guide knows of it: its kind, names and photograph. */
+export interface PlaceCard {
+  readonly placeId: string;
+  readonly cityId: string;
+  readonly kindId: string;
+  readonly names: readonly { readonly locale: string; readonly name: string }[];
+  readonly photo: Photo | null;
+  /** Its Wikidata item, where it has one. */
+  readonly item: string | null;
+}
+
+/** The requests sent to one Source by a reading, as the ledger counts them. */
+export interface SourceRequestTally {
+  readonly sent: number;
+  readonly throttled: number;
+  readonly failed: number;
+}
+
+/**
+ * Wikimedia's wikis read through the client of every Source (ADR-0030,
+ * point 6; ADR-0011, point 11): it names the client, keeps the stated limit
+ * of Wikimedia and obeys "retry after". A Source that cannot be read fails
+ * the request with an error whose name is `SourceUnavailableError`.
+ */
+export interface WikimediaReading {
+  /** One request to the Action API of a wiki (`https://<host>/w/api.php`), its answer held to `schema`. */
+  action<Answer>(
+    sourceId: 'wikidata' | 'wikipedia',
+    host: string,
+    parameters: Readonly<Record<string, string>>,
+    schema: z.ZodType<Answer>,
+  ): Promise<Answer>;
+  /** The requests sent so far, by Source. */
+  requests(): Readonly<Record<string, SourceRequestTally>>;
+}
+
+/**
+ * What the knowledge module reads of the base of Places to prepare and show
+ * what the guide knows (S1.11-01): a Place's card, the Places of a city
+ * with a Wikidata item, and a reading of Wikimedia's wikis.
+ */
+export interface PlaceCardsApi {
+  /** The card of a Place a person may see, or `null` for one that is hidden, merged, removed or unknown. */
+  placeCard(placeId: string): Promise<PlaceCard | null>;
+  /** The Places of a city with a Wikidata item — those of `items` only, or every one. */
+  placesWithItems(
+    cityId: string,
+    items: readonly string[] | null,
+  ): Promise<readonly { readonly placeId: string; readonly item: string }[]>;
+  /** A reading of Wikimedia over the network, or over the answers `recordings` names. */
+  wikimedia(recordings: string | null): Promise<WikimediaReading>;
+}
+export const PLACE_CARDS_API = Symbol('PlaceCardsApi');
+
+/**
+ * A demo area (`apps/api/data/demo-areas/<name>.json`): a part of a city drawn
+ * as data, with the Key Places it shows, chosen by popularity, each named by
+ * its Wikidata item. What the show prepares (S1.11-01).
+ */
+export interface DemoArea {
+  readonly name: string;
+  readonly cityId: string;
+  /** Why it is drawn where it is. */
+  readonly about: string;
+  /** Its outline: one ring of longitude and latitude, closed. */
+  readonly outline: readonly (readonly [number, number])[];
+  readonly places: readonly {
+    readonly item: string;
+    readonly name: string;
+    readonly location: GeoPoint;
+  }[];
+}
+
+export interface DemoAreasApi {
+  /** The demo area of that name; it fails when there is none, or it is not drawn right. */
+  demoArea(name: string): Promise<DemoArea>;
+}
+export const DEMO_AREAS_API = Symbol('DemoAreasApi');
+// ── The Sources tab of the console (S1.3-08) ─────────────────────────────────
+
+/** A change of a Freshness Check by a Curator, as it was and as it is. */
+export interface CheckChanged {
+  readonly before: ConsoleFreshnessCheck;
+  readonly after: ConsoleFreshnessCheck;
+}
+
+/**
+ * What the Sources tab of the console reads and does (ADR-0030, points 7, 10,
+ * 11, 15; ADR-0031, points 15 and 21): each Source the base reads, from the
+ * ledger of its runs, with the Places counted by country, region and city
+ * and the doubtful matches of the city; the table of Freshness Checks with
+ * what each found and its runs. What a Curator changes is written in the
+ * caller's unit of work, where the console writes its entry of the audit
+ * log; a refusal is a {@link CuratorRefusalError}.
+ */
+export interface SourcesApi {
+  /** The Sources of a city, its coverage and its open doubtful pairs; `null` for a city the base does not hold. */
+  sources(cityId: string): Promise<ConsoleSources | null>;
+  /**
+   * A Curator decides a doubtful pair: `same` links the record to the Place
+   * (ADR-0030, point 7); `different` is remembered, and the pair is never
+   * queued or matched again. `false` when the pair is not open.
+   */
+  decideDoubtful(
+    tx: Transaction,
+    pair: { readonly sourceId: string; readonly recordId: string; readonly placeId: string },
+    decision: 'same' | 'different',
+    curator: CuratorRef,
+  ): Promise<boolean>;
+  /** The table of Freshness Checks, each with what it found in the last thirty days. */
+  freshnessChecks(now: Date): Promise<ConsoleFreshnessChecks>;
+  /** The runs of a check, newest first; `null` for a check the table does not hold. */
+  checkRuns(checkId: string): Promise<ConsoleCheckRuns | null>;
+  /**
+   * Switches a check on or off, or changes how often it runs; `null` for a
+   * check the table does not hold.
+   */
+  changeCheck(
+    tx: Transaction,
+    checkId: string,
+    change: { readonly enabled?: boolean; readonly everyDays?: number },
+    now: Date,
+  ): Promise<CheckChanged | null>;
+}
+export const SOURCES_API = Symbol('SourcesApi');
+
+// ── The website Freshness Check and the Places to check in person (S1.3-08) ─
+
+/**
+ * What the website Freshness Check found and the list of Places to check in
+ * person (ADR-0031, points 17 and 19), as the console's Sources tab reads and
+ * answers them. Every write is change records in the caller's unit of work —
+ * the console writes its entry of the audit log in the same one — and
+ * refuses with a {@link CuratorRefusalError}.
+ */
+export interface WebsitesApi {
+  /**
+   * The fragments of the websites of a city's areas opened to a Curator,
+   * beside the hours of the base; the shares of how the last readings went;
+   * and the Places to check in person, in their order. `null` for a city the
+   * base does not hold.
+   */
+  websites(cityId: string): Promise<ConsoleWebsites | null>;
+  /**
+   * The hours a fragment shows, entered by the Curator: an accepted change of
+   * `openingHours` with the fragment as its evidence. Refused when the
+   * reading is not open, or the hours cannot be read.
+   */
+  enterHours(
+    tx: Transaction,
+    readingId: string,
+    openingHours: string,
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /** The fragment is dismissed: nothing of the Place changes. */
+  dismissReading(tx: Transaction, readingId: string, curator: CuratorRef): Promise<void>;
+  /**
+   * The Place is confirmed as it stands, checked in person: a confirmation
+   * of its status, and of its hours when it states them. It goes to the end
+   * of the list.
+   */
+  confirmPlace(
+    tx: Transaction,
+    placeId: string,
+    curator: CuratorRef,
+  ): Promise<{ readonly place: PlaceRef; readonly records: readonly ChangeRecord[] }>;
+}
+export const WEBSITES_API = Symbol('WebsitesApi');
+
+// ── The queue of Proposed Changes and the held runs (S1.3-08) ────────────────
+
+/** The job that applies a held run a Curator released: `job held-run-release <held run>`. */
+export const HELD_RUN_RELEASE_JOB = 'held-run-release';
+
+/**
+ * The queue of Proposed Changes and the runs held for a Curator (`PLC-13`,
+ * `CUR-12`; ADR-0031, points 12 and 13): what the console's page of changes
+ * reads and answers. Each answer is change records in the caller's unit of
+ * work — the console writes its entry of the audit log in the same one —
+ * and refuses with a {@link CuratorRefusalError}.
+ */
+export interface ChangeQueueApi {
+  /**
+   * The open Proposed Changes of a city grouped by run and sort, a Place's
+   * together, ordered by Key Place, popularity and age; the held runs; what
+   * was applied without a person in the last thirty days. `null` for a city
+   * the base does not hold.
+   */
+  changes(
+    cityId: string,
+    query: ConsoleChangesQuery,
+    referrers: PlaceReferrers,
+    now: Date,
+  ): Promise<ConsoleChanges | null>;
+  /** One change record with its evidence, the other origins beside it, and whether it can be undone. */
+  change(recordId: string, referrers: PlaceReferrers): Promise<ConsoleChange | null>;
+  /** A held run with the runs of its Sources before it; `null` when there is none. */
+  heldRun(heldRunId: string): Promise<ConsoleHeldRun | null>;
+  accept(tx: Transaction, recordId: string, curator: CuratorRef): Promise<readonly ChangeRecord[]>;
+  reject(tx: Transaction, recordId: string, curator: CuratorRef): Promise<readonly ChangeRecord[]>;
+  /** Accepts a Proposed Change with the Curator's value: the hours, a name, the status, the kind. */
+  editAndAccept(
+    tx: Transaction,
+    recordId: string,
+    value: AttributeValue,
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /** Accepts at once open Proposed Changes of one low-risk group, all or none. */
+  acceptGroup(
+    tx: Transaction,
+    groupId: string,
+    recordIds: readonly string[],
+    curator: CuratorRef,
+  ): Promise<readonly ChangeRecord[]>;
+  /**
+   * Releases a held run — only the last held over its country —: it stands
+   * `releasing` until its job, {@link launchRelease}, applies it.
+   */
+  releaseHeldRun(
+    tx: Transaction,
+    heldRunId: string,
+    curator: CuratorRef,
+    now: Date,
+  ): Promise<HeldRun>;
+  /** Launches the job that applies a released run; two launches within a minute are one. */
+  launchRelease(heldRunId: string, now: Date): Promise<JobLaunch>;
+  /** Discards a held run: nothing of it is applied. */
+  discardHeldRun(
+    tx: Transaction,
+    heldRunId: string,
+    curator: CuratorRef,
+    now: Date,
+  ): Promise<HeldRun>;
+}
+export const CHANGE_QUEUE_API = Symbol('ChangeQueueApi');

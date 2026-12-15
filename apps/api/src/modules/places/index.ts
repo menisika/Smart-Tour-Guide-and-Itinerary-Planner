@@ -63,6 +63,18 @@ export {
   type SplitOutcome,
 } from './places.api.ts';
 export {
+  DEMO_AREAS_API,
+  PLACE_CARDS_API,
+  PLACE_PHOTOS_API,
+  type PlaceCard,
+  type PlaceCardsApi,
+  type WikimediaReading,
+  type DemoArea,
+  type DemoAreasApi,
+  type PhotoReadingReport,
+  type PlacePhotosApi,
+} from './places.api.ts';
+export {
   CITY_REFRESH_API,
   FRESHNESS_CHECKS_API,
   UnknownFreshnessCheckError,
@@ -73,6 +85,7 @@ export {
   type FreshnessChecksApi,
   type FreshnessRunReport,
 } from './places.api.ts';
+export { SOURCES_API, type CheckChanged, type SourcesApi } from './places.api.ts';
 export {
   HOURS_API,
   PLACE_CHANGES_API,
@@ -94,3 +107,6 @@ export {
   type SeedSummary,
   type TerritoriesApi,
 } from './places.api.ts';
+export { CHANGE_QUEUE_API, HELD_RUN_RELEASE_JOB, type ChangeQueueApi } from './places.api.ts';
+export { HELD_RUN_RELEASER, type HeldRunReleaser } from './internal/queue/held-run-releaser.ts';
+export { WEBSITES_API, type WebsitesApi } from './places.api.ts';

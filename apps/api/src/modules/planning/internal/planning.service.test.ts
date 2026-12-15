@@ -25,6 +25,7 @@ import {
   StoredRequestsDouble,
 } from './testing/requests.ts';
 import { PlacesDouble, publishedTown, TOWN_ID, TUESDAY_MORNING } from './testing/town.ts';
+import { photosDouble } from './testing/photos.ts';
 import { poolOfPlan } from './testing/pool-of-plan.ts';
 
 /** The real pool: every Route below is planned and verified in a thread, as in production. */
@@ -54,6 +55,7 @@ function stage(
     readonly plan?: Plan;
     readonly settings?: PlanningSettings;
     readonly places?: PlacesDouble;
+    readonly photos?: ReturnType<typeof photosDouble>;
   } = {},
 ): Stage {
   const places = options.places ?? new PlacesDouble();
@@ -72,6 +74,7 @@ function stage(
       clock.reads += 1;
       return clock.now;
     },
+    options.photos ?? photosDouble(),
   );
   return { planning, places, cities, costly, requests, clock };
 }
@@ -420,6 +423,55 @@ describe('what is stored with a Route offered (§3.4)', () => {
     expect(response.checkedAt).toBe(clock.now);
     expect(await planning.storedRouteRequest(response.requestId)).toEqual(stored);
     expect(await planning.storedRouteRequest('00000000-0000-4000-8000-000000000000')).toBeNull();
+  });
+
+  it('names every Place of the answer, of each Route and of its spare ones with the photograph the base holds for it (S1.11-01)', async () => {
+    const photo = (placeId: string) => ({
+      url: `https://photos.promenade.test/${placeId}-330.jpg`,
+      largeUrl: `https://photos.promenade.test/${placeId}-1280.jpg`,
+      author: 'A. Photographer',
+      licence: 'CC BY-SA 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      sourcePage: `https://photos.promenade.test/File:${placeId}.jpg`,
+    });
+    const first = stage();
+    const plain = await first.planning.requestRoutes(routeRequest(), guest);
+    if (plain.answer.outcome !== 'options') throw new Error('The town has Routes.');
+    // Every other Place of the answer and of the spare ones has a photograph; the rest none.
+    const everyId = [
+      ...plain.places.map((place) => place.placeId),
+      ...plain.answer.routes.flatMap((offered) =>
+        (offered.travel?.spares ?? []).map((place) => place.placeId),
+      ),
+    ].sort();
+    const photographed = new Map(
+      [...new Set(everyId)].filter((_, index) => index % 2 === 0).map((id) => [id, photo(id)]),
+    );
+    const photos = photosDouble(photographed);
+    const { planning, requests } = stage({ photos });
+
+    const response = await planning.requestRoutes(routeRequest(), guest);
+
+    expect(routeResponseSchema.safeParse(response).error).toBeUndefined();
+    if (response.answer.outcome !== 'options') throw new Error('The town has Routes.');
+    const shown = [
+      ...response.places,
+      ...response.answer.routes.flatMap((offered) => offered.travel?.spares ?? []),
+      ...requests.stored.flatMap((stored) =>
+        stored.routes.flatMap((offered) => [
+          ...(offered.places ?? []),
+          ...(offered.travel?.spares ?? []),
+        ]),
+      ),
+    ];
+    expect(shown.length).toBeGreaterThan(photographed.size);
+    for (const place of shown) expect(place.photo).toEqual(photographed.get(place.placeId));
+    // The photographs are read once for the answer, never in the planner's thread.
+    expect(photos.asked).toHaveLength(1);
+    // Taken away, the photographs leave the Routes as they were.
+    expect(response.answer.routes.map(({ route }) => route)).toEqual(
+      plain.answer.routes.map(({ route }) => route),
+    );
   });
 
   it('does not say who asked', async () => {

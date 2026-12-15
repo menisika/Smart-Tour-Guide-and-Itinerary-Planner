@@ -42,3 +42,28 @@ export interface LanguageModelResponse {
 export interface LanguageModel {
   complete(request: LanguageModelRequest): Promise<LanguageModelResponse>;
 }
+
+/**
+ * No model answers now (ADR-0004, point 12; `NFR-11`): none is configured, its
+ * key is missing, its host is not reached, or it asked to wait longer than a
+ * caller waits — `retryAfterSeconds` then says how long. What depends on it
+ * waits and resumes; nothing already made changes.
+ */
+export class LanguageModelUnavailableError extends Error {
+  constructor(
+    detail: string,
+    readonly retryAfterSeconds: number | null = null,
+    options?: ErrorOptions,
+  ) {
+    super(`No language model answers: ${detail}`, options);
+    this.name = 'LanguageModelUnavailableError';
+  }
+}
+
+/** The model answered, and the answer cannot be used: refused, cut short, or not the JSON asked for. */
+export class LanguageModelAnswerError extends Error {
+  constructor(detail: string, options?: ErrorOptions) {
+    super(`The language model's answer cannot be used: ${detail}`, options);
+    this.name = 'LanguageModelAnswerError';
+  }
+}

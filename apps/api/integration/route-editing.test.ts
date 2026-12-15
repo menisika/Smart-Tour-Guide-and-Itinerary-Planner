@@ -91,6 +91,7 @@ beforeAll(async () => {
       rateLimits: {
         ...testConfig.rateLimits,
         routeRequest: { maxRequests: 1000, windowSeconds: 3600 },
+        invitationAnswer: { maxRequests: 1000, windowSeconds: 3600 },
       },
     },
   });

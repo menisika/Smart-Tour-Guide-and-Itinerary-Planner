@@ -20,6 +20,7 @@ import { RouteRunCityError, RouteRunsService } from './route-runs.service.ts';
 import type { RouteRunFile } from './run-file.ts';
 import type { StoredRouteRun } from './run-measures.ts';
 import { poolOfPlan } from '../testing/pool-of-plan.ts';
+import { photosDouble } from '../testing/photos.ts';
 
 /** The real pool: every Route of a run is planned and verified in a thread, as in production. */
 const pool = new PlannerPool({ size: 1, queueLength: 8, timeoutSeconds: 60 });
@@ -108,6 +109,7 @@ function stage(options: { readonly plan?: Plan } = {}): Stage {
     costly,
     defaultPlanningSettings,
     tick,
+    photosDouble(),
   );
   const store = new RunStoreDouble(requests);
   const runs = new RouteRunsService(

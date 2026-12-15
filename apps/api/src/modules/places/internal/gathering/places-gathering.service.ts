@@ -1,5 +1,6 @@
 import type { Database, Transaction } from '../../../../platform/database/index.ts';
 import type { ObjectStore } from '../../../../ports/object-store/index.ts';
+import type { NotificationsApi } from '../../../notifications/index.ts';
 import type { CuratorRef, PlaceReferrers, TerritoriesApi } from '../../places.api.ts';
 import type { PlacesBase } from '../base/places-base.ts';
 import { WikimediaClient } from '../popularity/connectors/wikimedia-client.ts';
@@ -20,6 +21,7 @@ import type { WikidataInterfaces } from '../sources/wikidata/wikidata-connector.
 import { type DecisionsWritten, writeCuratorDecisions } from './curator-decisions.ts';
 import { gatheringFiles } from './gathering-files.ts';
 import { type GatheringReport, type GatherRead, PlacesGathering } from './places-gathering.ts';
+import type { HeldRunStore } from './held-runs.ts';
 import type { DoubtfulMatch, SqlGatheringStore } from './sql-gathering-store.ts';
 
 export const PLACES_GATHERING_API = Symbol('PlacesGatheringApi');
@@ -43,6 +45,12 @@ export interface GatherRequest {
   readonly read?: GatherRead;
   /** The clock of the run; the time it starts when left out. */
   readonly now?: Date;
+  /**
+   * The held run this gathering applies, released by a Curator (ADR-0031,
+   * point 12): read `none`, on the snapshots in force — the held run's —, and
+   * the limits lifted for it.
+   */
+  readonly release?: string;
 }
 
 /** What applying a Curator's decisions wrote. */
@@ -85,6 +93,8 @@ export interface PlacesGatheringServiceParts {
   readonly userAgent: string;
   readonly base: PlacesBase;
   readonly store: SqlGatheringStore;
+  readonly holds: HeldRunStore;
+  readonly notifications: Pick<NotificationsApi, 'enqueue'>;
 }
 
 export class PlacesGatheringService implements PlacesGatheringApi {
@@ -125,10 +135,14 @@ export class PlacesGatheringService implements PlacesGatheringApi {
       store: parts.store,
       ledger: parts.ledger,
       territories: parts.territories,
+      holds: parts.holds,
+      notifications: parts.notifications,
     }).gather(gathering, request.referrers, {
       read: request.read ?? 'all',
       now: request.now ?? new Date(),
       signals: await gatheringFiles.readStatusSignals(),
+      limits: await gatheringFiles.readRunLimits(),
+      ...(request.release === undefined ? {} : { release: request.release }),
     });
   }
 

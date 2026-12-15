@@ -1,0 +1,11 @@
+{
+  "about": "Which Proposed Changes are of low risk, so that a Curator may accept a group of them at once (ADR-0031, point 13; S1.3-08), kept as data beside the routing table of the base (src/modules/places/internal/queue/change-sorts.ts reads it through gathering-files.ts). A sort is low risk only from the origins listed: hours a Source or the markup of a Place's website proposes or confirms; contacts — a change of the tags whose only differing keys are a website, a telephone or an address, as `contactKeys` lists them, a key ending in `:` standing for every key it begins — from a Source or a website; a name in another language than the local one, from a Source. Never: a closure, a reopening, a change of kind or of where the Place stands — a move is one of these, and a merge or a split is never proposed by a run; the loader refuses a file that lists one of `never` as low risk. Refined from the table of signals (status-signals.json): hours that say `closed` or `off` are what the map writes of a Place closed for a time, so a change of hours to one of `hoursSayingClosed` is never of low risk either. A Correction is never of low risk: its author is owed an answer of their own.",
+  "lowRisk": [
+    { "sort": "hours", "origins": ["source", "freshness-check"] },
+    { "sort": "contacts", "origins": ["source", "freshness-check"] },
+    { "sort": "name", "origins": ["source"], "localName": false }
+  ],
+  "never": ["closure", "reopening", "kind", "location"],
+  "contactKeys": ["website", "url", "phone", "mobile", "email", "fax", "contact:"],
+  "hoursSayingClosed": ["closed", "off"]
+}

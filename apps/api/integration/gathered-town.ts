@@ -341,7 +341,7 @@ export async function townVariant(options: {
     await addItems(join(dir, 'wikidata'), options.items);
   }
   const town = JSON.parse(await readFile(townRecordings, 'utf8')) as {
-    answers: { endpoint?: string }[];
+    answers: { endpoint?: string; file?: string }[];
   };
   const answers = [
     ...(options.mapFails === true
@@ -352,7 +352,10 @@ export async function townVariant(options: {
         ]),
     ...(options.wikidata === 'fails'
       ? []
-      : town.answers.filter((one) => one.endpoint !== undefined)),
+      : // Wikidata's own answers: the gathering reads no photograph of Commons.
+        town.answers.filter(
+          (one) => one.endpoint !== undefined && one.file?.startsWith('wikidata/') === true,
+        )),
   ];
   await writeFile(join(dir, 'recordings.json'), JSON.stringify({ answers }));
   gathering.extract = {

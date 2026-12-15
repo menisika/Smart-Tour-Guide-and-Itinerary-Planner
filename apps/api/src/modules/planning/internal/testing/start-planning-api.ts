@@ -20,12 +20,13 @@ import { HttpBoundaryModule } from '../../../../platform/http/http.module.ts';
 import { PlannerPool, PlannerPoolModule } from '../../../../platform/planner-pool/index.ts';
 import { COSTLY_REQUESTS } from '../../../../platform/rate-limits/costly-requests.ts';
 import { testConfig } from '../../../../testing/start-api.ts';
-import { PLACES_API } from '../../../places/index.ts';
+import { PLACE_PHOTOS_API, PLACES_API } from '../../../places/index.ts';
 import { PlanningModule } from '../../index.ts';
 import { PLANNING_CLOCK } from '../planning.settings.ts';
 import { RouteRequestStore } from '../route-request.store.ts';
 import { CostlyRequestsDouble, StoredRequestsDouble } from './requests.ts';
 import { PlacesDouble, TUESDAY_MORNING } from './town.ts';
+import { photosDouble } from './photos.ts';
 
 export interface RunningPlanningApi {
   readonly app: NestExpressApplication;
@@ -70,6 +71,8 @@ export async function startPlanningApi(
     .useValue(testConfig)
     .overrideProvider(PLACES_API)
     .useValue(places)
+    .overrideProvider(PLACE_PHOTOS_API)
+    .useValue(photosDouble())
     .overrideProvider(RouteRequestStore)
     .useValue(requests.store)
     .overrideProvider(PLANNING_CLOCK)

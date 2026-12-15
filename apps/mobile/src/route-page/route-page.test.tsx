@@ -28,6 +28,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ApiAnswer } from '../api/endpoint';
+import { PlaceOpenerProvider } from '../place/open-place';
 import type { RoutePagesApi } from '../api/route-pages';
 import { LocaleProvider } from '../i18n/LocaleProvider';
 import type { MapViewProps } from '../map';
@@ -73,7 +74,7 @@ if (fromPosition === undefined) throw new Error('No sample.');
 const firstPlace = fromPosition.route.stops.find((stop) => stop.type === 'place');
 if (firstPlace?.type !== 'place') throw new Error('No Place.');
 
-/** A photograph of the first Place, as the read returns it once the sources of photos exist (S1.4-02). */
+/** A photograph of the first Place, as the read of a page returns it (S1.11-01). */
 const PHOTO: PlacePhoto = {
   placeId: firstPlace.placeId,
   url: 'https://photos.promenade.test/first.jpg',
@@ -126,24 +127,30 @@ const making = {
 function page(
   locale: Locale,
   initial: Parameters<typeof RoutePageScreen>[0]['initial'],
-  options: { pages?: RoutePagesApi; collection?: RouteCollection } = {},
+  options: {
+    pages?: RoutePagesApi;
+    collection?: RouteCollection;
+    openPlace?: (placeId: string) => void;
+  } = {},
 ) {
   const onOpenRoute = vi.fn();
   const onStart = vi.fn();
   render(
-    <LocaleProvider locale={locale}>
-      <RoutePageScreen
-        pageId={PAGE}
-        initial={initial}
-        onOpenRoute={onOpenRoute}
-        onStart={onStart}
-        onBack={() => undefined}
-        pages={options.pages ?? noPages}
-        api={planningDouble()}
-        collection={options.collection ?? collectionDouble()}
-        making={making}
-      />
-    </LocaleProvider>,
+    <PlaceOpenerProvider value={options.openPlace ?? null}>
+      <LocaleProvider locale={locale}>
+        <RoutePageScreen
+          pageId={PAGE}
+          initial={initial}
+          onOpenRoute={onOpenRoute}
+          onStart={onStart}
+          onBack={() => undefined}
+          pages={options.pages ?? noPages}
+          api={planningDouble()}
+          collection={options.collection ?? collectionDouble()}
+          making={making}
+        />
+      </LocaleProvider>
+    </PlaceOpenerProvider>,
   );
   const say = (key: MessageKey, values?: Record<string, string | number>) =>
     translate(locale, key, values);
@@ -181,6 +188,25 @@ describe.each(supportedLocales)('the Route Page, in "%s"', (locale) => {
     screen.getByRole('heading', { name: NAME });
   });
 
+  it('opens the screen of a stop’s Place from its name, and names no link without an opener', () => {
+    const shared = sharedOf(fromPosition);
+    const openPlace = vi.fn();
+    page(locale, { ok: true, route: shared }, { openPlace });
+    const first = fromPosition.route.stops.find((stop) => stop.type === 'place');
+    const place = fromPosition.places.find(
+      (one) => first?.type === 'place' && one.placeId === first.placeId,
+    );
+    if (place === undefined) throw new Error('No Place.');
+    fireEvent.click(
+      screen.getAllByRole('link', { name: nameOf(place, locale).name })[0] as Element,
+    );
+    expect(openPlace).toHaveBeenCalledWith(place.placeId);
+    cleanup();
+
+    page(locale, { ok: true, route: shared });
+    expect(screen.queryAllByRole('link', { name: nameOf(place, locale).name })).toEqual([]);
+  });
+
   it('says the date of the last edit and the day the Places were checked, not a bare time', () => {
     // Checked a day before the last edit: the two dates are told apart.
     const shared = { ...sharedOf(fromPosition), checkedAt: fromPosition.createdAt - 86_400 };
@@ -212,13 +238,22 @@ describe.each(supportedLocales)('the Route Page, in "%s"', (locale) => {
     expect(within(list).queryByText(say('planning.why.pinned'))).toBeNull();
   });
 
-  it('shows a Place with its photograph, its author and its licence', () => {
+  it('shows a Place with its photograph, and its author and licence one tap away behind the camera', () => {
     const { say } = page(locale, { ok: true, route: sharedOf(fromPosition) });
-    screen.getByText(say('routes.page.photo', { author: PHOTO.author, licence: PHOTO.licence }));
     const images = Array.from(document.querySelectorAll('img')).map((image) =>
       image.getAttribute('src'),
     );
     expect(images).toContain(PHOTO.url);
+    expect(screen.queryByText(`${PHOTO.author} · ${PHOTO.licence}`)).toBeNull();
+
+    const credits = screen.getByRole('button', { name: say('routes.photos.credits') });
+    expect(credits.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(credits);
+
+    expect(credits.getAttribute('aria-expanded')).toBe('true');
+    const list = screen.getByRole('list', { name: say('routes.photos.credits') });
+    const credit = within(list).getByRole('link');
+    within(credit).getByText(`${PHOTO.author} · ${PHOTO.licence}`);
   });
 
   it('takes a copy into the collection of this device, under the name it was shared with, and opens it', async () => {

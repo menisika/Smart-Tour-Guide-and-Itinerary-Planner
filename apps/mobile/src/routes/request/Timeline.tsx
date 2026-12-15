@@ -1,4 +1,4 @@
-import type { PlacePhoto } from '@promenade/contracts';
+import { CUSTOM_PLACE_PREFIX, type PlacePhoto } from '@promenade/contracts';
 import { messageKeys, type MessageKey } from '@promenade/i18n';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -8,11 +8,15 @@ import type { IconName } from '../../ui/icons.generated';
 import { useTranslator, type Translator } from '../../i18n/LocaleProvider';
 import { Icon } from '../../ui/base/Icon';
 import { Txt } from '../../ui/base/Txt';
+import { PhotoCredits } from '../../ui/route/PhotoCredits';
 import { Thumb } from '../../ui/route/Thumb';
+import { useOpenPlace } from '../../place/open-place';
+import { Touch } from '../../ui/base/Touch';
 import { withAlpha } from '../../ui/theme/colour';
 import { useTheme } from '../../ui/theme/theme';
 import { sharedTheme, type ShownLeg, type ShownOption, type ShownStop } from './offered';
 import { distanceText, durationText } from './say';
+import { creditsOfStops, photoOfStop } from './stop-photos';
 
 /**
  * The stops of a Route in order, as the approved screen `route--list` draws
@@ -20,8 +24,10 @@ import { distanceText, durationText } from './say';
  * time in a column of its own, the start, a capsule with the number of each
  * stop on the line, the walk of each leg between them, and the finish. A row
  * is as tall as what it says, so that every reason and every warning is read
- * in full. A stop has its photograph beside it, or the sign of its kind until
- * the base has one (the owner's decision of 5 December 2026).
+ * in full. A stop has its photograph beside it, or the sign of its kind where
+ * the base has none (the owner's decision of 5 December 2026); whom the
+ * photographs are to be credited to is one tap away under the list, behind
+ * the camera (`PhotoCredits`; S1.11-01).
  */
 
 const KNOWN_KEYS: ReadonlySet<string> = new Set(messageKeys);
@@ -118,6 +124,7 @@ export function Timeline({
   finishWord,
   ends = { start: true, finish: true },
   photos,
+  onOpenPlace,
 }: {
   /** What the list is, for a screen reader. */
   readonly label: string;
@@ -134,8 +141,15 @@ export function Timeline({
   readonly ends?: { readonly start: boolean; readonly finish: boolean };
   /** A photograph of a stop's Place, by its identifier, shown with its author and licence (`NFR-19`). */
   readonly photos?: ReadonlyMap<string, PlacePhoto>;
+  /**
+   * Opens the screen of a stop's Place, with its photographs and its Story
+   * (S1.11-01): the name of a stop of the base is then a link.
+   */
+  readonly onOpenPlace?: (placeId: string) => void;
 }) {
   const { legs } = option;
+  const openerOfApp = useOpenPlace();
+  const openPlace = onOpenPlace ?? openerOfApp ?? undefined;
   const translator = useTranslator();
   const { t } = translator;
   const theme = useTheme();
@@ -220,7 +234,7 @@ export function Timeline({
 
   const stop = (shown: ShownStop) => {
     const why = whyText(t, shown);
-    const photo = shown.place === null ? undefined : photos?.get(shown.place.placeId);
+    const photo = photoOfStop(shown, photos);
     return (
       <View key={`stop-${shown.order}`} role="listitem" style={{ flexDirection: 'row' }}>
         {time(clock(shown.arriveAt))}
@@ -257,9 +271,11 @@ export function Timeline({
               </Txt>
             </>
           ) : (
-            <Txt type="row" lang={shown.lang}>
-              {shown.name}
-            </Txt>
+            <PlaceName
+              name={shown.name}
+              lang={shown.lang}
+              {...(openPlace === undefined ? {} : { onOpen: openerOf(shown, openPlace) })}
+            />
           )}
           {why === null ? null : isShared(shown) ? (
             // Said once above the list: here its sign alone, and its words for a screen reader.
@@ -281,16 +297,6 @@ export function Timeline({
             <Txt type="caption" tone="ink2">
               {t('options.stop.visit', { visit: durationText(t, shown.visitSeconds) })}
             </Txt>
-          )}
-          {photo === undefined ? null : (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
-              <View style={{ marginTop: space[2] }}>
-                <Icon name="camera" tone="ink2" size={SIGN} />
-              </View>
-              <Txt type="caption" tone="ink2" style={{ flex: 1 }}>
-                {t('routes.page.photo', { author: photo.author, licence: photo.licence })}
-              </Txt>
-            </View>
           )}
           {shown.warnings.map((warning) => (
             <View
@@ -338,12 +344,16 @@ export function Timeline({
     rows.push(end('finish', option.finishAt, finishWord, 'flag'));
   }
 
+  const credits = creditsOfStops(option.stops, photos);
   const list = (
-    <View role="list" aria-label={label}>
-      {rows}
-    </View>
+    <>
+      <View role="list" aria-label={label}>
+        {rows}
+      </View>
+      <PhotoCredits label={t('routes.photos.credits')} credits={credits} />
+    </>
   );
-  if (shared === null) return list;
+  if (shared === null) return <View style={{ gap: space[8] }}>{list}</View>;
   return (
     <View style={{ gap: space[12] }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[6] }}>
@@ -359,5 +369,57 @@ export function Timeline({
       </View>
       {list}
     </View>
+  );
+}
+
+/** What opens the screen of a stop's Place: one of the base, never a Custom Place. */
+function openerOf(
+  shown: ShownStop,
+  onOpenPlace: (placeId: string) => void,
+): (() => void) | undefined {
+  const placeId = shown.place?.placeId;
+  if (shown.type !== 'place' || placeId === undefined || placeId.startsWith(CUSTOM_PLACE_PREFIX)) {
+    return undefined;
+  }
+  return () => {
+    onOpenPlace(placeId);
+  };
+}
+
+/** The name of a stop; a link to the screen of its Place where it has one. */
+function PlaceName({
+  name,
+  lang,
+  onOpen,
+}: {
+  readonly name: string;
+  readonly lang: string;
+  readonly onOpen?: (() => void) | undefined;
+}) {
+  const theme = useTheme();
+  if (onOpen === undefined) {
+    return (
+      <Txt type="row" lang={lang}>
+        {name}
+      </Txt>
+    );
+  }
+  return (
+    <Touch
+      accessibilityRole="link"
+      onPress={onOpen}
+      style={{
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.space[2],
+        minHeight: theme.size.target,
+      }}
+    >
+      <Txt type="row" lang={lang} style={{ flexShrink: 1 }}>
+        {name}
+      </Txt>
+      <Icon name="chevronRight" tone="ink3" size={SIGN} />
+    </Touch>
   );
 }

@@ -1,0 +1,8 @@
+{
+  "about": "How much one run of the gathering may change before it is held for a Curator (ADR-0031, point 12; S1.3-08), kept as data beside the routing settings of the base (src/modules/places/internal/gathering/routing-settings.ts reads it). A run that would close more than `closures` Places, or change more than `areaShare.perMille` per mille of the Places of an area, applies nothing: it is held, and the Administrators are alerted through the notification outbox. What counts is what the run would write as a change — applied or proposed to a Curator, not a confirmation — of the Places the base held before it. The share of an area counts only where the run changes at least `areaShare.minimumPlaces` of its Places: a share of a small area is noise (one café that changes its hours is a tenth of an area of ten Places), while the mass edit the limit is for changes hundreds at once — the one of November 2024 rewrote a fifth of the map's objects in a month. Ten keeps the ordinary edits of a week in one area — a few Places — from ever holding a run, and lets a run that rewrites ten Places of one area be looked at first. Starting values: 20 closures and 5 % of an area, as the approved drawing of the console draws them.",
+  "closures": 20,
+  "areaShare": {
+    "perMille": 50,
+    "minimumPlaces": 10
+  }
+}

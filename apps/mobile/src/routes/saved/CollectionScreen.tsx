@@ -41,6 +41,8 @@ export interface CollectionScreenProps {
   readonly seen?: number;
   /** The collection of this device; given by a test. */
   readonly collection?: RouteCollection | null;
+  /** What stands above the saved Routes: the walks with friends (S1.11-01). */
+  readonly party?: ReactNode;
 }
 
 /**
@@ -51,7 +53,13 @@ export interface CollectionScreenProps {
  * network (`ACC-2`). A long press on a Route gives its name and its deletion;
  * so does its own screen, for a keyboard. The Outings walked come with S1.6.
  */
-export function CollectionScreen({ onOpen, onPlan, seen = 0, collection }: CollectionScreenProps) {
+export function CollectionScreen({
+  onOpen,
+  onPlan,
+  seen = 0,
+  collection,
+  party = null,
+}: CollectionScreenProps) {
   const ofThisDevice = useRouteCollection();
   const kept = collection === undefined ? ofThisDevice : collection;
   const translator = useTranslator();
@@ -207,6 +215,7 @@ export function CollectionScreen({ onOpen, onPlan, seen = 0, collection }: Colle
         <View style={{ height: theme.system === 'web' ? space[24] : ROOT_TOP }} />
         <View role="main" aria-label={t('routes.title')} style={{ gap: space[12] }}>
           <Heading title={t('routes.title')} />
+          {party}
           <Segments
             name={t('routes.segments')}
             items={[{ label: t('routes.segment.saved') }, { label: t('routes.segment.walks') }]}
