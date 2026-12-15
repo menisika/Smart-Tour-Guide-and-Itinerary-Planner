@@ -67,6 +67,8 @@ const environmentSchema = z.object({
   RATE_LIMIT_CHEAP_WINDOW_SECONDS: z.coerce.number().int().min(1).default(60),
   RATE_LIMIT_ROUTE_REQUESTS_MAX: z.coerce.number().int().min(1).default(60),
   RATE_LIMIT_ROUTE_REQUESTS_WINDOW_SECONDS: z.coerce.number().int().min(1).default(3600),
+  RATE_LIMIT_INVITATION_ANSWERS_MAX: z.coerce.number().int().min(1).default(30),
+  RATE_LIMIT_INVITATION_ANSWERS_WINDOW_SECONDS: z.coerce.number().int().min(1).default(3600),
   RECORDINGS_DIR: z.string().min(1).optional(),
   PUBLIC_WEB_DIR: z.string().min(1).optional(),
   PREVIEW_FONT_DIR: z.string().min(1).optional(),
@@ -154,6 +156,12 @@ export interface AppConfig {
     readonly cheap: RequestLimit;
     /** Route requests, counted in the database, per caller. */
     readonly routeRequest: RequestLimit;
+    /**
+     * Answers to an Invitation, counted in the database, per caller: no
+     * account stands behind them, so the coarse network address of a
+     * browser is what is counted (ADR-0028, points 3 and 5; S1.11-01).
+     */
+    readonly invitationAnswer: RequestLimit;
   };
   /**
    * What the build of a city version reads (S1.1-06). The API serves without
@@ -298,6 +306,10 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       routeRequest: {
         maxRequests: values.RATE_LIMIT_ROUTE_REQUESTS_MAX,
         windowSeconds: values.RATE_LIMIT_ROUTE_REQUESTS_WINDOW_SECONDS,
+      },
+      invitationAnswer: {
+        maxRequests: values.RATE_LIMIT_INVITATION_ANSWERS_MAX,
+        windowSeconds: values.RATE_LIMIT_INVITATION_ANSWERS_WINDOW_SECONDS,
       },
     },
     cityData: {

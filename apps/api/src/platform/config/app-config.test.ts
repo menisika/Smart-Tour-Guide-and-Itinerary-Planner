@@ -62,6 +62,7 @@ describe('loadAppConfig', () => {
     ).toEqual({
       cheap: { maxRequests: 300, windowSeconds: 60 },
       routeRequest: { maxRequests: 5, windowSeconds: 600 },
+      invitationAnswer: { maxRequests: 30, windowSeconds: 3600 },
     });
   });
 
