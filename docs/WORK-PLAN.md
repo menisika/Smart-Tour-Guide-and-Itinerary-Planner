@@ -3658,10 +3658,10 @@ By the owner's decision of 14 December 2026 (evening) this step brings forward, 
 
 **Part 6 · The Party.**
 
-- [ ] The server's Outings module as `S1.10-01` describes it; a Guest Organizer creates a Party Outing (`party-create`) and gets an Invitation link (`web-invitation`, `preview-invitation`) (`PTY-1`, `PTY-2`, `PTY-6`).
-- [ ] A Participant answers in a browser without an account (`party-answer`): at most five questions, pre-filled from a Profile, in their own language, with an optional Wish; a Guest's answers are deleted with the Outing (`PTY-3`, `PTY-4`, `PTY-5`).
-- [ ] Planning for the whole Party: every Dealbreaker is a hard constraint, the least satisfied member is maximised and then the total, each option says what is in it for whom (`party-options`), and when nothing fits the blocking Dealbreaker is named without naming whose (`RTE-16`, `PTY-7`, `PTY-8`, `PTY-9`).
-- [ ] Votes for and against (`party-vote`); the Organizer chooses, and the chosen Route becomes the Outing (`party-outing`) (`PTY-10`).
+- [x] The server's Outings module as `S1.10-01` describes it; a Guest Organizer creates a Party Outing (`party-create`) and gets an Invitation link (`web-invitation`, `preview-invitation`) (`PTY-1`, `PTY-2`, `PTY-6`).
+- [x] A Participant answers in a browser without an account (`party-answer`): at most five questions, pre-filled from a Profile, in their own language, with an optional Wish; a Guest's answers are deleted with the Outing (`PTY-3`, `PTY-4`, `PTY-5`).
+- [x] Planning for the whole Party: every Dealbreaker is a hard constraint, the least satisfied member is maximised and then the total, each option says what is in it for whom (`party-options`), and when nothing fits the blocking Dealbreaker is named without naming whose (`RTE-16`, `PTY-7`, `PTY-8`, `PTY-9`).
+- [x] Votes for and against (`party-vote`); the Organizer chooses, and the chosen Route becomes the Outing (`party-outing`) (`PTY-10`).
 - [ ] It works over the local network with `compose.lan.yaml`.
 
 **Part 7 · The Wish.**
