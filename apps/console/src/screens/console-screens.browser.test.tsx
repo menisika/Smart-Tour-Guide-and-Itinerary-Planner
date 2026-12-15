@@ -71,6 +71,11 @@ function serve(answers: Record<string, { status: number; body: unknown }>) {
 async function violationsIn(theme: 'light' | 'dark') {
   document.documentElement.dataset['theme'] = theme;
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  // A control that just turned on fades its opacity in: measured halfway, its
+  // ink would blend with its ground, so the contrast is read once it settles.
+  await Promise.all(
+    document.getAnimations().map((animation) => animation.finished.catch(() => undefined)),
+  );
   const results = await axe.run(document.body, {
     runOnly: { type: 'tag', values: WCAG_22_AA },
     resultTypes: ['violations'],
