@@ -195,9 +195,23 @@ export function authorOf(metadata: Readonly<Record<string, string>>): string | n
     const value = metadata[field];
     if (value === undefined) continue;
     const text = plainText(value);
-    if (text !== null) return text;
+    if (text !== null) return withoutEcho(text);
   }
   return null;
+}
+
+/**
+ * A name a template wrote twice, once per language it carries ("Unknown
+ * authorUnknown author"), said once.
+ */
+function withoutEcho(text: string): string {
+  for (const gap of [0, 1]) {
+    const half = (text.length - gap) / 2;
+    if (!Number.isInteger(half) || half === 0) continue;
+    const first = text.slice(0, half);
+    if (first === text.slice(half + gap) && (gap === 0 || text[half] === ' ')) return first;
+  }
+  return text;
 }
 
 /** The short name a licence is shown by: the one Commons gives, else the family's. */

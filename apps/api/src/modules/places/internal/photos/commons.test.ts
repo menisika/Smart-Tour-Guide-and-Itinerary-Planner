@@ -67,6 +67,16 @@ describe('the author of a file, as plain text (NFR-19)', () => {
     expect(authorOf({ Artist: '<br/>' })).toBeNull();
   });
 
+  it('says once a name a template wrote twice, one copy per language', () => {
+    expect(
+      authorOf({
+        Artist:
+          '<span lang="en">Unknown author</span><span lang="ru" style="display:none">Unknown author</span>',
+      }),
+    ).toBe('Unknown author');
+    expect(authorOf({ Artist: 'Anna Anna' })).toBe('Anna');
+  });
+
   it('cuts a very long credit at a length a line can hold', () => {
     const text = plainText('x'.repeat(400));
     expect(text).toHaveLength(256);
