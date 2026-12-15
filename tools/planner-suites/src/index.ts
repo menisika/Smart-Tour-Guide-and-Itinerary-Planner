@@ -12,7 +12,10 @@
  *   for a Place no Source knows, options that leave each other Places and
  *   are no stub of the first, a Break the Party would like that never
  *   refuses a request (S1.1-11). They run over the generated set and over
- *   outings drawn on their own.
+ *   outings drawn on their own;
+ * - **the Party** — over generated Parties no offered Route breaks any
+ *   member's Dealbreaker, and the member who likes only what another rules
+ *   out is named as the one who gets least (S1.11-01; §4.8, acceptance).
  *
  * The suites reach the planner through `planRoute` alone and read nothing but
  * its answers. They run in `pnpm test`. The generated set is also what the
@@ -53,6 +56,19 @@ export {
   type UnsteadyPlanner,
   unsteadyPlanners,
 } from './reproducibility.ts';
+export {
+  checkParty,
+  CONFLICT_MEMBER,
+  conflictTownArbitrary,
+  PARTY_SEED,
+  type PartyFinding,
+  type PartyFindingKind,
+  partyFindingKinds,
+  type PartyResult,
+  partyTownArbitrary,
+  sampleConflicts,
+  sampleParties,
+} from './party.ts';
 export {
   addCounts,
   type Breach,

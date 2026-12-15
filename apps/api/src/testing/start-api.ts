@@ -34,6 +34,7 @@ export const testConfig: AppConfig = {
   rateLimits: {
     cheap: { maxRequests: 1000, windowSeconds: 60 },
     routeRequest: { maxRequests: 1000, windowSeconds: 3600 },
+    invitationAnswer: { maxRequests: 1000, windowSeconds: 3600 },
   },
   cityData: {
     mapSource: null,

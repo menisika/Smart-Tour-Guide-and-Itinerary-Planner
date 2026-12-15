@@ -37,6 +37,7 @@ describe('the limit of Route requests on the planning endpoint', () => {
           cheap: { maxRequests: 1000, windowSeconds: 60 },
           // A day: the test meets the end of a window only if it runs across midnight, UTC.
           routeRequest: { maxRequests: LIMIT, windowSeconds: 24 * 3600 },
+          invitationAnswer: { maxRequests: LIMIT, windowSeconds: 24 * 3600 },
         },
       },
     });

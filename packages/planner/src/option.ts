@@ -1,5 +1,6 @@
 import {
   FINISH_NODE,
+  isBetterRanking,
   latestFinishAt,
   partyPacePercent,
   type PlaceCandidate,
@@ -13,6 +14,7 @@ import {
 
 import type { PlannerConfig } from './config.ts';
 import { barredPlaces, differsEnough, freePlaceIds, sharedAllowance } from './difference.ts';
+import { leaningProblem, owedMember, partyKey, servableMembers, servesParty } from './party.ts';
 import { preselectCandidates, type Preselection } from './preselect.ts';
 import { profiledProblem, profileOf } from './profile.ts';
 import { seededGenerator } from './random.ts';
@@ -134,7 +136,7 @@ function holdsPlace(ground: Ground, timetable: Timetable): boolean {
  *    a Route.
  * 5. A Route holds a Place. Where none fits, the plan says so and gives none.
  */
-function planOnce(
+export function planOnce(
   request: PlanningProblem,
   planned: PlanningProblem,
   config: PlannerConfig,
@@ -143,6 +145,12 @@ function planOnce(
   barred: ReadonlySet<string>,
   effort: Effort,
   capped: boolean,
+  /**
+   * The problem whose weights the preselection and the search work with:
+   * `planned` with the weights of a member of the Party leaned on
+   * (`party.ts`). The Route's reasons are still those of `planned`.
+   */
+  leaning: PlanningProblem = planned,
 ): PlannedOption | Failure {
   const direct = planned.travel.seconds[START_NODE]?.[FINISH_NODE] ?? null;
   if (direct === null) return { found: false, missing: 'path' };
@@ -150,12 +158,12 @@ function planOnce(
   const walkEndsAt = planned.startAt + secondsAtPace(direct, partyPacePercent(planned.party));
   if (walkEndsAt > latestFinishAt(planned)) return { found: false, missing: 'walk-time' };
 
-  const preselection = preselectCandidates(planned, config, barred);
+  const preselection = preselectCandidates(leaning, config, barred);
   if (preselection.blockedPins.length > 0) {
     return { found: false, missing: 'pinned-places', preselection };
   }
 
-  const ground = groundOf(planned, preselection, config.monotony.countedOver);
+  const ground = groundOf(leaning, preselection, config.monotony.countedOver);
   // Worth is summed over the members of the Party, and so is what monotony
   // costs: it weighs the same against worth for one member as for three.
   const monotonyPenalty =
@@ -226,6 +234,70 @@ function planOnce(
 }
 
 /**
+ * Plans once for a Party of several members (`PTY-7`; ADR-0006, points 4 and
+ * 5): in rounds, as `party` of the configuration says.
+ *
+ * The first round is the plan of {@link planOnce}, leaning to nobody — or,
+ * for an option after the first, to the member with a stake the options
+ * before it served least, so that each member finds an option that leans
+ * their way (§4.8, rules). Each round after it leans further to the member
+ * some Place could serve that the Route of the round before served least. Of
+ * the Routes the rounds found, the best by `partyKey` is kept: for the first
+ * option, the satisfaction of the least satisfied member, then of the next,
+ * then the total; for an option after it, the satisfaction of the member it
+ * leans to first. A tie keeps the earlier round.
+ *
+ * Every round plans the same problem with other weights, so every Route it
+ * gives keeps every member's Dealbreakers (`PTY-7`, step 1): only what the
+ * search prefers changes, never what it may do. The reasons of the Route are
+ * those of `planned`, with nobody leaned on.
+ */
+function planForParty(
+  request: PlanningProblem,
+  planned: PlanningProblem,
+  config: PlannerConfig,
+  seed: number,
+  optionNumber: number,
+  barred: ReadonlySet<string>,
+  capped: boolean,
+  earlier: readonly PlannedOption[],
+): PlannedOption | Failure {
+  const rounds = config.party?.rounds ?? 0;
+  const lean = config.party?.leanPercent ?? 0;
+  const servable = servableMembers(request);
+  const owed = earlier.length === 0 ? null : owedMember(request, earlier);
+  const boosts = new Map<string, number>();
+  if (owed !== null) boosts.set(owed, lean);
+
+  let best: { readonly option: PlannedOption; readonly key: readonly number[] } | null = null;
+  for (let round = 0; round <= rounds; round += 1) {
+    const option = planOnce(
+      request,
+      planned,
+      config,
+      seed,
+      optionNumber,
+      barred,
+      'route',
+      capped,
+      leaningProblem(planned, boosts),
+    );
+    if (!option.found) {
+      // Whether a Route exists does not depend on the weights; a later round
+      // that found none has nothing to add.
+      if (best === null) return option;
+      break;
+    }
+    const { key, least } = partyKey(request, option.route, owed, servable);
+    if (best === null || isBetterRanking(key, best.key)) best = { option, key };
+    if (least === null) break;
+    boosts.set(least, (boosts.get(least) ?? 0) + lean);
+  }
+  if (best === null) throw new Error('A Party was planned in no round.');
+  return best.option;
+}
+
+/**
  * True when an option after the first is a stub of it (ADR-0006, point 5):
  * it takes less time from the start to the finish than the configured share
  * of the first's. The Places are not counted: an hour in one museum is an
@@ -287,16 +359,19 @@ export function planOption(
       if (attempt === config.options.attempts) cap = 0;
 
       const barred = barredPlaces(planned, config, earlierFree, cap);
-      const option = planOnce(
-        request,
-        planned,
-        config,
-        seed,
-        optionNumber,
-        barred,
-        effort,
-        first === null,
-      );
+      const option =
+        effort === 'route' && servesParty(config, request)
+          ? planForParty(
+              request,
+              planned,
+              config,
+              seed,
+              optionNumber,
+              barred,
+              first === null,
+              earlier,
+            )
+          : planOnce(request, planned, config, seed, optionNumber, barred, effort, first === null);
       if (!option.found) {
         failure = option;
         break;

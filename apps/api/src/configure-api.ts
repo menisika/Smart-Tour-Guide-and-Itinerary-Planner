@@ -1,6 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { RoutePageReader } from '@promenade/contracts';
+import type { InvitationReader, RoutePageReader } from '@promenade/contracts';
 
+import { INVITATIONS_API } from './modules/party/index.ts';
 import { ROUTE_PAGES_API } from './modules/planning/index.ts';
 import type { AppConfig } from './platform/config/app-config.ts';
 import { mountPublicWeb } from './platform/public-web/mount-public-web.ts';
@@ -26,8 +27,21 @@ export function configureApi(app: NestExpressApplication, config: AppConfig): vo
   mountPublicWeb(app, {
     publicWebDir: config.publicWebDir,
     routePages: routePagesOf(app),
+    invitations: invitationsOf(app),
     previewFontDir: config.previewFontDir,
   });
+}
+
+/**
+ * What an Invitation page shows, from the party module; in an application a
+ * test assembles without that module, a reader that knows no Invitation.
+ */
+function invitationsOf(app: NestExpressApplication): InvitationReader {
+  try {
+    return app.get<InvitationReader>(INVITATIONS_API, { strict: false });
+  } catch {
+    return { read: () => Promise.resolve({ ok: false, code: 'party.invitation-unknown' }) };
+  }
 }
 
 /**

@@ -50,8 +50,10 @@ describe('the requests of the corpus', () => {
       entries.filter((entry) => entry.problem.versions.plannerConfigId === id).length;
 
     expect(named('planner-1')).toBeGreaterThanOrEqual(360);
-    expect(currentPlannerConfig.id).not.toBe('planner-1');
-    expect(named(currentPlannerConfig.id)).toBeGreaterThanOrEqual(80);
+    expect(named('planner-2')).toBeGreaterThanOrEqual(80);
+    // The Party's rounds (S1.11-01): the current configuration plans the requests of a Party.
+    expect(currentPlannerConfig.id).toBe('planner-3');
+    expect(named(currentPlannerConfig.id)).toBeGreaterThanOrEqual(36);
   });
 
   it('have one expected hash each, in the order of the corpus', () => {
@@ -257,9 +259,9 @@ describe('the answers to the corpus', () => {
     expect(routes((_, problem) => problem.excludeUnknownHours)).toBeGreaterThanOrEqual(5);
   });
 
-  it('hold Routes of the current configuration that weigh what S1.1-11 added: a visit inside, a category, a Place no Source knows, a Break the Party would like', () => {
+  it('hold Routes of the configuration of S1.1-11 that weigh what it added: a visit inside, a category, a Place no Source knows, a Break the Party would like', () => {
     const now = (_: unknown, problem: PlanningProblem) =>
-      problem.versions.plannerConfigId === currentPlannerConfig.id;
+      problem.versions.plannerConfigId === 'planner-2';
     const placeOf = (problem: PlanningProblem, placeId: string) =>
       problem.candidates.find(
         (candidate) => candidate.type === 'place' && candidate.placeId === placeId,

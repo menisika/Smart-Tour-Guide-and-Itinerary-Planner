@@ -11,6 +11,7 @@ How the repository is put together and how to work in it. The decisions behind i
 - [The base of Places and walking times](#the-base-of-places-and-walking-times)
 - [The trigger rules](#the-trigger-rules)
 - [The planner](#the-planner)
+- [The Party](#the-party)
 - [The planner on both engines](#the-planner-on-both-engines)
 - [Modules of the API](#modules-of-the-api)
 - [The hourly tick and the jobs it launches](#the-hourly-tick-and-the-jobs-it-launches)
@@ -516,6 +517,14 @@ On the server the planner never runs in the request's thread. `PlannerPool` (`ap
 
 The suites add about a minute and a half to `pnpm test`; `ACCEPTANCE_CASES` and `REPRODUCIBILITY_CASES` are the levers.
 
+### Planning for a Party
+
+A Party of several members is planned by `planner-3` (`src/party.ts`, `src/option.ts`; `PTY-7`, ADR-0006, points 4 and 5). Every member's Dealbreakers are hard constraints for all, as for one person. What a member gets of a Route is one measure, `memberSatisfaction` of `packages/contracts/src/planning-party.ts`: the sum over its Places of what the member's liked and disliked themes give them. The search still weighs a Route by one number, so a Party with two or more members who like something is planned in rounds: the first round as before, each next one with the weights of the member the Route before served least grown by `party.leanPercent`; of the rounds the best by `partyRanking` is kept — the members with a stake from the least satisfied up, then the total. An option after the first leans first to the member the options before served least, among those some Place could serve. A Party of one, or one in which fewer than two members like anything, is planned exactly as `planner-2` plans it. `partyShares` tells, per option and member, the liked themes its Places are for, those it misses and who gets least: the client composes the option's line and tags from it (`apps/mobile/src/party/party-words.ts`), never a model. The Party suite of `tools/planner-suites` (`party.test.ts`) holds that over generated Parties no option breaks any member's Dealbreaker, and that the member who likes only what another rules out is named as the one who gets least.
+
+## The Party
+
+The module `party` (`apps/api/src/modules/party`, schema `party`) keeps an Outing as its Organizer planned it, with its Party: the Invitation token, the members — the Organizer by their person, the Participants by the SHA-256 of a member token their browser keeps —, their answers, the options last planned, the votes and the choice (`packages/contracts/src/party.ts`). Opening `/i/<token>` creates nothing; answering creates a member with no account and is counted as the costly class `invitation-answer`; the eleventh member is refused. The Organizer plans the options through `PLANNING_API.requestRoutes`, which stores them as any Route request; a recalculation discards the votes. The choice names a version the Organizer's device saved first, as any offered option is saved, so the Outing is a saved Route of their collection. Deleting the Outing deletes every answer and vote by cascade (`PTY-5`). The page `/i/<token>` is rendered on the server through `INVITATION_READER_KEY`, as a Route Page is, and its link is made on the address the web was opened on. Tests: `apps/api/integration/party.test.ts`, `apps/mobile/src/party/party.browser.test.tsx`, and `pnpm test:e2e:party` against a running environment with the fixed town.
+
 ## The planner on both engines
 
 The same planning request must give the same bytes on the server's JavaScript engine and on the phone's (ADR-0006, point 9). `tools/engine-parity` proves it, and the pipeline job `Planner on both engines` runs it on every change:
@@ -525,7 +534,7 @@ The same planning request must give the same bytes on the server's JavaScript en
 3. The two outputs are compared byte for byte. On a difference the job prints the first differing request with both results and fails.
 4. The hash of each answer is compared with `corpus/expected.sha256`, so a change of the planner's answers is always a visible change of that file.
 
-The corpus holds 452 requests. The first 360 are planned with `planner-1`, named in each, so that they keep their bytes whatever configuration is current: 166 as they were generated for the placeholder, and towns per scenario of the acceptance suite, two towns asked for the options 0 to 5, 12 and 40, two towns beyond the limit of the preselection, and ten requests with a way out. The `outing-*` and `now-*` requests that follow are planned with the current configuration (S1.1-11). `src/corpus.test.ts` fails when the answers stop exercising a constraint, so the corpus cannot go quiet.
+The corpus holds 488 requests. The first 360 are planned with `planner-1`, named in each, so that they keep their bytes whatever configuration is current: 166 as they were generated for the placeholder, and towns per scenario of the acceptance suite, two towns asked for the options 0 to 5, 12 and 40, two towns beyond the limit of the preselection, and ten requests with a way out. The `outing-*` and `now-*` requests that follow are planned with `planner-2`, the configuration of S1.1-11, and the `party-objective-*` and `party-conflict-*` requests after them with `planner-3`, which plans a Party in rounds (S1.11-01). `src/corpus.test.ts` fails when the answers stop exercising a constraint, so the corpus cannot go quiet.
 
 **The phone's engine** is Hermes at the version the pinned React Native ships, named in `tools/engine-parity/hermes.json` by tag, commit and tree. No command-line binary of the virtual machine is published for it — the releases on GitHub stop at v0.13.0, and the npm package `hermes-compiler` holds only the compiler, which does not execute a script. So `scripts/build-hermes.sh` fetches the pinned commit, checks the commit and its tree, and builds the `hermes` binary without a device or an emulator. The pipeline keeps the binary in its cache until the pin changes. A test fails when React Native is upgraded and the pin is not.
 

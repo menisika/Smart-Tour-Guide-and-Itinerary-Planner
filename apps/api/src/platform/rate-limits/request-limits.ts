@@ -27,6 +27,7 @@ export function configuredLimits(
   return {
     cheap: config.rateLimits.cheap,
     'route-request': config.rateLimits.routeRequest,
+    'invitation-answer': config.rateLimits.invitationAnswer,
   };
 }
 

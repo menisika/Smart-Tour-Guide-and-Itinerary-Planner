@@ -3,6 +3,13 @@ import { type RouteCharacter, SCORE_SCALE } from '@promenade/contracts';
 /** A whole of something stated in per cent. */
 const PERCENT = 100;
 
+/**
+ * The bounds of the Party's rounds: with them the weight of a member never
+ * grows past what keeps the products of the scoring safe integers.
+ */
+const MAX_PARTY_ROUNDS = 8;
+const MAX_PARTY_LEAN_PERCENT = 400;
+
 /** The most a bound of the seeded generator may be; see `random.ts`. */
 const MAX_DRAW_BOUND = 65_536;
 
@@ -26,6 +33,24 @@ export interface OptionProfile {
    * does, the option takes the whole time.
    */
   readonly timeSharePercent: number;
+}
+
+/**
+ * How the planner serves the least satisfied member of a Party (`PTY-7`;
+ * ADR-0006, point 4). The search weighs a Route by one number; so a Party is
+ * planned in rounds, each of which leans the weights of the member the Route
+ * before served least, and the best of the rounds by the Party objective of
+ * `contracts` — the least satisfied member first, then the total — is kept.
+ */
+export interface PartyPlanning {
+  /** How many rounds follow the first. */
+  readonly rounds: number;
+  /**
+   * What a round adds to the weights of the member it leans to, in per cent
+   * of their own; an option after the first starts leaning this much to the
+   * member the options before it served least (§4.8, rules).
+   */
+  readonly leanPercent: number;
 }
 
 /**
@@ -208,6 +233,12 @@ export interface PlannerConfig {
     /** The most themes "why it is here" names at one stop (`RTE-9`). */
     readonly themes: number;
   };
+  /**
+   * How a Party of several members is planned (`PTY-7`; ADR-0006, points 4
+   * and 5); `null`: as a Party of one, by the sum of the members' scores
+   * alone (`planner-1`, `planner-2`). See `party.ts`.
+   */
+  readonly party: PartyPlanning | null;
   /** What is offered when nothing fits (`RTE-10`; ADR-0006, point 6). */
   readonly relaxations: {
     /**
@@ -292,6 +323,7 @@ const plannerConfig1: PlannerConfig = Object.freeze({
     limit: 12,
   }),
   reasons: Object.freeze({ themes: 2 }),
+  party: null,
   relaxations: Object.freeze({ startShiftTries: 8 }),
 });
 
@@ -367,14 +399,37 @@ const plannerConfig2: PlannerConfig = Object.freeze({
   }),
 });
 
+/**
+ * The third version, for a Party of several members (S1.11-01, the parts of
+ * S1.10-04 brought forward; `PTY-7`; ADR-0006, points 4 and 5). A Party of one
+ * — and a Party in which fewer than two members like anything — is planned
+ * exactly as `planner-2` plans it. Its starting values:
+ *
+ * - `party.rounds` is two: the first Route, then the Route leaning to the
+ *   member it served least, then once more to whoever that one served
+ *   least. Each round is a search of its own, so a Party costs three
+ *   searches where a person costs one;
+ * - `party.leanPercent` doubles the weights of the member a round leans to:
+ *   enough to bring a Place of their theme in over one the others like a
+ *   little more, never enough to outweigh what two members like.
+ *
+ * Every other number is that of `planner-2`.
+ */
+const plannerConfig3: PlannerConfig = Object.freeze({
+  ...plannerConfig2,
+  id: 'planner-3',
+  party: Object.freeze({ rounds: 2, leanPercent: 100 }),
+});
+
 /** Every version of the configuration, oldest first. */
 export const plannerConfigs: readonly PlannerConfig[] = Object.freeze([
   plannerConfig1,
   plannerConfig2,
+  plannerConfig3,
 ]);
 
 /** The configuration new Routes are planned with: the newest version. */
-export const currentPlannerConfig: PlannerConfig = plannerConfig2;
+export const currentPlannerConfig: PlannerConfig = plannerConfig3;
 
 /** The version with this identifier, for planning a stored Route again. */
 export function plannerConfigById(id: string): PlannerConfig | undefined {
@@ -523,6 +578,18 @@ export function plannerConfigFaults(config: PlannerConfig): string[] {
   }
   if (!Number.isSafeInteger(config.reasons.themes) || config.reasons.themes < 0) {
     faults.push('The themes of one reason are a whole number, not negative.');
+  }
+  if (
+    config.party !== null &&
+    (!Number.isSafeInteger(config.party.rounds) ||
+      config.party.rounds < 0 ||
+      config.party.rounds > MAX_PARTY_ROUNDS ||
+      !isCount(config.party.leanPercent) ||
+      config.party.leanPercent > MAX_PARTY_LEAN_PERCENT)
+  ) {
+    faults.push(
+      'A Party is planned in a whole number of rounds from 0 to 8, each leaning a whole number of per cent from 1 to 400.',
+    );
   }
   if (
     !Number.isSafeInteger(config.relaxations.startShiftTries) ||

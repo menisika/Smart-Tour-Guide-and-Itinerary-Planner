@@ -90,7 +90,11 @@ afterEach(async () => {
 async function start(cheap: { maxRequests: number; windowSeconds: number }): Promise<Running> {
   const config = {
     minimumClientVersion: { mobile: '0.0.0', web: '0.0.0', console: '0.0.0' },
-    rateLimits: { cheap, routeRequest: { maxRequests: 5, windowSeconds: 3600 } },
+    rateLimits: {
+      cheap,
+      routeRequest: { maxRequests: 5, windowSeconds: 3600 },
+      invitationAnswer: { maxRequests: 5, windowSeconds: 3600 },
+    },
     validateResponses: true,
   } as unknown as AppConfig;
   const database = new FakeDatabase();

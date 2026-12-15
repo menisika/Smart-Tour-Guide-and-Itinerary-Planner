@@ -43,6 +43,7 @@ describe('the planner configuration', () => {
       limit: 12,
     },
     reasons: { themes: 2 },
+    party: null,
     relaxations: { startShiftTries: 8 },
   };
 
@@ -50,8 +51,8 @@ describe('the planner configuration', () => {
     expect(plannerConfigById('planner-1')).toEqual(first);
   });
 
-  it("plans new Routes with the second version: the first with the numbers of a local's outing (S1.1-11)", () => {
-    expect(currentPlannerConfig).toEqual({
+  it("holds the second version: the first with the numbers of a local's outing (S1.1-11)", () => {
+    expect(plannerConfigById('planner-2')).toEqual({
       ...first,
       id: 'planner-2',
       popularityWeight: 1000,
@@ -71,7 +72,19 @@ describe('the planner configuration', () => {
         minPercentOfFirst: 50,
       },
     });
-    expect(plannerConfigs.map((config) => config.id)).toEqual(['planner-1', 'planner-2']);
+  });
+
+  it('plans new Routes with the third version: the second with the rounds of a Party (S1.11-01)', () => {
+    expect(currentPlannerConfig).toEqual({
+      ...plannerConfigById('planner-2'),
+      id: 'planner-3',
+      party: { rounds: 2, leanPercent: 100 },
+    });
+    expect(plannerConfigs.map((config) => config.id)).toEqual([
+      'planner-1',
+      'planner-2',
+      'planner-3',
+    ]);
   });
 
   it('states the buffer of a request as its share of the time budget, rounded up', () => {
@@ -105,6 +118,7 @@ describe('the planner configuration', () => {
       expect(config.options.profiles.every(Object.isFrozen)).toBe(true);
       expect(Object.isFrozen(config.reasons)).toBe(true);
       expect(Object.isFrozen(config.relaxations)).toBe(true);
+      if (config.party !== null) expect(Object.isFrozen(config.party)).toBe(true);
     }
   });
 
@@ -135,11 +149,12 @@ describe('the planner configuration', () => {
         limit: 0,
       },
       reasons: { themes: -1 },
+      party: { rounds: 9, leanPercent: 0 },
       relaxations: { startShiftTries: 1.5 },
     });
 
-    expect(faults).toHaveLength(27);
-    expect(new Set(faults).size).toBe(27);
+    expect(faults).toHaveLength(28);
+    expect(new Set(faults).size).toBe(28);
   });
 
   it('cannot do without a profile of an option', () => {

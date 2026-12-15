@@ -5,6 +5,7 @@ import { IdentityModule } from './modules/identity/index.ts';
 import { JournalModule } from './modules/journal/index.ts';
 import { KnowledgeModule } from './modules/knowledge/index.ts';
 import { NotificationsModule } from './modules/notifications/index.ts';
+import { PartyModule } from './modules/party/index.ts';
 import { PlacesModule } from './modules/places/index.ts';
 import { PlanningModule } from './modules/planning/index.ts';
 import { AuthenticationModule } from './platform/auth/index.ts';
@@ -46,6 +47,7 @@ import { ObjectStoreModule } from './ports/object-store/index.ts';
     JournalModule,
     PlacesModule,
     PlanningModule,
+    PartyModule,
     KnowledgeModule,
     // The outbox of notifications, which the hourly tick also empties (ADR-0020).
     NotificationsModule,

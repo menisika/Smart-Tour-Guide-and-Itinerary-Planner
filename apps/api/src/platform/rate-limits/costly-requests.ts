@@ -3,11 +3,11 @@ import type { RequestCaller } from '../http/index.ts';
 
 /**
  * The classes of costly request the API counts in the database (ADR-0028,
- * point 3). A class is added here when its endpoint is built: Wish
- * interpretation, Preparation requests, e-mail codes and answers to an
- * Invitation follow.
+ * point 3). A class is added here when its endpoint is built: answers to
+ * an Invitation came with S1.11-01; Wish interpretation, Preparation
+ * requests and e-mail codes follow.
  */
-export const costlyRequestClasses = ['route-request'] as const;
+export const costlyRequestClasses = ['route-request', 'invitation-answer'] as const;
 export type CostlyRequestClass = (typeof costlyRequestClasses)[number];
 
 /**
