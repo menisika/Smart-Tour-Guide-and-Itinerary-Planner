@@ -3645,9 +3645,9 @@ By the owner's decision of 14 December 2026 (evening) this step brings forward, 
 
 **Part 4 · Voice.**
 
-- [ ] A free local synthesiser behind the speech port of ADR-0014 — Piper for its licence —, its voices chosen by configuration per language; the cloud voice stays a configuration choice.
-- [ ] Narrations of the Stories of the demo area in Russian and English, kept in the object store, each with the timing of its sentences.
-- [ ] A player whose text follows the audio, on the Place and Story screens and on the Route Page: play, pause, rewind, speed (`OUT-7`, `OUT-20`).
+- [x] A free local synthesiser behind the speech port of ADR-0014 — Piper for its licence —, its voices chosen by configuration per language; the cloud voice stays a configuration choice.
+- [x] Narrations of the Stories of the demo area in Russian and English, kept in the object store, each with the timing of its sentences.
+- [x] A player whose text follows the audio, on the Place and Story screens and on the Route Page: play, pause, rewind, speed (`OUT-7`, `OUT-20`).
 
 **Part 5 · The guided Outing.**
 
