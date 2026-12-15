@@ -16,6 +16,7 @@ export const testConfig: AppConfig = {
   databaseUrl: 'postgres://unused',
   databaseUrlDirect: 'postgres://unused',
   adapters: { languageModel: 'replay', speechSynthesis: 'replay', speechRecognition: 'replay' },
+  languageModelHost: null,
   objectStore: {
     endpoint: 'http://unused.test',
     linkEndpoint: 'http://unused.test',

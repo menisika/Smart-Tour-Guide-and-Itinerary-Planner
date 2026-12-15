@@ -6,13 +6,48 @@ import { defaultLocale, supportedLocales } from '@promenade/i18n';
 import { z } from 'zod';
 
 /**
- * Adapters that exist for the model and speech ports. Only `replay` exists so
- * far; the cloud adapters of ADR-0004 and ADR-0014 are added to this list when
- * they are written.
+ * Adapters that exist for the speech ports. Only `replay` exists so far; the
+ * adapters of ADR-0014 are added to this list when they are written.
  */
 const adapterSchema = z.enum(['replay']);
 
 export type AdapterName = z.infer<typeof adapterSchema>;
+
+/**
+ * Adapters of the language-model port (ADR-0004, point 2): `replay` answers
+ * from recordings and calls nothing; `openai-compatible` calls any host of
+ * the OpenAI protocol — Groq, OpenRouter — at the address configuration
+ * names, with the key of the variable it names.
+ */
+const languageModelAdapterSchema = z.enum(['replay', 'openai-compatible']);
+
+export type LanguageModelAdapterName = z.infer<typeof languageModelAdapterSchema>;
+
+/**
+ * The model of one task (ADR-0004, point 13): its name at the host, and its
+ * parameters. A task the table does not name takes the row `*`.
+ */
+const taskModelSchema = z.strictObject({
+  model: z.string().min(1).max(128),
+  temperature: z.number().min(0).max(2).optional(),
+  /** How long a reasoning model thinks before it answers, where the host takes it. */
+  reasoningEffort: z.enum(['low', 'medium', 'high']).optional(),
+});
+
+export type TaskModel = z.infer<typeof taskModelSchema>;
+
+const taskModelsSchema = z
+  .string()
+  .min(2)
+  .transform((text, context) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      context.addIssue({ code: 'custom', message: 'the models of the tasks are a JSON object' });
+      return z.NEVER;
+    }
+  })
+  .pipe(z.record(z.string().min(1).max(64), taskModelSchema));
 
 /**
  * The adapter settings have no default on purpose: a deployment that forgot to
@@ -28,7 +63,14 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   DATABASE_URL: z.string().min(1),
   DATABASE_URL_DIRECT: z.string().min(1).optional(),
-  LANGUAGE_MODEL_ADAPTER: adapterSchema,
+  LANGUAGE_MODEL_ADAPTER: languageModelAdapterSchema,
+  LANGUAGE_MODEL_BASE_URL: z.url().optional(),
+  /** The name of the variable that holds the key: a key is never configuration itself. */
+  LANGUAGE_MODEL_KEY_VARIABLE: z
+    .string()
+    .regex(/^[A-Z][A-Z0-9_]*$/, 'the name of an environment variable')
+    .optional(),
+  LANGUAGE_MODEL_TASKS: taskModelsSchema.optional(),
   SPEECH_SYNTHESIS_ADAPTER: adapterSchema,
   SPEECH_RECOGNITION_ADAPTER: adapterSchema,
   OBJECT_STORE_ENDPOINT: z.url(),
@@ -104,10 +146,21 @@ export interface AppConfig {
   /** Direct connection, for migrations, the worker and batch jobs. */
   readonly databaseUrlDirect: string;
   readonly adapters: {
-    readonly languageModel: AdapterName;
+    readonly languageModel: LanguageModelAdapterName;
     readonly speechSynthesis: AdapterName;
     readonly speechRecognition: AdapterName;
   };
+  /**
+   * The host of the `openai-compatible` adapter (ADR-0004, points 2 and 13):
+   * its address, the key read from the variable configuration names — `null`
+   * when that variable is empty, and then the port answers that no model is
+   * reachable —, and the model of each task. `null` for the `replay` adapter.
+   */
+  readonly languageModelHost: {
+    readonly baseUrl: string;
+    readonly apiKey: string | null;
+    readonly tasks: Readonly<Record<string, TaskModel>>;
+  } | null;
   /** The S3-compatible store behind the `ObjectStore` port (ADR-0010, point 3). */
   readonly objectStore: {
     /** Where the API reaches the store. */
@@ -313,6 +366,21 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
   }
 
   const values = parsed.data;
+  const keyOf = (name: string | undefined): string | null => {
+    const key = name === undefined ? undefined : environment[name]?.trim();
+    return key === undefined || key === '' ? null : key;
+  };
+  if (values.LANGUAGE_MODEL_ADAPTER === 'openai-compatible') {
+    const missing = [
+      ...(values.LANGUAGE_MODEL_BASE_URL === undefined ? ['LANGUAGE_MODEL_BASE_URL'] : []),
+      ...(values.LANGUAGE_MODEL_TASKS === undefined ? ['LANGUAGE_MODEL_TASKS'] : []),
+    ];
+    if (missing.length > 0) {
+      throw new InvalidConfigurationError(
+        missing.map((name) => `${name}: required by LANGUAGE_MODEL_ADAPTER=openai-compatible`),
+      );
+    }
+  }
   return {
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,
@@ -322,6 +390,14 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
       speechSynthesis: values.SPEECH_SYNTHESIS_ADAPTER,
       speechRecognition: values.SPEECH_RECOGNITION_ADAPTER,
     },
+    languageModelHost:
+      values.LANGUAGE_MODEL_ADAPTER === 'openai-compatible'
+        ? {
+            baseUrl: (values.LANGUAGE_MODEL_BASE_URL ?? '').replace(/\/+$/, ''),
+            apiKey: keyOf(values.LANGUAGE_MODEL_KEY_VARIABLE),
+            tasks: values.LANGUAGE_MODEL_TASKS ?? {},
+          }
+        : null,
     objectStore: {
       endpoint: values.OBJECT_STORE_ENDPOINT,
       linkEndpoint: values.OBJECT_STORE_LINK_ENDPOINT ?? values.OBJECT_STORE_ENDPOINT,

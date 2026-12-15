@@ -1,7 +1,13 @@
 import { Global, Module } from '@nestjs/common';
 
-import { type AdapterName, APP_CONFIG, type AppConfig } from '../platform/config/app-config.ts';
+import {
+  type AdapterName,
+  APP_CONFIG,
+  type AppConfig,
+  type LanguageModelAdapterName,
+} from '../platform/config/app-config.ts';
 import { LANGUAGE_MODEL, type LanguageModel } from './language-model/language-model.port.ts';
+import { OpenAiCompatibleLanguageModel } from './language-model/openai-compatible-language-model.adapter.ts';
 import { ReplayLanguageModel } from './language-model/replay-language-model.adapter.ts';
 import { RecordingStore } from './replay/recording-store.ts';
 import { ReplaySpeechRecognition } from './speech-recognition/replay-speech-recognition.adapter.ts';
@@ -18,15 +24,22 @@ import {
 /**
  * The adapters of each port, by the name configuration uses for them.
  *
- * Only replay adapters exist. A cloud adapter is one more value in the adapter
- * list of the configuration and one more entry here — the type checker asks
- * for the entry as soon as the value exists. Nothing that uses a port changes
- * (`NFR-23`).
+ * A cloud adapter is one more value in the adapter list of the configuration
+ * and one more entry here — the type checker asks for the entry as soon as
+ * the value exists. Nothing that uses a port changes (`NFR-23`).
  */
 type Adapters<Port> = Readonly<Record<AdapterName, (recordings: RecordingStore) => Port>>;
 
-const languageModelAdapters: Adapters<LanguageModel> = {
+const languageModelAdapters: Readonly<
+  Record<LanguageModelAdapterName, (recordings: RecordingStore, config: AppConfig) => LanguageModel>
+> = {
   replay: (recordings) => new ReplayLanguageModel(recordings),
+  'openai-compatible': (_recordings, config) =>
+    new OpenAiCompatibleLanguageModel({
+      baseUrl: config.languageModelHost?.baseUrl ?? '',
+      apiKey: config.languageModelHost?.apiKey ?? null,
+      tasks: config.languageModelHost?.tasks ?? {},
+    }),
 };
 
 const speechSynthesisAdapters: Adapters<SpeechSynthesis> = {
@@ -50,7 +63,7 @@ const speechRecognitionAdapters: Adapters<SpeechRecognition> = {
       provide: LANGUAGE_MODEL,
       inject: [APP_CONFIG, RecordingStore],
       useFactory: (config: AppConfig, recordings: RecordingStore) =>
-        languageModelAdapters[config.adapters.languageModel](recordings),
+        languageModelAdapters[config.adapters.languageModel](recordings, config),
     },
     {
       provide: SPEECH_SYNTHESIS,

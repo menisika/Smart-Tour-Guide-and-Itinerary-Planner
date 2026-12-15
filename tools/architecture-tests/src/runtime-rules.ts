@@ -28,6 +28,8 @@ export const boundedTimers: Readonly<Record<string, string>> = {
     'the deadline of a run of a Source, inside the batch job that runs it',
   'platform/workflows/drain.ts':
     'the pause between two looks at the queues while the worker drains them, in the worker process only, which exits once they are empty',
+  'ports/language-model/openai-compatible-language-model.adapter.ts':
+    "the wait a model host asks for after a 429, at most 90 seconds, which only the batch jobs' Preparation waits",
   'ports/job-launcher/idempotent-job-launcher.ts':
     'the deadline of starting an execution, inside the request of the tick or of a launch',
 };
