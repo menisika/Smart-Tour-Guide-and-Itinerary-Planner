@@ -28,6 +28,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ApiAnswer } from '../api/endpoint';
+import { PlaceOpenerProvider } from '../place/open-place';
 import type { RoutePagesApi } from '../api/route-pages';
 import { LocaleProvider } from '../i18n/LocaleProvider';
 import type { MapViewProps } from '../map';
@@ -126,24 +127,30 @@ const making = {
 function page(
   locale: Locale,
   initial: Parameters<typeof RoutePageScreen>[0]['initial'],
-  options: { pages?: RoutePagesApi; collection?: RouteCollection } = {},
+  options: {
+    pages?: RoutePagesApi;
+    collection?: RouteCollection;
+    openPlace?: (placeId: string) => void;
+  } = {},
 ) {
   const onOpenRoute = vi.fn();
   const onStart = vi.fn();
   render(
-    <LocaleProvider locale={locale}>
-      <RoutePageScreen
-        pageId={PAGE}
-        initial={initial}
-        onOpenRoute={onOpenRoute}
-        onStart={onStart}
-        onBack={() => undefined}
-        pages={options.pages ?? noPages}
-        api={planningDouble()}
-        collection={options.collection ?? collectionDouble()}
-        making={making}
-      />
-    </LocaleProvider>,
+    <PlaceOpenerProvider value={options.openPlace ?? null}>
+      <LocaleProvider locale={locale}>
+        <RoutePageScreen
+          pageId={PAGE}
+          initial={initial}
+          onOpenRoute={onOpenRoute}
+          onStart={onStart}
+          onBack={() => undefined}
+          pages={options.pages ?? noPages}
+          api={planningDouble()}
+          collection={options.collection ?? collectionDouble()}
+          making={making}
+        />
+      </LocaleProvider>
+    </PlaceOpenerProvider>,
   );
   const say = (key: MessageKey, values?: Record<string, string | number>) =>
     translate(locale, key, values);
@@ -179,6 +186,25 @@ describe.each(supportedLocales)('the Route Page, in "%s"', (locale) => {
     expect(map.props?.start ?? null).toBeNull();
     expect(map.props?.finish ?? null).toBeNull();
     screen.getByRole('heading', { name: NAME });
+  });
+
+  it('opens the screen of a stop’s Place from its name, and names no link without an opener', () => {
+    const shared = sharedOf(fromPosition);
+    const openPlace = vi.fn();
+    page(locale, { ok: true, route: shared }, { openPlace });
+    const first = fromPosition.route.stops.find((stop) => stop.type === 'place');
+    const place = fromPosition.places.find(
+      (one) => first?.type === 'place' && one.placeId === first.placeId,
+    );
+    if (place === undefined) throw new Error('No Place.');
+    fireEvent.click(
+      screen.getAllByRole('link', { name: nameOf(place, locale).name })[0] as Element,
+    );
+    expect(openPlace).toHaveBeenCalledWith(place.placeId);
+    cleanup();
+
+    page(locale, { ok: true, route: shared });
+    expect(screen.queryAllByRole('link', { name: nameOf(place, locale).name })).toEqual([]);
   });
 
   it('says the date of the last edit and the day the Places were checked, not a bare time', () => {

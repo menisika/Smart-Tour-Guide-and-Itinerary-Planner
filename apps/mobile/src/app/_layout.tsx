@@ -1,5 +1,6 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { placePath } from '@promenade/contracts';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
@@ -8,6 +9,7 @@ import { useCompatibility } from '../api/useCompatibility';
 import { GuestInDeviceDatabase } from '../identity';
 import { InterfaceLanguage } from '../i18n/InterfaceLanguage';
 import { stopLeftoverLocation } from '../outing/location/leftover-session';
+import { PlaceOpenerProvider } from '../place/open-place';
 import { ProfileProvider } from '../profile';
 import { DeviceDatabaseProvider } from '../storage/DeviceDatabaseProvider';
 import { fontFiles } from '../ui/theme/font-files';
@@ -43,10 +45,17 @@ export default function RootLayout() {
           <InterfaceLanguage>
             <StatusBar style="auto" />
             <UpdateRequiredNotice compatibility={compatibility} />
-            <Stack screenOptions={{ headerShown: false }} />
+            <PlaceOpenerProvider value={openPlace}>
+              <Stack screenOptions={{ headerShown: false }} />
+            </PlaceOpenerProvider>
           </InterfaceLanguage>
         </ProfileProvider>
       </DeviceDatabaseProvider>
     </ThemeProvider>
   );
+}
+
+/** Opens the screen of a Place over the one it is opened from. */
+function openPlace(placeId: string): void {
+  router.push(placePath(placeId));
 }

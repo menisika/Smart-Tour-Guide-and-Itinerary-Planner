@@ -1,4 +1,4 @@
-import type { PlacePhoto } from '@promenade/contracts';
+import { CUSTOM_PLACE_PREFIX, type PlacePhoto } from '@promenade/contracts';
 import { messageKeys, type MessageKey } from '@promenade/i18n';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -10,6 +10,8 @@ import { Icon } from '../../ui/base/Icon';
 import { Txt } from '../../ui/base/Txt';
 import { PhotoCredits } from '../../ui/route/PhotoCredits';
 import { Thumb } from '../../ui/route/Thumb';
+import { useOpenPlace } from '../../place/open-place';
+import { Touch } from '../../ui/base/Touch';
 import { withAlpha } from '../../ui/theme/colour';
 import { useTheme } from '../../ui/theme/theme';
 import { sharedTheme, type ShownLeg, type ShownOption, type ShownStop } from './offered';
@@ -122,6 +124,7 @@ export function Timeline({
   finishWord,
   ends = { start: true, finish: true },
   photos,
+  onOpenPlace,
 }: {
   /** What the list is, for a screen reader. */
   readonly label: string;
@@ -138,8 +141,15 @@ export function Timeline({
   readonly ends?: { readonly start: boolean; readonly finish: boolean };
   /** A photograph of a stop's Place, by its identifier, shown with its author and licence (`NFR-19`). */
   readonly photos?: ReadonlyMap<string, PlacePhoto>;
+  /**
+   * Opens the screen of a stop's Place, with its photographs and its Story
+   * (S1.11-01): the name of a stop of the base is then a link.
+   */
+  readonly onOpenPlace?: (placeId: string) => void;
 }) {
   const { legs } = option;
+  const openerOfApp = useOpenPlace();
+  const openPlace = onOpenPlace ?? openerOfApp ?? undefined;
   const translator = useTranslator();
   const { t } = translator;
   const theme = useTheme();
@@ -261,9 +271,11 @@ export function Timeline({
               </Txt>
             </>
           ) : (
-            <Txt type="row" lang={shown.lang}>
-              {shown.name}
-            </Txt>
+            <PlaceName
+              name={shown.name}
+              lang={shown.lang}
+              {...(openPlace === undefined ? {} : { onOpen: openerOf(shown, openPlace) })}
+            />
           )}
           {why === null ? null : isShared(shown) ? (
             // Said once above the list: here its sign alone, and its words for a screen reader.
@@ -357,5 +369,57 @@ export function Timeline({
       </View>
       {list}
     </View>
+  );
+}
+
+/** What opens the screen of a stop's Place: one of the base, never a Custom Place. */
+function openerOf(
+  shown: ShownStop,
+  onOpenPlace: (placeId: string) => void,
+): (() => void) | undefined {
+  const placeId = shown.place?.placeId;
+  if (shown.type !== 'place' || placeId === undefined || placeId.startsWith(CUSTOM_PLACE_PREFIX)) {
+    return undefined;
+  }
+  return () => {
+    onOpenPlace(placeId);
+  };
+}
+
+/** The name of a stop; a link to the screen of its Place where it has one. */
+function PlaceName({
+  name,
+  lang,
+  onOpen,
+}: {
+  readonly name: string;
+  readonly lang: string;
+  readonly onOpen?: (() => void) | undefined;
+}) {
+  const theme = useTheme();
+  if (onOpen === undefined) {
+    return (
+      <Txt type="row" lang={lang}>
+        {name}
+      </Txt>
+    );
+  }
+  return (
+    <Touch
+      accessibilityRole="link"
+      onPress={onOpen}
+      style={{
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.space[2],
+        minHeight: theme.size.target,
+      }}
+    >
+      <Txt type="row" lang={lang} style={{ flexShrink: 1 }}>
+        {name}
+      </Txt>
+      <Icon name="chevronRight" tone="ink3" size={SIGN} />
+    </Touch>
   );
 }
