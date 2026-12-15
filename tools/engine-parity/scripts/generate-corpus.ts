@@ -15,13 +15,21 @@ import {
   type Dealbreaker,
   dealbreakerFlags,
   dealbreakers,
+  FIRST_OPTIONS,
   type PlaceCandidate,
   type PlanningProblem,
   planningProblemSchema,
 } from '@promenade/contracts';
 import { samplePlanningProblems } from '@promenade/contracts/testing';
 import { currentPlannerConfig } from '@promenade/planner/config';
-import { problemOf, sampleCases, type Scenario, townArbitrary } from '@promenade/planner-suites';
+import {
+  problemOf,
+  sampleCases,
+  sampleConflicts,
+  sampleParties,
+  type Scenario,
+  townArbitrary,
+} from '@promenade/planner-suites';
 import fc from 'fast-check';
 
 import type { CorpusEntry } from '../src/answer.ts';
@@ -288,7 +296,12 @@ const firstEntries = [
 // the new numbers; and a town asked for every option.
 
 const OUTING_SEED = 20261204;
-const current = currentPlannerConfig.id;
+/**
+ * The configuration these requests were written with, the current one then;
+ * they keep it, whatever is current now, so that their bytes stay as they
+ * were (S1.11-01).
+ */
+const current = 'planner-2';
 
 const outings = numbered(
   'outing',
@@ -329,7 +342,42 @@ const optionsNow: CorpusEntry[] = towns(
   })),
 );
 
-const entries = [...firstEntries, ...outings, ...constraintsNow, ...optionsNow];
+// ── The Party (S1.11-01; `PTY-7`) ───────────────────────────────────────────
+//
+// Parties of two to five members, each with their own Dealbreakers, planned
+// with the configuration that plans a Party in rounds and keeps the least
+// satisfied member first; and the conflict of §4.8, in which one member likes
+// only what another rules out. They are asked for the first three options,
+// so that both engines also compute the lean of the options after the first.
+
+const PARTY_OBJECTIVE_SEED = 20261214;
+const partyNow = currentPlannerConfig.id;
+
+const parties = numbered(
+  'party-objective',
+  sampleParties(PARTY_OBJECTIVE_SEED, 24).map((problem, index) => ({
+    ...problem,
+    optionNumber: index % FIRST_OPTIONS,
+  })),
+  partyNow,
+);
+const conflicts = numbered(
+  'party-conflict',
+  sampleConflicts(PARTY_OBJECTIVE_SEED, 12).map((problem, index) => ({
+    ...problem,
+    optionNumber: index % FIRST_OPTIONS,
+  })),
+  partyNow,
+);
+
+const entries = [
+  ...firstEntries,
+  ...outings,
+  ...constraintsNow,
+  ...optionsNow,
+  ...parties,
+  ...conflicts,
+];
 for (const entry of entries) planningProblemSchema.parse(entry.problem);
 
 writeFileSync(corpusFile, entries.map((entry) => `${canonicalJson(entry)}\n`).join(''));
