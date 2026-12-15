@@ -87,6 +87,18 @@ export const placeStorySchema = z.strictObject({
   writtenOn: daySchema,
   /** Whether a Curator verified it; until then it is "not verified" (`KNW-15`). */
   verified: z.boolean(),
+  /**
+   * The Narration of the Story (`KNW-11`; ADR-0014): the audio of each of its
+   * sentences, in their order, and the voice that speaks them; `null` while
+   * the Story has none.
+   */
+  narration: z
+    .strictObject({
+      voice: z.string().min(1).max(128),
+      /** One per sentence of the Story, in order: its audio and how long it plays. */
+      sentences: z.array(z.strictObject({ url: z.url(), durationMs: z.int().positive() })).min(1),
+    })
+    .nullable(),
 });
 export type PlaceStory = z.infer<typeof placeStorySchema>;
 

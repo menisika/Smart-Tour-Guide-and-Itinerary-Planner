@@ -45930,6 +45930,51 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "narration": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "voice": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 128
+                                  },
+                                  "sentences": {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "url": {
+                                          "type": "string",
+                                          "format": "uri"
+                                        },
+                                        "durationMs": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "url",
+                                        "durationMs"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "voice",
+                                  "sentences"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -45938,7 +45983,8 @@
                           "model",
                           "modelVersion",
                           "writtenOn",
-                          "verified"
+                          "verified",
+                          "narration"
                         ],
                         "additionalProperties": false
                       }
