@@ -21,6 +21,15 @@ export type AdapterName = z.infer<typeof adapterSchema>;
  */
 const languageModelAdapterSchema = z.enum(['replay', 'openai-compatible']);
 
+/**
+ * Adapters of the speech-synthesis port (ADR-0014, point 1): `replay` answers
+ * from recordings; `piper` asks the free local synthesiser of `docker/piper`
+ * at the address configuration names (S1.11-01).
+ */
+const speechSynthesisAdapterSchema = z.enum(['replay', 'piper']);
+
+export type SpeechSynthesisAdapterName = z.infer<typeof speechSynthesisAdapterSchema>;
+
 export type LanguageModelAdapterName = z.infer<typeof languageModelAdapterSchema>;
 
 /**
@@ -71,7 +80,13 @@ const environmentSchema = z.object({
     .regex(/^[A-Z][A-Z0-9_]*$/, 'the name of an environment variable')
     .optional(),
   LANGUAGE_MODEL_TASKS: taskModelsSchema.optional(),
-  SPEECH_SYNTHESIS_ADAPTER: adapterSchema,
+  SPEECH_SYNTHESIS_ADAPTER: speechSynthesisAdapterSchema,
+  SPEECH_SYNTHESIS_URL: z.url().optional(),
+  /** The voice of each language, `ru=ru_RU-dmitri-medium,en=en_GB-alba-medium` (ADR-0014, point 3). */
+  SPEECH_VOICES: z
+    .string()
+    .regex(/^[a-z]{2}=[\w.-]+(,[a-z]{2}=[\w.-]+)*$/)
+    .optional(),
   SPEECH_RECOGNITION_ADAPTER: adapterSchema,
   OBJECT_STORE_ENDPOINT: z.url(),
   OBJECT_STORE_LINK_ENDPOINT: z.url().optional(),
@@ -147,7 +162,7 @@ export interface AppConfig {
   readonly databaseUrlDirect: string;
   readonly adapters: {
     readonly languageModel: LanguageModelAdapterName;
-    readonly speechSynthesis: AdapterName;
+    readonly speechSynthesis: SpeechSynthesisAdapterName;
     readonly speechRecognition: AdapterName;
   };
   /**
@@ -161,6 +176,14 @@ export interface AppConfig {
     readonly apiKey: string | null;
     readonly tasks: Readonly<Record<string, TaskModel>>;
   } | null;
+  /**
+   * The free local synthesiser of the `piper` adapter — its address — and the
+   * voice of each language, whichever adapter speaks (ADR-0014, point 3).
+   */
+  readonly speech: {
+    readonly synthesiserUrl: string | null;
+    readonly voices: Readonly<Record<string, string>>;
+  };
   /** The S3-compatible store behind the `ObjectStore` port (ADR-0010, point 3). */
   readonly objectStore: {
     /** Where the API reaches the store. */
@@ -370,6 +393,11 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
     const key = name === undefined ? undefined : environment[name]?.trim();
     return key === undefined || key === '' ? null : key;
   };
+  if (values.SPEECH_SYNTHESIS_ADAPTER === 'piper' && values.SPEECH_SYNTHESIS_URL === undefined) {
+    throw new InvalidConfigurationError([
+      'SPEECH_SYNTHESIS_URL: required by SPEECH_SYNTHESIS_ADAPTER=piper',
+    ]);
+  }
   if (values.LANGUAGE_MODEL_ADAPTER === 'openai-compatible') {
     const missing = [
       ...(values.LANGUAGE_MODEL_BASE_URL === undefined ? ['LANGUAGE_MODEL_BASE_URL'] : []),
@@ -398,6 +426,15 @@ export function loadAppConfig(environment: NodeJS.ProcessEnv): AppConfig {
             tasks: values.LANGUAGE_MODEL_TASKS ?? {},
           }
         : null,
+    speech: {
+      synthesiserUrl: values.SPEECH_SYNTHESIS_URL?.replace(/\/+$/, '') ?? null,
+      voices: Object.fromEntries(
+        (values.SPEECH_VOICES ?? '')
+          .split(',')
+          .filter((pair) => pair !== '')
+          .map((pair) => pair.split('=') as [string, string]),
+      ),
+    },
     objectStore: {
       endpoint: values.OBJECT_STORE_ENDPOINT,
       linkEndpoint: values.OBJECT_STORE_LINK_ENDPOINT ?? values.OBJECT_STORE_ENDPOINT,

@@ -1,11 +1,11 @@
 import { type INestApplicationContext, Logger } from '@nestjs/common';
 
-import type { PreparationReport } from '../modules/knowledge/index.ts';
+import type { NarrationReport, PreparationReport } from '../modules/knowledge/index.ts';
 import type { DemoArea, PhotoReadingReport } from '../modules/places/index.ts';
 import type { BatchJob } from './batch-job.ts';
 
 /** The stages of preparing a demo area, in the order they run. Later parts of S1.11-01 add theirs. */
-export const DEMO_AREA_STAGES = ['photos', 'knowledge'] as const;
+export const DEMO_AREA_STAGES = ['photos', 'knowledge', 'voice'] as const;
 export type DemoAreaStage = (typeof DEMO_AREA_STAGES)[number];
 
 const USAGE = `Usage: job demo-area <name of a file of data/demo-areas, without .json> [${DEMO_AREA_STAGES.join(' | ')} …]`;
@@ -118,6 +118,11 @@ export interface DemoAreaParts {
     readonly items: readonly string[];
     readonly now: Date;
   }) => Promise<PreparationReport>;
+  readonly narrate: (request: {
+    readonly cityId: string;
+    readonly items: readonly string[];
+    readonly now: Date;
+  }) => Promise<NarrationReport>;
 }
 
 /**
@@ -130,6 +135,8 @@ export interface DemoAreaParts {
  *   Wikidata item, and the facts a model takes from its articles — and its
  *   Place Story in Russian and English, written by a model from it. With no
  *   model the Dossiers keep their claims and wait; the run says so.
+ * - **voice**: the Narration of each Story — every sentence spoken in the
+ *   voice configuration gives its language, kept in the public bucket.
  *
  * Each stage leaves alone what it did before, so the job may be run again at
  * any time: a second run asks the Sources nothing and changes nothing. A
@@ -150,7 +157,7 @@ export function createDemoAreaJob(parts: {
     async run(app, args) {
       const logger = new Logger('demo-area');
       const { area: name, stages } = demoAreaArguments(args);
-      const { demoArea, readPhotos, prepareKnowledge } = parts.partsOf(app);
+      const { demoArea, readPhotos, prepareKnowledge, narrate } = parts.partsOf(app);
       const area = await demoArea(name);
       logger.log(
         `Demo area "${area.name}" of "${area.cityId}": ${String(area.places.length)} Places.`,
@@ -178,6 +185,20 @@ export function createDemoAreaJob(parts: {
           for (const line of lines) logger.log(line);
           for (const warning of warnings) logger.warn(warning);
           if (report.stopped !== null) throw new DemoAreaStageError('knowledge', report.stopped);
+        },
+        voice: async () => {
+          const report = await narrate({
+            cityId: area.cityId,
+            items: area.places.map((place) => place.item),
+            now: (parts.now ?? (() => new Date()))(),
+          });
+          logger.log(
+            `Narrations: ${String(report.narrated)} Stories narrated (${String(report.sentences)} sentences spoken), ${String(report.alreadyNarrated)} narrated before.`,
+          );
+          if (report.noVoice.length > 0) {
+            logger.warn(`No voice is configured for: ${report.noVoice.join(', ')}.`);
+          }
+          if (report.stopped !== null) throw new DemoAreaStageError('voice', report.stopped);
         },
       };
       for (const stage of stages) await runs[stage]();

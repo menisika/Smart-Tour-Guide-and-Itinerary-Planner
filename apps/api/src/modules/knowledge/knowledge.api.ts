@@ -1,4 +1,5 @@
 import type { Transaction } from '../../platform/database/index.ts';
+import type { NarrationReport } from './internal/narration/narration.ts';
 import type { PreparationReport } from './internal/preparation.ts';
 
 /**
@@ -37,3 +38,19 @@ export interface KnowledgePreparationApi {
   }): Promise<PreparationReport>;
 }
 export const KNOWLEDGE_PREPARATION_API = Symbol('KnowledgePreparationApi');
+
+export type { NarrationReport } from './internal/narration/narration.ts';
+
+/**
+ * The Narration of the Place Stories of a city's Places that have these
+ * Wikidata items (S1.11-01; `KNW-11`; ADR-0014): what the job `demo-area`
+ * asks for its stage `voice`.
+ */
+export interface KnowledgeNarrationApi {
+  narrate(request: {
+    readonly cityId: string;
+    readonly items: readonly string[];
+    readonly now: Date;
+  }): Promise<NarrationReport>;
+}
+export const KNOWLEDGE_NARRATION_API = Symbol('KnowledgeNarrationApi');

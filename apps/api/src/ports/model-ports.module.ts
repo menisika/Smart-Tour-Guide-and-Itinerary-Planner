@@ -5,6 +5,7 @@ import {
   APP_CONFIG,
   type AppConfig,
   type LanguageModelAdapterName,
+  type SpeechSynthesisAdapterName,
 } from '../platform/config/app-config.ts';
 import { LANGUAGE_MODEL, type LanguageModel } from './language-model/language-model.port.ts';
 import { OpenAiCompatibleLanguageModel } from './language-model/openai-compatible-language-model.adapter.ts';
@@ -15,6 +16,7 @@ import {
   SPEECH_RECOGNITION,
   type SpeechRecognition,
 } from './speech-recognition/speech-recognition.port.ts';
+import { PiperSpeechSynthesis } from './speech-synthesis/piper-speech-synthesis.adapter.ts';
 import { ReplaySpeechSynthesis } from './speech-synthesis/replay-speech-synthesis.adapter.ts';
 import {
   SPEECH_SYNTHESIS,
@@ -42,8 +44,14 @@ const languageModelAdapters: Readonly<
     }),
 };
 
-const speechSynthesisAdapters: Adapters<SpeechSynthesis> = {
+const speechSynthesisAdapters: Readonly<
+  Record<
+    SpeechSynthesisAdapterName,
+    (recordings: RecordingStore, config: AppConfig) => SpeechSynthesis
+  >
+> = {
   replay: (recordings) => new ReplaySpeechSynthesis(recordings),
+  piper: (_recordings, config) => new PiperSpeechSynthesis(config.speech.synthesiserUrl ?? ''),
 };
 
 const speechRecognitionAdapters: Adapters<SpeechRecognition> = {
@@ -69,7 +77,7 @@ const speechRecognitionAdapters: Adapters<SpeechRecognition> = {
       provide: SPEECH_SYNTHESIS,
       inject: [APP_CONFIG, RecordingStore],
       useFactory: (config: AppConfig, recordings: RecordingStore) =>
-        speechSynthesisAdapters[config.adapters.speechSynthesis](recordings),
+        speechSynthesisAdapters[config.adapters.speechSynthesis](recordings, config),
     },
     {
       provide: SPEECH_RECOGNITION,

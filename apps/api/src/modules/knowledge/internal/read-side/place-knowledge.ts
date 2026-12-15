@@ -3,6 +3,7 @@ import type { KnowledgeSource, PlaceKnowledge } from '@promenade/contracts';
 import { ApiError } from '../../../../platform/http/index.ts';
 import type { PlaceCardsApi } from '../../../places/index.ts';
 import type { KnowledgeStore } from '../knowledge-store.ts';
+import type { StoryNarration } from '../narration/narration.ts';
 
 /**
  * What a person reads of a Place (S1.11-01, the read side of S1.4-09;
@@ -18,6 +19,15 @@ export class PlaceKnowledgeReader {
   constructor(
     private readonly places: PlaceCardsApi,
     private readonly store: KnowledgeStore,
+    private readonly narrations: {
+      narrationsOf(
+        placeId: string,
+        stories: readonly {
+          readonly language: string;
+          readonly sentences: readonly { readonly text: string }[];
+        }[],
+      ): Promise<ReadonlyMap<string, StoryNarration>>;
+    } = { narrationsOf: () => Promise.resolve(new Map()) },
   ) {}
 
   async read(placeId: string): Promise<PlaceKnowledge> {
@@ -55,6 +65,7 @@ export class PlaceKnowledgeReader {
           : [{ factId: fact.factId, statements, sourceId: fact.sourceId, quote: fact.quote }];
       });
     const factIds = new Set(facts.map((fact) => fact.factId));
+    const narrations = await this.narrations.narrationsOf(placeId, storedStories);
     const verified = dossier.get(placeId)?.verified ?? false;
     return {
       placeId,
@@ -76,6 +87,13 @@ export class PlaceKnowledgeReader {
         modelVersion: story.modelVersion,
         writtenOn: story.writtenOn,
         verified: story.verified && verified,
+        narration: ((narration) =>
+          narration === undefined
+            ? null
+            : {
+                voice: narration.voice,
+                sentences: narration.sentences.map((one) => ({ ...one })),
+              })(narrations.get(story.language)),
       })),
     };
   }

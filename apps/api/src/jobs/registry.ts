@@ -2,7 +2,9 @@ import type { INestApplicationContext } from '@nestjs/common';
 
 import { ROLES_API, type RolesApi } from '../modules/identity/index.ts';
 import {
+  KNOWLEDGE_NARRATION_API,
   KNOWLEDGE_PREPARATION_API,
+  type KnowledgeNarrationApi,
   type KnowledgePreparationApi,
 } from '../modules/knowledge/index.ts';
 import {
@@ -141,10 +143,14 @@ export const batchJobs: readonly BatchJob[] = [
       const knowledge = app.get<KnowledgePreparationApi>(KNOWLEDGE_PREPARATION_API, {
         strict: false,
       });
+      const narration = app.get<KnowledgeNarrationApi>(KNOWLEDGE_NARRATION_API, {
+        strict: false,
+      });
       return {
         demoArea: (name) => areas.demoArea(name),
         readPhotos: (request) => photos.readPhotos({ ...request, recordings: null }),
         prepareKnowledge: (request) => knowledge.prepare({ ...request, recordings: null }),
+        narrate: (request) => narration.narrate(request),
       };
     },
   }),
