@@ -29,6 +29,20 @@ import type { ErrorCode } from './errors.ts';
 import { type InternalRole, internalRoles } from './internal-roles.ts';
 import { healthReportSchema, livenessReportSchema } from './health.ts';
 import { journalAcknowledgementSchema, journalBatchSchema } from './journal.ts';
+import {
+  answeredInvitationSchema,
+  answerInvitationSchema,
+  castVoteSchema,
+  chooseOptionSchema,
+  createdOutingSchema,
+  createOutingSchema,
+  invitationParamsSchema,
+  memberTokenSchema,
+  offerOptionsSchema,
+  outingIdParamsSchema,
+  outingListSchema,
+  partyViewSchema,
+} from './party.ts';
 import { geoPointSchema } from './places.ts';
 import { planningErrorCodes } from './planning.ts';
 import {
@@ -455,6 +469,192 @@ export const routePageEndpoint = defineEndpoint({
   errors: [...routePageErrorCodes],
 });
 
+// The Party and its Outing (`PTY-1…12`; S1.11-01).
+
+/**
+ * Creates an Outing with its Party (`PTY-2`): the Organizer is a person —
+ * a Guest is one —, and the Party begins with them. Its answer holds the
+ * Invitation's token and the Organizer's own member token.
+ */
+export const createOutingEndpoint = defineEndpoint({
+  operationId: 'createOuting',
+  method: 'POST',
+  path: '/api/outings',
+  summary:
+    'Creates an Outing with a date and time, a duration, a meeting point, a mode and a Travel Mode, with its Party of one — the Organizer, with their answer — and its Invitation link.',
+  body: createOutingSchema,
+  response: createdOutingSchema,
+  status: 201,
+  errors: ['places.city-unknown', 'places.city-not-published'],
+  access: 'person',
+});
+
+/** The Outings a person organises, the next first: read on focus and to resume on another device. */
+export const outingsEndpoint = defineEndpoint({
+  operationId: 'outings',
+  method: 'GET',
+  path: '/api/outings',
+  summary:
+    'The Outings with a Party that the person organises, the one that starts first first, each with its state and how many members answered.',
+  response: outingListSchema,
+  access: 'person',
+});
+
+/**
+ * Deletes an Outing, and with it its Party, every answer and every vote
+ * (`PTY-5`): nothing of a Guest's answers is left. The Route chosen stays in
+ * the Organizer's collection.
+ */
+export const deleteOutingEndpoint = defineEndpoint({
+  operationId: 'deleteOuting',
+  method: 'DELETE',
+  path: '/api/outings/:outingId',
+  summary:
+    'Deletes an Outing of the Organizer with its Party, its Invitation, every answer and every vote.',
+  params: outingIdParamsSchema,
+  response: z.strictObject({ deleted: z.literal(true) }),
+  errors: ['party.outing-unknown'],
+  access: 'person',
+});
+
+/**
+ * Replaces the Invitation link (`PTY-12`): the old one opens nothing from
+ * then on, and says so.
+ */
+export const replaceInvitationEndpoint = defineEndpoint({
+  operationId: 'replaceInvitation',
+  method: 'POST',
+  path: '/api/outings/:outingId/invitation',
+  summary:
+    'Gives the Party a new Invitation link; the old one answers that it was replaced from then on. The members keep their tokens.',
+  params: outingIdParamsSchema,
+  response: partyViewSchema,
+  errors: ['party.outing-unknown', 'party.not-organizer'],
+  access: 'person',
+});
+
+/**
+ * Plans the Party's Route options for every member who answered (`PTY-7`,
+ * `RTE-16`), or plans them again: the votes on the options before are
+ * discarded (§4.8, rules). Counted as a Route request.
+ */
+export const planPartyOptionsEndpoint = defineEndpoint({
+  operationId: 'planPartyOptions',
+  method: 'POST',
+  path: '/api/outings/:outingId/options',
+  summary:
+    "Plans the Route options of the Party for every member who answered — every member's Dealbreakers kept, the least satisfied member served first — and discards the votes on the options before.",
+  params: outingIdParamsSchema,
+  response: partyViewSchema,
+  errors: [
+    'party.outing-unknown',
+    'party.not-organizer',
+    'party.agreed',
+    ...planningErrorCodes,
+    'request.too-many',
+    'server.busy',
+  ],
+  access: 'person',
+});
+
+/** Offers the options planned to the Party: the members vote from then on (§3.5, Deciding). */
+export const offerPartyOptionsEndpoint = defineEndpoint({
+  operationId: 'offerPartyOptions',
+  method: 'POST',
+  path: '/api/outings/:outingId/offer',
+  summary: 'Offers the options planned to the Party, which votes on them from then on.',
+  params: outingIdParamsSchema,
+  body: offerOptionsSchema,
+  response: partyViewSchema,
+  errors: ['party.outing-unknown', 'party.not-organizer', 'party.options-changed', 'party.agreed'],
+  access: 'person',
+});
+
+/**
+ * The Organizer's choice (`PTY-10`; §3.5, Agreed): the option, saved in
+ * their collection first as any offered option is, becomes the Route of the
+ * Outing.
+ */
+export const choosePartyOptionEndpoint = defineEndpoint({
+  operationId: 'choosePartyOption',
+  method: 'POST',
+  path: '/api/outings/:outingId/choice',
+  summary:
+    "Makes an option offered to the Party the Route of its Outing: the version of the Organizer's collection it was saved as. The Party has agreed from then on.",
+  params: outingIdParamsSchema,
+  body: chooseOptionSchema,
+  response: partyViewSchema,
+  errors: [
+    'party.outing-unknown',
+    'party.not-organizer',
+    'party.not-deciding',
+    'party.options-changed',
+    'party.option-unknown',
+  ],
+  access: 'person',
+});
+
+/**
+ * The Party as the reader of its Invitation sees it (`PTY-3`): anyone with
+ * the link, with no token. A member's own answer and votes come with their
+ * member token, the Organizer's powers with their person's token.
+ */
+export const invitationEndpoint = defineEndpoint({
+  operationId: 'invitation',
+  method: 'GET',
+  path: '/api/invitations/:invitationToken',
+  summary:
+    'The Outing and its Party as the Invitation shows them: when, for how long, where the Party meets, who answered, and — once offered — the options and the votes.',
+  params: invitationParamsSchema,
+  query: z.strictObject({ member: memberTokenSchema.optional() }),
+  response: partyViewSchema,
+  errors: ['party.invitation-unknown', 'party.invitation-replaced', 'party.member-unknown'],
+});
+
+/**
+ * An answer to an Invitation (`PTY-3`, `PTY-4`): with no account; a new
+ * member gets their token, and the same token changes their answer. Counted
+ * as a costly request (ADR-0028, point 3); the eleventh member is refused
+ * (`PTY-6`).
+ */
+export const answerInvitationEndpoint = defineEndpoint({
+  operationId: 'answerInvitation',
+  method: 'POST',
+  path: '/api/invitations/:invitationToken/answers',
+  summary:
+    'Joins the Party with an answer to its five questions, or changes the answer of the member whose token it carries; answers with the member token and the Party.',
+  params: invitationParamsSchema,
+  body: answerInvitationSchema,
+  response: answeredInvitationSchema,
+  errors: [
+    'party.invitation-unknown',
+    'party.invitation-replaced',
+    'party.member-unknown',
+    'party.full',
+    'request.too-many',
+  ],
+});
+
+/** A member's vote on an option offered (`PTY-10`). */
+export const castVoteEndpoint = defineEndpoint({
+  operationId: 'castVote',
+  method: 'POST',
+  path: '/api/invitations/:invitationToken/votes',
+  summary:
+    'Marks an option offered to the Party "for" or "against" for the member whose token it carries — the Organizer by their token —, or takes the mark back.',
+  params: invitationParamsSchema,
+  body: castVoteSchema,
+  response: partyViewSchema,
+  errors: [
+    'party.invitation-unknown',
+    'party.invitation-replaced',
+    'party.member-unknown',
+    'party.not-deciding',
+    'party.options-changed',
+    'party.option-unknown',
+  ],
+});
+
 // Service endpoints: what a service page of the web application reads in the
 // local environment (S1.1-10). Elsewhere they answer `request.not-found`, as
 // a route that does not exist; an internal role takes over from S1.3-01.
@@ -678,6 +878,16 @@ export const endpoints: readonly Endpoint[] = [
   routeEditEndpoint,
   routePageAddressEndpoint,
   routePageEndpoint,
+  createOutingEndpoint,
+  outingsEndpoint,
+  deleteOutingEndpoint,
+  replaceInvitationEndpoint,
+  planPartyOptionsEndpoint,
+  offerPartyOptionsEndpoint,
+  choosePartyOptionEndpoint,
+  invitationEndpoint,
+  answerInvitationEndpoint,
+  castVoteEndpoint,
   routeRunsEndpoint,
   routeRunEndpoint,
   consoleMeEndpoint,
