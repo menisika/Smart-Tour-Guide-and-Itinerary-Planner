@@ -5,7 +5,7 @@ import type {
   PlaceStory,
 } from '@promenade/contracts';
 import { supportedLocales, translate } from '@promenade/i18n';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, Linking, ScrollView, View } from 'react-native';
 
 import { knowledgeApi, type KnowledgeApi } from '../api/knowledge';
@@ -28,6 +28,7 @@ import { WebNav } from '../ui/web/WebNav';
 import { WebPanel } from '../ui/web/Panel';
 import { PANEL_COLUMN } from '../routes/request/layout';
 import { namedPageTitle } from '../web/page-metadata';
+import { StoryPlayer } from './StoryPlayer';
 import { useDocumentTitle } from '../web/use-document-title';
 
 /** The head photograph on a phone: a share of the width, with a ceiling (rule 3.4). */
@@ -402,6 +403,11 @@ function PlaceBody({
   const locale = translator.locale;
   const { name, lang } = nameIn(place, locale);
   const story = storyIn(place, locale);
+  // The sentence the voice speaks, marked in the text (`OUT-7`).
+  const [speaking, setSpeaking] = useState<number | null>(null);
+  const hear = useCallback((sentence: number | null) => {
+    setSpeaking(sentence);
+  }, []);
   const facts = useMemo(() => new Map(place.facts.map((fact) => [fact.factId, fact])), [place]);
   const sources = useMemo(
     () => new Map(place.sources.map((source) => [source.sourceId, source])),
@@ -432,15 +438,26 @@ function PlaceBody({
   if (story !== null) {
     told = (
       <View style={[pad, { marginTop: space[12] }]}>
+        {story.narration === null ? null : (
+          <View style={{ marginBottom: space[12] }}>
+            <StoryPlayer narration={story.narration} onSentence={hear} />
+          </View>
+        )}
         <Txt type="guideBody" lang={story.language} accessibilityLabel={undefined}>
           {story.sentences.map((sentence, index) => {
             const behind = sourcesOf(sentence.factIds);
             const gap = index === 0 ? '' : ' ';
+            const spoken =
+              speaking === index
+                ? { backgroundColor: theme.color.accent, color: theme.color.onAccent }
+                : null;
             if (behind.length === 0) {
               return (
                 <Txt key={index} type="guideBody" tone="ink2">
                   {gap}
-                  {sentence.text}
+                  <Txt type="guideBody" tone="ink2" style={spoken}>
+                    {sentence.text}
+                  </Txt>
                 </Txt>
               );
             }
@@ -450,6 +467,7 @@ function PlaceBody({
                 {gap}
                 <Txt
                   type="guideBody"
+                  style={spoken}
                   role="link"
                   accessibilityHint={t('place.sentence.hint')}
                   onPress={() => {

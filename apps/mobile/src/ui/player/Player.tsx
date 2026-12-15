@@ -48,7 +48,14 @@ export interface PlayerProps {
   /** The rate of speech, as written on its key: "1×". */
   readonly speed: string;
   readonly labels: PlayerLabels;
-  readonly next: NextPlace;
+  /** The Place after this one; none on the page of a Place, read outside an Outing. */
+  readonly next?: NextPlace;
+  /**
+   * The player of a Place's page, outside an Outing (S1.11-01): only the voice
+   * and its three keys — speed, back, play — since the text is on the page
+   * and no Story follows.
+   */
+  readonly bare?: boolean;
   readonly onPlay?: () => void;
   readonly onPause?: () => void;
   readonly onBack10?: () => void;
@@ -66,6 +73,7 @@ export function Player({
   speed,
   labels,
   next,
+  bare = false,
   onPlay,
   onPause,
   onBack10,
@@ -83,7 +91,7 @@ export function Player({
   const main =
     state === 'playing'
       ? { label: labels.pause, icon: 'pause' as const, press: onPause }
-      : state === 'ended'
+      : state === 'ended' && !bare
         ? { label: labels.nextStory, icon: 'next' as const, press: onNextStory }
         : { label: labels.play, icon: 'play' as const, press: onPlay };
 
@@ -135,23 +143,34 @@ export function Player({
           disabled={off}
           {...(main.press === undefined ? {} : { onPress: main.press })}
         />
-        <Cell>
-          <Key
-            label={labels.nextStory}
-            icon="next"
-            {...(onNextStory === undefined ? {} : { onPress: onNextStory })}
-          />
-        </Cell>
-        <Cell>
-          <Key
-            label={labels.text}
-            icon="lines"
-            disabled={off}
-            {...(onText === undefined ? {} : { onPress: onText })}
-          />
-        </Cell>
+        {bare ? (
+          <>
+            <Cell>{null}</Cell>
+            <Cell>{null}</Cell>
+          </>
+        ) : (
+          <>
+            <Cell>
+              <Key
+                label={labels.nextStory}
+                icon="next"
+                {...(onNextStory === undefined ? {} : { onPress: onNextStory })}
+              />
+            </Cell>
+            <Cell>
+              <Key
+                label={labels.text}
+                icon="lines"
+                disabled={off}
+                {...(onText === undefined ? {} : { onPress: onText })}
+              />
+            </Cell>
+          </>
+        )}
       </View>
-      <NextRow next={next} {...(onNextPlace === undefined ? {} : { onPress: onNextPlace })} />
+      {next === undefined ? null : (
+        <NextRow next={next} {...(onNextPlace === undefined ? {} : { onPress: onNextPlace })} />
+      )}
     </Pane>
   );
 }

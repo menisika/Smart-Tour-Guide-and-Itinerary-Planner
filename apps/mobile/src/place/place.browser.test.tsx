@@ -118,6 +118,13 @@ const told: PlaceKnowledge = {
     modelVersion: 'fp_test',
     writtenOn: '2026-12-15',
     verified: false,
+    narration: {
+      voice: language === 'ru' ? 'ru_RU-dmitri-medium' : 'en_GB-alba-medium',
+      sentences: [4200, 1800, 2300].map((durationMs, index) => ({
+        url: `https://files.example/narrations/${language}-${String(index)}.m4a`,
+        durationMs,
+      })),
+    },
   })),
 };
 
