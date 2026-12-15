@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { partyApi, type PartyApi } from '../api/party';
 import { useTranslator } from '../i18n/LocaleProvider';
+import { currentToken } from '../identity';
 import { deviceSeconds } from '../routes/collection/ids';
 import { dayText } from '../routes/request/say';
 import { ListTitle } from '../ui/lists/ListTitle';
@@ -20,7 +21,14 @@ export interface PartyShelfProps {
   readonly api?: PartyApi;
   /** The clock of the device, in seconds; given by a test. */
   readonly now?: number | null;
+  /**
+   * Whether this device holds a Guest. A device that holds nobody organises
+   * nothing, so the list is not asked for: the server would refuse it.
+   */
+  readonly holdsGuest?: () => Promise<boolean>;
 }
+
+const deviceHoldsGuest = async (): Promise<boolean> => (await currentToken()) !== null;
 
 /**
  * The walks with friends on the shelf of Routes (`PTY-2`): the way to invite
@@ -35,6 +43,7 @@ export function PartyShelf({
   seen = 0,
   api = partyApi,
   now = deviceSeconds(),
+  holdsGuest = deviceHoldsGuest,
 }: PartyShelfProps) {
   const translator = useTranslator();
   const { t } = translator;
@@ -43,13 +52,16 @@ export function PartyShelf({
 
   useEffect(() => {
     const abort = new AbortController();
-    void api.outings(abort.signal).then((answer) => {
-      if (!abort.signal.aborted && answer.kind === 'ok') setOutings(answer.data.outings);
-    });
+    const stopped = () => abort.signal.aborted;
+    void (async () => {
+      if (!(await holdsGuest().catch(() => false)) || stopped()) return;
+      const answer = await api.outings(abort.signal);
+      if (!stopped() && answer.kind === 'ok') setOutings(answer.data.outings);
+    })();
     return () => {
       abort.abort();
     };
-  }, [api, seen]);
+  }, [api, seen, holdsGuest]);
 
   return (
     <View>
