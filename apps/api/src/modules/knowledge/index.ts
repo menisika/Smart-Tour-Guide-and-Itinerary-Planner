@@ -1,3 +1,9 @@
 /** The public interface of the knowledge module. Other code imports this file only. */
 export { KnowledgeModule } from './internal/knowledge.module.ts';
-export { KNOWLEDGE_API, type KnowledgeApi } from './knowledge.api.ts';
+export {
+  KNOWLEDGE_API,
+  KNOWLEDGE_PREPARATION_API,
+  type KnowledgeApi,
+  type KnowledgePreparationApi,
+  type PreparationReport,
+} from './knowledge.api.ts';

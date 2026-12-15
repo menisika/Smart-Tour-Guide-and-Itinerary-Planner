@@ -64,7 +64,11 @@ export {
 } from './places.api.ts';
 export {
   DEMO_AREAS_API,
+  PLACE_CARDS_API,
   PLACE_PHOTOS_API,
+  type PlaceCard,
+  type PlaceCardsApi,
+  type WikimediaReading,
   type DemoArea,
   type DemoAreasApi,
   type PhotoReadingReport,

@@ -83,35 +83,42 @@ export class PlacePhotos implements PlacePhotosApi {
     return { cityId: request.cityId, unknownItems, ...report };
   }
 
-  /**
-   * The Places of a city that have a Wikidata item, with it: the item the
-   * gathering linked to the Place, else the one its map record names (its
-   * `wikidata` tag, as a city made from its extract keeps it). A hidden,
-   * merged or removed Place has none to show.
-   */
-  private async placesWithItems(
+  private placesWithItems(
     cityId: string,
   ): Promise<readonly { readonly placeId: string; readonly item: string }[]> {
-    const found = await this.parts.database.query<{ place_id: string; item: string }>(sql`
-      select place.place_id::text as place_id,
-             coalesce(link.record_id, place.tags ->> 'wikidata') as item
-        from places.place place
-        left join lateral (
-          select linked.record_id
-            from places.source_link linked
-           where linked.place_id = place.place_id
-             and linked.source_id = ${WIKIDATA_SOURCE}
-             and linked.gone_since is null
-           order by linked.linked_at, linked.record_id
-           limit 1
-        ) link on true
-       where place.city_id = ${cityId}
-         and place.merged_into_place_id is null
-         and place.removed_at is null
-         and not place.hidden
-         and coalesce(link.record_id, place.tags ->> 'wikidata') ~ '^Q[1-9][0-9]*$'
-       order by place.place_id
-    `);
-    return found.rows.map((row) => ({ placeId: row.place_id, item: row.item }));
+    return placesWithItemsOf(this.parts.database, cityId);
   }
+}
+
+/**
+ * The Places of a city that have a Wikidata item, with it: the item the
+ * gathering linked to the Place, else the one its map record names (its
+ * `wikidata` tag, as a city made from its extract keeps it). A hidden,
+ * merged or removed Place has none to show.
+ */
+export async function placesWithItemsOf(
+  database: Database,
+  cityId: string,
+): Promise<readonly { readonly placeId: string; readonly item: string }[]> {
+  const found = await database.query<{ place_id: string; item: string }>(sql`
+    select place.place_id::text as place_id,
+           coalesce(link.record_id, place.tags ->> 'wikidata') as item
+      from places.place place
+      left join lateral (
+        select linked.record_id
+          from places.source_link linked
+         where linked.place_id = place.place_id
+           and linked.source_id = ${WIKIDATA_SOURCE}
+           and linked.gone_since is null
+         order by linked.linked_at, linked.record_id
+         limit 1
+      ) link on true
+     where place.city_id = ${cityId}
+       and place.merged_into_place_id is null
+       and place.removed_at is null
+       and not place.hidden
+       and coalesce(link.record_id, place.tags ->> 'wikidata') ~ '^Q[1-9][0-9]*$'
+     order by place.place_id
+  `);
+  return found.rows.map((row) => ({ placeId: row.place_id, item: row.item }));
 }

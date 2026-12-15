@@ -1,10 +1,11 @@
 import { type INestApplicationContext, Logger } from '@nestjs/common';
 
+import type { PreparationReport } from '../modules/knowledge/index.ts';
 import type { DemoArea, PhotoReadingReport } from '../modules/places/index.ts';
 import type { BatchJob } from './batch-job.ts';
 
 /** The stages of preparing a demo area, in the order they run. Later parts of S1.11-01 add theirs. */
-export const DEMO_AREA_STAGES = ['photos'] as const;
+export const DEMO_AREA_STAGES = ['photos', 'knowledge'] as const;
 export type DemoAreaStage = (typeof DEMO_AREA_STAGES)[number];
 
 const USAGE = `Usage: job demo-area <name of a file of data/demo-areas, without .json> [${DEMO_AREA_STAGES.join(' | ')} …]`;
@@ -72,7 +73,39 @@ export function photoReadingLines(report: PhotoReadingReport): {
   return { lines, warnings };
 }
 
-/** What the job asks of the places module. */
+/** What a preparation of Dossiers and Stories did, one line per thing worth knowing; the second list is what needs a look. */
+export function knowledgeLines(report: PreparationReport): {
+  readonly lines: string[];
+  readonly warnings: string[];
+} {
+  const { dossiers, stories } = report;
+  const requests = Object.entries(report.requests)
+    .map(
+      ([sourceId, tally]) =>
+        `${sourceId} ${String(tally.sent)} sent, ${String(tally.throttled)} asked to wait, ${String(tally.failed)} failed`,
+    )
+    .join('; ');
+  const lines = [
+    `Dossiers of "${report.cityId}": ${String(report.asked)} Places with a Wikidata item, ${String(dossiers.before)} complete before and left alone`,
+    `Compiled ${String(dossiers.compiled)}, of them ${String(dossiers.waitingForModel)} waiting for a model to read their articles; facts admitted ${String(dossiers.factsAdmitted)}, rejected ${String(dossiers.factsRejected)} (no sentence of their source)`,
+    `Stories: ${String(stories.before)} kept before; written ${String(stories.written)}, withheld ${String(stories.withheld)}, sentences rejected ${String(stories.sentencesRejected)} (no fact of the Dossier); Places with no fact ${String(stories.noFacts)}`,
+    `Models: ${report.models.length === 0 ? 'none asked' : report.models.join(', ')}`,
+    `Requests: ${requests}`,
+  ];
+  const warnings = [
+    ...(report.unknownItems.length === 0
+      ? []
+      : [`No Place of "${report.cityId}" has the items ${report.unknownItems.join(', ')}`]),
+    ...(report.modelGone === null
+      ? []
+      : [`${report.modelGone}: what needs a model waits for the next run`]),
+    ...report.failed.map((failure) => `Not done, left to the next run: ${failure}`),
+    ...(report.stopped === null ? [] : [`The reading stopped: ${report.stopped}`]),
+  ];
+  return { lines, warnings };
+}
+
+/** What the job asks of the places and knowledge modules. */
 export interface DemoAreaParts {
   readonly demoArea: (name: string) => Promise<DemoArea>;
   readonly readPhotos: (request: {
@@ -80,6 +113,11 @@ export interface DemoAreaParts {
     readonly items: readonly string[];
     readonly now: Date;
   }) => Promise<PhotoReadingReport>;
+  readonly prepareKnowledge: (request: {
+    readonly cityId: string;
+    readonly items: readonly string[];
+    readonly now: Date;
+  }) => Promise<PreparationReport>;
 }
 
 /**
@@ -87,7 +125,11 @@ export interface DemoAreaParts {
  * `data/demo-areas/<name>.json` draws, stage by stage —
  *
  * - **photos**: the photograph of each of its Places from Wikimedia Commons,
- *   with its author and licence, kept in the public bucket.
+ *   with its author and licence, kept in the public bucket;
+ * - **knowledge**: the Dossier of each of its Places — the claims of its
+ *   Wikidata item, and the facts a model takes from its articles — and its
+ *   Place Story in Russian and English, written by a model from it. With no
+ *   model the Dossiers keep their claims and wait; the run says so.
  *
  * Each stage leaves alone what it did before, so the job may be run again at
  * any time: a second run asks the Sources nothing and changes nothing. A
@@ -108,7 +150,7 @@ export function createDemoAreaJob(parts: {
     async run(app, args) {
       const logger = new Logger('demo-area');
       const { area: name, stages } = demoAreaArguments(args);
-      const { demoArea, readPhotos } = parts.partsOf(app);
+      const { demoArea, readPhotos, prepareKnowledge } = parts.partsOf(app);
       const area = await demoArea(name);
       logger.log(
         `Demo area "${area.name}" of "${area.cityId}": ${String(area.places.length)} Places.`,
@@ -125,6 +167,17 @@ export function createDemoAreaJob(parts: {
           for (const line of lines) logger.log(line);
           for (const warning of warnings) logger.warn(warning);
           if (report.stopped !== null) throw new DemoAreaStageError('photos', report.stopped);
+        },
+        knowledge: async () => {
+          const report = await prepareKnowledge({
+            cityId: area.cityId,
+            items: area.places.map((place) => place.item),
+            now: (parts.now ?? (() => new Date()))(),
+          });
+          const { lines, warnings } = knowledgeLines(report);
+          for (const line of lines) logger.log(line);
+          for (const warning of warnings) logger.warn(warning);
+          if (report.stopped !== null) throw new DemoAreaStageError('knowledge', report.stopped);
         },
       };
       for (const stage of stages) await runs[stage]();

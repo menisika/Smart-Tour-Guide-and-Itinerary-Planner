@@ -14,6 +14,8 @@
  * (ADR-0010, point 4). The parts of the base stand behind interfaces of their
  * own, below.
  */
+import type { z } from 'zod';
+
 import type {
   AccessRules,
   AttributeValue,
@@ -723,6 +725,60 @@ export interface PlacePhotosApi {
   }): Promise<PhotoReadingReport>;
 }
 export const PLACE_PHOTOS_API = Symbol('PlacePhotosApi');
+
+/** What a screen shows of a Place besides what the guide knows of it: its kind, names and photograph. */
+export interface PlaceCard {
+  readonly placeId: string;
+  readonly cityId: string;
+  readonly kindId: string;
+  readonly names: readonly { readonly locale: string; readonly name: string }[];
+  readonly photo: Photo | null;
+  /** Its Wikidata item, where it has one. */
+  readonly item: string | null;
+}
+
+/** The requests sent to one Source by a reading, as the ledger counts them. */
+export interface SourceRequestTally {
+  readonly sent: number;
+  readonly throttled: number;
+  readonly failed: number;
+}
+
+/**
+ * Wikimedia's wikis read through the client of every Source (ADR-0030,
+ * point 6; ADR-0011, point 11): it names the client, keeps the stated limit
+ * of Wikimedia and obeys "retry after". A Source that cannot be read fails
+ * the request with an error whose name is `SourceUnavailableError`.
+ */
+export interface WikimediaReading {
+  /** One request to the Action API of a wiki (`https://<host>/w/api.php`), its answer held to `schema`. */
+  action<Answer>(
+    sourceId: 'wikidata' | 'wikipedia',
+    host: string,
+    parameters: Readonly<Record<string, string>>,
+    schema: z.ZodType<Answer>,
+  ): Promise<Answer>;
+  /** The requests sent so far, by Source. */
+  requests(): Readonly<Record<string, SourceRequestTally>>;
+}
+
+/**
+ * What the knowledge module reads of the base of Places to prepare and show
+ * what the guide knows (S1.11-01): a Place's card, the Places of a city
+ * with a Wikidata item, and a reading of Wikimedia's wikis.
+ */
+export interface PlaceCardsApi {
+  /** The card of a Place a person may see, or `null` for one that is hidden, merged, removed or unknown. */
+  placeCard(placeId: string): Promise<PlaceCard | null>;
+  /** The Places of a city with a Wikidata item — those of `items` only, or every one. */
+  placesWithItems(
+    cityId: string,
+    items: readonly string[] | null,
+  ): Promise<readonly { readonly placeId: string; readonly item: string }[]>;
+  /** A reading of Wikimedia over the network, or over the answers `recordings` names. */
+  wikimedia(recordings: string | null): Promise<WikimediaReading>;
+}
+export const PLACE_CARDS_API = Symbol('PlaceCardsApi');
 
 /**
  * A demo area (`apps/api/data/demo-areas/<name>.json`): a part of a city drawn

@@ -51,6 +51,7 @@ export const errorStatus: Readonly<Record<ErrorCode, number>> = {
   // The Party (`packages/contracts/src/party.ts`): a link replaced is gone for
   // good, as a deleted Route Page is; a full Party and options planned again
   // conflict with what is asked.
+  'knowledge.place-unknown': 404,
   'party.invitation-unknown': 404,
   'party.invitation-replaced': 410,
   'party.outing-unknown': 404,

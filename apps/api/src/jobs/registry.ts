@@ -2,6 +2,10 @@ import type { INestApplicationContext } from '@nestjs/common';
 
 import { ROLES_API, type RolesApi } from '../modules/identity/index.ts';
 import {
+  KNOWLEDGE_PREPARATION_API,
+  type KnowledgePreparationApi,
+} from '../modules/knowledge/index.ts';
+import {
   CITY_BUILD_API,
   CITY_FROM_EXTRACT,
   CITY_REFRESH_API,
@@ -134,9 +138,13 @@ export const batchJobs: readonly BatchJob[] = [
     partsOf: (app) => {
       const areas = app.get<DemoAreasApi>(DEMO_AREAS_API, { strict: false });
       const photos = photosOf(app);
+      const knowledge = app.get<KnowledgePreparationApi>(KNOWLEDGE_PREPARATION_API, {
+        strict: false,
+      });
       return {
         demoArea: (name) => areas.demoArea(name),
         readPhotos: (request) => photos.readPhotos({ ...request, recordings: null }),
+        prepareKnowledge: (request) => knowledge.prepare({ ...request, recordings: null }),
       };
     },
   }),
