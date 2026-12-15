@@ -33,8 +33,15 @@ x-show-environment: &show-environment
     {"fact-extraction": {"model": "openai/gpt-oss-20b", "reasoningEffort": "low"},
     "story-writing": {"model": "openai/gpt-oss-120b", "reasoningEffort": "low"}}
   GROQ_API_KEY: ${GROQ_API_KEY:-}
+  # The free local synthesiser (docker/piper) speaks the Stories (ADR-0014).
+  SPEECH_SYNTHESIS_ADAPTER: piper
+  SPEECH_SYNTHESIS_URL: http://piper:5000
+  SPEECH_VOICES: ru=ru_RU-dmitri-medium,en=en_GB-alba-medium
 
 services:
+  piper:
+    build: ./docker/piper
+    restart: unless-stopped
   api:
     environment: *show-environment
   worker:
