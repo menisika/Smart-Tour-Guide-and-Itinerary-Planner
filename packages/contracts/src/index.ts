@@ -18,6 +18,7 @@ export * from './health.ts';
 export * from './internal-roles.ts';
 export * from './journal-sender.ts';
 export * from './journal.ts';
+export * from './knowledge.ts';
 export * from './locale.ts';
 export * from './photos.ts';
 export * from './notifications.ts';

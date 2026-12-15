@@ -55,6 +55,7 @@ import type { ErrorCode } from './errors.ts';
 import { type InternalRole, internalRoles } from './internal-roles.ts';
 import { healthReportSchema, livenessReportSchema } from './health.ts';
 import { journalAcknowledgementSchema, journalBatchSchema } from './journal.ts';
+import { knowledgeErrorCodes, placeKnowledgeSchema } from './knowledge.ts';
 import {
   answeredInvitationSchema,
   answerInvitationSchema,
@@ -493,6 +494,25 @@ export const routePageEndpoint = defineEndpoint({
   params: z.strictObject({ pageId: routePageIdSchema }),
   response: sharedRouteSchema,
   errors: [...routePageErrorCodes],
+});
+
+// What the guide knows of a Place (`KNW-4…8`, `KNW-15…17`; S1.11-01).
+
+/**
+ * What a person reads of a Place, to anyone and without a token, as the
+ * base of Places is public data: its photograph with its credit, its facts
+ * with their sources, and its Story in each language, every factual
+ * sentence of which cites facts of its Dossier.
+ */
+export const placeKnowledgeEndpoint = defineEndpoint({
+  operationId: 'placeKnowledge',
+  method: 'GET',
+  path: '/api/places/:placeId/knowledge',
+  summary:
+    'What the guide knows of a Place: its name, its photograph with its author and licence, the facts of its Dossier each with its source, and its Story in each language, whose factual sentences cite those facts.',
+  params: z.strictObject({ placeId: z.string().regex(/^[1-9][0-9]{0,18}$/) }),
+  response: placeKnowledgeSchema,
+  errors: [...knowledgeErrorCodes],
 });
 
 // The Party and its Outing (`PTY-1…12`; S1.11-01).
@@ -1179,6 +1199,7 @@ export const endpoints: readonly Endpoint[] = [
   routeEditEndpoint,
   routePageAddressEndpoint,
   routePageEndpoint,
+  placeKnowledgeEndpoint,
   createOutingEndpoint,
   outingsEndpoint,
   deleteOutingEndpoint,
